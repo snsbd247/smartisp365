@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Modules\Core\Http\Middleware;
+
+use App\Modules\Core\Support\Panel;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * `panel:studio|staff|reseller|customer` — লগিন করা ইউজার এই প্যানেলের কি না যাচাই করে।
+ * লগিন না থাকলে 401, অন্য প্যানেলের ইউজার হলে 403।
+ */
+class EnsurePanel
+{
+    public function handle(Request $request, Closure $next, string $panel): Response
+    {
+        if ($panel === Panel::CUSTOMER) {
+            $customer = Auth::guard('customer')->user();
+            if (! $customer) {
+                return $this->deny('লগিন প্রয়োজন', 401);
+            }
+            if (! $customer->canUsePortal()) {
+                Auth::guard('customer')->logout();
+
+                return $this->deny('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ', 403);
+            }
+            Auth::shouldUse('customer');
+
+            return $next($request);
+        }
+
+        $user = Auth::guard('web')->user();
+        if (! $user) {
+            return $this->deny('লগিন প্রয়োজন', 401);
+        }
+        if (! $user->isActive()) {
+            Auth::guard('web')->logout();
+
+            return $this->deny('অ্যাকাউন্টটি নিষ্ক্রিয়', 403);
+        }
+        if ($user->panel() !== $panel) {
+            return $this->deny('এই অ্যাকাউন্ট দিয়ে এখানে প্রবেশ করা যাবে না', 403);
+        }
+        if ($panel === Panel::RESELLER && ! $user->reseller?->isActive()) {
+            return $this->deny('রিসেলার অ্যাকাউন্টটি সক্রিয় নয়', 403);
+        }
+        Auth::shouldUse('web');
+
+        return $next($request);
+    }
+
+    private function deny(string $message, int $status): Response
+    {
+        return response()->json(['success' => false, 'message' => $message], $status);
+    }
+}

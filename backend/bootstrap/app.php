@@ -1,8 +1,13 @@
 <?php
 
+use App\Modules\Core\Http\Middleware\EnsurePanel;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,8 +18,54 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1', // architecture.md §৫
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // SPA (একই ডোমেইন) → Sanctum session cookie auth; SANCTUM_STATEFUL_DOMAINS দেখুন
+        $middleware->statefulApi();
+
+        $middleware->alias([
+            'panel' => EnsurePanel::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // API এরর সবসময় { success: false, message, errors? } ফরম্যাটে (architecture.md §৫)
+        $isApi = fn (Request $request) => $request->is('api/*');
+
+        $exceptions->render(function (ValidationException $e, Request $request) use ($isApi) {
+            if ($isApi($request)) {
+                $errors = $e->errors();
+                $first = collect($errors)->flatten()->first() ?? 'তথ্য সঠিক নয়';
+
+                return response()->json(['success' => false, 'message' => $first, 'errors' => $errors], $e->status);
+            }
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) use ($isApi) {
+            if ($isApi($request)) {
+                return response()->json(['success' => false, 'message' => 'লগিন প্রয়োজন'], 401);
+            }
+        });
+
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) use ($isApi) {
+            if ($isApi($request)) {
+                $status = $e->getStatusCode();
+                $message = match ($status) {
+                    403 => 'অনুমতি নেই',
+                    404 => 'পাওয়া যায়নি',
+                    419 => 'সেশন শেষ হয়ে গেছে, পেজটি রিফ্রেশ করুন',
+                    429 => 'অনেকবার চেষ্টা করা হয়েছে, কিছুক্ষণ পর আবার চেষ্টা করুন',
+                    default => $e->getMessage() ?: 'অনুরোধটি সম্পন্ন করা যায়নি',
+                };
+
+                return response()->json(['success' => false, 'message' => $message], $status, $e->getHeaders());
+            }
+        });
+
+        $exceptions->render(function (Throwable $e, Request $request) use ($isApi) {
+            // HttpResponseException (যেমন rate limit এর 429) নিজের response নিয়ে আসে — সেটা বদলাবো না
+            if ($e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+                return $e->getResponse();
+            }
+            if ($isApi($request) && ! config('app.debug')) {
+                return response()->json(['success' => false, 'message' => 'সার্ভারে সমস্যা হয়েছে, পরে আবার চেষ্টা করুন'], 500);
+            }
+        });
     })->create();

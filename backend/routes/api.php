@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // সব রাউট /api/v1 প্রিফিক্সে (bootstrap/app.php → apiPrefix)
+// মডিউলের রাউট: app/Modules/<Module>/routes.php
 
 Route::get('/health', function () {
     return response()->json([
@@ -16,6 +16,5 @@ Route::get('/health', function () {
     ]);
 });
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+require app_path('Modules/Core/routes.php');
+require app_path('Modules/Customer/routes.php');

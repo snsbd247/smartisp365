@@ -11,14 +11,24 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // database_schema.md §১ — users (Studio, Staff, Reseller প্যানেলের ইউজার)
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
+            $table->foreignId('branch_id')->nullable()->constrained()->nullOnDelete(); // null = সব branch
+            $table->string('name', 100);
+            $table->string('email', 150)->nullable()->unique();
+            $table->string('mobile', 20)->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->text('two_factor_secret')->nullable(); // encrypted
+            $table->boolean('two_factor_enabled')->default(false);
+            $table->unsignedBigInteger('employee_id')->nullable()->index(); // → employees (ফেজ ১০)
+            $table->string('status', 20)->default('active'); // active / inactive
+            $table->timestamp('last_login_at')->nullable();
+            $table->string('last_login_ip', 45)->nullable();
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
