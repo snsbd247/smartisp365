@@ -3,8 +3,13 @@
 namespace App\Modules\Core\Models;
 
 use App\Modules\Backup\Models\Backup;
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\Payment;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Models\CustomerDocument;
+use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Notification\Models\Alert;
+use App\Modules\Package\Models\Package;
 use App\Modules\Customer\Models\Reseller;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +31,11 @@ class AuditLog extends Model
         'customer' => Customer::class,
         'backup' => Backup::class,
         'alert' => Alert::class,
+        'package' => Package::class,
+        'service' => CustomerService::class,
+        'document' => CustomerDocument::class,
+        'invoice' => Invoice::class,
+        'payment' => Payment::class,
     ];
 
     protected $guarded = [];

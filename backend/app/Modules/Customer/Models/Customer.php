@@ -2,11 +2,15 @@
 
 namespace App\Modules\Customer\Models;
 
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\Payment;
 use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Zone;
+use App\Modules\Core\Support\BranchScope;
 use App\Modules\Core\Traits\Auditable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -27,6 +31,11 @@ class Customer extends Authenticatable
 
     protected $hidden = ['portal_password', 'remember_token', 'nid_number', 'nid_hash'];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new BranchScope);
+    }
+
     protected function casts(): array
     {
         return [
@@ -39,6 +48,7 @@ class Customer extends Authenticatable
             'connection_date' => 'date',
             'lat' => 'float',
             'lng' => 'float',
+            'balance' => 'float',
         ];
     }
 
@@ -50,6 +60,38 @@ class Customer extends Authenticatable
     public function getAuthPassword(): ?string
     {
         return $this->portal_password;
+    }
+
+    /** সার্চের জন্য NID এর চিহ্ন। শুধু sha256 হলে সব সম্ভাব্য নম্বর ট্রাই করে বের করা যেত, তাই APP_KEY সহ। */
+    public static function nidHash(string $nid): string
+    {
+        return hash_hmac('sha256', $nid, config('app.key'));
+    }
+
+    public function setNid(?string $nid): void
+    {
+        $this->nid_number = $nid ?: null;
+        $this->nid_hash = $nid ? self::nidHash($nid) : null;
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(CustomerService::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(CustomerDocument::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function branch(): BelongsTo

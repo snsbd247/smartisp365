@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { Input, Select } from 'antd'
+import { useTranslation } from 'react-i18next'
+import Balance from '@/components/Balance'
+import DataTable from '@/components/DataTable'
+import DateText from '@/components/DateText'
+import PageHeader from '@/components/PageHeader'
+import StatusTag from '@/components/StatusTag'
+import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import CollectButton from './CollectButton'
+import CustomerCell from './CustomerCell'
+
+// Studio → বকেয়া তালিকা: বেশি বকেয়া আগে
+export default function Dues() {
+  const { t } = useTranslation()
+  const { data: options } = useCustomerOptions()
+  const [filters, setFilters] = useState({ due: 1 })
+  const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
+
+  return (
+    <>
+      <PageHeader title={t('menu.dues')} />
+      <DataTable
+        url="/studio/customers"
+        queryKey={['studio', 'customers', 'dues']}
+        filters={filters}
+        sort="-balance"
+        toolbar={
+          <>
+            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 320 }} onSearch={(search) => set({ search })} />
+            <Select
+              allowClear
+              showSearch={{ optionFilterProp: 'label' }}
+              style={{ width: 180 }}
+              placeholder={t('locations.zone')}
+              onChange={(zone_id) => set({ zone_id })}
+              options={options?.zones.map((z) => ({ value: z.id, label: z.name }))}
+            />
+            <Select
+              allowClear
+              style={{ width: 160 }}
+              placeholder={t('common.status')}
+              onChange={(status) => set({ status })}
+              options={['active', 'suspended', 'left'].map((value) => ({ value, label: t(`status.${value}`) }))}
+            />
+          </>
+        }
+        columns={[
+          { title: t('menu.customers'), key: 'customer', render: (_, c) => <CustomerCell customer={c} /> },
+          { title: t('cust.area'), dataIndex: 'location' },
+          { title: t('cust.package'), key: 'package', render: (_, c) => c.services.map((s) => <div key={s.id}>{s.package}</div>) },
+          { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
+          { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} /> },
+          { title: t('bill.due'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} strong /> },
+          { title: '', key: 'actions', align: 'right', render: (_, c) => <CollectButton customer={c} size="small" /> },
+        ]}
+      />
+    </>
+  )
+}

@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Modules\Customer\Http\Resources;
+
+use App\Modules\Customer\Models\Customer;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Customer */
+class CustomerResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $kyc = $request->user()->can('kyc.view');
+
+        return $this->only([
+            'id', 'code', 'name', 'father_name', 'mobile', 'alt_mobile', 'email', 'address', 'lat', 'lng', 'branch_id', 'zone_id', 'area_id',
+            'reseller_id', 'kyc_status', 'status', 'balance', 'referrer', 'notes', 'portal_enabled',
+        ]) + [
+            'dob' => $this->dob?->toDateString(),
+            'connection_date' => $this->connection_date?->toDateString(),
+            'branch' => $this->branch?->name,
+            'zone' => $this->zone?->name,
+            'area' => $this->area ? collect([$this->area->parent?->name, $this->area->name])->filter()->implode(' → ') : null,
+            'reseller' => $this->reseller?->name,
+            'has_portal_password' => $this->portal_password !== null,
+            'portal_last_login_at' => $this->portal_last_login_at?->toIso8601String(),
+            // পুরো নম্বর আলাদা API তে (audit log সহ)
+            'nid_masked' => $this->nid_hash ? str_repeat('•', 6).substr((string) $this->nid_number, -4) : null,
+            'nid_used_by' => $kyc && $this->nid_hash
+                ? Customer::where('nid_hash', $this->nid_hash)->whereKeyNot($this->id)->limit(5)->get(['id', 'code', 'name']) : [],
+            'documents' => $kyc ? $this->documents->map->only(['id', 'type', 'name', 'mime', 'size', 'created_at']) : [],
+            'services' => $this->services->map(fn ($s) => $s->only([
+                'id', 'package_id', 'connection_type', 'username', 'ip_address', 'mac_address', 'monthly_fee', 'discount',
+                'billing_day', 'grace_days', 'status', 'suspend_reason',
+            ]) + [
+                'package' => $s->package->name,
+                'fee' => round($s->fee() - $s->discount, 2),
+                'speed' => [$s->package->download_kbps, $s->package->upload_kbps],
+                'expiry_at' => $s->expiry_at?->toIso8601String(),
+            ]),
+            'created_at' => $this->created_at->toIso8601String(),
+        ];
+    }
+}

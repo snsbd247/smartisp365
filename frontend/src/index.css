@@ -15,6 +15,38 @@ a {
   text-decoration: none;
 }
 
+/* রসিদ/বিল প্রিন্ট: পেছনের পেজ বাদ, শুধু .print-area */
+@media print {
+  body:has(.print-area) #root,
+  .ant-modal-mask,
+  .ant-message,
+  .print-modal .ant-modal-header,
+  .print-modal .ant-modal-footer,
+  .print-modal .ant-modal-close {
+    display: none !important;
+  }
+
+  .ant-modal-wrap,
+  .print-modal,
+  .print-modal .ant-modal-container {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  html,
+  body {
+    min-height: 0 !important; /* না হলে পেছনে একটা ফাঁকা পাতা আসে */
+    background: #fff;
+    padding: 4px 8px;
+    overflow: visible !important;
+  }
+}
+
 @media (max-width: 640px) {
   .site-nav {
     display: none !important;

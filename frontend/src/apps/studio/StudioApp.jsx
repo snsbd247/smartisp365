@@ -15,6 +15,14 @@ const HOME = '/studio/dashboard'
 
 // তৈরি হওয়া পেজ (menu.jsx এর key → component)। এখানে না থাকলে "পরবর্তী ফেজে তৈরি হবে" দেখায়।
 const PAGES = {
+  '/studio/customers': lazy(() => import('./pages/customers/CustomerList')),
+  '/studio/customers/new': lazy(() => import('./pages/customers/CustomerNew')),
+  '/studio/customers/kyc': lazy(() => import('./pages/customers/KycList')),
+  '/studio/packages': lazy(() => import('./pages/Packages')),
+  '/studio/billing/invoices': lazy(() => import('./pages/billing/Invoices')),
+  '/studio/billing/payments': lazy(() => import('./pages/billing/Payments')),
+  '/studio/billing/dues': lazy(() => import('./pages/billing/Dues')),
+  '/studio/settings/billing': lazy(() => import('./pages/settings/Billing')),
   '/studio/settings/company': lazy(() => import('./pages/settings/Company')),
   '/studio/settings/branches': lazy(() => import('./pages/settings/Locations')),
   '/studio/settings/users': lazy(() => import('./pages/settings/Users')),
@@ -22,6 +30,8 @@ const PAGES = {
   '/studio/settings/health': lazy(() => import('./pages/settings/Health')),
   '/studio/settings/audit-log': lazy(() => import('./pages/settings/AuditLog')),
 }
+
+const CustomerProfile = lazy(() => import('./pages/customers/CustomerProfile'))
 
 // অনুমতি না থাকলে পেজের বদলে 403 (সরাসরি URL দিয়ে ঢুকলে)
 function Guarded({ perm, children }) {
@@ -45,6 +55,14 @@ export default function StudioApp() {
         >
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<Profile />} />
+          <Route
+            path="customers/:id"
+            element={
+              <Guarded perm="customers.view">
+                <CustomerProfile />
+              </Guarded>
+            }
+          />
           {leafPages
             .filter((p) => p.key !== HOME)
             .map((p) => {

@@ -17,7 +17,7 @@ class AuditLogResource extends JsonResource
             'user' => $this->user?->only(['id', 'name']),
             'type' => array_search($this->auditable_type, AuditLog::TYPES, true) ?: null,
             'subject_id' => $this->auditable_id,
-            'subject' => $this->auditable?->name ?? $this->new_values['name'] ?? $this->old_values['name'] ?? null,
+            'subject' => $this->auditable?->name ?? $this->auditable?->number ?? $this->auditable?->receipt_no ?? $this->auditable?->username ?? $this->new_values['name'] ?? $this->old_values['name'] ?? null,
             'old_values' => $this->old_values,
             'new_values' => $this->new_values,
             'ip' => $this->ip,

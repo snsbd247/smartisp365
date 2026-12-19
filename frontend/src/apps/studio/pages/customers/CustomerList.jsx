@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { App, Button, Input, Select, Space } from 'antd'
+import { DownloadOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
+import { apiErrorMessage } from '@/api/client'
+import { useAuth } from '@/auth/AuthContext'
+import Balance from '@/components/Balance'
+import DataTable from '@/components/DataTable'
+import DateText from '@/components/DateText'
+import PageHeader from '@/components/PageHeader'
+import StatusTag from '@/components/StatusTag'
+import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { download } from '@/utils/download'
+import { CUSTOMER_STATUSES } from './constants'
+import ImportDrawer from './ImportDrawer'
+
+// Studio → সব কাস্টমার। হেডারের সার্চ আর ড্যাশবোর্ডের কার্ড ?q= / ?status= / ?expiring_days= দিয়ে এখানে আসে।
+export default function CustomerList() {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const { can } = useAuth()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const { data: options } = useCustomerOptions()
+  const [importing, setImporting] = useState(false)
+  const [exporting, setExporting] = useState(false)
+
+  const filters = Object.fromEntries(params)
+  const { q, ...rest } = filters
+  const apiFilters = { search: q, ...rest }
+
+  // ফিল্টার URL এ থাকে, তাই প্রোফাইল থেকে Back করলে তালিকা আগের মতোই পাওয়া যায়
+  function set(changes) {
+    const next = { ...filters, ...changes }
+    setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined && v !== null && v !== '')), { replace: true })
+  }
+
+  async function exportExcel() {
+    setExporting(true)
+    try {
+      await download('/studio/customers/export', { filter: apiFilters })
+    } catch (e) {
+      message.error(apiErrorMessage(e))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const select = (name, placeholder, items, onChange) => (
+    <Select
+      allowClear
+      showSearch={{ optionFilterProp: 'label' }}
+      placeholder={placeholder}
+      style={{ width: 160 }}
+      value={filters[name]}
+      onChange={onChange || ((value) => set({ [name]: value }))}
+      options={items}
+    />
+  )
+  const named = (list = []) => list.map((x) => ({ value: String(x.id), label: x.name }))
+  const zones = options?.zones.filter((z) => !filters.branch_id || String(z.branch_id) === filters.branch_id)
+  const areas = options?.areas.filter((a) => String(a.zone_id) === filters.zone_id)
+
+  const columns = [
+    { title: t('cust.code'), dataIndex: 'code', render: (code, c) => <Link to={`/studio/customers/${c.id}`}>{code}</Link> },
+    {
+      title: t('common.name'),
+      dataIndex: 'name',
+      render: (name, c) => (
+        <>
+          <Link to={`/studio/customers/${c.id}`}>
+            <strong>{name}</strong>
+          </Link>
+          <div>{c.mobile}</div>
+        </>
+      ),
+    },
+    { title: t('cust.area'), dataIndex: 'location' },
+    {
+      title: t('cust.package'),
+      key: 'package',
+      render: (_, c) => c.services.map((s) => <div key={s.id}>{[s.package, s.username].filter(Boolean).join(' · ')}</div>),
+    },
+    { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
+    { title: t('bill.balance'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} /> },
+    { title: t('common.status'), dataIndex: 'status', render: (status) => <StatusTag status={status} /> },
+  ]
+
+  return (
+    <>
+      <PageHeader
+        title={t('menu.customerList')}
+        extra={
+          can('customers.manage') && (
+            <Space wrap>
+              <Button icon={<DownloadOutlined />} loading={exporting} onClick={exportExcel}>
+                {t('cust.export')}
+              </Button>
+              {can('billing.manage') && (
+                <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>
+                  {t('cust.import')}
+                </Button>
+              )}
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/studio/customers/new')}>
+                {t('menu.customerNew')}
+              </Button>
+            </Space>
+          )
+        }
+      />
+      <DataTable
+        url="/studio/customers"
+        queryKey={['studio', 'customers']}
+        filters={apiFilters}
+        columns={columns}
+        toolbar={
+          <>
+            <Input.Search key={q} allowClear defaultValue={q} placeholder={t('common.search')} style={{ width: 320 }} onSearch={(value) => set({ q: value.trim() })} />
+            {select('status', t('common.status'), CUSTOMER_STATUSES.map((value) => ({ value, label: t(`status.${value}`) })))}
+            {options?.all_branches && options.branches.length > 1 && select('branch_id', t('locations.branch'), named(options.branches), (v) => set({ branch_id: v, zone_id: null, area_id: null }))}
+            {select('zone_id', t('locations.zone'), named(zones), (v) => set({ zone_id: v, area_id: null }))}
+            {filters.zone_id && select('area_id', t('locations.area'), named(areas))}
+            {select('package_id', t('cust.package'), named(options?.packages))}
+            {select('expiring_days', t('cust.expiringSoon'), [0, 3, 7].map((n) => ({ value: String(n), label: n ? t('cust.withinDays', { n }) : t('cust.today') })))}
+          </>
+        }
+      />
+      {importing && <ImportDrawer onClose={() => setImporting(false)} />}
+    </>
+  )
+}

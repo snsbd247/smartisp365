@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Dropdown, Grid, Input, Layout, Menu, Select, Skeleton, Space, Typography, theme } from 'antd'
-import { LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { Avatar, Dropdown, Grid, Input, Layout, Menu, Skeleton, Space, Tag, Typography, theme } from 'antd'
+import { BankOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
@@ -19,7 +19,8 @@ export default function StudioLayout() {
   const { token } = theme.useToken()
   const wide = Grid.useBreakpoint().md !== false // মোবাইলে হেডারে শুধু দরকারি জিনিস
 
-  const selected = location.pathname
+  // কাস্টমারের প্রোফাইল (/studio/customers/12) মেনুতে "সব কাস্টমার" এর নিচে
+  const selected = location.pathname.replace(/^(\/studio\/customers)\/\d+$/, '$1')
   const parent = findParentKey(selected)
 
   const userMenu = {
@@ -87,8 +88,16 @@ export default function StudioLayout() {
         >
           {wide && (
             <>
-              <Select value="all" style={{ width: 160 }} options={[{ value: 'all', label: user.branch?.name || t('common.allBranches') }]} />
-              <Input prefix={<SearchOutlined />} placeholder={t('common.search')} style={{ maxWidth: 420 }} allowClear />
+              <Tag icon={<BankOutlined />}>{user.branch?.name || t('common.allBranches')}</Tag>
+              {can('customers.view') && (
+                <Input
+                  prefix={<SearchOutlined />}
+                  placeholder={t('common.search')}
+                  style={{ maxWidth: 420 }}
+                  allowClear
+                  onPressEnter={(e) => e.target.value.trim() && navigate(`/studio/customers?q=${encodeURIComponent(e.target.value.trim())}`)}
+                />
+              )}
             </>
           )}
           <div style={{ flex: 1 }} />

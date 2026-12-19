@@ -18,6 +18,8 @@ Route::get('/health', function () {
 
 require app_path('Modules/Core/routes.php');
 require app_path('Modules/Customer/routes.php');
+require app_path('Modules/Package/routes.php');
+require app_path('Modules/Billing/routes.php');
 require app_path('Modules/Backup/routes.php');
 require app_path('Modules/Notification/routes.php');
 require app_path('Modules/Monitoring/routes.php');

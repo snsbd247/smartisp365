@@ -30,9 +30,9 @@ export default function RolePermissions() {
     let next = current(role).filter((p) => p !== permission)
     if (on) {
       next.push(permission)
-      if (action === 'manage' && !next.includes(`${group}.view`)) next.push(`${group}.view`)
+      if (action !== 'view' && !next.includes(`${group}.view`)) next.push(`${group}.view`)
     } else if (action === 'view') {
-      next = next.filter((p) => p !== `${group}.manage`) // না দেখতে পারলে বদলাতেও পারবে না
+      next = next.filter((p) => !p.startsWith(`${group}.`)) // না দেখতে পারলে বদলাতেও পারবে না
     }
     setDraft((d) => ({ ...d, [role.id]: next }))
   }

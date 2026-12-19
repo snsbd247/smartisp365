@@ -15,6 +15,9 @@ Schedule::command('health:check')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('backup:run --due')->everyFiveMinutes()->withoutOverlapping(240);
 Schedule::command('backup:restore-test')->weeklyOn(5, '04:00')->withoutOverlapping(240);
 
+// মেয়াদ শেষের আগে বিল, মেয়াদ শেষে বন্ধ
+Schedule::command('billing:run')->hourlyAt(5)->withoutOverlapping(120);
+
 // আলাদা queue worker না থাকলে এটাই কাজগুলো চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে
 if (config('queue.default') === 'database') {
     Schedule::command('queue:work --queue=backup,default --stop-when-empty --tries=1 --timeout=7200')->everyMinute()->withoutOverlapping(240);

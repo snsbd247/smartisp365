@@ -9,9 +9,17 @@ const COLORS = {
   pending: 'warning',
   left: 'default',
   free: 'processing',
+  disabled: 'default',
+  unpaid: 'error',
+  partial: 'warning',
+  paid: 'success',
+  cancelled: 'default',
+  verified: 'success',
+  rejected: 'error',
+  void: 'default',
 }
 
-export default function StatusTag({ status }) {
+export default function StatusTag({ status, label }) {
   const { t } = useTranslation()
-  return <Tag color={COLORS[status]}>{t(`status.${status}`, status)}</Tag>
+  return <Tag color={COLORS[status]}>{label ?? t(`status.${status}`, status)}</Tag>
 }

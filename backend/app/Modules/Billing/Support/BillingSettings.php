@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Modules\Billing\Support;
+
+use App\Modules\Core\Models\Setting;
+
+final class BillingSettings
+{
+    public const GROUP = 'billing';
+
+    public const DEFAULTS = [
+        'auto_invoice' => true,        // মেয়াদ শেষের আগে নিজে বিল তৈরি
+        'invoice_days_before' => 5,    // মেয়াদ শেষের কত দিন আগে
+        'auto_suspend' => true,        // মেয়াদ + grace শেষে বন্ধ
+        'default_grace_days' => 0,     // নতুন কানেকশনে
+        'first_due_days' => 7,         // নতুন কানেকশনের প্রথম বিল দেওয়ার সময়
+        'renew_from' => 'payment',     // বন্ধ থাকার পর বিল দিলে মেয়াদ: payment = সেদিন থেকে, expiry = আগের মেয়াদের পর থেকে
+        'vat_percent' => 0,            // বিলের সাথে যোগ হবে
+    ];
+
+    public static function all(): array
+    {
+        return array_replace(self::DEFAULTS, array_intersect_key(Setting::group(self::GROUP), self::DEFAULTS));
+    }
+
+    public static function get(string $key): mixed
+    {
+        return self::all()[$key];
+    }
+}

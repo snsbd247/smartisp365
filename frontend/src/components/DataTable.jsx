@@ -7,8 +7,8 @@ import api, { apiErrorMessage } from '@/api/client'
 // সার্ভার-সাইড পেজিনেশন টেবিল (UI.md §৯)।
 // url      = তালিকার API; রেসপন্স { data: [], meta: { page, per_page, total } }
 // queryKey = invalidate করার জন্য; filters = { name: value } → ?filter[name]=value (খালি মান বাদ)
-// toolbar  = টেবিলের উপরের ফিল্টার বার
-export default function DataTable({ url, queryKey, filters = {}, toolbar, columns, ...tableProps }) {
+// toolbar  = টেবিলের উপরের ফিল্টার বার; sort = ?sort= এর মান; summaryFor(meta) = টেবিলের উপরে সারাংশ
+export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, summaryFor, columns, ...tableProps }) {
   const { t } = useTranslation()
   const [paging, setPaging] = useState({ page: 1, perPage: 25 })
 
@@ -23,14 +23,15 @@ export default function DataTable({ url, queryKey, filters = {}, toolbar, column
   }
 
   const { data, error, isFetching, refetch } = useQuery({
-    queryKey: [...queryKey, filterKey, paging],
-    queryFn: async () => (await api.get(url, { params: { page: paging.page, per_page: paging.perPage, filter: active } })).data,
+    queryKey: [...queryKey, filterKey, sort, paging],
+    queryFn: async () => (await api.get(url, { params: { page: paging.page, per_page: paging.perPage, filter: active, sort } })).data,
     placeholderData: keepPreviousData,
   })
 
   return (
     <Card styles={{ body: { padding: 16 } }}>
       {toolbar && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>{toolbar}</div>}
+      {data && !error && summaryFor && <div style={{ marginBottom: 12 }}>{summaryFor(data.meta)}</div>}
       {error ? (
         <Result
           status="warning"
