@@ -62,6 +62,8 @@
 - [x] GitHub রিপো সেটআপ
 - [x] ডেভেলপমেন্ট এনভায়রনমেন্ট: XAMPP কে `F:\web` এ স্থানান্তর, Composer ইনস্টল, Apache/MySQL অটো-স্টার্ট
 - [x] Laravel 12 API প্রজেক্ট (`backend/`), MySQL `smartisp` ডাটাবেস, টাইমজোন Asia/Dhaka
+- [x] প্রজেক্ট `F:\web\htdocs\SmartISP365` এ, URL `/smartisp` (localhost / LAN / 103.154.48.25), Sanctum + `/api/v1`
+- [ ] 103.154.48.25/smartisp বাইরে থেকে যাচাই
 - [x] React + Vite প্রজেক্ট (`frontend/`) — Admin লেআউট, পুরো মেনু, লগিন (ডেমো মোড), ড্যাশবোর্ড শেল, বাংলা/English
 - [ ] Frontend কে আসল Auth API এর সাথে যুক্ত করা (backend তৈরির পর)
 - [ ] Auth: Login, Sanctum, 2FA (TOTP)

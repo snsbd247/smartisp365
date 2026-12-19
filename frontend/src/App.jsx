@@ -12,6 +12,7 @@ import Login from './apps/admin/pages/Login'
 import Dashboard from './apps/admin/pages/Dashboard'
 import ComingSoon from './apps/admin/pages/ComingSoon'
 import { leafPages } from './apps/admin/menu'
+import { ROUTER_BASENAME } from './config'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -25,7 +26,7 @@ export default function App() {
       <AntApp>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <BrowserRouter>
+            <BrowserRouter basename={ROUTER_BASENAME}>
               <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route

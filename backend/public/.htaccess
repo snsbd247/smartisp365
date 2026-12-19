@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Apache Alias /smartisp (F:\web\apache\conf\extra\httpd-smartisp.conf)
+    RewriteBase /smartisp/
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

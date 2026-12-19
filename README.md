@@ -2,7 +2,9 @@
 
 ISP ব্যবসার ফুল অটোমেশন সফটওয়্যার — MikroTik, OLT/ONU, বিলিং, অনলাইন পেমেন্ট, Hotspot ভাউচার, GIS ফাইবার ম্যাপ, BTRC লগ, Accounts, Inventory, HRM ও Website।
 
-**Stack:** React (Vite) · Laravel 11 · MySQL 8 · ClickHouse · Redis · FreeRADIUS
+**Stack:** React (Vite) · Laravel 12 · MySQL 8 · ClickHouse · Redis · FreeRADIUS
+
+**URL:** http://localhost/smartisp · http://103.154.48.25/smartisp (প্রজেক্ট ফোল্ডার: `F:\web\htdocs\SmartISP365`)
 
 ## ডকুমেন্টেশন
 | ফাইল | বিষয় |

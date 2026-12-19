@@ -1,0 +1,21 @@
+# Smart ISP 365 — নিরাপত্তা গার্ড
+# প্রজেক্টটি htdocs এর ভেতরে থাকায় Apache সব ফাইল ওয়েবে দেখাতে পারত
+# (backend/.env, .git, সোর্স কোড)। এই নিয়ম শুধু backend/public কে খোলা রাখে, বাকি সব 403।
+# backend/public/.htaccess এর নিজস্ব RewriteRule থাকায় সেখানে এই নিয়ম প্রযোজ্য হয় না।
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^backend/public(/|$) - [L]
+    RewriteRule ^ - [F]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+# dotfile (যেমন .env, .git) সব জায়গায় নিষিদ্ধ
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

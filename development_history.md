@@ -15,6 +15,29 @@
 
 ---
 
+## 2026-12-19 — প্রজেক্ট F:\web\htdocs\SmartISP365 এ স্থানান্তর ও /smartisp URL
+- **ফেজ:** ১
+- **কী করা হয়েছে:**
+  - প্রজেক্ট `F:\All Projects\Smart ISP 365` থেকে `F:\web\htdocs\SmartISP365` এ কপি (30611 ফাইল, .git সহ); পুরনো ফোল্ডার মুছে ফেলা
+  - রুটে নিরাপত্তা `.htaccess`: শুধু `backend/public` খোলা, বাকি সব 403
+  - Apache Alias `/smartisp` → `backend/public` (`F:\web\apache\conf\extra\httpd-smartisp.conf`; httpd.conf এর ব্যাকআপ `httpd.conf.bak-smartisp`)
+  - `backend/public/.htaccess` এ `RewriteBase /smartisp/`
+  - `php artisan install:api`: Sanctum + `personal_access_tokens` টেবিল; API প্রিফিক্স `api/v1`; `GET /api/v1/health`
+  - `routes/web.php`: api/sanctum/up/app বাদে সব পাথ React SPA এর index.html দেয়
+  - Frontend: build আউটপুট `backend/public/app`, base `/smartisp/app/`, router basename `/smartisp`, `src/config.js` (APP_PATH, API_ORIGIN)
+  - `.env`: `APP_URL=http://localhost/smartisp`, `APP_DEBUG=false`
+- **পরিবর্তিত ফাইল:** `.htaccess`, `.gitignore`, `backend/public/.htaccess`, `backend/bootstrap/app.php`, `backend/routes/api.php`, `backend/routes/web.php`, `backend/config/sanctum.php`, migration, `frontend/vite.config.js`, `frontend/src/config.js`, `frontend/src/api/client.js`, `frontend/src/App.jsx`, ডক
+- **টেস্ট (localhost ও 192.168.0.104):**
+  - `/smartisp/` → 200 (Admin Panel), `/smartisp/billing/invoices` → 200 (SPA deep link)
+  - `/smartisp/api/v1/health` → 200 JSON
+  - `/smartisp/.env` ও `/SmartISP365/backend/.env` → 403
+  - `/smartisp` → `/smartisp/` এ redirect
+  - 103.154.48.25: একই নেটওয়ার্কের ভেতর থেকে timeout (রাউটারে hairpin NAT নেই)। বাইরে থেকে (মোবাইল ডাটা দিয়ে) যাচাই করতে হবে।
+- **পরবর্তী কাজ:** Core মডিউল (Auth API, Role/Permission, Branch/Zone/Area, Settings, Audit log), তারপর frontend লগিনকে আসল API তে যুক্ত করা
+- **সমস্যা/নোট:**
+  - এখনো `VITE_DEMO_MODE=true` (frontend/.env.local), তাই পাবলিক URL এ যেকোনো মোবাইল/পাসওয়ার্ডে লগিন হয়। এখন ভেতরে কোনো ডাটা নেই, তবে Auth API যুক্ত হওয়ার সাথে সাথে demo mode বন্ধ করতে হবে।
+  - `F:\web\htdocs` এর অন্য ফোল্ডারও (dashboard, pmwmcs ইত্যাদি) পাবলিক IP থেকে খোলা যায়
+
 ## 2026-12-19 — ডেভ এনভায়রনমেন্ট (XAMPP → F:\web) ও Laravel 12 সেটআপ
 - **ফেজ:** ১
 - **কী করা হয়েছে:**

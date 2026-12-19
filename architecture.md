@@ -59,8 +59,27 @@
 | Node.js | v26, npm 11 |
 | Service | `Apache2.4`, `mysql` — Windows service, Automatic start, ব্যর্থ হলে অটো-রিস্টার্ট |
 | User PATH | `F:\web\php`, `F:\web\mysql\bin`, composer ফোল্ডার |
+| **প্রজেক্ট ফোল্ডার** | `F:\web\htdocs\SmartISP365` (আগে `F:\All Projects\Smart ISP 365`) |
+| অ্যাক্সেস URL | http://localhost/smartisp · http://192.168.0.104/smartisp (LAN) · http://103.154.48.25/smartisp (পাবলিক) |
 
-- Backend চালাতে: `cd backend && php artisan serve` → http://127.0.0.1:8000
+### Apache এ কীভাবে চলে
+```
+http://<host>/smartisp/...
+  → Apache Alias (F:\web\apache\conf\extra\httpd-smartisp.conf, httpd.conf এ Include করা)
+  → F:\web\htdocs\SmartISP365\backend\public   (.htaccess এ RewriteBase /smartisp/)
+  → Laravel index.php
+       /smartisp/api/v1/...   → routes/api.php (apiPrefix 'api/v1')
+       /smartisp/sanctum/...  → Sanctum
+       /smartisp/up           → health
+       /smartisp/app/...      → React build এর স্ট্যাটিক ফাইল (backend/public/app)
+       বাকি সব (/smartisp, /smartisp/billing/...) → routes/web.php → public/app/index.html (SPA)
+```
+- **নিরাপত্তা গার্ড:** প্রজেক্ট htdocs এর ভেতরে থাকায় রুটে `.htaccess` আছে। শুধু `backend/public` খোলা, বাকি সব (`.env`, `.git`, সোর্স কোড, ডক) 403।
+- **Frontend build:** `cd frontend && npm run build` → `backend/public/app` (base `/smartisp/app/`, router basename `/smartisp`)। এই ফোল্ডার git এ রাখা হয় না।
+- **`.env` এ:** `APP_URL=http://localhost/smartisp`, `APP_DEBUG=false` (পাবলিক IP থেকে খোলা যায়, তাই error page এ ভেতরের তথ্য দেখানো চলবে না। ডিবাগ করতে `storage/logs/laravel.log` দেখুন।)
+- **পাবলিক IP:** পিসির LAN IP 192.168.0.104। রাউটারে পোর্ট 80 → 192.168.0.104 ফরওয়ার্ড থাকতে হবে। Windows Firewall এ পোর্ট 80 খোলা ("Polsha - Apache HTTP (TCP 80)" রুল)।
+
+- ডেভ মোডে চালাতে (hot reload): `cd backend && php artisan serve` → :8000, আর `cd frontend && npm run dev` → http://localhost:5173 (`/api` প্রক্সি :8000 এ)
 - **সতর্কতা:** ডেভে MariaDB 10.4, প্রোডাকশনে MySQL 8। MySQL 8-only ফিচার (যেমন functional index, `CHECK` এর কিছু আচরণ) এড়িয়ে চলতে হবে, অথবা দুটোতেই টেস্ট করতে হবে।
 
 ## ২. লোকাল সার্ভার হার্ডওয়্যার

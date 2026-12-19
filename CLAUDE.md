@@ -20,7 +20,10 @@
 ## ডেভ এনভায়রনমেন্ট
 - PHP: `F:\web\php\php.exe` · MySQL: `F:\web\mysql\bin\mysql.exe` (root, পাসওয়ার্ড নেই) · Composer: `C:\Users\Administrator\tools\composer\composer.bat`
 - Apache ও MySQL Windows service হিসেবে অটো চালু থাকে
-- বিস্তারিত: `architecture.md` §১ "ডেভেলপমেন্ট এনভায়রনমেন্ট"
+- প্রজেক্ট: `F:\web\htdocs\SmartISP365` · URL: http://localhost/smartisp (পাবলিক: http://103.154.48.25/smartisp)
+- Frontend পরিবর্তনের পর `cd frontend && npm run build` চালালে /smartisp এ দেখা যাবে
+- রুটের `.htaccess` গার্ড সরানো যাবে না (না হলে `.env` ও `.git` ওয়েবে খোলা হয়ে যাবে)
+- বিস্তারিত: `architecture.md` §১ "ডেভেলপমেন্ট এনভায়রনমেন্ট" ও "Apache এ কীভাবে চলে"
 
 ## কোড নিয়ম
 - Backend: Laravel 12, মডিউল কাঠামো `backend/app/Modules/<Module>/`

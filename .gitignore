@@ -39,3 +39,6 @@ frontend/.vite/
 *.sql.gz
 *.zst
 *.enc
+
+# Frontend build output (Laravel serves it)
+backend/public/app/
