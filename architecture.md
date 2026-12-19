@@ -166,13 +166,14 @@ backend/app/Modules/
 frontend/src/
 ├── main.jsx · App.jsx   # providers (antd ConfigProvider, React Query, Auth) + routes
 ├── theme.js             # ডিজাইন টোকেন (UI.md §২)
-├── auth/                # AuthContext (Sanctum cookie / ডেমো মোড), RequireAuth
+├── auth/                # AuthContext (প্যানেলভিত্তিক, Sanctum cookie / ডেমো মোড), RequireAuth
 ├── apps/
-│   ├── admin/      # অ্যাডমিন প্যানেল — menu.jsx (মেনু + রাউট + ফেজ), layout/, pages/
-│   ├── portal/     # কাস্টমার পোর্টাল (PWA)
-│   ├── tech/       # টেকনিশিয়ান অ্যাপ (PWA)
+│   ├── studio/     # এডমিন প্যানেল → /studio   (এখন apps/admin, ফেজ ১ এ নাম বদলাবে) — menu.jsx, layout/, pages/
+│   ├── portal/     # কাস্টমার পোর্টাল (PWA) → লগিন /login, পোর্টাল /account
+│   ├── staff/      # স্টাফ অ্যাপ (PWA) → /staff
+│   ├── reseller/   # রিসেলার প্যানেল → /reseller
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা
-│   └── website/    # পাবলিক ওয়েবসাইট (prerender করা, SEO এর জন্য)
+│   └── website/    # পাবলিক ওয়েবসাইট → / (prerender করা, SEO এর জন্য)
 ├── components/     # শেয়ার্ড UI কম্পোনেন্ট
 ├── api/            # API client (axios + TanStack Query)
 ├── hooks/
@@ -190,7 +191,24 @@ frontend/src/
 ## ৫. API কনভেনশন
 
 - Base: `/api/v1/...`
-- Auth: Admin SPA → Sanctum (cookie), Mobile/PWA → Sanctum token
+- Auth: সব প্যানেল একই ডোমেইনে, তাই Sanctum SPA cookie (মোবাইল অ্যাপ হলে Sanctum token)
+
+### লগিন প্যানেল ও URL ম্যাপ
+| প্যানেল | Frontend URL | লগিন API | কারা ঢুকতে পারবে | Model / Guard |
+|---|---|---|---|---|
+| Customer | `/login` → `/account/*` | `POST /api/v1/customer/auth/login` | কাস্টমার (active/suspended; left নয়) | `customers` · guard `customer` |
+| Studio (এডমিন) | `/studio` → `/studio/*` | `POST /api/v1/studio/auth/login` | panel = `studio` রোল | `users` · guard `web` |
+| Staff | `/staff` → `/staff/*` | `POST /api/v1/staff/auth/login` | panel = `staff` রোল | `users` · guard `web` |
+| Reseller | `/reseller` → `/reseller/*` | `POST /api/v1/reseller/auth/login` | panel = `reseller` রোল + `resellers.status = active` | `users` · guard `web` |
+| Website | `/` (ডোমেইন ব্রাউজ করলে প্রথমে এটাই আসবে) | — | সবাই | — |
+
+- প্রতিটি প্যানেলের নিজস্ব `me` ও `logout`: `GET /api/v1/{panel}/auth/me`, `POST /api/v1/{panel}/auth/logout`
+- প্যানেলের ডাটা API: `/api/v1/studio/...`, `/api/v1/staff/...`, `/api/v1/reseller/...`, `/api/v1/customer/...`। প্রতিটি গ্রুপে middleware `panel:<name>` থাকবে, যা লগিন করা ইউজারের রোলের `panel` মিলিয়ে দেখবে। অন্য প্যানেলের ইউজার এলে 403।
+- রোল → প্যানেল ম্যাপ: `roles.panel` কলাম (database_schema.md §১)
+- একজন ইউজার একসাথে একটাই প্যানেলের রোল পাবে, যাতে অ্যাক্সেস পরিষ্কার থাকে।
+- লগিন rate limit: প্রতি IP + ইউজারনেমে ১ মিনিটে ৫ বার। কাস্টমার OTP: ১ মিনিটে ১টি, দিনে সর্বোচ্চ ১০টি।
+- লগিন, লগআউট আর ব্যর্থ লগিন সব audit log এ যাবে।
+- ডেভে সব URL `/smartisp` এর নিচে (যেমন `/smartisp/studio`)। ডোমেইনে অ্যাপ রুটে চলবে: `frontend/vite.config.js` এর `APP_PATH` আর Apache Alias বদলাতে হবে।
 - রেসপন্স ফরম্যাট:
   ```json
   { "success": true, "data": {...}, "meta": {"page":1,"per_page":25,"total":7000}, "message": "" }

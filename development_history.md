@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-19 — প্ল্যান আপডেট: চার প্যানেলের লগিন URL ও ওয়েবসাইট
+- **ফেজ:** ১ (প্ল্যানিং)
+- **কী করা হয়েছে (শুধু ডকুমেন্ট, কোড এখনো বদলায়নি):**
+  - URL কাঠামো: `/` ওয়েবসাইট · `/login` কাস্টমার (→ `/account`) · `/studio` এডমিন · `/staff` স্টাফ · `/reseller` রিসেলার
+  - প্রতিটি প্যানেলের আলাদা লগিন API (`/api/v1/{panel}/auth/...`), `panel:<name>` middleware, `roles.panel` কলাম
+  - নতুন রোল: `collector`, `field_staff`
+  - কাস্টমার লগিন `customers` টেবিল থেকে (guard `customer`)
+  - ফেজ ১ এ যোগ: চার প্যানেলের auth, frontend রাউট পুনর্গঠন, প্রাথমিক ওয়েবসাইট হোম পেজ
+  - ফেজ ২ এ রিসেলার প্যানেল, ফেজ ৫ এ কাস্টমার পোর্টাল `/account`, ফেজ ৮ এ স্টাফ অ্যাপ `/staff`
+- **পরিবর্তিত ফাইল:** `plan.md`, `architecture.md` (§৪ frontend কাঠামো, §৫ লগিন প্যানেল ও URL ম্যাপ), `UI.md` (§১ অ্যাপ ও লগিন পেজের নিয়ম, §৬.১ Reseller Panel), `database_schema.md` (v0.2), `chat_history.md`
+- **টেস্ট:** প্রযোজ্য নয়
+- **পরবর্তী কাজ:** Core মডিউল: চার প্যানেলের Auth API, Role/Permission seed, frontend রাউট পুনর্গঠন (`apps/admin` → `apps/studio`, `/studio`), `/login` `/staff` `/reseller` লগিন পেজ, `/` এ ওয়েবসাইট হোম পেজ, তারপর demo mode বন্ধ
+- **সমস্যা/নোট:** এখন Admin Panel `/smartisp/` এ আছে। পরের কাজে এটা `/smartisp/studio` এ সরবে।
+
 ## 2026-12-19 — প্রজেক্ট F:\web\htdocs\SmartISP365 এ স্থানান্তর ও /smartisp URL
 - **ফেজ:** ১
 - **কী করা হয়েছে:**

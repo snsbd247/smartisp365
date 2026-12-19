@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-19 · ভার্সন: v0.1 (ডিজাইন খসড়া, migration এখনো তৈরি হয়নি)
+সর্বশেষ আপডেট: 2026-12-19 · ভার্সন: v0.2 (ডিজাইন খসড়া, migration এখনো তৈরি হয়নি)
 
 ---
 
@@ -36,7 +36,15 @@
 
 ### roles / permissions / model_has_roles / model_has_permissions / role_has_permissions
 spatie/laravel-permission এর স্ট্যান্ডার্ড টেবিল।
-রোল: `super_admin`, `admin`, `manager`, `accountant`, `support`, `technician`, `reseller`, `log_officer`
+**অতিরিক্ত কলাম:** `roles.panel` varchar(20) — `studio` / `staff` / `reseller` (কোন লগিন প্যানেলে ঢুকতে পারবে)
+
+| রোল | panel |
+|---|---|
+| `super_admin`, `admin`, `manager`, `accountant`, `support`, `log_officer` | studio |
+| `technician`, `collector`, `field_staff` | staff |
+| `reseller` | reseller |
+
+কাস্টমাররা `users` টেবিলে নয়, `customers` টেবিল থেকে লগিন করে (guard `customer`)।
 
 ### branches (POP)
 id, code, name, address, lat, lng, phone, status
@@ -127,7 +135,10 @@ id, user_id, branch_id, name, mobile, balance (decimal), commission_type (percen
 | status | varchar(20) | active / suspended / left / free / pending |
 | connection_date | date | |
 | referrer | varchar(150) null | |
-| portal_password | varchar(255) null | কাস্টমার পোর্টাল |
+| portal_password | varchar(255) null | কাস্টমার পোর্টাল (`/login`), hashed |
+| portal_enabled | bool default true | পোর্টাল লগিন চালু/বন্ধ |
+| portal_last_login_at | datetime null | |
+| remember_token | varchar(100) null | |
 | notes | text null | |
 
 ### customer_documents
@@ -463,3 +474,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | তারিখ | ভার্সন | পরিবর্তন |
 |---|---|---|
 | 2026-12-19 | v0.1 | প্রাথমিক ডিজাইন খসড়া — সব মডিউল |
+| 2026-12-19 | v0.2 | চার প্যানেলের লগিন: `roles.panel` কলাম, নতুন রোল `collector` ও `field_staff`; `customers` এ `portal_enabled`, `portal_last_login_at`, `remember_token` |

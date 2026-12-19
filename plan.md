@@ -26,11 +26,23 @@
 
 ## ২. মূল সিদ্ধান্তসমূহ (Decisions)
 
-1. **Stack:** React (Vite) + Laravel 11 API + MySQL 8।
+1. **Stack:** React (Vite) + Laravel 12 API + MySQL 8।
 2. **হোস্টিং:** সব পোর্ট খোলা, প্রয়োজনে লোকাল PC/সার্ভারে হোস্ট। একই কোড cPanel ও লোকাল দুই জায়গায় চলবে (`.env` দিয়ে সুইচ)।
 3. **BTRC লগ বাধ্যতামূলক** → লোকাল সার্ভার অবশ্যই লাগবে (Syslog/NetFlow + বিশাল স্টোরেজ)।
 4. **ব্যাকআপ:** প্রতি ৩ ঘণ্টায় Google Drive, ৩০ দিন retention, পুরোনো অটো ডিলিট। BTRC লগ Drive এ যাবে না — RAID + External HDD/NAS এ দৈনিক archive।
 5. লগ স্টোরেজের জন্য ClickHouse (MySQL এ শত কোটি রো সামলানো কঠিন)।
+6. **চারটি আলাদা লগিন প্যানেল** (একই ডোমেইন, আলাদা পাথ):
+
+| কে | লগিন URL | লগিনের পর | কোন ফেজে |
+|---|---|---|---|
+| কাস্টমার | `domainname.com/login` | `domainname.com/account/...` | ফেজ ১ (লগিন) · ফেজ ৫ (পূর্ণ পোর্টাল) |
+| এডমিন (মালিক, ম্যানেজার, অ্যাকাউন্ট্যান্ট, সাপোর্ট, লগ অফিসার) | `domainname.com/studio` | `domainname.com/studio/...` | ফেজ ১ |
+| স্টাফ (টেকনিশিয়ান, কালেক্টর, ফিল্ড স্টাফ) | `domainname.com/staff` | `domainname.com/staff/...` | ফেজ ১ (লগিন) · ফেজ ৮ (পূর্ণ অ্যাপ) |
+| রিসেলার | `domainname.com/reseller` | `domainname.com/reseller/...` | ফেজ ১ (লগিন) · ফেজ ২ (পূর্ণ প্যানেল) |
+| সবাই (ওয়েবসাইট) | `domainname.com/` ব্রাউজ করলেই ওয়েবসাইট | — | ফেজ ১ (প্রাথমিক হোম পেজ) · ফেজ ১০ (পূর্ণ CMS) |
+
+   - প্রতিটি প্যানেল শুধু নিজের ধরনের ইউজারকে ঢুকতে দেবে (যেমন স্টাফ `/studio` এ লগিন করতে পারবে না)।
+   - ডেভেলপমেন্টে একই কাঠামো `/smartisp` এর নিচে: `localhost/smartisp/login`, `/smartisp/studio`, `/smartisp/staff`, `/smartisp/reseller`। ডোমেইনে গেলে অ্যাপ রুটে (`/`) চলবে, শুধু `APP_PATH` বদলাতে হবে।
 
 ---
 
@@ -66,8 +78,15 @@
 - [ ] 103.154.48.25/smartisp বাইরে থেকে যাচাই
 - [x] React + Vite প্রজেক্ট (`frontend/`) — Admin লেআউট, পুরো মেনু, লগিন (ডেমো মোড), ড্যাশবোর্ড শেল, বাংলা/English
 - [ ] Frontend কে আসল Auth API এর সাথে যুক্ত করা (backend তৈরির পর)
-- [ ] Auth: Login, Sanctum, 2FA (TOTP)
-- [ ] Role/Permission (Super Admin, Admin, Manager, Accountant, Support, Technician, Reseller, Log Officer)
+- [ ] **চার প্যানেলের Auth** (Sanctum):
+  - [ ] এডমিন — `/studio` (মোবাইল/ইমেইল + পাসওয়ার্ড + 2FA TOTP)
+  - [ ] স্টাফ — `/staff` (মোবাইল + পাসওয়ার্ড)
+  - [ ] রিসেলার — `/reseller` (মোবাইল + পাসওয়ার্ড)
+  - [ ] কাস্টমার — `/login` (কাস্টমার আইডি/মোবাইল + পাসওয়ার্ড, অথবা মোবাইল OTP)
+  - [ ] প্যানেলভিত্তিক অ্যাক্সেস নিয়ন্ত্রণ (ভুল প্যানেলে লগিন আটকানো)
+- [ ] Frontend রাউট পুনর্গঠন: Admin Panel `/` থেকে `/studio` এ; `/login`, `/staff`, `/reseller` এর লগিন পেজ ও শেল
+- [ ] `domainname.com/` এ ওয়েবসাইটের প্রাথমিক হোম পেজ (কোম্পানির নাম, প্যাকেজ, যোগাযোগ, "কাস্টমার লগিন" বাটন)। পূর্ণ CMS ওয়েবসাইট ফেজ ১০ এ।
+- [ ] Role/Permission — Studio: Super Admin, Admin, Manager, Accountant, Support, Log Officer · Staff: Technician, Collector, Field Staff · Reseller: Reseller
 - [ ] Branch/POP → Zone → Area হায়ারার্কি
 - [ ] Settings মডিউল
 - [ ] Audit log
@@ -86,6 +105,7 @@
 - [ ] ক্যাশ কালেকশন (কোন স্টাফ), আংশিক/অগ্রিম পেমেন্ট
 - [ ] Expiry, grace period, suspend রুল
 - [ ] Reseller/Sub-ISP ব্যালেন্স ও কমিশন
+- [ ] **রিসেলার প্যানেল (`/reseller`):** নিজের কাস্টমার তালিকা, নতুন কাস্টমার, রিচার্জ/বিল কালেকশন (নিজের ব্যালেন্স থেকে), ব্যালেন্স ও কমিশন রিপোর্ট, নিজের কাস্টমারের টিকেট
 - [ ] Excel ইমপোর্ট
 
 ### ফেজ ৩ — MikroTik ও RADIUS (৪–৫ সপ্তাহ)
@@ -118,7 +138,7 @@
 - [ ] bKash (Tokenized), Nagad, SSLCommerz/aamarPay
 - [ ] Hotspot: লগিন পেজ থেকে কেনা → অটো ভাউচার → SMS → অটো লগিন
 - [ ] অনলাইন পেমেন্টে তাৎক্ষণিক reconnect
-- [ ] কাস্টমার পোর্টাল (PWA)
+- [ ] কাস্টমার পোর্টাল (PWA) — লগিন `/login`, পোর্টাল `/account`: বিল, পেমেন্ট, প্যাকেজ আপগ্রেড, ব্যবহার, অভিযোগ
 - [ ] SMS: রিমাইন্ডার, expiry নোটিশ, পেমেন্ট কনফার্মেশন
 - [ ] Reconciliation + callback ফেইল হলে ৫ মিনিট পর পর ভেরিফাই
 
@@ -142,7 +162,7 @@
 ### ফেজ ৮ — সাপোর্ট, ফিল্ড অপারেশন ও NOC (৩–৪ সপ্তাহ)
 - [ ] টিকেট, SLA, অ্যাসাইন
 - [ ] নতুন কানেকশন workflow
-- [ ] টেকনিশিয়ান অ্যাপ (PWA): GPS check-in, ছবি, কাস্টমার OTP
+- [ ] স্টাফ অ্যাপ (PWA, `/staff`): কাজের তালিকা, GPS check-in, ছবি, কাস্টমার OTP, বিল কালেকশন, ONU সিগন্যাল চেক
 - [ ] লাইভ NOC ড্যাশবোর্ড (নেটওয়ার্ক + লগ + ব্যাকআপ স্ট্যাটাস)
 - [ ] এলাকাভিত্তিক বাল্ক নোটিশ
 
@@ -155,7 +175,7 @@
 
 ### ফেজ ১০ — HRM, Website, টেস্টিং ও Go-Live (৫ সপ্তাহ)
 - [ ] HRM: Employee, Attendance (ZKTeco/GPS), Leave, Payroll, Commission
-- [ ] Website CMS: প্যাকেজ, কভারেজ ম্যাপ, অনলাইন আবেদন, Quick Pay, SEO
+- [ ] Website CMS (`domainname.com/`): প্যাকেজ, কভারেজ ম্যাপ, অনলাইন আবেদন, Quick Pay, SEO; হেডারে "কাস্টমার লগিন" (`/login`) লিংক
 - [ ] Executive ড্যাশবোর্ড ও রিপোর্ট
 - [ ] BTRC compliance audit
 - [ ] Disaster Recovery টেস্ট (Google Drive থেকে নতুন সার্ভারে ≤ ২ ঘণ্টা)
