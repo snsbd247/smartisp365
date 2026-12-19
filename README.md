@@ -16,5 +16,5 @@ ISP ব্যবসার ফুল অটোমেশন সফটওয়্�
 
 ## ফোল্ডার
 - `backend/` — Laravel API (শীঘ্রই)
-- `frontend/` — React অ্যাপ (শীঘ্রই)
+- `frontend/` — React অ্যাপ। চালাতে: `cd frontend && npm install && npm run dev` (backend ছাড়া UI দেখতে `.env.local` এ `VITE_DEMO_MODE=true`)
 - `deploy/` — সার্ভার, ব্যাকআপ, লগ সিস্টেম স্ক্রিপ্ট (শীঘ্রই)

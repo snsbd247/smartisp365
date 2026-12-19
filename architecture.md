@@ -66,7 +66,7 @@
 
 | স্তর | টেকনোলজি |
 |---|---|
-| Frontend | React 18, Vite, React Router, TanStack Query, Ant Design, Recharts, React Flow, i18next (বাংলা/English) |
+| Frontend | React 19, Vite 8, React Router 7, TanStack Query, Ant Design 6, Recharts, React Flow, i18next (বাংলা/English), oxlint |
 | Map | Google Maps JS API (বিকল্প: Leaflet + OSM) |
 | Backend | Laravel 11, Sanctum, spatie/laravel-permission, Reverb, Horizon, laravel-excel, dompdf |
 | Database | MySQL 8, ClickHouse, Redis |
@@ -130,8 +130,11 @@ backend/app/Modules/
 ### Frontend (React) কাঠামো
 ```
 frontend/src/
+├── main.jsx · App.jsx   # providers (antd ConfigProvider, React Query, Auth) + routes
+├── theme.js             # ডিজাইন টোকেন (UI.md §২)
+├── auth/                # AuthContext (Sanctum cookie / ডেমো মোড), RequireAuth
 ├── apps/
-│   ├── admin/      # অ্যাডমিন প্যানেল
+│   ├── admin/      # অ্যাডমিন প্যানেল — menu.jsx (মেনু + রাউট + ফেজ), layout/, pages/
 │   ├── portal/     # কাস্টমার পোর্টাল (PWA)
 │   ├── tech/       # টেকনিশিয়ান অ্যাপ (PWA)
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা
@@ -139,10 +142,14 @@ frontend/src/
 ├── components/     # শেয়ার্ড UI কম্পোনেন্ট
 ├── api/            # API client (axios + TanStack Query)
 ├── hooks/
-├── i18n/           # bn, en
+├── i18n/           # bn.js, en.js
 ├── store/
 └── utils/
 ```
+- **নতুন মেনু/পেজ যোগ:** `apps/admin/menu.jsx` এ এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো তৈরি না হওয়া পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)।
+- **ডেমো মোড:** `frontend/.env.local` এ `VITE_DEMO_MODE=true` দিলে backend ছাড়াই UI দেখা যায়। প্রোডাকশনে অবশ্যই `false`।
+- **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`)।
+- Windows এ `.env` ফাইল PowerShell দিয়ে লিখলে BOM যোগ হয়, তখন Vite ভেরিয়েবল পড়ে না। BOM ছাড়া UTF-8 এ লিখতে হবে।
 
 ---
 

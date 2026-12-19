@@ -38,7 +38,7 @@
 
 | ফেজ | নাম | সময় | স্ট্যাটাস |
 |---|---|---|---|
-| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 শুরু হয়েছে (ডকুমেন্টেশন সম্পন্ন) |
+| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন + frontend কাঠামো সম্পন্ন; backend এর জন্য PHP দরকার) |
 | ২ | কাস্টমার, KYC, প্যাকেজ ও বিলিং | ৩–৪ সপ্তাহ | ⚪ বাকি |
 | ৩ | MikroTik ও RADIUS | ৪–৫ সপ্তাহ | ⚪ বাকি |
 | ৪ | BTRC লগ সিস্টেম | ৪–৫ সপ্তাহ | ⚪ বাকি |
@@ -61,7 +61,8 @@
 - [x] প্রজেক্ট ডকুমেন্টেশন (plan, architecture, schema, UI, history)
 - [x] GitHub রিপো সেটআপ
 - [ ] Laravel 11 API প্রজেক্ট (`backend/`)
-- [ ] React + Vite প্রজেক্ট (`frontend/`)
+- [x] React + Vite প্রজেক্ট (`frontend/`) — Admin লেআউট, পুরো মেনু, লগিন (ডেমো মোড), ড্যাশবোর্ড শেল, বাংলা/English
+- [ ] Frontend কে আসল Auth API এর সাথে যুক্ত করা (backend তৈরির পর)
 - [ ] Auth: Login, Sanctum, 2FA (TOTP)
 - [ ] Role/Permission (Super Admin, Admin, Manager, Accountant, Support, Technician, Reseller, Log Officer)
 - [ ] Branch/POP → Zone → Area হায়ারার্কি

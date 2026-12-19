@@ -15,6 +15,25 @@
 
 ---
 
+## 2026-12-19 — Frontend কাঠামো (Admin Panel শেল)
+- **ফেজ:** ১
+- **কী করা হয়েছে:**
+  - `frontend/` এ Vite + React 19 প্রজেক্ট; লাইব্রেরি: antd 6, @ant-design/icons, react-router-dom 7, @tanstack/react-query, axios, i18next, react-i18next, dayjs
+  - থিম টোকেন (`src/theme.js`), বাংলা/English i18n (`src/i18n/`), ফন্ট Hind Siliguri + Inter
+  - API client (`src/api/client.js`): `/api/v1`, Sanctum cookie, 401 হলে লগিনে পাঠায়
+  - Auth (`src/auth/`): AuthContext + RequireAuth; `VITE_DEMO_MODE=true` হলে backend ছাড়াই লগিন
+  - Admin লেআউট: সাইডবার মেনু (UI.md এর পুরো মেনু, প্রতিটি পেজের ফেজ নম্বর সহ), হেডার
+  - পেজ: Login, Dashboard (KPI শেল), ComingSoon প্লেসহোল্ডার
+- **পরিবর্তিত ফাইল:** `frontend/*` (নতুন), `plan.md`, `architecture.md`, `UI.md`
+- **টেস্ট:** `npm run build` সফল, `npm run lint` (oxlint) কোনো সতর্কতা নেই; ব্রাউজারে ডেমো লগিন → ড্যাশবোর্ড → মেনু নেভিগেশন → ভাষা পরিবর্তন যাচাই করা হয়েছে
+- **পরবর্তী কাজ:**
+  1. ডেভেলপমেন্ট পিসিতে PHP 8.3 + Composer + MySQL (Laragon) ইনস্টল
+  2. `backend/` এ Laravel 11 + Core মডিউল (Auth, Role, Branch/Zone/Area, Settings, Audit log)
+  3. Frontend কে আসল `/auth/login`, `/auth/me`, `/auth/logout` API তে যুক্ত করা
+- **সমস্যা/নোট:**
+  - বান্ডেল ~1.1 MB (antd); পরে পেজভিত্তিক lazy-load (code splitting) করতে হবে
+  - PowerShell দিয়ে লেখা `.env.local` এ BOM ছিল, তাই Vite ভেরিয়েবল পড়েনি। BOM ছাড়া লিখে ঠিক করা হয়েছে।
+
 ## 2026-12-19 — প্রজেক্ট প্ল্যানিং ও ডকুমেন্টেশন
 - **ফেজ:** ১ (শুরু)
 - **কী করা হয়েছে:**
