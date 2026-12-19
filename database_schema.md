@@ -100,6 +100,27 @@ id, backup_id, status (success / failed), duration_sec, tables_count, rows_check
 
 সেটিং (`settings`): `backup.encryption_key` (encrypted), `notification.telegram_bot_token` (encrypted), `notification.telegram_chat_id`। সময়সূচি ও মেয়াদ `backend/config/backup.php` এ।
 
+## ২ক. অ্যালার্ট ও সার্ভার হেলথ
+
+### alerts ✔
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| key | varchar(150) | একই সমস্যার একটাই খোলা অ্যালার্ট, যেমন `server:disk:F:`, `backup:failed:database`; পরে `router:5:offline` |
+| type | varchar(40) | disk / memory / cpu / web / database / server_down / backup_failed / ...; পরে offline / low_signal / los / log_stopped |
+| severity | varchar(20) | warning / critical |
+| message | text | |
+| status | varchar(20) | open / acknowledged / resolved |
+| opened_at, last_seen_at | datetime | |
+| acknowledged_by, acknowledged_at | null | users.id |
+| resolved_at | datetime null | ১৮০ দিন পর মোছা হয় |
+| notified_at, resolve_notified_at | datetime null | Telegram এ কখন গেছে |
+
+Index: (key, status), (status, opened_at)
+
+### server_metrics ✔
+id, checked_at (index), cpu_percent, memory_percent, results (json: সব চেকের ফল)। প্রতি ৫ মিনিটে একটা, ৭ দিন থাকে।
+
 ---
 
 ## ৩. Customer & Package
@@ -250,7 +271,7 @@ index(public_ip, port_start, valid_from)
 id, branch_id, type (switch / server / ap / other), name, host, snmp_version, snmp_community [ENC], model, status, last_seen_at
 
 ### device_alerts
-id, device_type, device_id, severity (info / warning / critical), type (offline / low_signal / los / high_cpu / log_stopped / backup_failed ...), message, status (open / acknowledged / resolved), acknowledged_by, resolved_at
+আলাদা টেবিল লাগবে না; §২ক এর `alerts` ব্যবহার হবে।
 
 ### radius ডাটাবেস (FreeRADIUS স্ট্যান্ডার্ড)
 `nas`, `radcheck`, `radreply`, `radgroupcheck`, `radgroupreply`, `radusergroup`, `radacct`, `radpostauth`
@@ -488,3 +509,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-19 | v0.2 (প্রয়োগ) | প্রথম migration: `branches`, `zones`, `areas`, `users`, spatie permission টেবিল (+`roles.panel`), `personal_access_tokens`, `settings`, `audit_logs`, `resellers`, `customers`। কোনো ডিজাইন বদল নেই। |
 | 2026-12-19 | v0.2 (ডাটা) | টেবিল বদলায়নি। ৭টি permission ও ডিফল্ট রোল-অনুমতি seed; `settings.company` এর key তালিকা নির্ধারণ। |
 | 2026-12-20 | v0.3 | নতুন টেবিল `backups`, `backup_restore_tests`। খসড়ার তুলনায় যোগ: `is_full`, `key_fingerprint`, `upload_error`, `created_by`; বাদ: `drive_file_id` (rclone পাথ দিয়ে কাজ করে)। permission `backup.view`, `backup.manage`। |
+| 2026-12-20 | v0.4 | নতুন টেবিল `alerts`, `server_metrics`। খসড়ার `device_alerts` বাদ, সব অ্যালার্ট `alerts` এ। permission `health.view`, `health.manage`। |

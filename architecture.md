@@ -144,12 +144,13 @@ smartisp365/
 ```
 backend/app/Modules/
 ├── Core/          # Auth, User, Role, Branch, Zone, Area, Setting, AuditLog
+├── Monitoring/    # সার্ভার হেলথ: Probe (মাপ নেয়), HealthMonitor (বিচার করে), DatabaseWatch, ServerMetric
 ├── Backup/        # Models, Services (BackupService, RestoreService), Support (Cipher, Database, Drive, BackupKey), Jobs, Console
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
 ├── Billing/       # Invoice, Payment, Ledger
 ├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook
-├── Network/       # Router, Radius, Hotspot, IP, Monitoring
+├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
 ├── Olt/           # OLT, PON, ONU, Driver
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
@@ -158,7 +159,7 @@ backend/app/Modules/
 ├── Inventory/
 ├── Hrm/
 ├── Cms/           # Website
-└── Notification/  # Telegram (তৈরি), SMS, Email
+└── Notification/  # Alert, AlertCenter, Telegram (তৈরি); SMS, Email পরে
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -229,7 +230,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে Global Scope।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`settings`, `branches`, `users`, `audit`, `backup` × `view`/`manage`)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা বা পাসওয়ার্ড রিসেটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -325,7 +326,32 @@ backup:run --due (প্রতি ৫ মিনিটে দেখে; এই �
 - **রিস্টোর শুধু কমান্ড লাইনে** (`backup:restore`); ওয়েবে রাখা হয়নি। চলতি ডাটাবেসে করলে নাম টাইপ করতে হয় আর আগে একটা নিরাপত্তা কপি নেয়।
 - **Drive scope** `drive.file`: অ্যাপ শুধু নিজের বানানো ফাইল দেখতে পায়। সংযোগের তথ্য `storage/app/rclone.conf` (git এ নেই, ওয়েব থেকে বন্ধ)।
 - RADIUS ডাটাবেস ফেজ ৩ এ তৈরি হলে dump এ যোগ করতে হবে।
-- **API** (`/api/v1/studio/backups`): `GET /`, `GET status` (`backup.view`); `POST /`, `GET {id}/download`, `PUT telegram`, `POST telegram/test` (`backup.manage`); `POST key`, `POST key/reveal` (সুপার এডমিন + পাসওয়ার্ড)।
+- **API** (`/api/v1/studio/backups`): `GET /`, `GET status` (`backup.view`); `POST /`, `GET {id}/download` (`backup.manage`); `POST key`, `POST key/reveal` (সুপার এডমিন + পাসওয়ার্ড)।
+
+### চ) সার্ভার হেলথ ও অ্যালার্ট
+```
+health:check (প্রতি ৫ মিনিট) → Probe মাপে → HealthMonitor বিচার করে → server_metrics
+   → AlertCenter::raise()/resolve() → alerts → flush() → Telegram (এক বার্তায় সব নতুন খবর)
+```
+| চেক | সতর্কতা / জরুরি | কতবার পরপর |
+|---|---|---|
+| CPU | ৯০% / — | ৩ |
+| RAM | ৯০% / ৯৭% | ৩ |
+| ডিস্ক (অ্যাপ, ডাটাবেস, ব্যাকআপ যেখানে) | ৮০% / ৯০% | ১ |
+| ওয়েব সার্ভার (`/up`) | — / সাড়া নেই | ২ |
+| ডাটাবেস সংযোগ | ৮০% / ৯৫% | ১ |
+| ইন্টারনেট | — / নেই | ২ |
+| ঘড়ি (NTP) | ২ সে. / ৬০ সে. | ২ |
+| আটকে থাকা queue | ৩০ মিনিট / — | ১ |
+| ব্যর্থ কাজ (২৪ ঘণ্টা) | ১টি / — | ১ |
+| ব্যাকআপ | — / ৪ ঘণ্টার বেশি পুরোনো | ১ |
+
+সীমা `backend/config/monitoring.php` এ।
+- **নতুন মডিউল থেকে অ্যালার্ট:** `AlertCenter::raise($key, $type, $severity, $message)`, ঠিক হলে `resolve($key)`। একই `key` এর একটাই খোলা অ্যালার্ট থাকে। রাউটার/OLT (ফেজ ৩, ৬) ও BTRC লগ (ফেজ ৪) এটাই ব্যবহার করবে। `health:check` প্রতি ৫ মিনিটে `flush()` করে।
+- **বার্তা কখন যায়:** নতুন হলে, বেশি খারাপ হলে, ঠিক হলে; জরুরি অ্যালার্ট "দেখেছি" না চাপা পর্যন্ত ২৪ ঘণ্টা পরপর। নেট না থাকলে পরে যায়।
+- **ডাটাবেস বন্ধ হলে** cache ও সেটিংসও পড়া যায় না। তখন `schedule:run` এর এরর থেকে `DatabaseWatch` ধরে; Telegram এর তথ্য নেয় `storage/app/telegram.enc` (এনক্রিপ্টেড) থেকে, অবস্থা রাখে `storage/framework/database-down.json` এ। ডাটাবেস ফিরলে `alerts` এ লেখা হয়।
+- **সার্ভার বন্ধ হলে** নিজে জানাতে পারে না; চালু হওয়ার পর কতক্ষণ বন্ধ ছিল জানায়। সাথে সাথে জানতে বাইরের কোনো সার্ভিস (যেমন UptimeRobot) দিয়ে `/up` দেখতে হবে।
+- **API:** `GET studio/health`, `GET studio/alerts`, `GET studio/alerts/active` (`health.view`); `POST studio/alerts/{id}/acknowledge`, `GET|PUT studio/telegram`, `POST studio/telegram/test` (`health.manage`)
 
 ---
 

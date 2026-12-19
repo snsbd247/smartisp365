@@ -1,11 +1,12 @@
 import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Badge, Dropdown, Input, Layout, Menu, Select, Skeleton, Space, Typography, theme } from 'antd'
-import { BellOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { Avatar, Dropdown, Grid, Input, Layout, Menu, Select, Skeleton, Space, Typography, theme } from 'antd'
+import { LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import AlertBell from '../components/AlertBell'
 
 const { Header, Sider, Content } = Layout
 
@@ -16,6 +17,7 @@ export default function StudioLayout() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const { token } = theme.useToken()
+  const wide = Grid.useBreakpoint().md !== false // মোবাইলে হেডারে শুধু দরকারি জিনিস
 
   const selected = location.pathname
   const parent = findParentKey(selected)
@@ -83,18 +85,20 @@ export default function StudioLayout() {
             zIndex: 10,
           }}
         >
-          <Select value="all" style={{ width: 160 }} options={[{ value: 'all', label: user.branch?.name || t('common.allBranches') }]} />
-          <Input prefix={<SearchOutlined />} placeholder={t('common.search')} style={{ maxWidth: 420 }} allowClear />
+          {wide && (
+            <>
+              <Select value="all" style={{ width: 160 }} options={[{ value: 'all', label: user.branch?.name || t('common.allBranches') }]} />
+              <Input prefix={<SearchOutlined />} placeholder={t('common.search')} style={{ maxWidth: 420 }} allowClear />
+            </>
+          )}
           <div style={{ flex: 1 }} />
-          <Space size="large">
+          <Space size={wide ? 'large' : 'middle'}>
             <LanguageSwitch />
-            <Badge count={0} size="small">
-              <BellOutlined style={{ fontSize: 18 }} />
-            </Badge>
+            {can('health.view') && <AlertBell />}
             <Dropdown menu={userMenu} trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>
                 <Avatar size="small" icon={<UserOutlined />} />
-                <Typography.Text>{user?.name}</Typography.Text>
+                {wide && <Typography.Text>{user?.name}</Typography.Text>}
               </Space>
             </Dropdown>
           </Space>

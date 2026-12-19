@@ -4,6 +4,7 @@ namespace App\Modules\Core\Models;
 
 use App\Modules\Backup\Models\Backup;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Notification\Models\Alert;
 use App\Modules\Customer\Models\Reseller;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ class AuditLog extends Model
         'reseller' => Reseller::class,
         'customer' => Customer::class,
         'backup' => Backup::class,
+        'alert' => Alert::class,
     ];
 
     protected $guarded = [];

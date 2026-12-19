@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, App, Button, Card, Col, Form, Input, Modal, Result, Row, Select, Skeleton, Space, Tag, Tooltip, Typography } from 'antd'
 import { CloudOutlined, CloudUploadOutlined, DownloadOutlined, KeyOutlined, LaptopOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
@@ -145,25 +146,16 @@ export default function Backup() {
           </>
         }
       />
-      {manage && (
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-          <Col xs={24} lg={12}>
-            <TelegramCard status={status} />
-          </Col>
-          {isSuper && status.key_created && (
-            <Col xs={24} lg={12}>
-              <Card title="Encryption key" style={{ height: '100%' }}>
-                <Typography.Paragraph>{t('backup.keyHelp')}</Typography.Paragraph>
-                <Typography.Paragraph type="secondary">
-                  {t('backup.fingerprint')}: <Typography.Text code>{status.key_fingerprint}</Typography.Text>
-                </Typography.Paragraph>
-                <Button icon={<KeyOutlined />} onClick={() => setKeyAction('reveal')}>
-                  {t('backup.showKey')}
-                </Button>
-              </Card>
-            </Col>
-          )}
-        </Row>
+      {isSuper && status.key_created && (
+        <Card title="Encryption key" style={{ marginTop: 16, maxWidth: 640 }}>
+          <Typography.Paragraph>{t('backup.keyHelp')}</Typography.Paragraph>
+          <Typography.Paragraph type="secondary">
+            {t('backup.fingerprint')}: <Typography.Text code>{status.key_fingerprint}</Typography.Text>
+          </Typography.Paragraph>
+          <Button icon={<KeyOutlined />} onClick={() => setKeyAction('reveal')}>
+            {t('backup.showKey')}
+          </Button>
+        </Card>
       )}
       {keyAction && <KeyModal action={keyAction} onClose={() => setKeyAction(null)} />}
     </>
@@ -188,6 +180,11 @@ function Notices({ status, isSuper, onCreateKey }) {
     !status.scheduler_running && { type: 'error', title: t('backup.noScheduler'), description: t('backup.noSchedulerHelp') },
     status.restore_test?.status === 'failed' && { type: 'error', title: t('backup.restoreFailed'), description: status.restore_test.error },
     !status.drive_connected && { type: 'info', title: t('backup.noDrive'), description: t('backup.noDriveHelp') },
+    !status.telegram_configured && {
+      type: 'info',
+      title: t('telegram.notSet'),
+      action: <Link to="/studio/settings/health">{t('menu.health')}</Link>,
+    },
   ].filter(Boolean)
 
   return notices.map((notice) => <Alert key={notice.title} showIcon style={{ marginBottom: 12 }} {...notice} />)
@@ -302,57 +299,5 @@ function KeyModal({ action, onClose }) {
         </Form>
       )}
     </Modal>
-  )
-}
-
-function TelegramCard({ status }) {
-  const { t } = useTranslation()
-  const { message } = App.useApp()
-  const queryClient = useQueryClient()
-  const [form] = Form.useForm()
-  const [busy, setBusy] = useState(null)
-
-  async function run(name, request) {
-    clearFormErrors(form)
-    setBusy(name)
-    try {
-      const res = await request()
-      message.success(res.data.message)
-      if (name === 'save') form.resetFields(['bot_token'])
-      queryClient.invalidateQueries({ queryKey: [...BACKUPS_KEY, 'status'] })
-    } catch (e) {
-      form.setFields(formErrors(e))
-      message.error(apiErrorMessage(e))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  return (
-    <Card title={t('backup.telegram')} extra={status.telegram_configured && <Tag color="success">{t('status.active')}</Tag>} style={{ height: '100%' }}>
-      <Typography.Paragraph type="secondary">{t('backup.telegramHelp')}</Typography.Paragraph>
-      <Form
-        form={form}
-        layout="vertical"
-        initialValues={{ chat_id: status.telegram_chat_id }}
-        onFinish={(values) => run('save', () => api.put('/studio/backups/telegram', values))}
-        autoComplete="off"
-      >
-        <Form.Item name="bot_token" label="Bot token" rules={[{ required: !status.telegram_configured, message: t('login.required') }]}>
-          <Input.Password autoComplete="new-password" placeholder={status.telegram_configured ? t('backup.tokenSaved') : '123456789:AA…'} />
-        </Form.Item>
-        <Form.Item name="chat_id" label="Chat ID" rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
-          <Input placeholder="-1001234567890" />
-        </Form.Item>
-        <Space wrap>
-          <Button type="primary" htmlType="submit" loading={busy === 'save'}>
-            {t('common.save')}
-          </Button>
-          <Button disabled={!status.telegram_configured} loading={busy === 'test'} onClick={() => run('test', () => api.post('/studio/backups/telegram/test'))}>
-            {t('backup.sendTest')}
-          </Button>
-        </Space>
-      </Form>
-    </Card>
   )
 }

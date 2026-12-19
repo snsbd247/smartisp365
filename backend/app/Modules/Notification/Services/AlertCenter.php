@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Modules\Notification\Services;
+
+use App\Modules\Notification\Models\Alert;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * সব অ্যালার্টের এক জায়গা: raise() → resolve() → flush() (Telegram)।
+ * একই key এর সমস্যা চলতে থাকলে নতুন অ্যালার্ট হয় না। বার্তা না গেলে (নেট নেই) পরের flush এ আবার চেষ্টা।
+ */
+class AlertCenter
+{
+    private const REMIND_HOURS = 24;
+
+    private const PER_MESSAGE = 15; // Telegram এর এক বার্তায় ৪০৯৬ অক্ষর
+
+    public function __construct(private Telegram $telegram) {}
+
+    public function raise(string $key, string $type, string $severity, string $message): Alert
+    {
+        $alert = Alert::active()->where('key', $key)->first();
+        $fields = ['severity' => $severity, 'message' => mb_substr($message, 0, 1000), 'last_seen_at' => now()];
+        if (! $alert) {
+            return Alert::create($fields + ['key' => $key, 'type' => $type, 'status' => 'open', 'opened_at' => now()]);
+        }
+        if ($severity === Alert::CRITICAL && $alert->severity === Alert::WARNING) {
+            $fields += ['notified_at' => null, 'status' => 'open']; // আরও খারাপ হয়েছে, আবার জানাতে হবে
+        }
+        $alert->update($fields);
+
+        return $alert;
+    }
+
+    public function resolve(string $key): void
+    {
+        Alert::active()->where('key', $key)->update(['status' => 'resolved', 'resolved_at' => now()]);
+    }
+
+    public function isActive(string $key): bool
+    {
+        return Alert::active()->where('key', $key)->exists();
+    }
+
+    /** যা ঘটার সময় লেখা যায়নি (সার্ভার বা ডাটাবেস বন্ধ ছিল), পরে জানা গেছে */
+    public function recordPast(string $key, string $type, string $message, CarbonInterface $from, bool $notified = false): void
+    {
+        Alert::create([
+            'key' => $key, 'type' => $type, 'severity' => Alert::CRITICAL, 'message' => $message, 'status' => 'resolved',
+            'opened_at' => $from, 'last_seen_at' => now(), 'resolved_at' => now(), 'notified_at' => $notified ? $from : null,
+        ]);
+    }
+
+    /** যেসব খবর এখনো যায়নি সেগুলো এক বার্তায় পাঠায় */
+    public function flush(): void
+    {
+        if (! $this->telegram->configured()) {
+            return;
+        }
+        Cache::lock('alerts.flush', 60)->get(function () {
+            $pending = Alert::query()
+                ->where(fn ($q) => $q->active()->whereNull('notified_at'))
+                ->orWhere(fn ($q) => $q->where('status', 'open')->where('severity', Alert::CRITICAL)->where('notified_at', '<', now()->subHours(self::REMIND_HOURS)))
+                ->orWhere(fn ($q) => $q->where('status', 'resolved')->whereNull('resolve_notified_at')->where('resolved_at', '>', now()->subDay()))
+                ->orderBy('opened_at')->limit(self::PER_MESSAGE)->get();
+
+            if ($pending->isEmpty() || ! $this->telegram->send($pending->map(fn (Alert $alert) => $this->line($alert))->implode("\n\n"))) {
+                return;
+            }
+            foreach ($pending as $alert) {
+                // পাঠানোর মাঝে অন্য প্রসেস অ্যালার্ট বদলাতে পারে, তাই শুধু এই দুই কলামই লেখা হয়
+                Alert::whereKey($alert->id)->update($alert->status === 'resolved'
+                    ? ['resolve_notified_at' => now(), 'notified_at' => $alert->notified_at ?? now()]
+                    : ['notified_at' => now()]);
+            }
+        });
+    }
+
+    private function line(Alert $alert): string
+    {
+        $text = mb_substr($alert->message, 0, 220);
+        if ($alert->status === 'resolved') {
+            $for = $alert->opened_at->diffForHumans($alert->resolved_at, true);
+
+            return $alert->notified_at
+                ? "✅ ঠিক হয়েছে ({$for} পর): {$text}"
+                : "✅ সমস্যা হয়েছিল, এখন ঠিক আছে: {$text}\n{$alert->opened_at->format('d-m-Y h:i A')} থেকে {$for}";
+        }
+        $icon = $alert->severity === Alert::CRITICAL ? '🔴' : '⚠️';
+
+        return $alert->notified_at
+            ? "{$icon} এখনো ঠিক হয়নি ({$alert->opened_at->diffForHumans(now(), true)}): {$text}"
+            : "{$icon} {$text}";
+    }
+}

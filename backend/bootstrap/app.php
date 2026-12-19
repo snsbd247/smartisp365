@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Middleware\EnsurePanel;
+use App\Modules\Monitoring\Support\DatabaseWatch;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'api/v1', // architecture.md §৫
     )
-    ->withCommands([__DIR__.'/../app/Modules/Backup/Console'])
+    ->withCommands([__DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console'])
     ->withMiddleware(function (Middleware $middleware): void {
         // SPA (একই ডোমেইন) → Sanctum session cookie auth; SANCTUM_STATEFUL_DOMAINS দেখুন
         $middleware->statefulApi();
@@ -31,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsurePanel::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(function (PDOException $e) {
+            app(DatabaseWatch::class)->inspect($e);
+        });
+
         // API এরর সবসময় { success: false, message, errors? } ফরম্যাটে (architecture.md §৫)
         $isApi = fn (Request $request) => $request->is('api/*');
 

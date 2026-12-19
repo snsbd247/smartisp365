@@ -8,14 +8,15 @@ use App\Modules\Backup\Support\BackupKey;
 use App\Modules\Backup\Support\Cipher;
 use App\Modules\Backup\Support\Database;
 use App\Modules\Backup\Support\Drive;
-use App\Modules\Notification\Services\Telegram;
+use App\Modules\Notification\Models\Alert;
+use App\Modules\Notification\Services\AlertCenter;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
 use Throwable;
 
 class RestoreService
 {
-    public function __construct(private Database $database, private Drive $drive, private Telegram $telegram) {}
+    public function __construct(private Database $database, private Drive $drive, private AlertCenter $alerts) {}
 
     /** এনক্রিপ্টেড .sql.gz.enc ফাইল → $database (ডাটাবেস আগে থেকে থাকতে হবে) */
     public function importDatabase(string $file, string $key, string $database): void
@@ -94,7 +95,7 @@ class RestoreService
             report($e);
             $result->status = 'failed';
             $result->error = mb_substr($e->getMessage(), 0, 2000);
-            $this->telegram->alert("ব্যাকআপ রিস্টোর টেস্ট ব্যর্থ\n".mb_substr($e->getMessage(), 0, 500));
+            $this->alerts->raise('backup:restore_test', 'restore_test', Alert::CRITICAL, 'ব্যাকআপ রিস্টোর টেস্ট ব্যর্থ: '.$e->getMessage());
         } finally {
             try {
                 $this->database->drop($temp);
@@ -104,6 +105,10 @@ class RestoreService
         }
         $result->duration_sec = (int) round(microtime(true) - $started);
         $result->save();
+        if ($result->status === 'success') {
+            $this->alerts->resolve('backup:restore_test');
+        }
+        $this->alerts->flush();
 
         return $result;
     }

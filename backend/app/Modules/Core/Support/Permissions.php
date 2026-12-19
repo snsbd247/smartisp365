@@ -16,6 +16,7 @@ final class Permissions
         'users' => ['users.view', 'users.manage'],
         'audit' => ['audit.view'],
         'backup' => ['backup.view', 'backup.manage'],
+        'health' => ['health.view', 'health.manage'],
     ];
 
     /**

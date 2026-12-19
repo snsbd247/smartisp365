@@ -7,7 +7,8 @@ use App\Modules\Backup\Support\BackupKey;
 use App\Modules\Backup\Support\Cipher;
 use App\Modules\Backup\Support\Database;
 use App\Modules\Backup\Support\Drive;
-use App\Modules\Notification\Services\Telegram;
+use App\Modules\Notification\Models\Alert;
+use App\Modules\Notification\Services\AlertCenter;
 use Carbon\CarbonInterface;
 use FilesystemIterator;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,7 @@ class BackupService
 
     private const LOCK_SECONDS = 4 * 3600;
 
-    public function __construct(private Database $database, private Drive $drive, private Telegram $telegram) {}
+    public function __construct(private Database $database, private Drive $drive, private AlertCenter $alerts) {}
 
     /** পুরো চক্র। সব ঠিক থাকলে true; কোনো ধাপ ব্যর্থ হলে backups এ রেকর্ড ও Telegram অ্যালার্ট। */
     public function run(string $trigger, ?int $userId = null): bool
@@ -48,6 +49,7 @@ class BackupService
             return $ok;
         } finally {
             $lock->release();
+            $this->alerts->flush();
         }
     }
 
@@ -186,13 +188,15 @@ class BackupService
                 'status' => 'success', 'local_path' => $relative, 'size_bytes' => filesize($path),
                 'sha256' => hash_file('sha256', $path), 'finished_at' => now(),
             ]);
+            $this->alerts->resolve("backup:failed:{$type}");
 
             return true;
         } catch (Throwable $e) {
             report($e);
             File::delete($path.'.partial');
             $backup->update(['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 2000), 'finished_at' => now()]);
-            $this->telegram->alert("ব্যাকআপ ব্যর্থ ({$type})\n".mb_substr($e->getMessage(), 0, 500));
+            $label = $type === Backup::DATABASE ? 'ডাটাবেস' : 'ফাইল';
+            $this->alerts->raise("backup:failed:{$type}", 'backup_failed', Alert::CRITICAL, "{$label} ব্যাকআপ ব্যর্থ: ".$e->getMessage());
 
             return false;
         }
@@ -215,11 +219,13 @@ class BackupService
             } catch (Throwable $e) {
                 report($e);
                 $backup->update(['upload_error' => mb_substr($e->getMessage(), 0, 2000)]);
-                $this->telegram->alert("ব্যাকআপ Google Drive এ যায়নি (লোকাল কপি আছে)\n".mb_substr($e->getMessage(), 0, 500));
+                $this->alerts->raise('backup:upload', 'backup_upload', Alert::WARNING, 'ব্যাকআপ Google Drive এ যায়নি (সার্ভারে কপি আছে): '.$e->getMessage());
 
                 return false; // নেট না থাকলে বাকিগুলোও যাবে না; পরেরবার আবার চেষ্টা
             }
         }
+
+        $this->alerts->resolve('backup:upload');
 
         try {
             Cache::forever(self::USAGE_CACHE, $this->drive->usage());

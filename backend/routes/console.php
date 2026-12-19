@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Schedule;
 // Studio তে "scheduler চলছে কি না" দেখানোর জন্য
 Schedule::call(fn () => Cache::put('scheduler.heartbeat', now()->timestamp, 3600))->everyMinute()->name('heartbeat');
 
+Schedule::command('health:check')->everyFiveMinutes()->withoutOverlapping(10);
+
 // 00, 03, 06 … টায় চলে; পিসি বন্ধ থাকায় বাদ গেলে চালু হওয়ার ৫ মিনিটের মধ্যে
 Schedule::command('backup:run --due')->everyFiveMinutes()->withoutOverlapping(240);
 Schedule::command('backup:restore-test')->weeklyOn(5, '04:00')->withoutOverlapping(240);

@@ -10,7 +10,6 @@ use App\Modules\Backup\Models\RestoreTest;
 use App\Modules\Backup\Services\BackupService;
 use App\Modules\Backup\Support\BackupKey;
 use App\Modules\Backup\Support\Drive;
-use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Notification\Services\Telegram;
@@ -67,7 +66,6 @@ class BackupController extends Controller
                 'tables_count' => $test->tables_count, 'rows_checked' => $test->rows_checked, 'error' => $test->error,
             ] : null,
             'telegram_configured' => $telegram->configured(),
-            'telegram_chat_id' => Setting::get(Telegram::GROUP, 'telegram_chat_id'),
             'retention_days' => config('backup.retention_days'),
             'local_retention_days' => config('backup.local_retention_days'),
             'interval_hours' => config('backup.interval_hours'),
@@ -118,37 +116,6 @@ class BackupController extends Controller
         AuditLogger::log('backup_key_viewed', null, [], ['fingerprint' => BackupKey::fingerprint($key)]);
 
         return $this->keyResponse($key);
-    }
-
-    public function updateTelegram(Request $request): JsonResponse
-    {
-        $saved = Setting::get(Telegram::GROUP, 'telegram_bot_token') !== null;
-        $data = $request->validate([
-            'bot_token' => [$saved ? 'nullable' : 'required', 'string', 'regex:/^\d+:[A-Za-z0-9_-]{20,}$/'],
-            'chat_id' => ['required', 'string', 'regex:/^(-?\d+|@\w+)$/'],
-        ], [
-            'bot_token.required' => 'Bot token দিন', 'bot_token.regex' => 'Bot token সঠিক নয়',
-            'chat_id.required' => 'Chat ID দিন', 'chat_id.regex' => 'Chat ID সঠিক নয়',
-        ]);
-
-        Setting::withoutEvents(function () use ($data) {
-            Setting::put(Telegram::GROUP, 'telegram_chat_id', $data['chat_id']);
-            if (! empty($data['bot_token'])) {
-                Setting::put(Telegram::GROUP, 'telegram_bot_token', $data['bot_token'], encrypted: true);
-            }
-        });
-        AuditLogger::log('settings_updated', null, [], [
-            'group' => Telegram::GROUP, 'telegram_chat_id' => $data['chat_id'], 'token_changed' => ! empty($data['bot_token']),
-        ]);
-
-        return $this->ok(null, 'Telegram সেটিংস সংরক্ষণ হয়েছে');
-    }
-
-    public function testTelegram(Telegram $telegram): JsonResponse
-    {
-        return $telegram->alert('এটি একটি টেস্ট বার্তা। অ্যালার্ট ঠিকমতো কাজ করছে।')
-            ? $this->ok(null, 'টেস্ট বার্তা পাঠানো হয়েছে')
-            : $this->fail('বার্তা যায়নি। token ও Chat ID ঠিক আছে কি না, আর বটকে একবার মেসেজ দিয়েছেন কি না দেখুন।', 422);
     }
 
     private function confirmSuperAdmin(Request $request): void

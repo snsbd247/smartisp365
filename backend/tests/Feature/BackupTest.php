@@ -378,22 +378,6 @@ class BackupTest extends TestCase
         $this->travel(5)->hours();
         $this->getJson(self::API.'/status')->assertJsonPath('data.is_stale', true);
     }
-
-    public function test_telegram_settings_and_test_message(): void
-    {
-        $this->actingAsRole('super_admin');
-        $token = '123456:ABCdefGHIjklMNOpqrsTUVwxyz';
-        $this->putJson(self::API.'/telegram', ['chat_id' => '42'])->assertJsonValidationErrors('bot_token');
-        $this->putJson(self::API.'/telegram', ['chat_id' => '-10042', 'bot_token' => $token])->assertOk();
-        $this->putJson(self::API.'/telegram', ['chat_id' => '-10043'])->assertOk(); // token আগেরটাই থাকে
-
-        $this->assertStringNotContainsString($token, $this->getJson(self::API.'/status')->assertJsonPath('data.telegram_chat_id', '-10043')->content());
-        $this->assertStringNotContainsString($token, AuditLog::all()->toJson().DB::table('settings')->pluck('value')->join('|'));
-
-        Http::fake(['api.telegram.org/*' => Http::sequence()->push(['ok' => true])->push(['ok' => false, 'description' => 'chat not found'], 400)]);
-        $this->postJson(self::API.'/telegram/test')->assertOk();
-        $this->postJson(self::API.'/telegram/test')->assertUnprocessable();
-    }
 }
 
 class FakeDatabase extends Database
