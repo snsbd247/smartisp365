@@ -8,10 +8,15 @@ import {
   CustomerServiceOutlined,
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/auth/AuthContext'
+import DateText from '@/components/DateText'
+import { useBackupStatus } from '@/hooks/useBackupStatus'
 
-// ফেজ ১: শুধু লেআউট। আসল ডাটা backend API যুক্ত হলে আসবে।
+// ব্যাকআপের অবস্থা আসল; বাকি ডাটা সংশ্লিষ্ট ফেজে যুক্ত হবে।
 export default function Dashboard() {
   const { t } = useTranslation()
+  const { can } = useAuth()
+  const { data: backup } = useBackupStatus({ enabled: can('backup.view') })
 
   const kpis = [
     { key: 'totalCustomers', icon: <TeamOutlined />, value: '—' },
@@ -23,7 +28,7 @@ export default function Dashboard() {
   ]
 
   const systemStatus = [
-    { key: 'lastBackup', status: '—' },
+    { key: 'lastBackup', status: <DateText value={backup?.last_success_at} />, color: backup?.last_success_at && (backup.is_stale ? 'error' : 'success') },
     { key: 'logIngestion', status: '—' },
   ]
 
@@ -61,7 +66,7 @@ export default function Dashboard() {
             <List
               dataSource={systemStatus}
               renderItem={(item) => (
-                <List.Item extra={<Tag>{item.status}</Tag>}>{t(`dashboard.${item.key}`)}</List.Item>
+                <List.Item extra={<Tag color={item.color || undefined}>{item.status}</Tag>}>{t(`dashboard.${item.key}`)}</List.Item>
               )}
             />
           </Card>

@@ -73,28 +73,32 @@ index(auditable_type, auditable_id), index(user_id, created_at)
 
 ## ২. Backup
 
-### backups
+### backups ✔
 | কলাম | টাইপ | নোট |
 |---|---|---|
 | id | bigint | |
-| type | varchar(20) | database / files / config / full |
+| type | varchar(20) | database / files |
+| is_full | boolean | files: false = আগেরবারের পর বদলানো ফাইল শুধু |
 | trigger | varchar(20) | scheduled / manual |
-| file_name | varchar(255) | `HH-MM_db.sql.zst.enc` |
-| size_bytes | bigint | |
-| sha256 | char(64) | |
-| local_path | varchar(500) null | |
-| drive_file_id | varchar(100) null | Google Drive file id |
-| drive_path | varchar(500) null | |
+| file_name | varchar(255) | `HH-MM-SS_db.sql.gz.enc`, `HH-MM-SS_files-full.zip.enc`, `HH-MM-SS_files.zip.enc` |
+| size_bytes | bigint null | |
+| sha256 | char(64) null | এনক্রিপ্টেড ফাইলের |
+| key_fingerprint | varchar(12) null | কোন key দিয়ে তৈরি (key নিজে নয়) |
+| local_path | varchar(500) null | `BACKUP_PATH` এর সাপেক্ষে |
+| drive_path | varchar(500) null | null = এখনো Drive এ যায়নি |
 | status | varchar(20) | running / success / failed / deleted |
-| error | text null | |
+| error, upload_error | text null | upload_error থাকলে লোকাল কপি ঠিক আছে |
+| created_by | bigint null | users.id, Studio থেকে চালালে |
 | started_at, finished_at | datetime | |
 | remote_deleted_at | datetime null | ৩০ দিন পর অটো ডিলিট |
 | local_deleted_at | datetime null | ৭ দিন পর |
 
-### backup_restore_tests
-id, backup_id, status, duration_sec, tables_count, rows_checked, error, tested_at
+Index: (type, status, started_at)
 
-সেটিং (`settings.group = backup`): `interval_hours=3`, `retention_days=30`, `local_retention_days=7`, `min_keep=24`, `drive_folder`, `alert_channels`
+### backup_restore_tests ✔
+id, backup_id, status (success / failed), duration_sec, tables_count, rows_checked, error, tested_at
+
+সেটিং (`settings`): `backup.encryption_key` (encrypted), `notification.telegram_bot_token` (encrypted), `notification.telegram_chat_id`। সময়সূচি ও মেয়াদ `backend/config/backup.php` এ।
 
 ---
 
@@ -483,3 +487,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-19 | v0.2 | চার প্যানেলের লগিন: `roles.panel` কলাম, নতুন রোল `collector` ও `field_staff`; `customers` এ `portal_enabled`, `portal_last_login_at`, `remember_token` |
 | 2026-12-19 | v0.2 (প্রয়োগ) | প্রথম migration: `branches`, `zones`, `areas`, `users`, spatie permission টেবিল (+`roles.panel`), `personal_access_tokens`, `settings`, `audit_logs`, `resellers`, `customers`। কোনো ডিজাইন বদল নেই। |
 | 2026-12-19 | v0.2 (ডাটা) | টেবিল বদলায়নি। ৭টি permission ও ডিফল্ট রোল-অনুমতি seed; `settings.company` এর key তালিকা নির্ধারণ। |
+| 2026-12-20 | v0.3 | নতুন টেবিল `backups`, `backup_restore_tests`। খসড়ার তুলনায় যোগ: `is_full`, `key_fingerprint`, `upload_error`, `created_by`; বাদ: `drive_file_id` (rclone পাথ দিয়ে কাজ করে)। permission `backup.view`, `backup.manage`। |

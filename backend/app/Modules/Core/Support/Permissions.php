@@ -15,6 +15,7 @@ final class Permissions
         'branches' => ['branches.view', 'branches.manage'],
         'users' => ['users.view', 'users.manage'],
         'audit' => ['audit.view'],
+        'backup' => ['backup.view', 'backup.manage'],
     ];
 
     /**

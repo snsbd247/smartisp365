@@ -15,6 +15,27 @@
 
 ---
 
+## 2026-12-20 — ব্যাকআপ সিস্টেম (ফেজ ১, ধাপ ৩)
+- **ফেজ:** ১
+- **কী করা হয়েছে:**
+  - `Modules/Backup`: এনক্রিপ্টেড ডাটাবেস ও ফাইল ব্যাকআপ, Drive আপলোড (rclone), মেয়াদ শেষে ডিলিট, সাপ্তাহিক রিস্টোর টেস্ট। কমান্ড: `backup:run`, `backup:restore`, `backup:restore-test`, `backup:connect-drive`
+  - `Modules/Notification`: ছোট Telegram নোটিফায়ার (Server Health ও এটাই ব্যবহার করবে)
+  - Studio → সেটিংস → ব্যাকআপ পেজ; ড্যাশবোর্ডে শেষ ব্যাকআপের আসল সময়; permission `backup.view`, `backup.manage`
+  - `routes/console.php` এ scheduler (ব্যাকআপ, রিস্টোর টেস্ট, queue), `deploy/windows/install-scheduler.ps1`, `deploy/backup/README.md`
+- **খসড়া থেকে বদল:** zstd এর বদলে gzip (PHP তে আলাদা কিছু লাগে না, যেকোনো কম্পিউটারে খোলা যায়); ওয়েব থেকে রিস্টোর রাখা হয়নি
+- **বাগ ঠিক (টেস্টে ধরা পড়েছে):** dump এ `cache_locks` চলে যাওয়ায় রিস্টোরের পর ৪ ঘণ্টা নতুন ব্যাকআপ আটকে থাকত; এখন `cache`, `cache_locks`, `sessions` এর শুধু কাঠামো যায়
+- **পরিবর্তিত ফাইল:** `backend/app/Modules/{Backup,Notification}/`, `backend/config/backup.php`, `backend/config/queue.php`, `backend/routes/`, migration `2026_12_20_000000`, `frontend/src/apps/studio/pages/settings/Backup.jsx`, `deploy/`, ডক
+- **টেস্ট:**
+  - `php artisan test`: ৩৭ passed (২৬০ assertion), এর ১৮টা ব্যাকআপের
+  - আসল mysqldump/rclone দিয়ে সাময়িক ডাটাবেসে (পরে মুছে ফেলা): ১৫ লাখ সারি ৩০ সেকেন্ডে ব্যাকআপ, ১ মিনিটে রিস্টোর, checksum হুবহু; বাংলা/ইমোজি ঠিক; শুধু `openssl` দিয়ে খোলা যায়; ভুল key, কাটা ফাইল ও ভুল পাথে স্পষ্ট এরর
+  - ব্রাউজার: key তৈরি, ব্যাকআপ চালানো, ডাউনলোড, ভুল ইনপুট, মোবাইল, English
+  - **যাচাই হয়নি:** আসল Google Drive (টেস্টে Drive এর জায়গায় লোকাল ফোল্ডার ছিল), আসল Telegram বার্তা
+- **আসল সিস্টেমে:** migration ও `RoleSeeder` চালানো, build করা। `.env`: `BACKUP_PATH=C:/SmartISP365-Backup` (ডাটাবেস F তে, C আলাদা ফিজিক্যাল ডিস্ক), `BACKUP_MYSQL_BIN`, `BACKUP_RCLONE_BIN`। rclone 1.76.1 `C:\Users\Administrator\tools\rclone` এ (অফিসিয়াল SHA-256 মেলানো)
+- **পরবর্তী কাজ (ফেজ ১, ধাপ ৪):** Server Health Monitor + Telegram অ্যালার্ট।
+- **সমস্যা/নোট:**
+  - **ব্যাকআপ এখনো চলছে না।** বাকি: scheduled task বসানো, মালিকের key তৈরি, Drive যুক্ত করা (plan.md ফেজ ১)
+  - রিস্টোরের পর `backups` টেবিলও পুরোনো হয়, তাই তার পরের ব্যাকআপগুলো তালিকায় থাকে না (ফাইল থাকে)
+
 ## 2026-12-19 — Studio সেটিংস: Branch/Zone/Area, কোম্পানি, ইউজার ও রোল, অডিট লগ (ফেজ ১, ধাপ ২)
 - **ফেজ:** ১
 - **কী করা হয়েছে:**

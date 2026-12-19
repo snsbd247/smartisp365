@@ -110,7 +110,7 @@ http://<host>/smartisp/...
 | লগ | rsyslog, goflow2 (NetFlow/IPFIX → ClickHouse), chrony (NTP) |
 | Payment | bKash, Nagad, SSLCommerz/aamarPay |
 | Notify | BD SMS Gateway, Email (SMTP), Telegram Bot |
-| Backup | mysqldump, zstd, AES-256 (openssl), rclone → Google Drive (OAuth) |
+| Backup | mysqldump, gzip, AES-256 (openssl), rclone → Google Drive (OAuth) |
 | Access | Nginx, Cloudflare Tunnel (cloudflared), Let's Encrypt |
 | Process | Supervisor |
 
@@ -135,7 +135,8 @@ smartisp365/
     ├── nginx/
     ├── freeradius/
     ├── logging/             # rsyslog, goflow2, ClickHouse DDL
-    ├── backup/              # backup ও restore স্ক্রিপ্ট
+    ├── windows/             # install-scheduler.ps1 (প্রতি মিনিটে schedule:run) ✔
+    ├── backup/              # ব্যাকআপ চালু করা ও উদ্ধারের নির্দেশনা ✔
     └── cpanel/              # cPanel deploy গাইড
 ```
 
@@ -143,7 +144,7 @@ smartisp365/
 ```
 backend/app/Modules/
 ├── Core/          # Auth, User, Role, Branch, Zone, Area, Setting, AuditLog
-├── Backup/
+├── Backup/        # Models, Services (BackupService, RestoreService), Support (Cipher, Database, Drive, BackupKey), Jobs, Console
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
 ├── Billing/       # Invoice, Payment, Ledger
@@ -157,7 +158,7 @@ backend/app/Modules/
 ├── Inventory/
 ├── Hrm/
 ├── Cms/           # Website
-└── Notification/  # SMS, Email, Telegram
+└── Notification/  # Telegram (তৈরি), SMS, Email
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -228,7 +229,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে Global Scope।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`settings`, `branches`, `users`, `audit` × `view`/`manage`)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`settings`, `branches`, `users`, `audit`, `backup` × `view`/`manage`)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা বা পাসওয়ার্ড রিসেটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -305,19 +306,26 @@ Hotspot লগিন পেজ → প্যাকেজ বাছাই → প
  4. log_lookups এ audit রেকর্ড → PDF/Excel রিপোর্ট
 ```
 
-### ঙ) Google Drive ব্যাকআপ (প্রতি ৩ ঘণ্টা: 00,03,06,09,12,15,18,21)
+### ঙ) ব্যাকআপ (প্রতি ৩ ঘণ্টা: 00,03,06,09,12,15,18,21)
 ```
-1. mysqldump --single-transaction (app DB + radius DB)
-2. uploads (incremental) + config
-3. zstd compress → AES-256 encrypt
-4. SHA-256 checksum
-5. rclone → Google Drive: SmartISP365-Backup/YYYY-MM/DD/HH-MM_*.enc
-6. রিমোট checksum যাচাই
-7. ৩০ দিনের পুরোনো ডিলিট (সুরক্ষা: পরপর ব্যর্থ হলে ডিলিট বন্ধ, কমপক্ষে শেষ ২৪টি সফল ব্যাকআপ রাখা)
-8. backups টেবিলে রেকর্ড; ব্যর্থ হলে Telegram/SMS অ্যালার্ট
-সাপ্তাহিক: অটো রিস্টোর টেস্ট (টেম্প DB তে)
-লোকাল কপি: ৭ দিন
+backup:run --due (প্রতি ৫ মিনিটে দেখে; এই ঘরের ব্যাকআপ না হয়ে থাকলে চলে, তাই পিসি বন্ধ থাকলেও চালু হলে পুষিয়ে নেয়)
+1. mysqldump → gzip → AES-256-CBC → ফাইল; সব stream এ, এনক্রিপ্ট না করা dump ডিস্কে পড়ে না
+2. ফাইল: .env + storage/app/{private,public} → zip → encrypt। ৭ দিনে একবার সব, মাঝে শুধু বদলানো; কিছু না বদলালে বাদ
+3. SHA-256 → backups টেবিল
+4. rclone → gdrive:SmartISP365-Backup/YYYY-MM/DD/HH-MM-SS_*.enc, তারপর দুই পাশের MD5 মেলানো
+   না গেলে লোকাল কপি থাকে, পরের রানে আবার চেষ্টা
+5. মেয়াদ: Drive ৩০ দিন; লোকাল ৭ দিন (Drive এ না গিয়ে থাকলে ৩০ দিন)
+   শেষ ব্যাকআপ ব্যর্থ হলে কিছু মোছে না; শেষ ২৪টা ডাটাবেস ব্যাকআপ সবসময় থাকে; দরকারি full ফাইল-ব্যাকআপ থাকে
+6. ব্যর্থ হলে Telegram
+সাপ্তাহিক backup:restore-test: শেষ ব্যাকআপ (Drive থেকে) <db>_restore_test এ খুলে গোনে, তারপর মুছে দেয়
 ```
+- **Encryption ফরম্যাট:** `openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256` এর সাথে হুবহু এক, তাই অ্যাপ ছাড়াই খোলা যায়।
+- **Key:** Studio থেকে সুপার এডমিন একবার তৈরি করেন (পাসওয়ার্ড দিয়ে)। `settings.backup.encryption_key` এ এনক্রিপ্টেড। Key না থাকলে ব্যাকআপ চলে না। বদলানোর সুযোগ নেই, যাতে সব ব্যাকআপ একই key তে খোলে।
+- **যা dump এ ডাটা ছাড়া যায়:** `cache`, `cache_locks`, `sessions` (চলতি ব্যাকআপের lock রিস্টোর হলে পরেরটা আটকে যেত)।
+- **রিস্টোর শুধু কমান্ড লাইনে** (`backup:restore`); ওয়েবে রাখা হয়নি। চলতি ডাটাবেসে করলে নাম টাইপ করতে হয় আর আগে একটা নিরাপত্তা কপি নেয়।
+- **Drive scope** `drive.file`: অ্যাপ শুধু নিজের বানানো ফাইল দেখতে পায়। সংযোগের তথ্য `storage/app/rclone.conf` (git এ নেই, ওয়েব থেকে বন্ধ)।
+- RADIUS ডাটাবেস ফেজ ৩ এ তৈরি হলে dump এ যোগ করতে হবে।
+- **API** (`/api/v1/studio/backups`): `GET /`, `GET status` (`backup.view`); `POST /`, `GET {id}/download`, `PUT telegram`, `POST telegram/test` (`backup.manage`); `POST key`, `POST key/reveal` (সুপার এডমিন + পাসওয়ার্ড)।
 
 ---
 
@@ -339,6 +347,8 @@ Hotspot লগিন পেজ → প্যাকেজ বাছাই → প
 ---
 
 ## ৯. Scheduler তালিকা
+
+OS থেকে প্রতি মিনিটে `php artisan schedule:run` চলে (Windows: `deploy/windows/install-scheduler.ps1`, Linux: cron)। তালিকা `backend/routes/console.php` এ। Queue ও এখান থেকেই চলে (`queue:work --stop-when-empty`), তাই কাজ শুরু হতে ১ মিনিট পর্যন্ত লাগতে পারে; ফেজ ৩ এর আগে আলাদা worker লাগবে। `DB_QUEUE_RETRY_AFTER` ৩ ঘণ্টা, যাতে লম্বা কাজ দুবার না চলে।
 
 | কাজ | সময় |
 |---|---|

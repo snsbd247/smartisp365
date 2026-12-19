@@ -1,8 +1,19 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// architecture.md §৯। OS থেকে প্রতি মিনিটে `php artisan schedule:run` চলতে হবে
+// (Windows: deploy/windows/install-scheduler.ps1, Linux: cron)।
+
+// Studio তে "scheduler চলছে কি না" দেখানোর জন্য
+Schedule::call(fn () => Cache::put('scheduler.heartbeat', now()->timestamp, 3600))->everyMinute()->name('heartbeat');
+
+// 00, 03, 06 … টায় চলে; পিসি বন্ধ থাকায় বাদ গেলে চালু হওয়ার ৫ মিনিটের মধ্যে
+Schedule::command('backup:run --due')->everyFiveMinutes()->withoutOverlapping(240);
+Schedule::command('backup:restore-test')->weeklyOn(5, '04:00')->withoutOverlapping(240);
+
+// আলাদা queue worker না থাকলে এটাই কাজগুলো চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে
+if (config('queue.default') === 'database') {
+    Schedule::command('queue:work --queue=backup,default --stop-when-empty --tries=1 --timeout=7200')->everyMinute()->withoutOverlapping(240);
+}

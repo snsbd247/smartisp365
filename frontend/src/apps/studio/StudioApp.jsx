@@ -18,6 +18,7 @@ const PAGES = {
   '/studio/settings/company': lazy(() => import('./pages/settings/Company')),
   '/studio/settings/branches': lazy(() => import('./pages/settings/Locations')),
   '/studio/settings/users': lazy(() => import('./pages/settings/Users')),
+  '/studio/settings/backup': lazy(() => import('./pages/settings/Backup')),
   '/studio/settings/audit-log': lazy(() => import('./pages/settings/AuditLog')),
 }
 

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Modules\Backup\Models\Backup;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\Reseller;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,7 @@ class AuditLog extends Model
         'area' => Area::class,
         'reseller' => Reseller::class,
         'customer' => Customer::class,
+        'backup' => Backup::class,
     ];
 
     protected $guarded = [];
