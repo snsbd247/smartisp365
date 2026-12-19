@@ -33,7 +33,7 @@
 - **আসল সিস্টেমে:** migration ও `RoleSeeder` চালানো, build করা। `.env`: `BACKUP_PATH=C:/SmartISP365-Backup` (ডাটাবেস F তে, C আলাদা ফিজিক্যাল ডিস্ক), `BACKUP_MYSQL_BIN`, `BACKUP_RCLONE_BIN`। rclone 1.76.1 `C:\Users\Administrator\tools\rclone` এ (অফিসিয়াল SHA-256 মেলানো)
 - **পরবর্তী কাজ (ফেজ ১, ধাপ ৪):** Server Health Monitor + Telegram অ্যালার্ট।
 - **সমস্যা/নোট:**
-  - **ব্যাকআপ এখনো চলছে না।** বাকি: scheduled task বসানো, মালিকের key তৈরি, Drive যুক্ত করা (plan.md ফেজ ১)
+  - **ব্যাকআপ এখনো চলছে না।** বাকি: মালিকের key তৈরি, Drive যুক্ত করা (plan.md ফেজ ১)। Windows task "SmartISP365 Scheduler" মালিকের অনুমতিতে বসানো হয়েছে, প্রতি মিনিটে চলছে
   - রিস্টোরের পর `backups` টেবিলও পুরোনো হয়, তাই তার পরের ব্যাকআপগুলো তালিকায় থাকে না (ফাইল থাকে)
 
 ## 2026-12-19 — Studio সেটিংস: Branch/Zone/Area, কোম্পানি, ইউজার ও রোল, অডিট লগ (ফেজ ১, ধাপ ২)

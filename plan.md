@@ -50,7 +50,7 @@
 
 | ফেজ | নাম | সময় | স্ট্যাটাস |
 |---|---|---|---|
-| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, Laravel 12, চার প্যানেলের Auth, Studio সেটিংস (ব্রাঞ্চ, কোম্পানি, ইউজার, রোল, অডিট লগ), ব্যাকআপ সিস্টেম সম্পন্ন; ব্যাকআপ চালু করতে মালিকের ৩টা কাজ বাকি; পরবর্তী: Server Health + Telegram) |
+| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, Laravel 12, চার প্যানেলের Auth, Studio সেটিংস (ব্রাঞ্চ, কোম্পানি, ইউজার, রোল, অডিট লগ), ব্যাকআপ সিস্টেম সম্পন্ন; ব্যাকআপ চালু করতে মালিকের key তৈরি ও Drive সংযোগ বাকি; পরবর্তী: Server Health + Telegram) |
 | ২ | কাস্টমার, KYC, প্যাকেজ ও বিলিং | ৩–৪ সপ্তাহ | ⚪ বাকি |
 | ৩ | MikroTik ও RADIUS | ৪–৫ সপ্তাহ | ⚪ বাকি |
 | ৪ | BTRC লগ সিস্টেম | ৪–৫ সপ্তাহ | ⚪ বাকি |
@@ -93,7 +93,7 @@
 - [ ] লোকাল সার্ভার সেটআপ স্ক্রিপ্ট (Ubuntu, Nginx, PHP 8.3, MySQL, Redis, ClickHouse, Supervisor, NTP, Cloudflare Tunnel)
 - [x] **ব্যাকআপ সিস্টেম:** প্রতি ৩ ঘণ্টায়, ৩০ দিন retention, encryption, checksum, অটো ডিলিট, Backup Dashboard (`/studio/settings/backup`), ব্যর্থতায় Telegram অ্যালার্ট, সাপ্তাহিক রিস্টোর টেস্ট, রিস্টোর কমান্ড
 - [ ] **ব্যাকআপ চালু করা** (`deploy/backup/README.md`):
-  - [ ] Windows scheduled task বসানো (`deploy/windows/install-scheduler.ps1`)
+  - [x] Windows scheduled task বসানো (`deploy/windows/install-scheduler.ps1`)
   - [ ] মালিক: Studio থেকে encryption key তৈরি করে পিসির বাইরে লিখে রাখা
   - [ ] মালিক: Google Drive যুক্ত করা (`php artisan backup:connect-drive`), তারপর আসল Drive এ আপলোড যাচাই
 - [ ] Server Health Monitor + Telegram অ্যালার্ট
