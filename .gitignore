@@ -1,0 +1,41 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+rclone.conf
+backup-encryption.key
+
+# Laravel
+backend/vendor/
+backend/node_modules/
+backend/storage/*.key
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/backups/*
+backend/bootstrap/cache/*.php
+backend/public/storage
+backend/public/hot
+.phpunit.result.cache
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Logs / dumps
+*.log
+*.sql
+*.sql.gz
+*.zst
+*.enc

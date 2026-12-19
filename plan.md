@@ -1,0 +1,194 @@
+# Smart ISP 365 — Master Plan
+
+> **নিয়ম:** প্রতিটি কাজ শুরুর আগে এই ফাইল + `architecture.md`, `database_schema.md`, `UI.md`, `development_history.md`, `chat_history.md` পড়তে হবে। কাজ শেষে সংশ্লিষ্ট ফাইল আপডেট করতে হবে।
+
+সর্বশেষ আপডেট: 2026-12-19
+
+---
+
+## ১. প্রজেক্ট সারসংক্ষেপ
+
+| বিষয় | বিবরণ |
+|---|---|
+| ব্যবসা | ISP, ৭০০০+ কাস্টমার |
+| কানেকশন টাইপ | PPPoE, Hotspot (Voucher), DHCP, Static IP |
+| নেটওয়ার্ক | MikroTik, OLT, ONU, Managed Switch |
+| লক্ষ্য | ফুল অটোমেশন — নেটওয়ার্ক, বিলিং, পেমেন্ট, GIS ম্যাপ, BTRC লগ, Accounts, Inventory, HRM, Website |
+| Frontend | React JS |
+| Backend | Laravel |
+| Database | MySQL (অ্যাপ) + ClickHouse (BTRC লগ) |
+| হোস্টিং | লোকাল সার্ভার (সুপারিশকৃত) অথবা cPanel + লোকাল Log Server |
+| ব্যাকআপ | প্রতি ৩ ঘণ্টায় Google Drive এ, ৩০ দিন রাখা, পুরোনো অটো ডিলিট |
+| মোট সময় | ~১০–১১ মাস |
+| GitHub | https://github.com/snsbd247/smartisp365 |
+
+---
+
+## ২. মূল সিদ্ধান্তসমূহ (Decisions)
+
+1. **Stack:** React (Vite) + Laravel 11 API + MySQL 8।
+2. **হোস্টিং:** সব পোর্ট খোলা, প্রয়োজনে লোকাল PC/সার্ভারে হোস্ট। একই কোড cPanel ও লোকাল দুই জায়গায় চলবে (`.env` দিয়ে সুইচ)।
+3. **BTRC লগ বাধ্যতামূলক** → লোকাল সার্ভার অবশ্যই লাগবে (Syslog/NetFlow + বিশাল স্টোরেজ)।
+4. **ব্যাকআপ:** প্রতি ৩ ঘণ্টায় Google Drive, ৩০ দিন retention, পুরোনো অটো ডিলিট। BTRC লগ Drive এ যাবে না — RAID + External HDD/NAS এ দৈনিক archive।
+5. লগ স্টোরেজের জন্য ClickHouse (MySQL এ শত কোটি রো সামলানো কঠিন)।
+
+---
+
+## ৩. ১০টি ফেজ — স্ট্যাটাস ট্র্যাকার
+
+| ফেজ | নাম | সময় | স্ট্যাটাস |
+|---|---|---|---|
+| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 শুরু হয়েছে (ডকুমেন্টেশন সম্পন্ন) |
+| ২ | কাস্টমার, KYC, প্যাকেজ ও বিলিং | ৩–৪ সপ্তাহ | ⚪ বাকি |
+| ৩ | MikroTik ও RADIUS | ৪–৫ সপ্তাহ | ⚪ বাকি |
+| ৪ | BTRC লগ সিস্টেম | ৪–৫ সপ্তাহ | ⚪ বাকি |
+| ৫ | অনলাইন পেমেন্ট, ভাউচার ও কাস্টমার পোর্টাল | ৩ সপ্তাহ | ⚪ বাকি |
+| ৬ | OLT ও ONU | ৪–৫ সপ্তাহ | ⚪ বাকি |
+| ৭ | GIS ম্যাপ ও ফাইবার টপোলজি | ৪–৫ সপ্তাহ | ⚪ বাকি |
+| ৮ | সাপোর্ট, ফিল্ড অপারেশন ও NOC | ৩–৪ সপ্তাহ | ⚪ বাকি |
+| ৯ | Accounts ও Inventory | ৪–৫ সপ্তাহ | ⚪ বাকি |
+| ১০ | HRM, Website, টেস্টিং ও Go-Live | ৫ সপ্তাহ | ⚪ বাকি |
+
+স্ট্যাটাস চিহ্ন: ⚪ বাকি · 🟡 চলমান · 🟢 সম্পন্ন · 🔴 আটকে আছে
+
+---
+
+## ৪. ফেজভিত্তিক বিস্তারিত কাজ
+
+চেকবক্স `[x]` = সম্পন্ন।
+
+### ফেজ ১ — Foundation, লোকাল সার্ভার ও ব্যাকআপ (৩–৪ সপ্তাহ)
+- [x] প্রজেক্ট ডকুমেন্টেশন (plan, architecture, schema, UI, history)
+- [x] GitHub রিপো সেটআপ
+- [ ] Laravel 11 API প্রজেক্ট (`backend/`)
+- [ ] React + Vite প্রজেক্ট (`frontend/`)
+- [ ] Auth: Login, Sanctum, 2FA (TOTP)
+- [ ] Role/Permission (Super Admin, Admin, Manager, Accountant, Support, Technician, Reseller, Log Officer)
+- [ ] Branch/POP → Zone → Area হায়ারার্কি
+- [ ] Settings মডিউল
+- [ ] Audit log
+- [ ] লোকাল সার্ভার সেটআপ স্ক্রিপ্ট (Ubuntu, Nginx, PHP 8.3, MySQL, Redis, ClickHouse, Supervisor, NTP, Cloudflare Tunnel)
+- [ ] **Google Drive Backup:** প্রতি ৩ ঘণ্টায়, ৩০ দিন retention, encryption, checksum, অটো ডিলিট, Backup Dashboard, ব্যর্থতায় অ্যালার্ট, সাপ্তাহিক রিস্টোর টেস্ট
+- [ ] Server Health Monitor + Telegram অ্যালার্ট
+- [ ] cPanel deploy অপশন (মডেল B)
+
+**ডেলিভারেবল:** লাইভ সার্ভারে লগিন, ড্যাশবোর্ড, ইউজার ম্যানেজমেন্ট, অটো ব্যাকআপ চালু।
+
+### ফেজ ২ — কাস্টমার, KYC, প্যাকেজ ও বিলিং (৩–৪ সপ্তাহ)
+- [ ] কাস্টমার প্রোফাইল (connection type: PPPoE/Hotspot/DHCP/Static, GPS)
+- [ ] KYC: NID নম্বর + ছবি, কাস্টমার ছবি, মোবাইল OTP ভেরিফাই
+- [ ] প্যাকেজ (স্পিড, দাম, মেয়াদ, MikroTik/RADIUS profile ম্যাপিং)
+- [ ] অটো মাসিক Invoice, prorated বিল, ডিসকাউন্ট, OTC
+- [ ] ক্যাশ কালেকশন (কোন স্টাফ), আংশিক/অগ্রিম পেমেন্ট
+- [ ] Expiry, grace period, suspend রুল
+- [ ] Reseller/Sub-ISP ব্যালেন্স ও কমিশন
+- [ ] Excel ইমপোর্ট
+
+### ফেজ ৩ — MikroTik ও RADIUS (৪–৫ সপ্তাহ)
+- [ ] মাল্টি-রাউটার ম্যানেজমেন্ট, হেলথ (CPU/RAM/uptime)
+- [ ] PPPoE: Secret CRUD, enable/disable, অনলাইন লিস্ট, kick
+- [ ] Hotspot: User, Profile, Voucher জেনারেট, Login পেজ টেমপ্লেট
+- [ ] DHCP: lease → static binding, MAC binding
+- [ ] Static IP: Simple Queue, IP-MAC binding, address-list
+- [ ] FreeRADIUS: PPPoE + Hotspot auth/accounting, CoA/Disconnect
+- [ ] বকেয়ায় অটো disconnect / পেমেন্টে অটো reconnect, "বিল বকেয়া" redirect পেজ
+- [ ] লাইভ bandwidth গ্রাফ (WebSocket)
+- [ ] DHCP lease ও Static IP অ্যাসাইনমেন্ট হিস্টোরি
+- [ ] বর্তমান রাউটার থেকে ৭০০০ কাস্টমার ইমপোর্ট
+
+### ফেজ ৪ — BTRC লগ সিস্টেম (৪–৫ সপ্তাহ)
+- [ ] MikroTik এ Syslog + NetFlow/IPFIX কনফিগ অটো পুশ
+- [ ] Syslog + NetFlow Collector → ClickHouse (partitioned, compressed)
+- [ ] OLT/Switch Syslog
+- [ ] Session correlation (RADIUS + DHCP + Hotspot + Static)
+- [ ] Lookup Engine: Public IP + Port + সময় → কাস্টমার (PDF/Excel রিপোর্ট)
+- [ ] কাস্টমারভিত্তিক লগ সার্চ
+- [ ] Deterministic NAT (Port-Block) মডিউল
+- [ ] Integrity: দৈনিক SHA-256 hash chain, read-only archive, External HDD/NAS এ কপি
+- [ ] লগ সার্চে আলাদা permission + 2FA + audit trail
+- [ ] লগ বন্ধ / ডিস্ক পূর্ণ অ্যালার্ট
+- [ ] BTRC পর্যায়ক্রমিক রিপোর্ট
+- [ ] Pilot: ১টি রাউটারে ৭ দিন → স্টোরেজ ক্যালকুলেশন
+
+### ফেজ ৫ — অনলাইন পেমেন্ট, ভাউচার ও কাস্টমার পোর্টাল (৩ সপ্তাহ)
+- [ ] bKash (Tokenized), Nagad, SSLCommerz/aamarPay
+- [ ] Hotspot: লগিন পেজ থেকে কেনা → অটো ভাউচার → SMS → অটো লগিন
+- [ ] অনলাইন পেমেন্টে তাৎক্ষণিক reconnect
+- [ ] কাস্টমার পোর্টাল (PWA)
+- [ ] SMS: রিমাইন্ডার, expiry নোটিশ, পেমেন্ট কনফার্মেশন
+- [ ] Reconciliation + callback ফেইল হলে ৫ মিনিট পর পর ভেরিফাই
+
+### ফেজ ৬ — OLT ও ONU (৪–৫ সপ্তাহ)
+- [ ] Multi-vendor driver (VSOL, BDCOM, C-Data, Huawei, ZTE)
+- [ ] PON পোর্ট, ONU discovery, authorize, কাস্টমার বাইন্ড
+- [ ] RX/TX power, temperature, distance, হিস্টোরি গ্রাফ
+- [ ] ONU reboot, deregister, VLAN/profile
+- [ ] অ্যালার্ট: লো সিগন্যাল, offline, LOS; SNMP Trap
+- [ ] Managed Switch মনিটরিং
+
+### ফেজ ৭ — GIS ম্যাপ ও ফাইবার টপোলজি (৪–৫ সপ্তাহ)
+- [ ] ম্যাপে POP, OLT, Joint Box, Splitter, Pole, Customer (লাইভ স্ট্যাটাস রঙ)
+- [ ] ফাইবার ক্যাবল রুট, কোর, color code, splice
+- [ ] Splitter পোর্ট ম্যাপিং
+- [ ] Path Trace: Customer → ONU → Splitter → Core → Joint Box → PON → OLT
+- [ ] React Flow ডায়াগ্রাম
+- [ ] Impact analysis + বাল্ক SMS
+- [ ] মোবাইল GPS দিয়ে পয়েন্ট যোগ
+
+### ফেজ ৮ — সাপোর্ট, ফিল্ড অপারেশন ও NOC (৩–৪ সপ্তাহ)
+- [ ] টিকেট, SLA, অ্যাসাইন
+- [ ] নতুন কানেকশন workflow
+- [ ] টেকনিশিয়ান অ্যাপ (PWA): GPS check-in, ছবি, কাস্টমার OTP
+- [ ] লাইভ NOC ড্যাশবোর্ড (নেটওয়ার্ক + লগ + ব্যাকআপ স্ট্যাটাস)
+- [ ] এলাকাভিত্তিক বাল্ক নোটিশ
+
+### ফেজ ৯ — Accounts ও Inventory (৪–৫ সপ্তাহ)
+- [ ] Chart of Accounts, Double-entry, অটো জার্নাল
+- [ ] Cash/Bank/Mobile Wallet, Expense, Vendor Payable
+- [ ] স্টাফ কালেকশন রিকনসিলিয়েশন
+- [ ] রিপোর্ট: Trial Balance, P&L, Balance Sheet, Cash Flow, Ledger, Day Book, VAT
+- [ ] Inventory: Product, Warehouse, Serial/MAC ট্র্যাকিং, Purchase, Supplier, Low stock
+
+### ফেজ ১০ — HRM, Website, টেস্টিং ও Go-Live (৫ সপ্তাহ)
+- [ ] HRM: Employee, Attendance (ZKTeco/GPS), Leave, Payroll, Commission
+- [ ] Website CMS: প্যাকেজ, কভারেজ ম্যাপ, অনলাইন আবেদন, Quick Pay, SEO
+- [ ] Executive ড্যাশবোর্ড ও রিপোর্ট
+- [ ] BTRC compliance audit
+- [ ] Disaster Recovery টেস্ট (Google Drive থেকে নতুন সার্ভারে ≤ ২ ঘণ্টা)
+- [ ] Security audit, লোড টেস্ট
+- [ ] Pilot এলাকা → সবার জন্য Go-Live, স্টাফ ট্রেনিং
+
+---
+
+## ৫. টাইমলাইন
+
+```
+মাস:    1    2    3    4    5    6    7    8    9    10   11
+ফেজ ১  ████                                    ← ব্যাকআপ চালু
+ফেজ ২      ███
+ফেজ ৩         ████
+ফেজ ৪             ████                         ← BTRC লগ চালু
+ফেজ ৫                 ███                      ← মূল অটোমেশন লাইভ
+ফেজ ৬                    ████
+ফেজ ৭                        ████
+ফেজ ৮                            ███
+ফেজ ৯                               ████
+ফেজ ১০                                  █████  ← ফুল সিস্টেম লাইভ
+```
+
+---
+
+## ৬. শুরুর আগে প্রয়োজনীয় (Prerequisites)
+
+| # | বিষয় | স্ট্যাটাস |
+|---|---|---|
+| 1 | BTRC এর বর্তমান লগ নির্দেশনা (মেয়াদ, ফিল্ড, রিপোর্ট ফরম্যাট) — লিখিত কপি | ⚪ অপেক্ষমাণ |
+| 2 | OLT ব্র্যান্ড ও মডেল | ⚪ অপেক্ষমাণ |
+| 3 | RouterOS ভার্সন (v6/v7), রাউটারের সংখ্যা | ⚪ অপেক্ষমাণ |
+| 4 | Public IP সংখ্যা, কাস্টমার NAT এর পেছনে কিনা | ⚪ অপেক্ষমাণ |
+| 5 | লোকাল সার্ভার হার্ডওয়্যার | ⚪ অপেক্ষমাণ |
+| 6 | ডেভেলপমেন্ট পিসিতে PHP/Composer/MySQL (Laragon) | ⚪ অপেক্ষমাণ (Node.js আছে) |
+| 7 | টেস্ট MikroTik ও টেস্ট OLT | ⚪ অপেক্ষমাণ |
+| 8 | bKash/Nagad merchant API, SMS gateway, Google Maps API key, Cloudflare | ⚪ অপেক্ষমাণ |
+| 9 | ব্যাকআপের জন্য আলাদা Google অ্যাকাউন্ট + Google One প্ল্যান | ⚪ অপেক্ষমাণ |
+| 10 | ব্যাকআপ Encryption key কোথায় রাখা হবে | ⚪ অপেক্ষমাণ |

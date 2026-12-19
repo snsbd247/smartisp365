@@ -1,0 +1,283 @@
+# Smart ISP 365 — Architecture
+
+সর্বশেষ আপডেট: 2026-12-19
+
+---
+
+## ১. ডিপ্লয়মেন্ট মডেল
+
+### মডেল A (সুপারিশকৃত): সব লোকাল সার্ভারে
+
+```
+            ইন্টারনেট (কাস্টমার, স্টাফ, পেমেন্ট গেটওয়ে)
+                         │
+             Cloudflare Tunnel / Public IP (SSL)
+                         │
+┌────────────────────────▼───────────────────────────┐
+│               লোকাল সার্ভার (NOC এ)                 │
+│  Website │ Admin Panel │ Customer Portal │ Tech App│
+│  Laravel API │ Queue Worker │ Reverb (WebSocket)   │
+│  MySQL (অ্যাপ) │ ClickHouse (লগ) │ Redis           │
+│  FreeRADIUS │ rsyslog │ NetFlow Collector │ NTP    │
+│  Backup Agent (rclone)                             │
+└──────┬──────────────────┬──────────────────┬───────┘
+   LAN │ API / RADIUS     │ SNMP / Telnet    │ Syslog / NetFlow
+ ┌─────▼──────┐    ┌──────▼──────┐           │
+ │  MikroTik  │    │ OLT / Switch│ ──────────┘
+ └────────────┘    └─────────────┘
+
+ ব্যাকআপ:
+ ├─ প্রতি ৩ ঘণ্টায় → Google Drive (৩০ দিন)
+ ├─ লোকাল কপি (৭ দিন)
+ └─ BTRC লগ → RAID + External HDD/NAS (দৈনিক archive)
+```
+
+### মডেল B: অ্যাপ cPanel এ + লোকাল Log Server
+- cPanel: অ্যাপ, ওয়েবসাইট, পেমেন্ট
+- লোকাল: Log Server, FreeRADIUS, ডিভাইস কানেক্টর
+- দুইয়ের মধ্যে HMAC-signed HTTPS API
+
+### মোড সুইচ (`.env`)
+| সেটিং | cPanel মোড | লোকাল মোড |
+|---|---|---|
+| `QUEUE_CONNECTION` | `database` (cron: `queue:work --stop-when-empty`) | `redis` (Supervisor/Horizon) |
+| `BROADCAST_CONNECTION` | `null` (frontend polling) | `reverb` |
+| `CACHE_STORE` | `database`/`file` | `redis` |
+| `APP_REALTIME` | `polling` | `websocket` |
+| `LOG_STORE` | `remote` (লোকাল Log Server API) | `clickhouse` |
+
+---
+
+## ২. লোকাল সার্ভার হার্ডওয়্যার
+
+| অংশ | সর্বনিম্ন | সুপারিশকৃত |
+|---|---|---|
+| CPU | Core i5 12th Gen / Ryzen 5 | Core i7 / Ryzen 7 / Xeon |
+| RAM | 32 GB | 64 GB |
+| OS + App + MySQL | 512 GB NVMe | 1 TB NVMe |
+| লগ স্টোরেজ | 2× 4 TB HDD (RAID 1) | 2× 8 TB (RAID 1) |
+| Archive | External HDD | NAS |
+| বিদ্যুৎ | Online UPS ২ ঘণ্টা | UPS + জেনারেটর |
+| OS | Ubuntu Server 24.04 LTS | একই |
+
+---
+
+## ৩. টেকনোলজি স্ট্যাক
+
+| স্তর | টেকনোলজি |
+|---|---|
+| Frontend | React 18, Vite, React Router, TanStack Query, Ant Design, Recharts, React Flow, i18next (বাংলা/English) |
+| Map | Google Maps JS API (বিকল্প: Leaflet + OSM) |
+| Backend | Laravel 11, Sanctum, spatie/laravel-permission, Reverb, Horizon, laravel-excel, dompdf |
+| Database | MySQL 8, ClickHouse, Redis |
+| MikroTik | RouterOS API (`evilfreelancer/routeros-api-php`), v6/v7 |
+| RADIUS | FreeRADIUS 3 + MySQL (আলাদা `radius` ডাটাবেস) |
+| OLT/Switch | SNMP (`freedsx/snmp` বা php-snmp), Telnet/SSH (`phpseclib`) |
+| লগ | rsyslog, goflow2 (NetFlow/IPFIX → ClickHouse), chrony (NTP) |
+| Payment | bKash, Nagad, SSLCommerz/aamarPay |
+| Notify | BD SMS Gateway, Email (SMTP), Telegram Bot |
+| Backup | mysqldump, zstd, AES-256 (openssl), rclone → Google Drive (OAuth) |
+| Access | Nginx, Cloudflare Tunnel (cloudflared), Let's Encrypt |
+| Process | Supervisor |
+
+---
+
+## ৪. রিপোজিটরি কাঠামো
+
+```
+smartisp365/
+├── plan.md                  # মাস্টার প্ল্যান ও স্ট্যাটাস
+├── architecture.md          # এই ফাইল
+├── database_schema.md       # ডাটাবেস ডিজাইন
+├── UI.md                    # UI/UX ডিজাইন সিস্টেম ও পেজ লিস্ট
+├── development_history.md   # কাজের লগ
+├── chat_history.md          # আলোচনা ও সিদ্ধান্তের সারাংশ
+├── CLAUDE.md                # কাজের নিয়ম (AI সহকারীর জন্য)
+├── backend/                 # Laravel 11 API
+├── frontend/                # React (Admin, Portal, Tech App, Hotspot, Website)
+└── deploy/
+    ├── server/              # Ubuntu সেটআপ স্ক্রিপ্ট
+    ├── supervisor/          # worker কনফিগ
+    ├── nginx/
+    ├── freeradius/
+    ├── logging/             # rsyslog, goflow2, ClickHouse DDL
+    ├── backup/              # backup ও restore স্ক্রিপ্ট
+    └── cpanel/              # cPanel deploy গাইড
+```
+
+### Backend (Laravel) মডিউল কাঠামো
+```
+backend/app/Modules/
+├── Core/          # Auth, User, Role, Branch, Zone, Area, Setting, AuditLog
+├── Backup/
+├── Customer/      # Customer, KYC, CustomerService, Reseller
+├── Package/
+├── Billing/       # Invoice, Payment, Ledger
+├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook
+├── Network/       # Router, Radius, Hotspot, IP, Monitoring
+├── Olt/           # OLT, PON, ONU, Driver
+├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
+├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
+├── Support/       # Ticket, ConnectionRequest, WorkOrder
+├── Accounts/
+├── Inventory/
+├── Hrm/
+├── Cms/           # Website
+└── Notification/  # SMS, Email, Telegram
+```
+প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
+
+### Frontend (React) কাঠামো
+```
+frontend/src/
+├── apps/
+│   ├── admin/      # অ্যাডমিন প্যানেল
+│   ├── portal/     # কাস্টমার পোর্টাল (PWA)
+│   ├── tech/       # টেকনিশিয়ান অ্যাপ (PWA)
+│   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা
+│   └── website/    # পাবলিক ওয়েবসাইট (prerender করা, SEO এর জন্য)
+├── components/     # শেয়ার্ড UI কম্পোনেন্ট
+├── api/            # API client (axios + TanStack Query)
+├── hooks/
+├── i18n/           # bn, en
+├── store/
+└── utils/
+```
+
+---
+
+## ৫. API কনভেনশন
+
+- Base: `/api/v1/...`
+- Auth: Admin SPA → Sanctum (cookie), Mobile/PWA → Sanctum token
+- রেসপন্স ফরম্যাট:
+  ```json
+  { "success": true, "data": {...}, "meta": {"page":1,"per_page":25,"total":7000}, "message": "" }
+  ```
+- এরর: `{ "success": false, "message": "...", "errors": { "field": ["..."] } }`, HTTP code সঠিক রাখা
+- পেজিনেশন: `?page=&per_page=`, ফিল্টার: `?filter[status]=active`, সর্ট: `?sort=-created_at`
+- সব লেখার কাজ Audit log এ যাবে
+- Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)
+
+---
+
+## ৬. ডিভাইস ইন্টিগ্রেশন লেয়ার
+
+```
+Service (যেমন CustomerSuspendService)
+   └─> NetworkGateway (interface)
+         ├─ MikrotikDriver   (RouterOS API: PPPoE/Hotspot/Queue/Address-list)
+         ├─ RadiusDriver     (radcheck/radreply আপডেট + CoA/Disconnect)
+         └─ OltDriver (interface)
+               ├─ VsolDriver
+               ├─ BdcomDriver
+               ├─ CdataDriver
+               ├─ HuaweiDriver
+               └─ ZteDriver
+```
+- সব ডিভাইস কমান্ড **Queue Job** হিসেবে চলবে (`network` queue), retry ও ফেইল হলে লগে থাকবে
+- ডিভাইস ক্রেডেনশিয়াল DB তে Laravel `encrypted` cast দিয়ে সংরক্ষিত
+- MikroTik firewall এ শুধু সার্ভারের IP কে API পোর্টে অনুমতি
+- আলাদা API user, সীমিত permission
+
+---
+
+## ৭. মূল ডাটা ফ্লো
+
+### ক) অটো বিলিং ও সাসপেন্ড
+```
+Scheduler (দৈনিক 00:05) → GenerateInvoicesJob → invoices
+Scheduler (প্রতি ঘণ্টা) → CheckExpiryJob
+   → expiry + grace পার হলে → SuspendServiceJob
+       → MikroTik/RADIUS এ disable বা "unpaid" profile/address-list
+       → SMS নোটিফিকেশন
+```
+
+### খ) অনলাইন পেমেন্ট → রিকানেক্ট
+```
+কাস্টমার → bKash/Nagad → Callback/Webhook → payments (verified)
+   → InvoiceAllocation → নতুন expiry
+   → ReconnectServiceJob → MikroTik/RADIUS enable
+   → SMS কনফার্মেশন → Journal entry (Accounts)
+ব্যাকআপ পথ: callback না এলে প্রতি ৫ মিনিটে VerifyPendingPaymentsJob
+```
+
+### গ) Hotspot ভাউচার কেনা
+```
+Hotspot লগিন পেজ → প্যাকেজ বাছাই → পেমেন্ট → ভাউচার জেনারেট
+   → Hotspot user তৈরি (MikroTik/RADIUS) → SMS + স্ক্রিনে কোড → অটো লগিন
+```
+
+### ঘ) BTRC লগ Lookup
+```
+ইনপুট: Public IP + Port + সময়
+ 1. nat_port_blocks (deterministic) অথবা ClickHouse nat_log → private IP
+ 2. ClickHouse session_log → username/MAC (সেই সময়ে)
+ 3. MySQL customers → নাম, NID, ঠিকানা, মোবাইল
+ 4. log_lookups এ audit রেকর্ড → PDF/Excel রিপোর্ট
+```
+
+### ঙ) Google Drive ব্যাকআপ (প্রতি ৩ ঘণ্টা: 00,03,06,09,12,15,18,21)
+```
+1. mysqldump --single-transaction (app DB + radius DB)
+2. uploads (incremental) + config
+3. zstd compress → AES-256 encrypt
+4. SHA-256 checksum
+5. rclone → Google Drive: SmartISP365-Backup/YYYY-MM/DD/HH-MM_*.enc
+6. রিমোট checksum যাচাই
+7. ৩০ দিনের পুরোনো ডিলিট (সুরক্ষা: পরপর ব্যর্থ হলে ডিলিট বন্ধ, কমপক্ষে শেষ ২৪টি সফল ব্যাকআপ রাখা)
+8. backups টেবিলে রেকর্ড; ব্যর্থ হলে Telegram/SMS অ্যালার্ট
+সাপ্তাহিক: অটো রিস্টোর টেস্ট (টেম্প DB তে)
+লোকাল কপি: ৭ দিন
+```
+
+---
+
+## ৮. BTRC লগ সিস্টেম
+
+| লগ | উৎস | স্টোর |
+|---|---|---|
+| Session | FreeRADIUS accounting, DHCP lease, Hotspot, Static assignment | ClickHouse `session_log` |
+| NAT | MikroTik NetFlow/IPFIX → goflow2 | ClickHouse `nat_log` |
+| Syslog | MikroTik/OLT/Switch → rsyslog (UDP/TCP 514) | ClickHouse `syslog` |
+| DNS (ঐচ্ছিক) | DNS server | ClickHouse `dns_log` |
+
+- **NTP:** chrony সার্ভার; সব ডিভাইস একই উৎস থেকে সময় নেবে
+- **Deterministic NAT:** প্রতি কাস্টমারকে নির্দিষ্ট public IP + port block, MikroTik src-nat রুল অটো জেনারেট
+- **Integrity:** দৈনিক ফাইল export → zstd → SHA-256, `prev_hash` দিয়ে chain, read-only archive
+- **Retention:** Settings থেকে নির্ধারণযোগ্য (BTRC নির্দেশনা অনুযায়ী)
+- **অ্যালার্ট:** কোনো ডিভাইস থেকে ৫ মিনিট লগ না এলে, ডিস্ক ৮০% পূর্ণ হলে
+
+---
+
+## ৯. Scheduler তালিকা
+
+| কাজ | সময় |
+|---|---|
+| Backup to Google Drive | প্রতি ৩ ঘণ্টা (00,03,…,21) |
+| Backup retention cleanup | প্রতি ব্যাকআপের পর |
+| Backup restore test | সাপ্তাহিক (শুক্রবার 04:00) |
+| Generate invoices | দৈনিক 00:05 |
+| Check expiry / suspend | প্রতি ঘণ্টা |
+| Expiry reminder SMS | দৈনিক 10:00 |
+| Verify pending payments | প্রতি ৫ মিনিট |
+| Router health / online sync | প্রতি ১–৫ মিনিট |
+| OLT/ONU signal poll | প্রতি ১৫ মিনিট |
+| Log ingestion watchdog | প্রতি ৫ মিনিট |
+| Daily log archive + hash | দৈনিক 01:00 |
+| Server health check | প্রতি ৫ মিনিট |
+
+## ১০. Queue তালিকা
+`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup`
+
+---
+
+## ১১. নিরাপত্তা
+
+- 2FA (TOTP) — Admin, Accountant, Log Officer, Super Admin এর জন্য বাধ্যতামূলক
+- Rate limiting (login, OTP, payment, public API)
+- ডিভাইস ক্রেডেনশিয়াল, NID, ব্যাকআপ — encrypted
+- Audit log — সব write অপারেশন, লগ সার্চ, রিস্টোর
+- Role-based + branch-based অ্যাক্সেস
+- Payment webhook signature যাচাই
+- ব্যাকআপ encryption key সার্ভারের বাইরে নিরাপদে সংরক্ষণ

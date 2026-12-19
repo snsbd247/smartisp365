@@ -1,0 +1,465 @@
+# Smart ISP 365 — Database Schema
+
+সর্বশেষ আপডেট: 2026-12-19 · ভার্সন: v0.1 (ডিজাইন খসড়া, migration এখনো তৈরি হয়নি)
+
+---
+
+## ০. কনভেনশন
+
+- ডাটাবেস: `smartisp` (অ্যাপ, MySQL 8, utf8mb4), `radius` (FreeRADIUS, MySQL), `smartisp_logs` (ClickHouse)
+- প্রাইমারি কী: `id BIGINT UNSIGNED AUTO_INCREMENT`
+- সব টেবিলে `created_at`, `updated_at`; প্রয়োজনমতো `deleted_at` (soft delete) — নিচে **[SD]** চিহ্ন
+- টাকা: `DECIMAL(12,2)`
+- Enum: VARCHAR + PHP Enum (DB enum নয়, যাতে পরিবর্তন সহজ হয়)
+- এনক্রিপ্টেড ফিল্ড: **[ENC]** (Laravel `encrypted` cast, TEXT কলাম)
+- Branch-scoped টেবিলে `branch_id` (Global Scope দিয়ে ফিল্টার)
+- `created_by`, `updated_by` → `users.id` (যেখানে দরকার)
+
+---
+
+## ১. Core
+
+### users [SD]
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| branch_id | bigint null | null = সব branch |
+| name | varchar(100) | |
+| email | varchar(150) unique null | |
+| mobile | varchar(20) unique | |
+| password | varchar(255) | |
+| two_factor_secret | text null [ENC] | TOTP |
+| two_factor_enabled | bool | |
+| employee_id | bigint null | → employees |
+| status | varchar(20) | active / inactive |
+| last_login_at, last_login_ip | | |
+
+### roles / permissions / model_has_roles / model_has_permissions / role_has_permissions
+spatie/laravel-permission এর স্ট্যান্ডার্ড টেবিল।
+রোল: `super_admin`, `admin`, `manager`, `accountant`, `support`, `technician`, `reseller`, `log_officer`
+
+### branches (POP)
+id, code, name, address, lat, lng, phone, status
+
+### zones
+id, branch_id, name, status
+
+### areas
+id, zone_id, parent_id (null = মূল এলাকা, অন্যথা সাব-এলাকা), name, is_coverage (website কভারেজে দেখাবে), status
+
+### settings
+id, group (company/billing/sms/payment/backup/btrc/...), key, value (json), is_encrypted
+unique(group, key)
+
+### audit_logs
+id, user_id, action (created/updated/deleted/login/restore/log_search...), auditable_type, auditable_id, old_values (json), new_values (json), ip, user_agent, created_at
+index(auditable_type, auditable_id), index(user_id, created_at)
+
+---
+
+## ২. Backup
+
+### backups
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| type | varchar(20) | database / files / config / full |
+| trigger | varchar(20) | scheduled / manual |
+| file_name | varchar(255) | `HH-MM_db.sql.zst.enc` |
+| size_bytes | bigint | |
+| sha256 | char(64) | |
+| local_path | varchar(500) null | |
+| drive_file_id | varchar(100) null | Google Drive file id |
+| drive_path | varchar(500) null | |
+| status | varchar(20) | running / success / failed / deleted |
+| error | text null | |
+| started_at, finished_at | datetime | |
+| remote_deleted_at | datetime null | ৩০ দিন পর অটো ডিলিট |
+| local_deleted_at | datetime null | ৭ দিন পর |
+
+### backup_restore_tests
+id, backup_id, status, duration_sec, tables_count, rows_checked, error, tested_at
+
+সেটিং (`settings.group = backup`): `interval_hours=3`, `retention_days=30`, `local_retention_days=7`, `min_keep=24`, `drive_folder`, `alert_channels`
+
+---
+
+## ৩. Customer & Package
+
+### packages [SD]
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| name | varchar(100) | |
+| connection_type | varchar(20) | pppoe / hotspot / dhcp / static |
+| download_kbps, upload_kbps | int | |
+| burst_config | json null | burst limit/threshold/time |
+| price | decimal | |
+| validity_days | int | মাসিক = 30, hotspot ভাউচার = ঘণ্টা/দিন |
+| validity_unit | varchar(10) | day / hour |
+| data_limit_mb | int null | hotspot এর জন্য |
+| mikrotik_profile | varchar(100) null | |
+| radius_group | varchar(100) null | |
+| is_public | bool | ওয়েবসাইটে দেখাবে |
+| status | varchar(20) | |
+
+### resellers [SD]
+id, user_id, branch_id, name, mobile, balance (decimal), commission_type (percent/fixed), commission_value, credit_limit, status
+
+### customers [SD]
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| code | varchar(20) unique | কাস্টমার আইডি |
+| branch_id, zone_id, area_id | bigint | |
+| reseller_id | bigint null | |
+| name | varchar(150) | |
+| father_name | varchar(150) null | |
+| mobile | varchar(20) index | |
+| alt_mobile, email | | |
+| nid_number | varchar(30) null [ENC] | + `nid_hash` (সার্চের জন্য) |
+| nid_hash | char(64) null index | |
+| dob | date null | |
+| address | text | |
+| lat, lng | decimal(10,7) null | GPS |
+| kyc_status | varchar(20) | pending / verified / rejected |
+| mobile_verified_at | datetime null | OTP |
+| status | varchar(20) | active / suspended / left / free / pending |
+| connection_date | date | |
+| referrer | varchar(150) null | |
+| portal_password | varchar(255) null | কাস্টমার পোর্টাল |
+| notes | text null | |
+
+### customer_documents
+id, customer_id, type (nid_front / nid_back / photo / agreement / other), path, mime, size, uploaded_by
+
+### customer_services [SD]
+একজন কাস্টমারের একাধিক কানেকশন থাকতে পারে।
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| customer_id | bigint | |
+| package_id | bigint | |
+| router_id | bigint null | |
+| connection_type | varchar(20) | pppoe / hotspot / dhcp / static |
+| username | varchar(100) null unique | PPPoE/Hotspot |
+| password | text null [ENC] | |
+| ip_address | varchar(45) null | static/binding |
+| mac_address | varchar(17) null | |
+| onu_id | bigint null | → onus |
+| splitter_port_id | bigint null | → splitter_ports |
+| monthly_fee | decimal null | null হলে package price |
+| discount | decimal default 0 | |
+| billing_day | tinyint null | |
+| expiry_at | datetime | |
+| grace_days | tinyint default 0 | |
+| status | varchar(20) | active / suspended / disabled / pending |
+| suspend_reason | varchar(50) null | due / manual / ... |
+| last_synced_at | datetime null | রাউটারের সাথে সিঙ্ক |
+
+### customer_transactions (ledger)
+id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_id, debit, credit, balance_after, note, created_at
+
+---
+
+## ৪. Billing
+
+### invoices [SD]
+| কলাম | টাইপ |
+|---|---|
+| id, number (unique) | |
+| customer_id, customer_service_id | |
+| period_start, period_end | date |
+| subtotal, discount, vat, total, paid, due | decimal |
+| status | unpaid / partial / paid / cancelled |
+| due_date | date |
+| generated_by | auto / manual |
+
+### invoice_items
+id, invoice_id, description, qty, unit_price, amount, item_type (monthly / otc / prorated / other)
+
+### payments [SD]
+| কলাম | টাইপ |
+|---|---|
+| id, receipt_no (unique) | |
+| customer_id | |
+| amount | decimal |
+| method | cash / bkash / nagad / sslcommerz / bank / reseller_balance |
+| gateway_transaction_id | bigint null |
+| collected_by | bigint null (user) |
+| status | pending / verified / failed / refunded |
+| paid_at | datetime |
+| note | |
+
+### payment_allocations
+id, payment_id, invoice_id, amount
+
+### payment_gateway_transactions
+id, gateway, purpose (bill / voucher), merchant_invoice_no (unique), gateway_trx_id, amount, customer_id null, mobile null, status (initiated / success / failed / cancelled), request_payload (json), response_payload (json), verified_at
+
+---
+
+## ৫. Hotspot
+
+### hotspot_vouchers
+id, code (unique), package_id, router_id null, batch_id null, status (unused / sold / active / expired / disabled), payment_gateway_transaction_id null, buyer_mobile null, sold_at, activated_at, expires_at, mac_address null
+
+### hotspot_voucher_batches
+id, package_id, quantity, prefix, created_by
+
+---
+
+## ৬. Network
+
+### routers [SD]
+id, branch_id, name, host, api_port, use_ssl, username, password [ENC], ros_version, model, serial, is_radius_enabled, status (online / offline), last_seen_at, cpu_load, memory_used, uptime
+
+### ip_pools
+id, router_id, name, cidr, type (pppoe / dhcp / static / public / nat), gateway
+
+### ip_assignments (হিস্টোরি — BTRC এর জন্যও)
+id, customer_service_id, ip_address, mac_address, source (static / dhcp_binding / pppoe_static), assigned_from, assigned_to (null = চলমান)
+index(ip_address, assigned_from)
+
+### nat_port_blocks (Deterministic NAT)
+id, router_id, public_ip, port_start, port_end, private_ip, customer_service_id, valid_from, valid_to
+index(public_ip, port_start, valid_from)
+
+### network_devices (switch ও অন্যান্য)
+id, branch_id, type (switch / server / ap / other), name, host, snmp_version, snmp_community [ENC], model, status, last_seen_at
+
+### device_alerts
+id, device_type, device_id, severity (info / warning / critical), type (offline / low_signal / los / high_cpu / log_stopped / backup_failed ...), message, status (open / acknowledged / resolved), acknowledged_by, resolved_at
+
+### radius ডাটাবেস (FreeRADIUS স্ট্যান্ডার্ড)
+`nas`, `radcheck`, `radreply`, `radgroupcheck`, `radgroupreply`, `radusergroup`, `radacct`, `radpostauth`
+— অ্যাপ `customer_services` থেকে অটো সিঙ্ক করবে।
+
+---
+
+## ৭. OLT / ONU
+
+### olts [SD]
+id, branch_id, name, vendor (vsol / bdcom / cdata / huawei / zte), model, host, snmp_port, snmp_community [ENC], telnet_port, ssh_port, username, password [ENC], pon_port_count, status, last_seen_at, map_node_id null
+
+### olt_pon_ports
+id, olt_id, port_name (যেমন `0/1`), port_index, max_onu, status
+
+### onus
+id, olt_id, pon_port_id, onu_index, serial_number, mac_address, model, customer_service_id null, status (online / offline / los / dying_gasp), rx_power, tx_power, temperature, distance_m, last_seen_at, inventory_serial_id null
+unique(olt_id, pon_port_id, onu_index)
+
+### onu_signal_history → ClickHouse `onu_signal` (ts, onu_id, rx, tx, temp)
+
+---
+
+## ৮. GIS / Fiber Topology
+
+### map_nodes [SD]
+id, branch_id, type (pop / olt / joint_box / splitter_box / pole / ofc_box / customer_point), name, lat, lng, address, meta (json), status
+
+### fiber_cables [SD]
+id, code, from_node_id, to_node_id, core_count (2–48), cable_type, length_m, path (json — GeoJSON LineString), installed_at, status
+
+### fiber_cores
+id, fiber_cable_id, core_no, color (blue / orange / green / brown / slate / white / red / black / yellow / violet / rose / aqua), status (free / used / damaged / reserved), notes
+unique(fiber_cable_id, core_no)
+
+### splices
+id, map_node_id, core_a_id, core_b_id, loss_db null, spliced_at
+
+### splitters
+id, map_node_id, ratio (1:2 / 1:4 / 1:8 / 1:16 / 1:32), input_core_id null, olt_pon_port_id null, parent_splitter_port_id null (cascade), level
+
+### splitter_ports
+id, splitter_id, port_no, output_core_id null, customer_service_id null, onu_id null, status
+
+**Path Trace** = customer_service → onu / splitter_port → splitter → input_core → splices → ... → olt_pon_port → olt
+
+---
+
+## ৯. Support / Field
+
+### ticket_categories
+id, name, sla_hours
+
+### tickets [SD]
+id, number, customer_id null, customer_service_id null, category_id, subject, description, priority (low / medium / high / urgent), status (open / assigned / in_progress / resolved / closed), source (portal / phone / staff / auto), assigned_to, sla_due_at, resolved_at
+
+### ticket_comments
+id, ticket_id, user_id null, customer_id null, body, is_internal
+
+### connection_requests
+id, name, mobile, address, area_id, lat, lng, package_id, source (website / staff / portal), status (new / survey / approved / installing / completed / rejected), assigned_to, customer_id null (চালু হলে)
+
+### work_orders
+id, type (installation / repair / shifting / collection / survey), ticket_id null, connection_request_id null, customer_id null, assigned_to, status, scheduled_at, checkin_at, checkin_lat, checkin_lng, completed_at, completion_otp_verified, notes
+
+### work_order_photos
+id, work_order_id, path, caption
+
+---
+
+## ১০. Notification
+
+### sms_templates
+id, key (bill_reminder / payment_received / expiry_notice / voucher / otp ...), body_bn, body_en, is_active
+
+### notification_logs
+id, channel (sms / email / telegram), to, template_key, body, status, provider_response (json), cost, sent_at
+
+---
+
+## ১১. Accounts
+
+### chart_of_accounts
+id, parent_id, code (unique), name, type (asset / liability / equity / income / expense), is_system, is_active
+
+### fiscal_years
+id, name, start_date, end_date, is_closed
+
+### journal_entries
+id, entry_no, date, fiscal_year_id, ref_type, ref_id, narration, branch_id, created_by, is_auto
+
+### journal_lines
+id, journal_entry_id, account_id, debit, credit, memo
+(শর্ত: প্রতিটি entry তে Σdebit = Σcredit)
+
+### bank_accounts
+id, account_id (→ chart_of_accounts), type (cash / bank / mobile_wallet), name, account_number, bank_name, branch_id
+
+### expenses [SD]
+id, expense_no, date, account_id, paid_from_account_id, vendor_id null, amount, description, attachment, journal_entry_id
+
+### vendors (suppliers)
+id, name, mobile, address, type (bandwidth / equipment / service / other), opening_balance
+
+### vendor_bills
+id, vendor_id, bill_no, date, amount, paid, due, status, journal_entry_id
+
+---
+
+## ১২. Inventory
+
+### product_categories
+id, parent_id, name
+
+### products [SD]
+id, category_id, name, sku, unit (pcs / meter / box), track_serial (bool), purchase_price, sale_price, min_stock
+
+### warehouses
+id, branch_id, name, address
+
+### stock_balances
+id, product_id, warehouse_id, quantity
+unique(product_id, warehouse_id)
+
+### stock_movements
+id, product_id, warehouse_id, type (purchase / issue / return / transfer_in / transfer_out / damage / adjustment), quantity, ref_type, ref_id, holder_type (customer / employee / null), holder_id, note, created_by
+
+### inventory_serials
+id, product_id, serial_number, mac_address, status (in_stock / with_technician / installed / returned / damaged), warehouse_id null, holder_type, holder_id, purchase_order_id null
+
+### purchase_orders
+id, po_no, vendor_id, date, status (draft / ordered / received / cancelled), total, journal_entry_id
+
+### purchase_order_items
+id, purchase_order_id, product_id, quantity, unit_price, received_qty
+
+---
+
+## ১৩. HRM
+
+### departments · designations
+id, name
+
+### employees [SD]
+id, code, user_id null, branch_id, department_id, designation_id, name, mobile, nid [ENC], address, join_date, basic_salary, bank_account, status, device_user_id (ZKTeco)
+
+### attendances
+id, employee_id, date, check_in, check_out, source (device / gps / manual), lat, lng, status (present / late / absent / leave)
+unique(employee_id, date)
+
+### leave_types · leave_requests
+leave_types: id, name, days_per_year
+leave_requests: id, employee_id, leave_type_id, from, to, days, reason, status, approved_by
+
+### salary_components
+id, name, type (earning / deduction), calc (fixed / percent)
+
+### employee_salary_components
+id, employee_id, salary_component_id, amount
+
+### commissions
+id, employee_id, type (collection / new_connection), ref_type, ref_id, amount, payroll_run_id null
+
+### employee_advances
+id, employee_id, amount, date, recovered, status
+
+### payroll_runs
+id, month (YYYY-MM), status (draft / approved / paid), journal_entry_id
+
+### payslips
+id, payroll_run_id, employee_id, gross, deductions, commission, advance_recovery, net, breakdown (json)
+
+---
+
+## ১৪. Website CMS
+
+`cms_pages` (slug, title, body, seo_title, seo_description, status), `cms_posts`, `cms_banners`, `cms_faqs`, `contact_messages`
+
+---
+
+## ১৫. BTRC লগ (MySQL অংশ)
+
+### log_lookups (audit — কে কী খুঁজেছে)
+id, user_id, query_type (ip_port_time / customer / mac), params (json), result_customer_id null, reference_no (চিঠির নম্বর), reason, report_path, created_at
+
+### log_archives
+id, log_type (session / nat / syslog / dns), date, file_path, size_bytes, row_count, sha256, prev_sha256, storage_location (raid / external / nas), created_at
+
+### log_sources
+id, device_type, device_id, log_type, last_received_at, status (ok / stale)
+
+---
+
+## ১৬. BTRC লগ (ClickHouse — `smartisp_logs`)
+
+```sql
+-- Session log
+CREATE TABLE session_log (
+  ts_start DateTime64(3), ts_end Nullable(DateTime64(3)),
+  customer_service_id UInt64, username String, mac String,
+  private_ip IPv4, public_ip Nullable(IPv4), nas_ip IPv4,
+  source LowCardinality(String)   -- radius / dhcp / hotspot / static
+) ENGINE = MergeTree PARTITION BY toYYYYMM(ts_start)
+  ORDER BY (private_ip, ts_start);
+
+-- NAT log (NetFlow/IPFIX)
+CREATE TABLE nat_log (
+  ts DateTime64(3), router_ip IPv4,
+  src_ip IPv4, src_port UInt16, xlat_ip IPv4, xlat_port UInt16,
+  dst_ip IPv4, dst_port UInt16, proto UInt8
+) ENGINE = MergeTree PARTITION BY toYYYYMMDD(ts)
+  ORDER BY (xlat_ip, xlat_port, ts);
+
+-- Syslog
+CREATE TABLE syslog (
+  ts DateTime64(3), host IPv4, facility LowCardinality(String),
+  severity LowCardinality(String), program String, message String
+) ENGINE = MergeTree PARTITION BY toYYYYMMDD(ts) ORDER BY (host, ts);
+
+-- ONU signal history
+CREATE TABLE onu_signal (
+  ts DateTime, onu_id UInt64, rx Float32, tx Float32, temp Float32
+) ENGINE = MergeTree PARTITION BY toYYYYMM(ts) ORDER BY (onu_id, ts);
+```
+Retention: TTL Settings অনুযায়ী (BTRC নির্দেশনা নিশ্চিত হলে সেট করা হবে)।
+
+---
+
+## ১৭. পরিবর্তনের লগ (Schema Changelog)
+
+| তারিখ | ভার্সন | পরিবর্তন |
+|---|---|---|
+| 2026-12-19 | v0.1 | প্রাথমিক ডিজাইন খসড়া — সব মডিউল |
