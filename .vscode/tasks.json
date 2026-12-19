@@ -1,0 +1,83 @@
+{
+  // Terminal → Run Task… (অথবা Ctrl+Shift+B = ডিফল্ট build)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Frontend: build (localhost/smartisp এ দেখাবে)",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: lint",
+      "type": "shell",
+      "command": "npm run lint",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Check: lint + build",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Frontend: lint", "Frontend: build (localhost/smartisp এ দেখাবে)"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: Laravel API (:8000)",
+      "type": "shell",
+      "command": "F:/web/php/php.exe artisan serve --host=127.0.0.1 --port=8000",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: Vite hot reload (:5173)",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: দুটোই চালু (http://localhost:5173)",
+      "dependsOn": ["Dev: Laravel API (:8000)", "Dev: Vite hot reload (:5173)"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: migrate",
+      "type": "shell",
+      "command": "F:/web/php/php.exe artisan migrate",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: migrate status",
+      "type": "shell",
+      "command": "F:/web/php/php.exe artisan migrate:status",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: cache clear",
+      "type": "shell",
+      "command": "F:/web/php/php.exe artisan optimize:clear",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: route list (api/v1)",
+      "type": "shell",
+      "command": "F:/web/php/php.exe artisan route:list --path=api/v1",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: tests",
+      "type": "shell",
+      "command": "F:/web/php/php.exe artisan test",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    }
+  ]
+}

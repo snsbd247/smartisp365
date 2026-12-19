@@ -15,6 +15,23 @@
 
 ---
 
+## 2026-12-19 — VS Code ও নতুন সেশনের জন্য প্রজেক্ট ফোল্ডার প্রস্তুত
+- **ফেজ:** ১ (সহায়ক কাজ)
+- **কী করা হয়েছে:**
+  - `.vscode/settings.json` — টার্মিনালের PATH এ php/mysql/composer, PHP 8.2 validate, vendor/node_modules/build ফোল্ডার সার্চ থেকে বাদ
+  - `.vscode/tasks.json` — Frontend build/lint, Check (lint + build), Dev server (Laravel :8000 + Vite :5173), migrate, migrate status, cache clear, route list, tests
+  - `.vscode/extensions.json` — সুপারিশকৃত এক্সটেনশন (Claude Code, Intelephense, Laravel, Oxc, DotENV)
+  - `.gitignore` — `.vscode` এর এই তিনটা ফাইল commit হবে, বাকি না; `.claude/settings.local.json` বাদ
+  - `CLAUDE.md` — "নতুন সেশন শুরু হলে" অংশ, VS Code টাস্ক, টেস্ট ও ডাটাবেস নিয়ম (migrate:fresh নিষেধ, টেস্ট ডেটা মুছে ফেলা, পাসওয়ার্ড commit না করা)
+  - GitHub এ history force push সম্পন্ন — Contributors API তে শুধু `lifewithsagor` (৭ commit)
+- **টেস্ট:** Vite dev server (:5173) → proxy → Laravel (:8000): পেজ 200, CSRF 204, লগিন API 422 (ভুল পাসওয়ার্ড, সঠিক বার্তা) — dev mode কাজ করে। `php artisan test` 2 passed।
+- **পরবর্তী কাজ (ফেজ ১, ধাপ ২):** Branch/Zone/Area CRUD (API + UI), কোম্পানি Settings, ইউজার ও রোল ম্যানেজমেন্ট, Audit log viewer।
+- **সমস্যা/নোট:**
+  - প্রজেক্টের `.claude/settings.json` (Claude এর অনুমতি তালিকা) Claude Code এর নিরাপত্তা নিয়মে আটকে গেছে — দরকার হলে মালিক নিজে `/permissions` দিয়ে যোগ করবেন।
+  - GitHub রিপো পেজের Contributors সাইডবার cache থেকে দেখায়, আপডেট হতে সময় লাগতে পারে।
+
+---
+
 ## 2026-12-19 — চার প্যানেলের Auth (backend + frontend), ওয়েবসাইট হোম, GitHub contributor ঠিক করা
 - **ফেজ:** ১
 - **কী করা হয়েছে:**

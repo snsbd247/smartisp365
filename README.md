@@ -31,3 +31,6 @@ ISP ব্যবসার ফুল অটোমেশন সফটওয়্�
 
 প্রথম সুপার এডমিন: `php artisan db:seed` (`.env` এর `SUPERADMIN_*` থেকে; পাসওয়ার্ড না দিলে random পাসওয়ার্ড তৈরি করে একবার দেখায়)।
 - `deploy/` — সার্ভার, ব্যাকআপ, লগ সিস্টেম স্ক্রিপ্ট (শীঘ্রই)
+
+## VS Code
+`F:\web\htdocs\SmartISP365` ফোল্ডারটি খুলুন। Terminal → Run Task… থেকে: Frontend build (Ctrl+Shift+B), lint, Dev server (http://localhost:5173, hot reload), migrate, cache clear, route list, tests।

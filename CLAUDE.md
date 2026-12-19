@@ -1,5 +1,13 @@
 # Smart ISP 365 — কাজের নিয়ম
 
+মালিক বাংলায় কথা বলেন — উত্তর সবসময় বাংলায়।
+
+## নতুন সেশন শুরু হলে
+1. নিচের ৬টা ডক পড়ুন। **এখন কোথায় আছি** জানতে `development_history.md` এর সবার উপরের এন্ট্রির "পরবর্তী কাজ" আর `plan.md` এর স্ট্যাটাস লাইন দেখুন।
+2. `git status` ও `git log --oneline -5` দেখে নিন — অসমাপ্ত কাজ থাকলে আগে সেটা।
+3. মালিক "পরের কাজ শুরু করেন" বললে পরবর্তী ধাপ ধরুন; মালিকের নির্দেশ: "ধাপে ধাপে সব গুলো কাজ শেষ করবেন"।
+4. মালিকের কাছ থেকে যা অপেক্ষমাণ (ডিভাইস তথ্য, Google অ্যাকাউন্ট ইত্যাদি) তা `chat_history.md` এর শেষ অংশে।
+
 ## প্রতিটি কাজ শুরুর আগে (বাধ্যতামূলক)
 এই ফাইলগুলো পড়ে বর্তমান অবস্থা বুঝে তারপর কাজ শুরু করতে হবে:
 1. `plan.md` — কোন ফেজ চলছে, কোন কাজ বাকি
@@ -30,6 +38,15 @@
 - Frontend পরিবর্তনের পর `cd frontend && npm run build` চালালে /smartisp এ দেখা যাবে
 - রুটের `.htaccess` গার্ড সরানো যাবে না (না হলে `.env` ও `.git` ওয়েবে খোলা হয়ে যাবে)
 - বিস্তারিত: `architecture.md` §১ "ডেভেলপমেন্ট এনভায়রনমেন্ট" ও "Apache এ কীভাবে চলে"
+- Bash টুলে `php` PATH এ নাও থাকতে পারে → `/f/web/php/php.exe artisan ...` ব্যবহার করুন (cwd `backend`)
+- VS Code টাস্ক (`.vscode/tasks.json`, Terminal → Run Task): Frontend build/lint, Dev server (Laravel :8000 + Vite :5173, hot reload — http://localhost:5173/studio), migrate, cache clear, route list, tests
+- Backend টেস্ট: `php artisan test` (sqlite in-memory, আসল ডাটাবেস ছোঁয় না)
+
+## টেস্ট ও ডাটাবেস নিয়ম
+- আসল ডাটাবেসে `migrate:fresh` / `migrate:reset` / `db:wipe` চালানো যাবে না — এতে সুপার এডমিন ও audit log মুছে যাবে
+- ব্রাউজার টেস্ট: `playwright-cli` (skill আছে)। টেস্টের জন্য বানানো ইউজার/কাস্টমার কাজ শেষে মুছে ফেলতে হবে
+- সুপার এডমিনের পাসওয়ার্ড কোথাও লেখা বা commit করা যাবে না
+- force push শুধু মালিকের স্পষ্ট অনুমতিতে
 
 ## কোড নিয়ম
 - Backend: Laravel 12, মডিউল কাঠামো `backend/app/Modules/<Module>/`

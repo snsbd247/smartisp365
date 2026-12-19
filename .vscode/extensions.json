@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "bmewburn.vscode-intelephense-client",
+    "laravel.vscode-laravel",
+    "oxc.oxc-vscode",
+    "mikestead.dotenv"
+  ]
+}

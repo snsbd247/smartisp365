@@ -1,0 +1,28 @@
+{
+  // VS Code এর টার্মিনালে php, mysql, composer যেন সবসময় পাওয়া যায়
+  "terminal.integrated.env.windows": {
+    "PATH": "F:\\web\\php;F:\\web\\mysql\\bin;C:\\Users\\Administrator\\tools\\composer;${env:PATH}"
+  },
+  "php.validate.executablePath": "F:/web/php/php.exe",
+  "intelephense.environment.phpVersion": "8.2.0",
+
+  // বড় ও তৈরি-হওয়া ফোল্ডার সার্চ ও ফাইল-ওয়াচ থেকে বাদ
+  "search.exclude": {
+    "**/node_modules": true,
+    "backend/vendor": true,
+    "backend/public/app": true,
+    "backend/storage": true,
+    "backend/bootstrap/cache": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "backend/vendor/**": true,
+    "backend/public/app/**": true,
+    "backend/storage/**": true
+  },
+
+  // ডকগুলো বাংলায়, তাই মার্কডাউনে লাইন র‍্যাপ
+  "[markdown]": {
+    "editor.wordWrap": "on"
+  }
+}
