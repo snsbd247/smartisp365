@@ -164,26 +164,31 @@ backend/app/Modules/
 ### Frontend (React) কাঠামো
 ```
 frontend/src/
-├── main.jsx · App.jsx   # providers (antd ConfigProvider, React Query, Auth) + routes
+├── main.jsx · App.jsx   # providers (antd, React Query, AuthProvider) + টপ-লেভেল রাউট; প্রতি অ্যাপ আলাদা lazy chunk
 ├── theme.js             # ডিজাইন টোকেন (UI.md §২)
-├── auth/                # AuthContext (প্যানেলভিত্তিক, Sanctum cookie / ডেমো মোড), RequireAuth
+├── config.js            # APP_PATH, API_ORIGIN, ROUTER_BASENAME
+├── auth/
+│   ├── panels.js        # চার প্যানেলের api prefix, লগিন পাথ, হোম পাথ
+│   ├── AuthContext.jsx  # AuthProvider (সব প্যানেলের সেশন), PanelProvider, useAuth()
+│   └── RequireAuth.jsx  # লগিন না থাকলে নিজের প্যানেলের লগিন পেজে
 ├── apps/
-│   ├── studio/     # এডমিন প্যানেল → /studio   (এখন apps/admin, ফেজ ১ এ নাম বদলাবে) — menu.jsx, layout/, pages/
-│   ├── portal/     # কাস্টমার পোর্টাল (PWA) → লগিন /login, পোর্টাল /account
-│   ├── staff/      # স্টাফ অ্যাপ (PWA) → /staff
-│   ├── reseller/   # রিসেলার প্যানেল → /reseller
-│   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা
-│   └── website/    # পাবলিক ওয়েবসাইট → / (prerender করা, SEO এর জন্য)
-├── components/     # শেয়ার্ড UI কম্পোনেন্ট
-├── api/            # API client (axios + TanStack Query)
-├── hooks/
-├── i18n/           # bn.js, en.js
-├── store/
-└── utils/
+│   ├── studio/     # এডমিন প্যানেল → /studio (StudioApp, menu.jsx, layout/, pages/ — Login, Dashboard, Profile)
+│   ├── portal/     # কাস্টমার পোর্টাল → লগিন /login (PortalLogin), পোর্টাল /account (PortalApp)
+│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp)
+│   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
+│   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
+│   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
+├── components/     # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
+│                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin
+├── api/client.js   # axios: /api/v1, withCredentials + XSRF, 419 এ CSRF নিয়ে একবার retry, 401 এ auth-expired ইভেন্ট
+└── i18n/           # bn.js, en.js
 ```
-- **নতুন মেনু/পেজ যোগ:** `apps/admin/menu.jsx` এ এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো তৈরি না হওয়া পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)।
-- **ডেমো মোড:** `frontend/.env.local` এ `VITE_DEMO_MODE=true` দিলে backend ছাড়াই UI দেখা যায়। প্রোডাকশনে অবশ্যই `false`।
-- **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`)।
+- **প্যানেলভিত্তিক auth:** প্রতিটি অ্যাপ `<PanelProvider panel="...">` দিয়ে মোড়ানো। `useAuth()` সেই প্যানেলের `/{panel}/auth/me` একবার চেক করে, আর `login`, `verifyTwoFactor`, `logout`, `changePassword` দেয়। একটা প্যানেলে লগিন থাকলে অন্য প্যানেলে আলাদা লগিন লাগে।
+- **সেশন শেষ (401):** `api/client.js` একটা ইভেন্ট পাঠায়, AuthContext বর্তমান URL দেখে সেই প্যানেলের ইউজার মুছে দেয়, তখন `RequireAuth` লগিন পেজে নিয়ে যায়। লগিনের পর আগের পেজে ফেরত আসে।
+- **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এ রাউট যোগ করুন।
+- **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে।
+- **বিল্ড:** `cd frontend && npm run build` → `backend/public/app` (Apache থেকে `/smartisp/...` এ দেখা যায়)।
+- **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`, তাই `php artisan serve` চালু রাখতে হবে)।
 - Windows এ `.env` ফাইল PowerShell দিয়ে লিখলে BOM যোগ হয়, তখন Vite ভেরিয়েবল পড়ে না। BOM ছাড়া UTF-8 এ লিখতে হবে।
 
 ---
@@ -208,6 +213,9 @@ frontend/src/
 - একজন ইউজার একসাথে একটাই প্যানেলের রোল পাবে, যাতে অ্যাক্সেস পরিষ্কার থাকে।
 - লগিন rate limit: প্রতি IP + ইউজারনেমে ১ মিনিটে ৫ বার। কাস্টমার OTP: ১ মিনিটে ১টি, দিনে সর্বোচ্চ ১০টি।
 - লগিন, লগআউট আর ব্যর্থ লগিন সব audit log এ যাবে।
+- Studio তে 2FA চালু থাকলে লগিন দুই ধাপে: `login` → `{two_factor_required: true}` → `POST /api/v1/studio/auth/two-factor {code}` (৫ মিনিটের মধ্যে)। 2FA চালু/বন্ধ: `POST studio/auth/two-factor/setup`, `POST .../confirm`, `DELETE studio/auth/two-factor` (পাসওয়ার্ড লাগে)।
+- পাসওয়ার্ড পরিবর্তন: `PUT /api/v1/{panel}/auth/password` (`current_password`, `password`, `password_confirmation`)। স্টাফ প্যানেলে কমপক্ষে ৮ অক্ষর (অক্ষর + সংখ্যা), কাস্টমারে কমপক্ষে ৬।
+- API এর `Throwable` এরর হ্যান্ডলার `HttpResponseException` (যেমন rate limit এর 429) কে নিজের response সহ ছেড়ে দেয়; না হলে সেটা 500 হয়ে যেত।
 - ডেভে সব URL `/smartisp` এর নিচে (যেমন `/smartisp/studio`)। ডোমেইনে অ্যাপ রুটে চলবে: `frontend/vite.config.js` এর `APP_PATH` আর Apache Alias বদলাতে হবে।
 - রেসপন্স ফরম্যাট:
   ```json

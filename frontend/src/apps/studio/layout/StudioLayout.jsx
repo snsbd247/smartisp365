@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Layout, Menu, Input, Select, Badge, Dropdown, Avatar, Space, Segmented, Typography, theme } from 'antd'
-import { BellOutlined, UserOutlined, LogoutOutlined, SearchOutlined } from '@ant-design/icons'
+import { Avatar, Badge, Dropdown, Input, Layout, Menu, Select, Space, Typography, theme } from 'antd'
+import { BellOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import { menuTree, toAntdItems, findParentKey } from '../menu'
+import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
-import { setLanguage } from '@/i18n'
+import LanguageSwitch from '@/components/LanguageSwitch'
 
 const { Header, Sider, Content } = Layout
 
-export default function AdminLayout() {
-  const { t, i18n } = useTranslation()
-  const { user, logout } = useAuth()
+export default function StudioLayout() {
+  const { t } = useTranslation()
+  const { user, logout, paths } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
@@ -27,9 +27,10 @@ export default function AdminLayout() {
       { key: 'logout', icon: <LogoutOutlined />, label: t('common.logout'), danger: true },
     ],
     onClick: async ({ key }) => {
+      if (key === 'profile') navigate('/studio/profile')
       if (key === 'logout') {
         await logout()
-        navigate('/login')
+        navigate(paths.login, { replace: true })
       }
     },
   }
@@ -82,28 +83,11 @@ export default function AdminLayout() {
             zIndex: 10,
           }}
         >
-          <Select
-            defaultValue="all"
-            style={{ width: 160 }}
-            options={[{ value: 'all', label: t('common.allBranches') }]}
-          />
-          <Input
-            prefix={<SearchOutlined />}
-            placeholder={t('common.search')}
-            style={{ maxWidth: 420 }}
-            allowClear
-          />
+          <Select defaultValue="all" style={{ width: 160 }} options={[{ value: 'all', label: t('common.allBranches') }]} />
+          <Input prefix={<SearchOutlined />} placeholder={t('common.search')} style={{ maxWidth: 420 }} allowClear />
           <div style={{ flex: 1 }} />
           <Space size="large">
-            <Segmented
-              size="small"
-              value={i18n.language}
-              options={[
-                { label: 'বাংলা', value: 'bn' },
-                { label: 'EN', value: 'en' },
-              ]}
-              onChange={setLanguage}
-            />
+            <LanguageSwitch />
             <Badge count={0} size="small">
               <BellOutlined style={{ fontSize: 18 }} />
             </Badge>

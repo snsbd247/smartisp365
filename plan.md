@@ -50,7 +50,7 @@
 
 | ফেজ | নাম | সময় | স্ট্যাটাস |
 |---|---|---|---|
-| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, frontend কাঠামো, Laravel 12 সেটআপ সম্পন্ন; পরবর্তী: Core মডিউল) |
+| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, Laravel 12, চার প্যানেলের Auth ও frontend সম্পন্ন; পরবর্তী: Branch/Settings/Users UI, ব্যাকআপ) |
 | ২ | কাস্টমার, KYC, প্যাকেজ ও বিলিং | ৩–৪ সপ্তাহ | ⚪ বাকি |
 | ৩ | MikroTik ও RADIUS | ৪–৫ সপ্তাহ | ⚪ বাকি |
 | ৪ | BTRC লগ সিস্টেম | ৪–৫ সপ্তাহ | ⚪ বাকি |
@@ -67,7 +67,7 @@
 
 ## ৪. ফেজভিত্তিক বিস্তারিত কাজ
 
-চেকবক্স `[x]` = সম্পন্ন।
+চেকবক্স `[x]` = সম্পন্ন · `[~]` = আংশিক।
 
 ### ফেজ ১ — Foundation, লোকাল সার্ভার ও ব্যাকআপ (৩–৪ সপ্তাহ)
 - [x] প্রজেক্ট ডকুমেন্টেশন (plan, architecture, schema, UI, history)
@@ -76,20 +76,20 @@
 - [x] Laravel 12 API প্রজেক্ট (`backend/`), MySQL `smartisp` ডাটাবেস, টাইমজোন Asia/Dhaka
 - [x] প্রজেক্ট `F:\web\htdocs\SmartISP365` এ, URL `/smartisp` (localhost / LAN / 103.154.48.25), Sanctum + `/api/v1`
 - [ ] 103.154.48.25/smartisp বাইরে থেকে যাচাই
-- [x] React + Vite প্রজেক্ট (`frontend/`) — Admin লেআউট, পুরো মেনু, লগিন (ডেমো মোড), ড্যাশবোর্ড শেল, বাংলা/English
-- [ ] Frontend কে আসল Auth API এর সাথে যুক্ত করা (backend তৈরির পর)
-- [ ] **চার প্যানেলের Auth** (Sanctum):
-  - [ ] এডমিন — `/studio` (মোবাইল/ইমেইল + পাসওয়ার্ড + 2FA TOTP)
-  - [ ] স্টাফ — `/staff` (মোবাইল + পাসওয়ার্ড)
-  - [ ] রিসেলার — `/reseller` (মোবাইল + পাসওয়ার্ড)
-  - [ ] কাস্টমার — `/login` (কাস্টমার আইডি/মোবাইল + পাসওয়ার্ড, অথবা মোবাইল OTP)
-  - [ ] প্যানেলভিত্তিক অ্যাক্সেস নিয়ন্ত্রণ (ভুল প্যানেলে লগিন আটকানো)
-- [ ] Frontend রাউট পুনর্গঠন: Admin Panel `/` থেকে `/studio` এ; `/login`, `/staff`, `/reseller` এর লগিন পেজ ও শেল
-- [ ] `domainname.com/` এ ওয়েবসাইটের প্রাথমিক হোম পেজ (কোম্পানির নাম, প্যাকেজ, যোগাযোগ, "কাস্টমার লগিন" বাটন)। পূর্ণ CMS ওয়েবসাইট ফেজ ১০ এ।
-- [ ] Role/Permission — Studio: Super Admin, Admin, Manager, Accountant, Support, Log Officer · Staff: Technician, Collector, Field Staff · Reseller: Reseller
-- [ ] Branch/POP → Zone → Area হায়ারার্কি
-- [ ] Settings মডিউল
-- [ ] Audit log
+- [x] React + Vite প্রজেক্ট (`frontend/`) — Studio লেআউট, পুরো মেনু, ড্যাশবোর্ড শেল, বাংলা/English
+- [x] Frontend কে আসল Auth API এর সাথে যুক্ত করা; ডেমো মোড বাদ
+- [x] **চার প্যানেলের Auth** (Sanctum session cookie):
+  - [x] এডমিন — `/studio` (মোবাইল/ইমেইল + পাসওয়ার্ড + 2FA TOTP; প্রোফাইলে 2FA চালু/বন্ধ ও পাসওয়ার্ড পরিবর্তন)
+  - [x] স্টাফ — `/staff` (মোবাইল + পাসওয়ার্ড)
+  - [x] রিসেলার — `/reseller` (মোবাইল + পাসওয়ার্ড; রিসেলার রেকর্ড active হতে হবে)
+  - [x] কাস্টমার — `/login` (কাস্টমার আইডি/মোবাইল + পাসওয়ার্ড) · মোবাইল OTP লগিন ফেজ ৫ এ (SMS gateway লাগবে)
+  - [x] প্যানেলভিত্তিক অ্যাক্সেস নিয়ন্ত্রণ (ভুল প্যানেলে লগিন আটকানো), লগিন rate limit, audit log
+- [x] Frontend রাউট পুনর্গঠন: Admin Panel `/` থেকে `/studio` এ; `/login`, `/staff`, `/reseller` এর লগিন পেজ ও শেল
+- [x] `domainname.com/` এ ওয়েবসাইটের প্রাথমিক হোম পেজ (কোম্পানির নাম, প্যাকেজ, যোগাযোগ, "কাস্টমার লগিন" বাটন)। পূর্ণ CMS ওয়েবসাইট ফেজ ১০ এ।
+- [~] Role/Permission (রোল seed হয়েছে; permission তালিকা ও ইউজার/রোল ম্যানেজমেন্ট UI বাকি) — Studio: Super Admin, Admin, Manager, Accountant, Support, Log Officer · Staff: Technician, Collector, Field Staff · Reseller: Reseller
+- [~] Branch/POP → Zone → Area হায়ারার্কি (টেবিল হয়েছে; CRUD API ও UI বাকি)
+- [~] Settings মডিউল (টেবিল ও মডেল হয়েছে; UI বাকি)
+- [~] Audit log (লগিন/পরিবর্তন রেকর্ড হচ্ছে; দেখার UI বাকি)
 - [ ] লোকাল সার্ভার সেটআপ স্ক্রিপ্ট (Ubuntu, Nginx, PHP 8.3, MySQL, Redis, ClickHouse, Supervisor, NTP, Cloudflare Tunnel)
 - [ ] **Google Drive Backup:** প্রতি ৩ ঘণ্টায়, ৩০ দিন retention, encryption, checksum, অটো ডিলিট, Backup Dashboard, ব্যর্থতায় অ্যালার্ট, সাপ্তাহিক রিস্টোর টেস্ট
 - [ ] Server Health Monitor + Telegram অ্যালার্ট

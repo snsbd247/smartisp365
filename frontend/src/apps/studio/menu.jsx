@@ -1,0 +1,133 @@
+import {
+  DashboardOutlined,
+  TeamOutlined,
+  AppstoreOutlined,
+  CreditCardOutlined,
+  WifiOutlined,
+  EnvironmentOutlined,
+  SafetyCertificateOutlined,
+  CustomerServiceOutlined,
+  AccountBookOutlined,
+  InboxOutlined,
+  IdcardOutlined,
+  GlobalOutlined,
+  BarChartOutlined,
+  SettingOutlined,
+} from '@ant-design/icons'
+
+// UI.md §৩ এর Sidebar মেনু। `phase` = কোন ফেজে পেজটি তৈরি হবে (plan.md)।
+// key = route path (সব /studio এর নিচে)।
+export const menuTree = [
+  { key: '/studio/dashboard', label: 'menu.dashboard', icon: <DashboardOutlined />, phase: 1 },
+  {
+    key: 'customers', label: 'menu.customers', icon: <TeamOutlined />,
+    children: [
+      { key: '/studio/customers', label: 'menu.customerList', phase: 2 },
+      { key: '/studio/customers/new', label: 'menu.customerNew', phase: 2 },
+      { key: '/studio/customers/kyc', label: 'menu.kyc', phase: 2 },
+      { key: '/studio/connection-requests', label: 'menu.connectionRequests', phase: 8 },
+      { key: '/studio/resellers', label: 'menu.resellers', phase: 2 },
+    ],
+  },
+  { key: '/studio/packages', label: 'menu.packages', icon: <AppstoreOutlined />, phase: 2 },
+  {
+    key: 'billing', label: 'menu.billing', icon: <CreditCardOutlined />,
+    children: [
+      { key: '/studio/billing/invoices', label: 'menu.invoices', phase: 2 },
+      { key: '/studio/billing/payments', label: 'menu.payments', phase: 2 },
+      { key: '/studio/billing/dues', label: 'menu.dues', phase: 2 },
+      { key: '/studio/billing/online', label: 'menu.onlineTransactions', phase: 5 },
+    ],
+  },
+  {
+    key: 'network', label: 'menu.network', icon: <WifiOutlined />,
+    children: [
+      { key: '/studio/network/routers', label: 'menu.routers', phase: 3 },
+      { key: '/studio/network/services', label: 'menu.services', phase: 3 },
+      { key: '/studio/network/vouchers', label: 'menu.vouchers', phase: 3 },
+      { key: '/studio/network/ip-pools', label: 'menu.ipPools', phase: 3 },
+      { key: '/studio/network/olt', label: 'menu.olt', phase: 6 },
+      { key: '/studio/network/switches', label: 'menu.switches', phase: 6 },
+      { key: '/studio/network/monitoring', label: 'menu.monitoring', phase: 8 },
+    ],
+  },
+  {
+    key: 'gis', label: 'menu.gis', icon: <EnvironmentOutlined />,
+    children: [
+      { key: '/studio/gis/map', label: 'menu.networkMap', phase: 7 },
+      { key: '/studio/gis/cables', label: 'menu.fiberCables', phase: 7 },
+      { key: '/studio/gis/splitters', label: 'menu.splitters', phase: 7 },
+      { key: '/studio/gis/diagram', label: 'menu.diagram', phase: 7 },
+    ],
+  },
+  {
+    key: 'btrc', label: 'menu.btrc', icon: <SafetyCertificateOutlined />,
+    children: [
+      { key: '/studio/btrc/lookup', label: 'menu.ipLookup', phase: 4 },
+      { key: '/studio/btrc/customer', label: 'menu.customerLog', phase: 4 },
+      { key: '/studio/btrc/nat-blocks', label: 'menu.natBlocks', phase: 4 },
+      { key: '/studio/btrc/sources', label: 'menu.logSources', phase: 4 },
+      { key: '/studio/btrc/archive', label: 'menu.logArchive', phase: 4 },
+      { key: '/studio/btrc/audit', label: 'menu.logAudit', phase: 4 },
+    ],
+  },
+  {
+    key: 'support', label: 'menu.support', icon: <CustomerServiceOutlined />,
+    children: [
+      { key: '/studio/support/tickets', label: 'menu.tickets', phase: 8 },
+      { key: '/studio/support/work-orders', label: 'menu.workOrders', phase: 8 },
+    ],
+  },
+  {
+    key: 'accounts', label: 'menu.accounts', icon: <AccountBookOutlined />,
+    children: [
+      { key: '/studio/accounts/chart', label: 'menu.chartOfAccounts', phase: 9 },
+      { key: '/studio/accounts/journal', label: 'menu.journal', phase: 9 },
+      { key: '/studio/accounts/expenses', label: 'menu.expenses', phase: 9 },
+      { key: '/studio/accounts/cash-bank', label: 'menu.cashBank', phase: 9 },
+      { key: '/studio/accounts/vendors', label: 'menu.vendors', phase: 9 },
+      { key: '/studio/accounts/reports', label: 'menu.accountReports', phase: 9 },
+    ],
+  },
+  { key: '/studio/inventory', label: 'menu.inventory', icon: <InboxOutlined />, phase: 9 },
+  {
+    key: 'hrm', label: 'menu.hrm', icon: <IdcardOutlined />,
+    children: [
+      { key: '/studio/hrm/employees', label: 'menu.employees', phase: 10 },
+      { key: '/studio/hrm/attendance', label: 'menu.attendance', phase: 10 },
+      { key: '/studio/hrm/leave', label: 'menu.leave', phase: 10 },
+      { key: '/studio/hrm/payroll', label: 'menu.payroll', phase: 10 },
+    ],
+  },
+  { key: '/studio/cms', label: 'menu.cms', icon: <GlobalOutlined />, phase: 10 },
+  { key: '/studio/reports', label: 'menu.reports', icon: <BarChartOutlined />, phase: 10 },
+  {
+    key: 'settings', label: 'menu.settings', icon: <SettingOutlined />,
+    children: [
+      { key: '/studio/settings/company', label: 'menu.company', phase: 1 },
+      { key: '/studio/settings/branches', label: 'menu.branches', phase: 1 },
+      { key: '/studio/settings/users', label: 'menu.users', phase: 1 },
+      { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5 },
+      { key: '/studio/settings/backup', label: 'menu.backup', phase: 1 },
+      { key: '/studio/settings/audit-log', label: 'menu.auditLog', phase: 1 },
+    ],
+  },
+]
+
+// সব leaf পেজ (রাউট তৈরির জন্য)
+export const leafPages = menuTree.flatMap((item) => (item.children ? item.children : [item]))
+
+// Ant Design Menu এর items ফরম্যাটে রূপান্তর
+export function toAntdItems(tree, t) {
+  return tree.map((item) => ({
+    key: item.key,
+    icon: item.icon,
+    label: t(item.label),
+    children: item.children ? toAntdItems(item.children, t) : undefined,
+  }))
+}
+
+export function findParentKey(path) {
+  const parent = menuTree.find((item) => item.children?.some((c) => c.key === path))
+  return parent?.key
+}

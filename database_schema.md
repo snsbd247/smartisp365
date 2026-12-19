@@ -475,3 +475,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 |---|---|---|
 | 2026-12-19 | v0.1 | প্রাথমিক ডিজাইন খসড়া — সব মডিউল |
 | 2026-12-19 | v0.2 | চার প্যানেলের লগিন: `roles.panel` কলাম, নতুন রোল `collector` ও `field_staff`; `customers` এ `portal_enabled`, `portal_last_login_at`, `remember_token` |
+| 2026-12-19 | v0.2 (প্রয়োগ) | প্রথম migration: `branches`, `zones`, `areas`, `users`, spatie permission টেবিল (+`roles.panel`), `personal_access_tokens`, `settings`, `audit_logs`, `resellers`, `customers`। কোনো ডিজাইন বদল নেই। |

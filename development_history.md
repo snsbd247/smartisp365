@@ -15,6 +15,49 @@
 
 ---
 
+## 2026-12-19 — চার প্যানেলের Auth (backend + frontend), ওয়েবসাইট হোম, GitHub contributor ঠিক করা
+- **ফেজ:** ১
+- **কী করা হয়েছে:**
+  - **Backend (Core + Customer মডিউল):**
+    - migration: `branches/zones/areas`, `users` (2FA, branch, status), spatie permission (+`roles.panel`), `settings`, `audit_logs`, `resellers`, `customers`
+    - `Panel` ম্যাপ: studio (super_admin, admin, manager, accountant, support, log_officer) · staff (technician, collector, field_staff) · reseller (reseller) · customer (`customers` টেবিল, guard `customer`)
+    - API: `/api/v1/{studio|staff|reseller|customer}/auth/login|me|logout|password`; Studio 2FA লগিন ধাপ ও 2FA setup/confirm/disable
+    - `panel:<name>` middleware, ভুল প্যানেলে লগিন 403, লগিন rate limit (ইউজারনেম+IP মিনিটে ৫, IP মিনিটে ২০), সব লগিন/লগআউট/ব্যর্থতা audit log এ
+    - বাংলা JSON এরর (401/403/404/419/422/429/500)
+    - seeder: সব রোল + `.env` এর `SUPERADMIN_*` থেকে সুপার এডমিন (পাসওয়ার্ড না দিলে random)
+  - **বাগ ঠিক:** rate limit এর 429 ভুল করে 500 আসছিল, কারণ `Throwable` render callback `HttpResponseException` কেও ধরছিল। এখন সেটার নিজের response ফেরত যায়।
+  - **Frontend:**
+    - `apps/admin` → `apps/studio`, সব Studio রাউট `/studio` এর নিচে
+    - নতুন অ্যাপ: `portal` (`/login`, `/account`), `staff` (`/staff`), `reseller` (`/reseller`), `website` (`/`, 404 পেজ)
+    - প্যানেলভিত্তিক `AuthProvider`/`PanelProvider`/`useAuth`, শেয়ার্ড `LoginPage` (2FA ধাপ সহ), `MobileShell`, `ChangePasswordForm`, `ProfileCard`
+    - Studio প্রোফাইল: পাসওয়ার্ড পরিবর্তন, 2FA চালু (QR কোড + কী) / বন্ধ (পাসওয়ার্ড দিয়ে)
+    - axios: 419 এ CSRF নিয়ে একবার retry, 401 এ সেই প্যানেলের লগিন পেজে
+    - প্রতি অ্যাপ আলাদা lazy chunk
+    - **ডেমো মোড পুরোপুরি বাদ** (`VITE_DEMO_MODE` আর নেই)
+  - **GitHub:** মালিকের নির্দেশে ("গিটহাবে Contributors এ শুধু lifewithsagor থাকবে") আগের সব commit থেকে `Co-Authored-By` লাইন বাদ দিয়ে history নতুন করে লেখা হয়েছে, author নাম `lifewithsagor`। এরপর থেকে কোনো co-author লাইন যাবে না (CLAUDE.md "Git নিয়ম")। পুরনো history এর ব্যাকআপ bundle রাখা হয়েছে।
+- **পরিবর্তিত ফাইল:**
+  - `backend/app/Modules/Core/**`, `backend/app/Modules/Customer/**`, `backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`, `backend/config/auth.php`, `backend/database/**`, `backend/routes/api.php`
+  - `frontend/src/**` (App.jsx, auth/, api/, apps/studio|portal|staff|reseller|website, components/, i18n/), `frontend/.env.example`
+  - ডক: `plan.md`, `architecture.md`, `database_schema.md`, `UI.md`, `README.md`, `CLAUDE.md`, `chat_history.md`
+- **টেস্ট:**
+  - curl (চার প্যানেল): CSRF 204 → লগিন 200 → নিজের `me` 200, অন্য প্যানেলের `me` 403/401 → লগআউট → `me` 401
+  - স্টাফ বা রিসেলার দিয়ে `/studio` বা `/staff` এ লগিন → 403 "এই অ্যাকাউন্ট দিয়ে এখানে লগিন করা যাবে না"
+  - ভুল পাসওয়ার্ড 422, খালি ফর্ম 422, CSRF ছাড়া 419, ৬ষ্ঠ ভুল চেষ্টায় 429
+  - ব্রাউজার (playwright):
+    - ওয়েবসাইট `/`: শুধু `/login` এর লিংক আছে
+    - `/studio/dashboard` → লগিনে যায় → লগিনের পর ফেরত আসে
+    - 2FA: চালু → লগআউট → লগিন → ভুল কোডে "কোডটি সঠিক নয়" → সঠিক কোডে ড্যাশবোর্ড
+    - পাসওয়ার্ড পরিবর্তন: ভুল বর্তমান পাসওয়ার্ডে এরর, সঠিকে সফল
+    - রিসেলার ড্যাশবোর্ড ও ব্যালেন্স; স্টাফ ও কাস্টমার মোবাইল (390px) শেল
+    - লগিন থাকা অবস্থায় `/login` → `/account`; অজানা URL → 404; কনসোলে এরর নেই
+  - `oxlint` পরিষ্কার, `npm run build` সফল
+  - টেস্ট অ্যাকাউন্ট (স্টাফ, রিসেলার, Studio, কাস্টমার TEST0001) টেস্টের পর মুছে ফেলা হয়েছে; শুধু সুপার এডমিন আছে
+- **পরবর্তী কাজ (ফেজ ১, ধাপ ২):** Branch/Zone/Area CRUD (API + UI), কোম্পানি Settings, ইউজার ও রোল ম্যানেজমেন্ট (Studio/স্টাফ/রিসেলার ইউজার তৈরি), Audit log viewer। এরপর Google Drive ব্যাকআপ, Server Health Monitor।
+- **সমস্যা/নোট:**
+  - main chunk ~৭১০ KB (antd + React)। পরে manualChunks দিয়ে ছোট করা যাবে।
+  - কাস্টমার OTP লগিন, পাসওয়ার্ড ভুলে গেছি ও Quick Pay ফেজ ৫ এ (SMS gateway লাগবে)।
+  - VS Code পুরনো ফোল্ডারে খোলা থাকায় `apps/admin` ফোল্ডার rename আটকে গিয়েছিল; ফাইল আলাদা করে সরানো হয়েছে।
+
 ## 2026-12-19 — প্ল্যান আপডেট: চার প্যানেলের লগিন URL ও ওয়েবসাইট
 - **ফেজ:** ১ (প্ল্যানিং)
 - **কী করা হয়েছে (শুধু ডকুমেন্ট, কোড এখনো বদলায়নি):**

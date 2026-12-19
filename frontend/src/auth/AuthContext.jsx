@@ -1,52 +1,99 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import api, { csrf } from '@/api/client'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import api, { AUTH_EXPIRED_EVENT, csrf } from '@/api/client'
+import { ROUTER_BASENAME } from '@/config'
+import { PANELS, panelFromPath } from './panels'
 
-const DEMO = import.meta.env.VITE_DEMO_MODE === 'true'
-const AuthContext = createContext(null)
+// সব প্যানেলের লগিন অবস্থা এক জায়গায়: { studio: {user}, customer: {user}, ... }
+// কোনো প্যানেলের অবস্থা না থাকা মানে এখনো `me` চেক হয়নি (loading)।
+const AuthStore = createContext(null)
+const PanelContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    if (!DEMO) return null
-    const saved = sessionStorage.getItem('demo_user')
-    return saved ? JSON.parse(saved) : null
-  })
-  const [loading, setLoading] = useState(!DEMO)
+  const [sessions, setSessions] = useState({})
+  const inflight = useRef({})
 
-  useEffect(() => {
-    if (DEMO) return
-    api
-      .get('/auth/me')
-      .then((res) => setUser(res.data.data))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false))
+  const setUser = useCallback((panel, user) => {
+    setSessions((s) => ({ ...s, [panel]: { user } }))
   }, [])
 
-  async function login(mobile, password) {
-    if (DEMO) {
-      const demoUser = { name: 'Demo Admin', mobile, roles: ['super_admin'] }
-      sessionStorage.setItem('demo_user', JSON.stringify(demoUser))
-      setUser(demoUser)
-      return
-    }
-    await csrf()
-    const res = await api.post('/auth/login', { mobile, password })
-    setUser(res.data.data)
-  }
-
-  async function logout() {
-    if (!DEMO) await api.post('/auth/logout').catch(() => {})
-    sessionStorage.removeItem('demo_user')
-    setUser(null)
-  }
-
-  return (
-    <AuthContext.Provider value={{ user, loading, login, logout, isDemo: DEMO }}>
-      {children}
-    </AuthContext.Provider>
+  const check = useCallback(
+    (panel) => {
+      if (inflight.current[panel]) return inflight.current[panel]
+      const p = api
+        .get(`${PANELS[panel].api}/me`, { skipAuthEvent: true })
+        .then((res) => setUser(panel, res.data.data))
+        .catch(() => setUser(panel, null))
+        .finally(() => delete inflight.current[panel])
+      inflight.current[panel] = p
+      return p
+    },
+    [setUser],
   )
+
+  // কোনো API তে 401 এলে বর্তমান প্যানেল লগআউট ধরা হয় → RequireAuth লগিন পেজে পাঠাবে
+  useEffect(() => {
+    function onExpired() {
+      const base = ROUTER_BASENAME.replace(/\/$/, '')
+      const panel = panelFromPath(window.location.pathname.slice(base.length) || '/')
+      if (panel) setUser(panel, null)
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+  }, [setUser])
+
+  return <AuthStore.Provider value={{ sessions, setUser, check }}>{children}</AuthStore.Provider>
+}
+
+// প্রতিটি অ্যাপ (studio/staff/reseller/portal) নিজের প্যানেল এখানে বলে দেয়
+export function PanelProvider({ panel, children }) {
+  return <PanelContext.Provider value={panel}>{children}</PanelContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
-  return useContext(AuthContext)
+  const panel = useContext(PanelContext)
+  const { sessions, setUser, check } = useContext(AuthStore)
+  const cfg = PANELS[panel]
+  const session = sessions[panel]
+
+  useEffect(() => {
+    if (!session) check(panel)
+  }, [panel, session, check])
+
+  // লগিন: সফল হলে { user }, studio তে 2FA চালু থাকলে { twoFactorRequired: true }
+  async function login(login, password) {
+    await csrf()
+    const res = await api.post(`${cfg.api}/login`, { login, password })
+    if (res.data.data?.two_factor_required) return { twoFactorRequired: true }
+    setUser(panel, res.data.data)
+    return { user: res.data.data }
+  }
+
+  async function verifyTwoFactor(code) {
+    const res = await api.post(`${cfg.api}/two-factor`, { code })
+    setUser(panel, res.data.data)
+    return { user: res.data.data }
+  }
+
+  async function logout() {
+    await api.post(`${cfg.api}/logout`, null, { skipAuthEvent: true }).catch(() => {})
+    setUser(panel, null)
+  }
+
+  async function changePassword(values) {
+    const res = await api.put(`${cfg.api}/password`, values)
+    return res.data.message
+  }
+
+  return {
+    panel,
+    paths: cfg,
+    user: session?.user ?? null,
+    loading: !session,
+    login,
+    verifyTwoFactor,
+    logout,
+    changePassword,
+    refresh: () => check(panel),
+  }
 }

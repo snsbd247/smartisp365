@@ -9,3 +9,14 @@ body {
   font-family: 'Hind Siliguri', 'Inter', system-ui, sans-serif;
   background: #f0f2f5;
 }
+
+a {
+  color: #1565c0;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .site-nav {
+    display: none !important;
+  }
+}

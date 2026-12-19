@@ -17,6 +17,12 @@
 - `chat_history.md` — নতুন চাহিদা বা সিদ্ধান্ত থাকলে যোগ
 - তারপর commit ও GitHub এ push
 
+## Git নিয়ম (মালিকের নির্দেশ)
+- GitHub Contributors এ শুধু **lifewithsagor** থাকবে, আর কেউ না
+- commit author: `lifewithsagor` (repo-local `git config user.name lifewithsagor`, মালিকের ইমেইল)
+- commit message বা PR এ `Co-Authored-By` বা অন্য কোনো co-author / "Generated with" লাইন দেওয়া যাবে না
+- push এর আগে যাচাই: `git log --format=%B | grep -i co-authored` কিছু দেখাবে না
+
 ## ডেভ এনভায়রনমেন্ট
 - PHP: `F:\web\php\php.exe` · MySQL: `F:\web\mysql\bin\mysql.exe` (root, পাসওয়ার্ড নেই) · Composer: `C:\Users\Administrator\tools\composer\composer.bat`
 - Apache ও MySQL Windows service হিসেবে অটো চালু থাকে

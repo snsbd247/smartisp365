@@ -18,5 +18,16 @@ ISP ব্যবসার ফুল অটোমেশন সফটওয়্�
 
 ## ফোল্ডার
 - `backend/` — Laravel 12 API। চালাতে: `cd backend && composer install && cp .env.example .env && php artisan key:generate && php artisan migrate && php artisan serve`
-- `frontend/` — React অ্যাপ। চালাতে: `cd frontend && npm install && npm run dev` (backend ছাড়া UI দেখতে `.env.local` এ `VITE_DEMO_MODE=true`)
+- `frontend/` — React অ্যাপ (ওয়েবসাইট, Studio, কাস্টমার পোর্টাল, স্টাফ, রিসেলার)। বিল্ড: `cd frontend && npm install && npm run build` → `backend/public/app`; ডেভ: `npm run dev` (সাথে `php artisan serve`)
+
+## URL (ডেভ)
+| কী | URL |
+|---|---|
+| ওয়েবসাইট | http://localhost/smartisp/ |
+| কাস্টমার লগিন | http://localhost/smartisp/login |
+| এডমিন (Studio) | http://localhost/smartisp/studio |
+| স্টাফ | http://localhost/smartisp/staff |
+| রিসেলার | http://localhost/smartisp/reseller |
+
+প্রথম সুপার এডমিন: `php artisan db:seed` (`.env` এর `SUPERADMIN_*` থেকে; পাসওয়ার্ড না দিলে random পাসওয়ার্ড তৈরি করে একবার দেখায়)।
 - `deploy/` — সার্ভার, ব্যাকআপ, লগ সিস্টেম স্ক্রিপ্ট (শীঘ্রই)

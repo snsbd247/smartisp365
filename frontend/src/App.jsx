@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { App as AntApp, ConfigProvider } from 'antd'
 import bnBD from 'antd/locale/bn_BD'
 import enUS from 'antd/locale/en_US'
@@ -6,18 +7,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { antdTheme } from './theme'
 import { AuthProvider } from './auth/AuthContext'
-import RequireAuth from './auth/RequireAuth'
-import AdminLayout from './apps/admin/layout/AdminLayout'
-import Login from './apps/admin/pages/Login'
-import Dashboard from './apps/admin/pages/Dashboard'
-import ComingSoon from './apps/admin/pages/ComingSoon'
-import { leafPages } from './apps/admin/menu'
+import FullPageSpin from './components/FullPageSpin'
 import { ROUTER_BASENAME } from './config'
+
+// প্রতিটি অ্যাপ আলাদা chunk এ — ওয়েবসাইট/লগিন পেজ হালকা থাকে
+const WebsiteApp = lazy(() => import('./apps/website/WebsiteApp'))
+const PortalLogin = lazy(() => import('./apps/portal/PortalLogin'))
+const PortalApp = lazy(() => import('./apps/portal/PortalApp'))
+const StudioApp = lazy(() => import('./apps/studio/StudioApp'))
+const StaffApp = lazy(() => import('./apps/staff/StaffApp'))
+const ResellerApp = lazy(() => import('./apps/reseller/ResellerApp'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 })
 
+// URL ম্যাপ (plan.md সিদ্ধান্ত ৬):
+//   /           ওয়েবসাইট           /login, /account/*  কাস্টমার
+//   /studio/*   এডমিন               /staff/*            স্টাফ
+//   /reseller/* রিসেলার
 export default function App() {
   const { i18n } = useTranslation()
 
@@ -27,28 +35,16 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <BrowserRouter basename={ROUTER_BASENAME}>
-              <Routes>
-                <Route path="/login" element={<Login />} />
-                <Route
-                  element={
-                    <RequireAuth>
-                      <AdminLayout />
-                    </RequireAuth>
-                  }
-                >
-                  <Route index element={<Dashboard />} />
-                  {leafPages
-                    .filter((p) => p.key !== '/')
-                    .map((p) => (
-                      <Route
-                        key={p.key}
-                        path={p.key}
-                        element={<ComingSoon title={p.label} phase={p.phase} />}
-                      />
-                    ))}
-                </Route>
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+              <Suspense fallback={<FullPageSpin />}>
+                <Routes>
+                  <Route path="/login" element={<PortalLogin />} />
+                  <Route path="/account/*" element={<PortalApp />} />
+                  <Route path="/studio/*" element={<StudioApp />} />
+                  <Route path="/staff/*" element={<StaffApp />} />
+                  <Route path="/reseller/*" element={<ResellerApp />} />
+                  <Route path="/*" element={<WebsiteApp />} />
+                </Routes>
+              </Suspense>
             </BrowserRouter>
           </AuthProvider>
         </QueryClientProvider>
