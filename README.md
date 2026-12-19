@@ -15,6 +15,6 @@ ISP ব্যবসার ফুল অটোমেশন সফটওয়্�
 | [chat_history.md](chat_history.md) | চাহিদা ও সিদ্ধান্তের সারাংশ |
 
 ## ফোল্ডার
-- `backend/` — Laravel API (শীঘ্রই)
+- `backend/` — Laravel 12 API। চালাতে: `cd backend && composer install && cp .env.example .env && php artisan key:generate && php artisan migrate && php artisan serve`
 - `frontend/` — React অ্যাপ। চালাতে: `cd frontend && npm install && npm run dev` (backend ছাড়া UI দেখতে `.env.local` এ `VITE_DEMO_MODE=true`)
 - `deploy/` — সার্ভার, ব্যাকআপ, লগ সিস্টেম স্ক্রিপ্ট (শীঘ্রই)

@@ -38,7 +38,7 @@
 
 | ফেজ | নাম | সময় | স্ট্যাটাস |
 |---|---|---|---|
-| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন + frontend কাঠামো সম্পন্ন; backend এর জন্য PHP দরকার) |
+| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, frontend কাঠামো, Laravel 12 সেটআপ সম্পন্ন; পরবর্তী: Core মডিউল) |
 | ২ | কাস্টমার, KYC, প্যাকেজ ও বিলিং | ৩–৪ সপ্তাহ | ⚪ বাকি |
 | ৩ | MikroTik ও RADIUS | ৪–৫ সপ্তাহ | ⚪ বাকি |
 | ৪ | BTRC লগ সিস্টেম | ৪–৫ সপ্তাহ | ⚪ বাকি |
@@ -60,7 +60,8 @@
 ### ফেজ ১ — Foundation, লোকাল সার্ভার ও ব্যাকআপ (৩–৪ সপ্তাহ)
 - [x] প্রজেক্ট ডকুমেন্টেশন (plan, architecture, schema, UI, history)
 - [x] GitHub রিপো সেটআপ
-- [ ] Laravel 11 API প্রজেক্ট (`backend/`)
+- [x] ডেভেলপমেন্ট এনভায়রনমেন্ট: XAMPP কে `F:\web` এ স্থানান্তর, Composer ইনস্টল, Apache/MySQL অটো-স্টার্ট
+- [x] Laravel 12 API প্রজেক্ট (`backend/`), MySQL `smartisp` ডাটাবেস, টাইমজোন Asia/Dhaka
 - [x] React + Vite প্রজেক্ট (`frontend/`) — Admin লেআউট, পুরো মেনু, লগিন (ডেমো মোড), ড্যাশবোর্ড শেল, বাংলা/English
 - [ ] Frontend কে আসল Auth API এর সাথে যুক্ত করা (backend তৈরির পর)
 - [ ] Auth: Login, Sanctum, 2FA (TOTP)
@@ -188,7 +189,7 @@
 | 3 | RouterOS ভার্সন (v6/v7), রাউটারের সংখ্যা | ⚪ অপেক্ষমাণ |
 | 4 | Public IP সংখ্যা, কাস্টমার NAT এর পেছনে কিনা | ⚪ অপেক্ষমাণ |
 | 5 | লোকাল সার্ভার হার্ডওয়্যার | ⚪ অপেক্ষমাণ |
-| 6 | ডেভেলপমেন্ট পিসিতে PHP/Composer/MySQL (Laragon) | ⚪ অপেক্ষমাণ (Node.js আছে) |
+| 6 | ডেভেলপমেন্ট পিসিতে PHP/Composer/MySQL | 🟢 সম্পন্ন (XAMPP `F:\web`: PHP 8.2.12, MariaDB 10.4, Composer 2.11) |
 | 7 | টেস্ট MikroTik ও টেস্ট OLT | ⚪ অপেক্ষমাণ |
 | 8 | bKash/Nagad merchant API, SMS gateway, Google Maps API key, Cloudflare | ⚪ অপেক্ষমাণ |
 | 9 | ব্যাকআপের জন্য আলাদা Google অ্যাকাউন্ট + Google One প্ল্যান | ⚪ অপেক্ষমাণ |

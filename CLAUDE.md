@@ -17,8 +17,13 @@
 - `chat_history.md` — নতুন চাহিদা বা সিদ্ধান্ত থাকলে যোগ
 - তারপর commit ও GitHub এ push
 
+## ডেভ এনভায়রনমেন্ট
+- PHP: `F:\web\php\php.exe` · MySQL: `F:\web\mysql\bin\mysql.exe` (root, পাসওয়ার্ড নেই) · Composer: `C:\Users\Administrator\tools\composer\composer.bat`
+- Apache ও MySQL Windows service হিসেবে অটো চালু থাকে
+- বিস্তারিত: `architecture.md` §১ "ডেভেলপমেন্ট এনভায়রনমেন্ট"
+
 ## কোড নিয়ম
-- Backend: Laravel 11, মডিউল কাঠামো `backend/app/Modules/<Module>/`
+- Backend: Laravel 12, মডিউল কাঠামো `backend/app/Modules/<Module>/`
 - Frontend: React + Vite, `frontend/src/apps/<app>/`
 - API: `/api/v1`, রেসপন্স ফরম্যাট `architecture.md` অনুযায়ী
 - ডিভাইস কমান্ড সবসময় Queue Job এ

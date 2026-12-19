@@ -48,6 +48,21 @@
 
 ---
 
+### ডেভেলপমেন্ট এনভায়রনমেন্ট (মালিকের পিসি, Windows)
+| টুল | অবস্থান / ভার্সন |
+|---|---|
+| XAMPP রুট | `F:\web` (C:\xampp থেকে স্থানান্তরিত, 2026-12-19) |
+| htdocs | `F:\web\htdocs` |
+| PHP | `F:\web\php\php.exe` — 8.2.12 (চালু নেই: `sockets`, `snmp`; ফেজ ৩/৬ এ php.ini তে চালু করতে হবে) |
+| MySQL | `F:\web\mysql` — MariaDB 10.4.32, root পাসওয়ার্ড খালি, ডাটা `F:\web\mysql\data` |
+| Composer | `C:\Users\Administrator\tools\composer\composer.bat` (2.11) |
+| Node.js | v26, npm 11 |
+| Service | `Apache2.4`, `mysql` — Windows service, Automatic start, ব্যর্থ হলে অটো-রিস্টার্ট |
+| User PATH | `F:\web\php`, `F:\web\mysql\bin`, composer ফোল্ডার |
+
+- Backend চালাতে: `cd backend && php artisan serve` → http://127.0.0.1:8000
+- **সতর্কতা:** ডেভে MariaDB 10.4, প্রোডাকশনে MySQL 8। MySQL 8-only ফিচার (যেমন functional index, `CHECK` এর কিছু আচরণ) এড়িয়ে চলতে হবে, অথবা দুটোতেই টেস্ট করতে হবে।
+
 ## ২. লোকাল সার্ভার হার্ডওয়্যার
 
 | অংশ | সর্বনিম্ন | সুপারিশকৃত |
@@ -68,7 +83,7 @@
 |---|---|
 | Frontend | React 19, Vite 8, React Router 7, TanStack Query, Ant Design 6, Recharts, React Flow, i18next (বাংলা/English), oxlint |
 | Map | Google Maps JS API (বিকল্প: Leaflet + OSM) |
-| Backend | Laravel 11, Sanctum, spatie/laravel-permission, Reverb, Horizon, laravel-excel, dompdf |
+| Backend | Laravel 12 (PHP 8.2+), Sanctum, spatie/laravel-permission, Reverb, Horizon, laravel-excel, dompdf |
 | Database | MySQL 8, ClickHouse, Redis |
 | MikroTik | RouterOS API (`evilfreelancer/routeros-api-php`), v6/v7 |
 | RADIUS | FreeRADIUS 3 + MySQL (আলাদা `radius` ডাটাবেস) |
@@ -93,7 +108,7 @@ smartisp365/
 ├── development_history.md   # কাজের লগ
 ├── chat_history.md          # আলোচনা ও সিদ্ধান্তের সারাংশ
 ├── CLAUDE.md                # কাজের নিয়ম (AI সহকারীর জন্য)
-├── backend/                 # Laravel 11 API
+├── backend/                 # Laravel 12 API
 ├── frontend/                # React (Admin, Portal, Tech App, Hotspot, Website)
 └── deploy/
     ├── server/              # Ubuntu সেটআপ স্ক্রিপ্ট

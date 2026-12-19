@@ -15,6 +15,31 @@
 
 ---
 
+## 2026-12-19 — ডেভ এনভায়রনমেন্ট (XAMPP → F:\web) ও Laravel 12 সেটআপ
+- **ফেজ:** ১
+- **কী করা হয়েছে:**
+  - XAMPP কে `C:\xampp` থেকে `F:\web` এ স্থানান্তর:
+    - Apache/MySQL service বন্ধ করে পুরনো রেজিস্ট্রেশন সরানো
+    - robocopy দিয়ে কপি (8891 ফাইল, কোনো ব্যর্থতা নেই)
+    - `install\install.php` দিয়ে relocate, বাকি `.bat`/`my.ini` এ থেকে যাওয়া C:\xampp path হাতে ঠিক করা
+    - F:\web থেকে service আবার রেজিস্টার; Start Menu শর্টকাট আর Windows uninstall এন্ট্রি F:\web এ নির্দেশ করানো
+  - Apache2.4 ও mysql service: Automatic start + ব্যর্থ হলে অটো-রিস্টার্ট (10s/30s/60s)
+  - User PATH থেকে অস্তিত্বহীন `F:\Lovable\xampp\php` ও `F:\Lovable\xampp\mysql\bin` সরানো; `F:\web\php`, `F:\web\mysql\bin`, composer যোগ
+  - Composer 2.11.4 ইনস্টল (installer SHA-384 signature যাচাই করে)
+  - `backend/` এ Laravel 12.77 (PHP 8.2 এর কারণে 11 এর বদলে 12; 11 এর সাপোর্ট শেষ, 13 এ PHP 8.3 লাগে)
+  - `.env`: MySQL `smartisp` ডাটাবেস (utf8mb4), APP_LOCALE=bn, APP_TIMEZONE=Asia/Dhaka; ডিফল্ট migration চালানো
+- **পরিবর্তিত ফাইল:** `backend/*` (নতুন), `config/app.php` (timezone env থেকে), `plan.md`, `architecture.md`, `chat_history.md`
+- **টেস্ট:**
+  - http://localhost → 200
+  - MySQL F:\web\mysql\data থেকে চলছে, আগের ডাটাবেস (polsha, smartvat365, smartvat365_test) অক্ষত
+  - `php artisan migrate` সফল, `php artisan about` এ Timezone Asia/Dhaka, Locale bn
+- **পরবর্তী কাজ:**
+  1. Sanctum + spatie/laravel-permission ইনস্টল
+  2. Core মডিউল: Auth API (login/me/logout, 2FA), Role/Permission seed, Branch/Zone/Area, Settings, Audit log
+  3. Frontend কে আসল Auth API তে যুক্ত করা
+- **সমস্যা/নোট:**
+  - `C:\xampp` মোছা এই এনভায়রনমেন্টের সুরক্ষা নিয়মে আটকে গেছে (C:\ এর রুট ফোল্ডার)। মালিককে নিজে মুছতে হবে। ফোল্ডারটা এখন আর কোনো কাজে ব্যবহার হচ্ছে না।
+
 ## 2026-12-19 — Frontend কাঠামো (Admin Panel শেল)
 - **ফেজ:** ১
 - **কী করা হয়েছে:**
