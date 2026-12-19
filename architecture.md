@@ -185,7 +185,8 @@ frontend/src/
 ```
 - **প্যানেলভিত্তিক auth:** প্রতিটি অ্যাপ `<PanelProvider panel="...">` দিয়ে মোড়ানো। `useAuth()` সেই প্যানেলের `/{panel}/auth/me` একবার চেক করে, আর `login`, `verifyTwoFactor`, `logout`, `changePassword` দেয়। একটা প্যানেলে লগিন থাকলে অন্য প্যানেলে আলাদা লগিন লাগে।
 - **সেশন শেষ (401):** `api/client.js` একটা ইভেন্ট পাঠায়, AuthContext বর্তমান URL দেখে সেই প্যানেলের ইউজার মুছে দেয়, তখন `RequireAuth` লগিন পেজে নিয়ে যায়। লগিনের পর আগের পেজে ফেরত আসে।
-- **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এ রাউট যোগ করুন।
+- **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এর `PAGES` ম্যাপে key → lazy component যোগ করুন। `perm` দিলে অনুমতি ছাড়া মেনু লুকানো থাকে আর সরাসরি URL এ 403 দেখায়।
+- **শেয়ার্ড কম্পোনেন্ট:** `DataTable` (সার্ভার পেজিনেশন + ফিল্টার), `FormDrawer` (ফর্ম + সার্ভারের 422 এরর), `PageHeader`, `StatusTag`, `DateText`; `hooks/useCompany` (কোম্পানির নাম/লোগো); `useAuth().can('users.manage')`।
 - **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে।
 - **বিল্ড:** `cd frontend && npm run build` → `backend/public/app` (Apache থেকে `/smartisp/...` এ দেখা যায়)।
 - **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`, তাই `php artisan serve` চালু রাখতে হবে)।
@@ -224,7 +225,27 @@ frontend/src/
 - এরর: `{ "success": false, "message": "...", "errors": { "field": ["..."] } }`, HTTP code সঠিক রাখা
 - পেজিনেশন: `?page=&per_page=`, ফিল্টার: `?filter[status]=active`, সর্ট: `?sort=-created_at`
 - সব লেখার কাজ Audit log এ যাবে
-- Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)
+- Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে Global Scope।
+
+### অনুমতি (Permission)
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`settings`, `branches`, `users`, `audit` × `view`/`manage`)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
+- **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
+- `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
+- **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা বা পাসওয়ার্ড রিসেটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
+- পাসওয়ার্ড রিসেট করলে ওই ইউজারের সব সেশন শেষ (Sanctum `AuthenticateSession`)।
+
+### Studio সেটিংস API (`/api/v1/studio/...`)
+| API | অনুমতি |
+|---|---|
+| `GET locations` (পুরো গাছ) · `POST/PUT/DELETE branches, zones, areas` | `branches.view` · `branches.manage` |
+| `GET/PUT settings/company` · `POST/DELETE settings/company/logo` | `settings.view` · `settings.manage` |
+| `GET users, users/options, roles` · `POST/PUT/DELETE users` · `PUT users/{id}/password` · `DELETE users/{id}/two-factor` | `users.view` · `users.manage` |
+| `PUT roles/{id}/permissions` | শুধু সুপার এডমিন |
+| `GET audit-logs, audit-logs/options` | `audit.view` |
+| `GET /api/v1/public/company`, `/public/company/logo` | লগিন ছাড়াই (BTRC লাইসেন্স ও BIN দেখায় না) |
+
+- লোগো থাকে `storage/app/private/company` এ, API দিয়ে দেখানো হয় (Windows এ `storage:link` লাগে না)। SVG নেওয়া হয় না।
+- Validation বার্তা বাংলায়: `backend/lang/bn/validation.php`।
 
 ---
 

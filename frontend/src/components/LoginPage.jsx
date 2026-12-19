@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
 import { LockOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthContext'
 import { apiErrorMessage } from '@/api/client'
+import { useCompany } from '@/hooks/useCompany'
 import FullPageSpin from './FullPageSpin'
 import LanguageSwitch from './LanguageSwitch'
 
@@ -13,18 +14,17 @@ import LanguageSwitch from './LanguageSwitch'
 export default function LoginPage({ title, loginLabel, loginPlaceholder, background, footer, large }) {
   const { t } = useTranslation()
   const { user, loading, paths, login, verifyTwoFactor } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [twoFactor, setTwoFactor] = useState(false)
+  const company = useCompany()
 
   if (loading) return <FullPageSpin />
-  if (user) return <Navigate to={paths.home} replace />
-
-  const goNext = () => {
+  // লগিন সফল হলে user সেট হয়ে এখান থেকেই যায়: আগে যে পেজে যেতে চেয়েছিল সেখানে, না হলে হোমে
+  if (user) {
     const from = location.state?.from
-    navigate(from && from !== paths.login ? from : paths.home, { replace: true })
+    return <Navigate to={from && from !== paths.login ? from : paths.home} replace />
   }
 
   async function run(fn) {
@@ -45,14 +45,10 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
     run(async () => {
       const res = await login(id.trim(), password)
       if (res.twoFactorRequired) setTwoFactor(true)
-      else goNext()
     })
 
   const onCode = ({ code }) =>
-    run(async () => {
-      await verifyTwoFactor(code)
-      goNext()
-    })
+    run(() => verifyTwoFactor(code))
 
   const size = large ? 'large' : 'middle'
 
@@ -70,8 +66,11 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <LanguageSwitch />
         </div>
-        <Typography.Title level={3} style={{ textAlign: 'center', marginBottom: 4 }}>
-          {t('app.name')}
+        {company.logo && (
+          <img src={company.logo} alt="" style={{ display: 'block', margin: '8px auto', maxHeight: 64, maxWidth: 200 }} />
+        )}
+        <Typography.Title level={3} style={{ textAlign: 'center', marginTop: 8, marginBottom: 4 }}>
+          {company.name}
         </Typography.Title>
         <Typography.Paragraph type="secondary" style={{ textAlign: 'center' }}>
           {twoFactor ? t('login.twoFactorTitle') : t(title)}

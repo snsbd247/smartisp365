@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -24,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'panel' => EnsurePanel::class,
         ]);
+
+        // আগে লগিন/প্যানেল যাচাই, তারপর route model binding — না হলে লগিন ছাড়াই 404/401 দেখে id আছে কি না বোঝা যেত
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsurePanel::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API এরর সবসময় { success: false, message, errors? } ফরম্যাটে (architecture.md §৫)

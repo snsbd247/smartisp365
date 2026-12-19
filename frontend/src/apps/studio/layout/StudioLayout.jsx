@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Badge, Dropdown, Input, Layout, Menu, Select, Space, Typography, theme } from 'antd'
+import { Avatar, Badge, Dropdown, Input, Layout, Menu, Select, Skeleton, Space, Typography, theme } from 'antd'
 import { BellOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
@@ -11,7 +11,7 @@ const { Header, Sider, Content } = Layout
 
 export default function StudioLayout() {
   const { t } = useTranslation()
-  const { user, logout, paths } = useAuth()
+  const { user, logout, paths, can } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
@@ -64,7 +64,7 @@ export default function StudioLayout() {
           mode="inline"
           selectedKeys={[selected]}
           defaultOpenKeys={parent ? [parent] : []}
-          items={toAntdItems(menuTree, t)}
+          items={toAntdItems(menuTree, t, can)}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>
@@ -83,7 +83,7 @@ export default function StudioLayout() {
             zIndex: 10,
           }}
         >
-          <Select defaultValue="all" style={{ width: 160 }} options={[{ value: 'all', label: t('common.allBranches') }]} />
+          <Select value="all" style={{ width: 160 }} options={[{ value: 'all', label: user.branch?.name || t('common.allBranches') }]} />
           <Input prefix={<SearchOutlined />} placeholder={t('common.search')} style={{ maxWidth: 420 }} allowClear />
           <div style={{ flex: 1 }} />
           <Space size="large">
@@ -101,7 +101,9 @@ export default function StudioLayout() {
         </Header>
 
         <Content style={{ padding: 20 }}>
-          <Outlet />
+          <Suspense fallback={<Skeleton active />}>
+            <Outlet />
+          </Suspense>
         </Content>
       </Layout>
     </Layout>

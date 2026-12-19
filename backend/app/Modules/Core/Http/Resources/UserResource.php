@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Http\Resources;
 
 use App\Modules\Core\Support\Panel;
+use App\Modules\Core\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,7 +25,7 @@ class UserResource extends JsonResource
             'panel' => $this->panel(),
             'roles' => $roles,
             'role_labels' => $roles->map(fn ($r) => Panel::ROLE_LABELS[$r] ?? $r),
-            'permissions' => $this->getAllPermissions()->pluck('name'),
+            'permissions' => $this->isSuperAdmin() ? Permissions::all() : $this->getAllPermissions()->pluck('name'),
             'two_factor_enabled' => (bool) $this->two_factor_enabled,
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'reseller' => $this->whenLoaded('reseller', fn () => $this->reseller?->only(['id', 'name', 'balance', 'credit_limit', 'status'])),

@@ -50,7 +50,7 @@
 
 | ফেজ | নাম | সময় | স্ট্যাটাস |
 |---|---|---|---|
-| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, Laravel 12, চার প্যানেলের Auth ও frontend সম্পন্ন; পরবর্তী: Branch/Settings/Users UI, ব্যাকআপ) |
+| ১ | Foundation, লোকাল সার্ভার ও ব্যাকআপ | ৩–৪ সপ্তাহ | 🟡 চলমান (ডকুমেন্টেশন, Laravel 12, চার প্যানেলের Auth, Studio সেটিংস (ব্রাঞ্চ, কোম্পানি, ইউজার, রোল, অডিট লগ) সম্পন্ন; পরবর্তী: Google Drive ব্যাকআপ, Server Health) |
 | ২ | কাস্টমার, KYC, প্যাকেজ ও বিলিং | ৩–৪ সপ্তাহ | ⚪ বাকি |
 | ৩ | MikroTik ও RADIUS | ৪–৫ সপ্তাহ | ⚪ বাকি |
 | ৪ | BTRC লগ সিস্টেম | ৪–৫ সপ্তাহ | ⚪ বাকি |
@@ -86,10 +86,10 @@
   - [x] প্যানেলভিত্তিক অ্যাক্সেস নিয়ন্ত্রণ (ভুল প্যানেলে লগিন আটকানো), লগিন rate limit, audit log
 - [x] Frontend রাউট পুনর্গঠন: Admin Panel `/` থেকে `/studio` এ; `/login`, `/staff`, `/reseller` এর লগিন পেজ ও শেল
 - [x] `domainname.com/` এ ওয়েবসাইটের প্রাথমিক হোম পেজ (কোম্পানির নাম, প্যাকেজ, যোগাযোগ, "কাস্টমার লগিন" বাটন)। পূর্ণ CMS ওয়েবসাইট ফেজ ১০ এ।
-- [~] Role/Permission (রোল seed হয়েছে; permission তালিকা ও ইউজার/রোল ম্যানেজমেন্ট UI বাকি) — Studio: Super Admin, Admin, Manager, Accountant, Support, Log Officer · Staff: Technician, Collector, Field Staff · Reseller: Reseller
-- [~] Branch/POP → Zone → Area হায়ারার্কি (টেবিল হয়েছে; CRUD API ও UI বাকি)
-- [~] Settings মডিউল (টেবিল ও মডেল হয়েছে; UI বাকি)
-- [~] Audit log (লগিন/পরিবর্তন রেকর্ড হচ্ছে; দেখার UI বাকি)
+- [x] Role/Permission ও ইউজার ম্যানেজমেন্ট (`/studio/settings/users`; নতুন মডিউলের অনুমতি সেই ফেজে যোগ হবে) — Studio: Super Admin, Admin, Manager, Accountant, Support, Log Officer · Staff: Technician, Collector, Field Staff · Reseller: Reseller
+- [x] Branch/POP → Zone → Area → সাব-এলাকা (`/studio/settings/branches`)
+- [x] Settings মডিউল: কোম্পানির তথ্য ও লোগো (`/studio/settings/company`), ওয়েবসাইট ও লগিন পেজে দেখায়। SMS/Payment Gateway সেটিংস ফেজ ৫ এ
+- [x] Audit log ও দেখার পেজ (`/studio/settings/audit-log`)
 - [ ] লোকাল সার্ভার সেটআপ স্ক্রিপ্ট (Ubuntu, Nginx, PHP 8.3, MySQL, Redis, ClickHouse, Supervisor, NTP, Cloudflare Tunnel)
 - [ ] **Google Drive Backup:** প্রতি ৩ ঘণ্টায়, ৩০ দিন retention, encryption, checksum, অটো ডিলিট, Backup Dashboard, ব্যর্থতায় অ্যালার্ট, সাপ্তাহিক রিস্টোর টেস্ট
 - [ ] Server Health Monitor + Telegram অ্যালার্ট

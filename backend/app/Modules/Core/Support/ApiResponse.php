@@ -2,7 +2,9 @@
 
 namespace App\Modules\Core\Support;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /** architecture.md §৫ রেসপন্স ফরম্যাট: { success, data, meta, message } */
 trait ApiResponse
@@ -25,5 +27,21 @@ trait ApiResponse
         }
 
         return response()->json($body, $status);
+    }
+
+    /** পেজিনেটেড তালিকা; $resource = JsonResource ক্লাস */
+    protected function paginated(LengthAwarePaginator $page, string $resource): JsonResponse
+    {
+        return $this->ok($resource::collection($page->items()), '', [
+            'page' => $page->currentPage(),
+            'per_page' => $page->perPage(),
+            'total' => $page->total(),
+        ]);
+    }
+
+    /** ?per_page= (১–১০০, ডিফল্ট ২৫) */
+    protected function perPage(Request $request): int
+    {
+        return min(100, max(1, $request->integer('per_page', 25)));
     }
 }

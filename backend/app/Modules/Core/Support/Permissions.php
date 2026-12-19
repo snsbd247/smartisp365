@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Modules\Core\Support;
+
+/**
+ * Studio প্যানেলের অনুমতির তালিকা (architecture.md §১১)।
+ * নতুন মডিউল বানালে এখানে গ্রুপ যোগ করে `php artisan db:seed --class=RoleSeeder` চালাতে হবে।
+ * UI তে নাম আসে frontend/src/i18n এর `perm.<group>.<action>` থেকে।
+ * নিয়ম: `x.manage` থাকলে `x.view` ও থাকবে (normalize())।
+ */
+final class Permissions
+{
+    public const GROUPS = [
+        'settings' => ['settings.view', 'settings.manage'],
+        'branches' => ['branches.view', 'branches.manage'],
+        'users' => ['users.view', 'users.manage'],
+        'audit' => ['audit.view'],
+    ];
+
+    /**
+     * রোলের ডিফল্ট অনুমতি ('*' = সব)। শুধু নতুন অনুমতি প্রথমবার তৈরির সময় দেওয়া হয়,
+     * তাই পরে UI থেকে বদলানো অনুমতি seeder আবার চালালেও নষ্ট হয় না।
+     * super_admin এখানে নেই — Gate::before তাকে সব অনুমতি দেয়।
+     */
+    public const DEFAULTS = [
+        'admin' => ['*'],
+        'manager' => ['settings.view', 'branches.view', 'branches.manage', 'users.view'],
+        'accountant' => ['branches.view'],
+        'support' => ['branches.view'],
+    ];
+
+    /** @return list<string> */
+    public static function all(): array
+    {
+        return array_merge(...array_values(self::GROUPS));
+    }
+
+    /**
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    public static function normalize(array $names): array
+    {
+        foreach ($names as $name) {
+            $view = preg_replace('/\.manage$/', '.view', $name);
+            if ($view !== $name && in_array($view, self::all(), true)) {
+                $names[] = $view;
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+}

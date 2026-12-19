@@ -12,6 +12,11 @@ export const antdTheme = {
   token: {
     colorPrimary: colors.primary,
     colorSuccess: colors.success,
+    // গাঢ় রঙ থেকে antd যে হালকা শেড বানায় তা ঘোলাটে, তাই ট্যাগ ও Alert এর জন্য আলাদা দেওয়া
+    colorSuccessBg: '#E8F5E9',
+    colorSuccessBorder: '#A5D6A7',
+    colorInfoBg: '#E0F2F4',
+    colorInfoBorder: '#80CBC4',
     colorWarning: colors.warning,
     colorError: colors.danger,
     colorInfo: colors.info,

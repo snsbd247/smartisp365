@@ -2,6 +2,11 @@
 
 use App\Modules\Core\Http\Controllers\Auth\TwoFactorController;
 use App\Modules\Core\Http\Controllers\Auth\UserAuthController;
+use App\Modules\Core\Http\Controllers\Studio\AuditLogController;
+use App\Modules\Core\Http\Controllers\Studio\CompanyController;
+use App\Modules\Core\Http\Controllers\Studio\LocationController;
+use App\Modules\Core\Http\Controllers\Studio\RoleController;
+use App\Modules\Core\Http\Controllers\Studio\UserController;
 use App\Modules\Core\Support\Panel;
 use Illuminate\Support\Facades\Route;
 
@@ -28,4 +33,50 @@ Route::middleware('panel:studio')->prefix('studio/auth/two-factor')->group(funct
     Route::post('setup', [TwoFactorController::class, 'setup']);
     Route::post('confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:sensitive');
     Route::delete('/', [TwoFactorController::class, 'disable'])->middleware('throttle:sensitive');
+});
+
+// কোম্পানির নাম, যোগাযোগ ও লোগো — ওয়েবসাইট ও লগিন পেজের জন্য, লগিন ছাড়াই
+Route::get('public/company', [CompanyController::class, 'publicShow']);
+Route::get('public/company/logo', [CompanyController::class, 'publicLogo']);
+
+// Studio → সেটিংস (অনুমতির তালিকা: Support/Permissions.php)
+Route::middleware('panel:studio')->prefix('studio')->group(function () {
+    Route::get('settings/company', [CompanyController::class, 'show'])->middleware('can:settings.view');
+    Route::middleware('can:settings.manage')->group(function () {
+        Route::put('settings/company', [CompanyController::class, 'update']);
+        Route::post('settings/company/logo', [CompanyController::class, 'storeLogo']);
+        Route::delete('settings/company/logo', [CompanyController::class, 'destroyLogo']);
+    });
+
+    Route::get('locations', [LocationController::class, 'index'])->middleware('can:branches.view');
+    Route::middleware('can:branches.manage')->group(function () {
+        Route::post('branches', [LocationController::class, 'storeBranch']);
+        Route::put('branches/{branch}', [LocationController::class, 'updateBranch']);
+        Route::delete('branches/{branch}', [LocationController::class, 'destroyBranch']);
+        Route::post('zones', [LocationController::class, 'storeZone']);
+        Route::put('zones/{zone}', [LocationController::class, 'updateZone']);
+        Route::delete('zones/{zone}', [LocationController::class, 'destroyZone']);
+        Route::post('areas', [LocationController::class, 'storeArea']);
+        Route::put('areas/{area}', [LocationController::class, 'updateArea']);
+        Route::delete('areas/{area}', [LocationController::class, 'destroyArea']);
+    });
+
+    Route::middleware('can:users.view')->group(function () {
+        Route::get('users', [UserController::class, 'index']);
+        Route::get('users/options', [UserController::class, 'options']);
+        Route::get('roles', [RoleController::class, 'index']);
+    });
+    Route::middleware('can:users.manage')->group(function () {
+        Route::post('users', [UserController::class, 'store']);
+        Route::put('users/{user}', [UserController::class, 'update']);
+        Route::delete('users/{user}', [UserController::class, 'destroy']);
+        Route::put('users/{user}/password', [UserController::class, 'resetPassword'])->middleware('throttle:sensitive');
+        Route::delete('users/{user}/two-factor', [UserController::class, 'resetTwoFactor'])->middleware('throttle:sensitive');
+        Route::put('roles/{role}/permissions', [RoleController::class, 'updatePermissions']);
+    });
+
+    Route::middleware('can:audit.view')->group(function () {
+        Route::get('audit-logs', [AuditLogController::class, 'index']);
+        Route::get('audit-logs/options', [AuditLogController::class, 'options']);
+    });
 });

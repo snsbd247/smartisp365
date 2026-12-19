@@ -40,11 +40,16 @@ export function apiErrorMessage(error, fallback) {
   return error.response.data?.message || fallback || 'অনুরোধটি সম্পন্ন করা যায়নি'
 }
 
-// 422 এর `errors` কে Ant Design Form এর setFields ফরম্যাটে
+// 422 এর `errors` কে Ant Design Form এর setFields ফরম্যাটে (`reseller.name` → ['reseller', 'name'])
 export function formErrors(error) {
   const errors = error?.response?.data?.errors
   if (!errors) return []
-  return Object.entries(errors).map(([name, messages]) => ({ name, errors: messages }))
+  return Object.entries(errors).map(([name, messages]) => ({ name: name.split('.'), errors: messages }))
+}
+
+// আগের বার সার্ভার থেকে আসা এরর মুছে দেয় (rules ছাড়া ঘরে antd নিজে মোছে না)
+export function clearFormErrors(form) {
+  form.setFields(form.getFieldsError().filter((f) => f.errors.length).map(({ name }) => ({ name, errors: [] })))
 }
 
 export default api

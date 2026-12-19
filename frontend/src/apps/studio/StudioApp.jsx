@@ -1,5 +1,8 @@
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { PanelProvider } from '@/auth/AuthContext'
+import { Result } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
 import StudioLayout from './layout/StudioLayout'
@@ -9,6 +12,21 @@ import Profile from './pages/Profile'
 import { leafPages } from './menu'
 
 const HOME = '/studio/dashboard'
+
+// তৈরি হওয়া পেজ (menu.jsx এর key → component)। এখানে না থাকলে "পরবর্তী ফেজে তৈরি হবে" দেখায়।
+const PAGES = {
+  '/studio/settings/company': lazy(() => import('./pages/settings/Company')),
+  '/studio/settings/branches': lazy(() => import('./pages/settings/Locations')),
+  '/studio/settings/users': lazy(() => import('./pages/settings/Users')),
+  '/studio/settings/audit-log': lazy(() => import('./pages/settings/AuditLog')),
+}
+
+// অনুমতি না থাকলে পেজের বদলে 403 (সরাসরি URL দিয়ে ঢুকলে)
+function Guarded({ perm, children }) {
+  const { t } = useTranslation()
+  const { can } = useAuth()
+  return can(perm) ? children : <Result status="403" title="403" subTitle={t('common.noAccess')} />
+}
 
 // /studio/* — এডমিন প্যানেল। /studio = লগিন, বাকি সব লগিনের পরে।
 export default function StudioApp() {
@@ -27,13 +45,20 @@ export default function StudioApp() {
           <Route path="profile" element={<Profile />} />
           {leafPages
             .filter((p) => p.key !== HOME)
-            .map((p) => (
-              <Route
-                key={p.key}
-                path={p.key.replace('/studio/', '')}
-                element={<ComingSoon title={p.label} phase={p.phase} home={HOME} />}
-              />
-            ))}
+            .map((p) => {
+              const Page = PAGES[p.key]
+              return (
+                <Route
+                  key={p.key}
+                  path={p.key.replace('/studio/', '')}
+                  element={
+                    <Guarded perm={p.perm}>
+                      {Page ? <Page /> : <ComingSoon title={p.label} phase={p.phase} home={HOME} />}
+                    </Guarded>
+                  }
+                />
+              )
+            })}
           <Route path="*" element={<Navigate to={HOME} replace />} />
         </Route>
       </Routes>

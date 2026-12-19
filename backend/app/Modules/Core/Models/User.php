@@ -69,4 +69,15 @@ class User extends Authenticatable
     {
         return $this->status === 'active';
     }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super_admin');
+    }
+
+    /** branch_id null হলে সব ব্রাঞ্চ, না হলে শুধু নিজের ব্রাঞ্চ */
+    public function seesBranch(?int $branchId): bool
+    {
+        return $this->branch_id === null || $this->branch_id === $branchId;
+    }
 }

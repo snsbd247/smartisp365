@@ -4,12 +4,17 @@ import {
   ClockCircleOutlined,
   CreditCardOutlined,
   CustomerServiceOutlined,
+  EnvironmentOutlined,
+  FacebookOutlined,
   LoginOutlined,
+  MailOutlined,
+  PhoneOutlined,
   ThunderboltOutlined,
   WifiOutlined,
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import { useCompany } from '@/hooks/useCompany'
 
 // domainname.com/ — ওয়েবসাইট (ফেজ ১: প্রাথমিক হোম পেজ, ফেজ ১০: পূর্ণ CMS)
 // নিয়ম: এখানে শুধু কাস্টমার লগিন (/login) এর লিংক থাকবে; /studio, /staff, /reseller এর লিংক থাকবে না।
@@ -24,6 +29,7 @@ const features = [
 
 function Header() {
   const { t } = useTranslation()
+  const company = useCompany()
   return (
     <header
       style={{
@@ -36,8 +42,9 @@ function Header() {
       }}
     >
       <div style={{ maxWidth: 1120, margin: '0 auto', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link to="/" style={{ fontWeight: 700, fontSize: 20, color: '#0D47A1', fontFamily: 'Inter, sans-serif' }}>
-          {t('app.name')}
+        <Link to="/" style={{ fontWeight: 700, fontSize: 20, color: '#0D47A1', display: 'flex', alignItems: 'center', gap: 10 }}>
+          {company.logo && <img src={company.logo} alt="" style={{ maxHeight: 36, maxWidth: 120 }} />}
+          {company.name}
         </Link>
         <nav style={{ display: 'flex', gap: 16, marginLeft: 16, flexWrap: 'wrap' }} className="site-nav">
           <a href="#packages">{t('website.nav.packages')}</a>
@@ -69,8 +76,42 @@ function Section({ id, title, children, alt }) {
   )
 }
 
+// কোম্পানি সেটিংসে যা দেওয়া আছে শুধু সেগুলো দেখায়
+function ContactInfo({ company }) {
+  const { t } = useTranslation()
+  const rows = [
+    [<PhoneOutlined key="i" />, 'hotline', company.hotline, `tel:${company.hotline}`],
+    [<PhoneOutlined key="i" />, 'phone', company.phone, `tel:${company.phone}`],
+    [<MailOutlined key="i" />, 'email', company.email, `mailto:${company.email}`],
+    [<FacebookOutlined key="i" />, 'facebook', company.facebook_url, company.facebook_url],
+    [<EnvironmentOutlined key="i" />, 'address', company.address],
+  ].filter(([, , value]) => value)
+
+  if (!rows.length) return null
+  return (
+    <Card style={{ maxWidth: 560, margin: '0 auto' }}>
+      {rows.map(([icon, key, value, href]) => (
+        <div key={key} style={{ display: 'flex', gap: 12, padding: '8px 0', fontSize: 16 }}>
+          <span style={{ color: '#1565C0' }}>{icon}</span>
+          <Typography.Text type="secondary" style={{ minWidth: 80 }}>
+            {t(`website.contact.${key}`)}
+          </Typography.Text>
+          {href ? (
+            <a href={href} style={{ wordBreak: 'break-word' }} {...(key === 'facebook' && { target: '_blank', rel: 'noreferrer' })}>
+              {value}
+            </a>
+          ) : (
+            <span style={{ whiteSpace: 'pre-line' }}>{value}</span>
+          )}
+        </div>
+      ))}
+    </Card>
+  )
+}
+
 function Home() {
   const { t } = useTranslation()
+  const company = useCompany()
   return (
     <>
       <section
@@ -85,7 +126,7 @@ function Home() {
           {t('website.heroTitle')}
         </Typography.Title>
         <Typography.Paragraph style={{ color: 'rgba(255,255,255,.9)', fontSize: 18, maxWidth: 640, margin: '16px auto 32px' }}>
-          {t('website.heroText')}
+          {company.tagline || t('website.heroText')}
         </Typography.Paragraph>
         <Row gutter={[12, 12]} justify="center">
           <Col>
@@ -125,10 +166,11 @@ function Home() {
 
       <Section id="contact" title={t('website.nav.contact')}>
         <Typography.Paragraph style={{ textAlign: 'center', fontSize: 16 }}>{t('website.contactText')}</Typography.Paragraph>
+        <ContactInfo company={company} />
       </Section>
 
       <footer style={{ background: '#0D2B4E', color: 'rgba(255,255,255,.8)', padding: '24px 20px', textAlign: 'center' }}>
-        © {YEAR} {t('app.name')} · {t('website.rights')}
+        © {YEAR} {company.name} · {t('website.rights')}
       </footer>
     </>
   )

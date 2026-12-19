@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-19 · ভার্সন: v0.2 (ডিজাইন খসড়া, migration এখনো তৈরি হয়নি)
+সর্বশেষ আপডেট: 2026-12-19 · ভার্সন: v0.2 (Core, resellers ও customers এর migration হয়েছে; বাকি টেবিল ডিজাইন খসড়া)
 
 ---
 
@@ -44,6 +44,11 @@ spatie/laravel-permission এর স্ট্যান্ডার্ড টে�
 | `technician`, `collector`, `field_staff` | staff |
 | `reseller` | reseller |
 
+**অনুমতি** (`permissions.name`): `settings.view`, `settings.manage`, `branches.view`, `branches.manage`, `users.view`, `users.manage`, `audit.view`।
+ডিফল্ট: admin = সব · manager = settings.view, branches.*, users.view · accountant ও support = branches.view। পরে Studio থেকে বদলানো যায়।
+
+ইউজার মুছলে (soft delete) `mobile` ও `email` null হয়ে যায়, যাতে একই নম্বর আবার ব্যবহার করা যায়; আগের মান audit_logs এ থাকে।
+
 কাস্টমাররা `users` টেবিলে নয়, `customers` টেবিল থেকে লগিন করে (guard `customer`)।
 
 ### branches (POP)
@@ -53,11 +58,12 @@ id, code, name, address, lat, lng, phone, status
 id, branch_id, name, status
 
 ### areas
-id, zone_id, parent_id (null = মূল এলাকা, অন্যথা সাব-এলাকা), name, is_coverage (website কভারেজে দেখাবে), status
+id, zone_id, parent_id (null = মূল এলাকা, অন্যথা সাব-এলাকা; এক স্তরই), name, is_coverage (website কভারেজে দেখাবে), status
 
 ### settings
 id, group (company/billing/sms/payment/backup/btrc/...), key, value (json), is_encrypted
 unique(group, key)
+`company` গ্রুপের key: name, tagline, phone, hotline, email, address, website_url, facebook_url, btrc_license, bin, logo_path
 
 ### audit_logs
 id, user_id, action (created/updated/deleted/login/restore/log_search...), auditable_type, auditable_id, old_values (json), new_values (json), ip, user_agent, created_at
@@ -476,3 +482,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-19 | v0.1 | প্রাথমিক ডিজাইন খসড়া — সব মডিউল |
 | 2026-12-19 | v0.2 | চার প্যানেলের লগিন: `roles.panel` কলাম, নতুন রোল `collector` ও `field_staff`; `customers` এ `portal_enabled`, `portal_last_login_at`, `remember_token` |
 | 2026-12-19 | v0.2 (প্রয়োগ) | প্রথম migration: `branches`, `zones`, `areas`, `users`, spatie permission টেবিল (+`roles.panel`), `personal_access_tokens`, `settings`, `audit_logs`, `resellers`, `customers`। কোনো ডিজাইন বদল নেই। |
+| 2026-12-19 | v0.2 (ডাটা) | টেবিল বদলায়নি। ৭টি permission ও ডিফল্ট রোল-অনুমতি seed; `settings.company` এর key তালিকা নির্ধারণ। |

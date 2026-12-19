@@ -19,13 +19,25 @@ class Setting extends Model
         return ['value' => 'array', 'is_encrypted' => 'boolean'];
     }
 
+    private const CACHE_KEY = 'settings.raw';
+
     public static function get(string $group, string $key, mixed $default = null): mixed
     {
-        $all = Cache::rememberForever('settings.all', fn () => static::all()
-            ->mapWithKeys(fn (Setting $s) => ["{$s->group}.{$s->key}" => $s->decoded()])
+        return static::group($group)[$key] ?? $default;
+    }
+
+    /**
+     * একটা গ্রুপের সব সেটিং [key => value]।
+     * Cache এ এনক্রিপ্টেড মান এনক্রিপ্টেড অবস্থাতেই থাকে, পড়ার সময় খোলা হয়।
+     */
+    public static function group(string $group): array
+    {
+        $all = Cache::rememberForever(self::CACHE_KEY, fn () => static::all()
+            ->groupBy('group')
+            ->map(fn ($rows) => $rows->mapWithKeys(fn (Setting $s) => [$s->key => [$s->value, $s->is_encrypted]])->all())
             ->all());
 
-        return $all["{$group}.{$key}"] ?? $default;
+        return array_map(fn (array $row) => self::decode($row[0], $row[1]), $all[$group] ?? []);
     }
 
     public static function put(string $group, string $key, mixed $value, bool $encrypted = false): void
@@ -34,15 +46,15 @@ class Setting extends Model
             ['group' => $group, 'key' => $key],
             ['value' => $encrypted && $value !== null ? Crypt::encryptString(json_encode($value)) : $value, 'is_encrypted' => $encrypted],
         );
-        Cache::forget('settings.all');
+        Cache::forget(self::CACHE_KEY);
     }
 
-    public function decoded(): mixed
+    private static function decode(mixed $value, bool $encrypted): mixed
     {
-        if ($this->is_encrypted && is_string($this->value)) {
-            return json_decode(Crypt::decryptString($this->value), true);
+        if ($encrypted && is_string($value)) {
+            return json_decode(Crypt::decryptString($value), true);
         }
 
-        return $this->value;
+        return $value;
     }
 }

@@ -16,7 +16,7 @@ import {
 } from '@ant-design/icons'
 
 // UI.md §৩ এর Sidebar মেনু। `phase` = কোন ফেজে পেজটি তৈরি হবে (plan.md)।
-// key = route path (সব /studio এর নিচে)।
+// key = route path (সব /studio এর নিচে)। `perm` = যে অনুমতি ছাড়া মেনু ও পেজ দেখা যাবে না (backend Permissions.php)।
 export const menuTree = [
   { key: '/studio/dashboard', label: 'menu.dashboard', icon: <DashboardOutlined />, phase: 1 },
   {
@@ -104,12 +104,12 @@ export const menuTree = [
   {
     key: 'settings', label: 'menu.settings', icon: <SettingOutlined />,
     children: [
-      { key: '/studio/settings/company', label: 'menu.company', phase: 1 },
-      { key: '/studio/settings/branches', label: 'menu.branches', phase: 1 },
-      { key: '/studio/settings/users', label: 'menu.users', phase: 1 },
-      { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5 },
-      { key: '/studio/settings/backup', label: 'menu.backup', phase: 1 },
-      { key: '/studio/settings/audit-log', label: 'menu.auditLog', phase: 1 },
+      { key: '/studio/settings/company', label: 'menu.company', phase: 1, perm: 'settings.view' },
+      { key: '/studio/settings/branches', label: 'menu.branches', phase: 1, perm: 'branches.view' },
+      { key: '/studio/settings/users', label: 'menu.users', phase: 1, perm: 'users.view' },
+      { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5, perm: 'settings.view' },
+      { key: '/studio/settings/backup', label: 'menu.backup', phase: 1, perm: 'settings.view' },
+      { key: '/studio/settings/audit-log', label: 'menu.auditLog', phase: 1, perm: 'audit.view' },
     ],
   },
 ]
@@ -117,14 +117,16 @@ export const menuTree = [
 // সব leaf পেজ (রাউট তৈরির জন্য)
 export const leafPages = menuTree.flatMap((item) => (item.children ? item.children : [item]))
 
-// Ant Design Menu এর items ফরম্যাটে রূপান্তর
-export function toAntdItems(tree, t) {
-  return tree.map((item) => ({
-    key: item.key,
-    icon: item.icon,
-    label: t(item.label),
-    children: item.children ? toAntdItems(item.children, t) : undefined,
-  }))
+// Ant Design Menu এর items ফরম্যাটে রূপান্তর; অনুমতি না থাকলে বাদ, সব child বাদ গেলে গ্রুপও বাদ
+export function toAntdItems(tree, t, can) {
+  return tree
+    .filter((item) => can(item.perm) && (!item.children || item.children.some((c) => can(c.perm))))
+    .map((item) => ({
+      key: item.key,
+      icon: item.icon,
+      label: t(item.label),
+      children: item.children ? toAntdItems(item.children, t, can) : undefined,
+    }))
 }
 
 export function findParentKey(path) {
