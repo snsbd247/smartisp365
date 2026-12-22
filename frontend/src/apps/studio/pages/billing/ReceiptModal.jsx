@@ -2,6 +2,7 @@ import { Divider } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
+import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DateText from '@/components/DateText'
 import PrintModal from '@/components/PrintModal'
@@ -12,7 +13,8 @@ import PrintRows from './PrintRows'
 // টাকা জমার রসিদ
 export default function ReceiptModal({ id, onClose }) {
   const { t } = useTranslation()
-  const { data: p, error } = useQuery({ queryKey: ['studio', 'payment', id], queryFn: async () => (await api.get(`/studio/billing/payments/${id}`)).data.data })
+  const { base } = useAuth()
+  const { data: p, error } = useQuery({ queryKey: [base, 'payment', id], queryFn: async () => (await api.get(`${base}/billing/payments/${id}`)).data.data })
   return (
     <PrintModal title={t('bill.receipt')} loading={!p} error={error} onClose={onClose}>
       {p && (

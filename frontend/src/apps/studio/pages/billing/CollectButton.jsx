@@ -23,7 +23,7 @@ export default function CollectButton({ customer, ...button }) {
 
   async function submit(values) {
     const res = await api.post(`/studio/customers/${customer.id}/payments`, values)
-    queryClient.invalidateQueries({ queryKey: ['studio'] })
+    queryClient.invalidateQueries()
     setReceipt(res.data.data.id)
     return res
   }

@@ -15,6 +15,7 @@ final class Permissions
         'kyc' => ['kyc.view', 'kyc.manage'],
         'packages' => ['packages.view', 'packages.manage'],
         'billing' => ['billing.view', 'billing.collect', 'billing.manage'],
+        'resellers' => ['resellers.view', 'resellers.manage'],
         'settings' => ['settings.view', 'settings.manage'],
         'branches' => ['branches.view', 'branches.manage'],
         'users' => ['users.view', 'users.manage'],
@@ -31,8 +32,8 @@ final class Permissions
     public const DEFAULTS = [
         'admin' => ['*'],
         'manager' => ['settings.view', 'branches.view', 'branches.manage', 'users.view', 'customers.view', 'customers.manage', 'kyc.view', 'kyc.manage',
-            'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage'],
-        'accountant' => ['branches.view', 'customers.view', 'packages.view', 'billing.view', 'billing.collect', 'billing.manage'],
+            'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage'],
+        'accountant' => ['branches.view', 'customers.view', 'packages.view', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage'],
         'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view'],
     ];
 

@@ -227,10 +227,10 @@ frontend/src/
 - এরর: `{ "success": false, "message": "...", "errors": { "field": ["..."] } }`, HTTP code সঠিক রাখা
 - পেজিনেশন: `?page=&per_page=`, ফিল্টার: `?filter[status]=active`, সর্ট: `?sort=-created_at`
 - সব লেখার কাজ Audit log এ যাবে
-- Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে Global Scope।
+- Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা বা পাসওয়ার্ড রিসেটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -245,6 +245,19 @@ frontend/src/
 | `PUT roles/{id}/permissions` | শুধু সুপার এডমিন |
 | `GET audit-logs, audit-logs/options` | `audit.view` |
 | `GET /api/v1/public/company`, `/public/company/logo` | লগিন ছাড়াই (BTRC লাইসেন্স ও BIN দেখায় না) |
+
+### কাস্টমার, বিলিং ও রিসেলার API (ফেজ ২)
+| API | অনুমতি |
+|---|---|
+| `GET/POST/PUT/DELETE studio/packages` | `packages.view` · `packages.manage` |
+| `GET customers, customers/options, customers/{id}, customers/{id}/ledger, customers/export` · `POST customers, customers/{id}/services` · `PUT customers/{id}, …/status, …/portal` · `POST customers/import` | `customers.view` · `customers.manage` |
+| `POST customers/{id}/documents` · `PUT customers/{id}/kyc` · `GET customers/{id}/nid` | `kyc.view` · `kyc.manage` |
+| `GET billing/invoices, billing/payments, billing/collectors, dashboard` · `POST customers/{id}/payments` · `POST customers/{id}/invoices, invoices/{id}/discount, invoices/{id}/cancel, payments/{id}/void` · `GET/PUT billing/settings` | `billing.view` · `billing.collect` · `billing.manage` |
+| `GET resellers, resellers/{id}/transactions` · `POST resellers/{id}/topup, resellers/{id}/adjust` | `resellers.view` · `resellers.manage` |
+| রিসেলার প্যানেল `/api/v1/reseller/...`: `dashboard`, `customers` (তালিকা, options, দেখা, নতুন, এডিট), `customers/{id}/recharge`, `services/{id}` (ইউজারনেম, পাসওয়ার্ড, MAC), `services/{id}/password`, `transactions`, `commission`, `billing/payments` | রিসেলার রোল, শুধু নিজের কাস্টমার |
+
+- **টাকার নিয়ম (`Billing/Services/BillingService`):** বিল, পেমেন্ট, ডিসকাউন্ট, বাতিল সবই কাস্টমারের row lock নিয়ে একটা transaction এ, আর প্রতিটা লেজারে (`customer_transactions`) যায়। পেমেন্ট পুরোনো বিলে আগে বসে; বিল পুরো শোধ হলে তবেই মেয়াদ বাড়ে; বকেয়ায় বন্ধ থাকলে নতুন মেয়াদ পেমেন্টের দিন থেকে (`renew_from` সেটিং)।
+- **রিসেলার (`Customer/Services/ResellerService`):** আগে টাকা দিয়ে ব্যালেন্স, `credit_limit` পর্যন্ত মাইনাসে যেতে পারে। রিচার্জ পুরো বিল শোধ করে (method `reseller_balance`), কমিশন শুধু মাসিক অংশে, সাথে সাথে ব্যালেন্সে আসে। Studio থেকে পেমেন্ট বাতিল করলে ব্যালেন্স ফেরত যায় ও কমিশন কেটে নেয়। রিসেলারের বানানো কাস্টমারের প্রথম বিল সেদিনই দিতে হয়। lock এর ক্রম: কাস্টমার → রিসেলার।
 
 - লোগো থাকে `storage/app/private/company` এ, API দিয়ে দেখানো হয় (Windows এ `storage:link` লাগে না)। SVG নেওয়া হয় না।
 - Validation বার্তা বাংলায়: `backend/lang/bn/validation.php`।
@@ -276,11 +289,12 @@ Service (যেমন CustomerSuspendService)
 
 ### ক) অটো বিলিং ও সাসপেন্ড
 ```
-Scheduler (দৈনিক 00:05) → GenerateInvoicesJob → invoices
-Scheduler (প্রতি ঘণ্টা) → CheckExpiryJob
-   → expiry + grace পার হলে → SuspendServiceJob
-       → MikroTik/RADIUS এ disable বা "unpaid" profile/address-list
-       → SMS নোটিফিকেশন
+billing:run (প্রতি ঘণ্টার ৫ মিনিটে) ✔
+   → মেয়াদ শেষের invoice_days_before (৫) দিন আগে → invoices + লেজার
+   → expiry + grace পার হলে, বিল বাকি থাকলে → customer_services.status = suspended (suspend_reason = due)
+       → [ফেজ ৩] SuspendServiceJob → MikroTik/RADIUS এ disable বা "unpaid" profile/address-list
+       → [ফেজ ৫] SMS নোটিফিকেশন
+পেমেন্টে বিল শোধ হলে → মেয়াদ বাড়ে, বকেয়ার কারণে বন্ধ থাকলে আবার active
 ```
 
 ### খ) অনলাইন পেমেন্ট → রিকানেক্ট
@@ -381,8 +395,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Backup to Google Drive | প্রতি ৩ ঘণ্টা (00,03,…,21) |
 | Backup retention cleanup | প্রতি ব্যাকআপের পর |
 | Backup restore test | সাপ্তাহিক (শুক্রবার 04:00) |
-| Generate invoices | দৈনিক 00:05 |
-| Check expiry / suspend | প্রতি ঘণ্টা |
+| Generate invoices + check expiry / suspend (`billing:run`) ✔ | প্রতি ঘণ্টার ৫ মিনিটে |
 | Expiry reminder SMS | দৈনিক 10:00 |
 | Verify pending payments | প্রতি ৫ মিনিট |
 | Router health / online sync | প্রতি ১–৫ মিনিট |

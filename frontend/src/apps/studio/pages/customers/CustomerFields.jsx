@@ -5,8 +5,8 @@ import DateField from '@/components/DateField'
 
 const MOBILE = /^(\+?88)?01[3-9][\d\s-]{8,10}$/
 
-// নতুন কাস্টমার ও এডিটের একই ঘর। span = প্রশস্ত পর্দায় এক ঘরের প্রস্থ (২৪ এর মধ্যে)
-export default function CustomerFields({ options, customer, span = 24 }) {
+// নতুন কাস্টমার ও এডিটের একই ঘর। office = false হলে (রিসেলার প্যানেল) কোড, রিসেলার, নোট ইত্যাদি বাদ। span = প্রশস্ত পর্দায় এক ঘরের প্রস্থ (২৪ এর মধ্যে)
+export default function CustomerFields({ options, customer, span = 24, office = true }) {
   const { t } = useTranslation()
   const form = Form.useFormInstance()
   const branch = Form.useWatch('branch_id', form)
@@ -92,18 +92,18 @@ export default function CustomerFields({ options, customer, span = 24 }) {
           <Input inputMode="email" />
         </Form.Item>,
       )}
-      {field(
+      {office && field(
         <Form.Item name="reseller_id" label={t('menu.resellers')}>
           <Select {...search} allowClear options={named(options.resellers, customer?.reseller_id)} />
         </Form.Item>,
       )}
-      {field(<DateField name="connection_date" label={t('cust.connectionDate')} />)}
-      {field(
+      {office && field(<DateField name="connection_date" label={t('cust.connectionDate')} />)}
+      {office && field(
         <Form.Item name="code" label={t('cust.code')} extra={!customer && t('cust.codeHelp')}>
           <Input maxLength={20} />
         </Form.Item>,
       )}
-      {field(
+      {office && field(
         <Form.Item name="referrer" label={t('cust.referrer')}>
           <Input maxLength={150} />
         </Form.Item>,
@@ -120,11 +120,13 @@ export default function CustomerFields({ options, customer, span = 24 }) {
           </div>
         </Form.Item>,
       )}
-      <Col span={24}>
-        <Form.Item name="notes" label={t('cust.notes')}>
-          <Input.TextArea rows={2} maxLength={2000} />
-        </Form.Item>
-      </Col>
+      {office && (
+        <Col span={24}>
+          <Form.Item name="notes" label={t('cust.notes')}>
+            <Input.TextArea rows={2} maxLength={2000} />
+          </Form.Item>
+        </Col>
+      )}
     </Row>
   )
 }

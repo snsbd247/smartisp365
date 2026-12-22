@@ -136,7 +136,7 @@ function ExpiryDrawer({ service, onClose }) {
       onClose={onClose}
       onSubmit={async ({ expiry_date }) => {
         const res = await api.put(`/studio/services/${service.id}/expiry`, { expiry_date: dayjs(expiry_date).format('YYYY-MM-DD') })
-        queryClient.invalidateQueries({ queryKey: ['studio'] })
+        queryClient.invalidateQueries()
         return res
       }}
     >
@@ -156,7 +156,7 @@ function ServiceDrawer({ customer, service, onClose }) {
   async function submit(values) {
     const body = withNulls(values)
     const res = isNew ? await api.post(`/studio/customers/${customer.id}/services`, body) : await api.put(`/studio/services/${service.id}`, body)
-    queryClient.invalidateQueries({ queryKey: ['studio'] })
+    queryClient.invalidateQueries()
     return res
   }
 

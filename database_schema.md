@@ -125,7 +125,7 @@ id, checked_at (index), cpu_percent, memory_percent, results (json: সব চ�
 
 ## ৩. Customer & Package
 
-### packages [SD]
+### packages [SD] ✔
 | কলাম | টাইপ | নোট |
 |---|---|---|
 | id | bigint | |
@@ -134,18 +134,35 @@ id, checked_at (index), cpu_percent, memory_percent, results (json: সব চ�
 | download_kbps, upload_kbps | int | |
 | burst_config | json null | burst limit/threshold/time |
 | price | decimal | |
-| validity_days | int | মাসিক = 30, hotspot ভাউচার = ঘণ্টা/দিন |
-| validity_unit | varchar(10) | day / hour |
+| validity | smallint default 1 | কত একক |
+| validity_unit | varchar(10) | month / day / hour |
 | data_limit_mb | int null | hotspot এর জন্য |
 | mikrotik_profile | varchar(100) null | |
 | radius_group | varchar(100) null | |
 | is_public | bool | ওয়েবসাইটে দেখাবে |
 | status | varchar(20) | |
 
-### resellers [SD]
+### resellers [SD] ✔
 id, user_id, branch_id, name, mobile, balance (decimal), commission_type (percent/fixed), commission_value, credit_limit, status
+- `balance` শুধু `ResellerService` বদলায় (প্রতিটা বদল `reseller_transactions` এ)। `credit_limit` পর্যন্ত মাইনাসে যেতে পারে।
+- কমিশন শুধু মাসিক বিলের অংশে: percent = শতাংশ, fixed = প্রতি বিলে নির্দিষ্ট টাকা।
 
-### customers [SD]
+### reseller_transactions ✔
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| reseller_id | bigint | restrict on delete (রিসেলার soft delete হয়) |
+| type | varchar(20) | topup / recharge / commission / refund / adjustment |
+| payment_id, customer_id | bigint null | রিচার্জ, কমিশন ও ফেরতের জন্য |
+| debit, credit | decimal(12,2) | debit = ব্যালেন্স কমে, credit = বাড়ে |
+| balance_after | decimal(12,2) | |
+| method, reference | varchar null | topup এর মাধ্যম ও TrxID |
+| note | varchar null | adjustment এ কারণ বাধ্যতামূলক |
+| created_by | bigint null | |
+| created_at | datetime | |
+Index: (reseller_id, id), (reseller_id, type, created_at)
+
+### customers [SD] ✔
 | কলাম | টাইপ | নোট |
 |---|---|---|
 | id | bigint | |
@@ -164,6 +181,7 @@ id, user_id, branch_id, name, mobile, balance (decimal), commission_type (percen
 | kyc_status | varchar(20) | pending / verified / rejected |
 | mobile_verified_at | datetime null | OTP |
 | status | varchar(20) | active / suspended / left / free / pending |
+| balance | decimal(12,2) default 0, index | + = বকেয়া, − = অগ্রিম; শুধু `BillingService` বদলায় |
 | connection_date | date | |
 | referrer | varchar(150) null | |
 | portal_password | varchar(255) null | কাস্টমার পোর্টাল (`/login`), hashed |
@@ -172,10 +190,11 @@ id, user_id, branch_id, name, mobile, balance (decimal), commission_type (percen
 | remember_token | varchar(100) null | |
 | notes | text null | |
 
-### customer_documents
-id, customer_id, type (nid_front / nid_back / photo / agreement / other), path, mime, size, uploaded_by
+### customer_documents ✔
+id, customer_id, type (nid_front / nid_back / photo / agreement / other), name, path, mime, size, uploaded_by, timestamps
+- ফাইল `storage/app/private` এ `Crypt` দিয়ে এনক্রিপ্ট করা থাকে, API দিয়ে দেখানো হয়
 
-### customer_services [SD]
+### customer_services [SD] ✔
 একজন কাস্টমারের একাধিক কানেকশন থাকতে পারে।
 | কলাম | টাইপ | নোট |
 |---|---|---|
@@ -193,20 +212,21 @@ id, customer_id, type (nid_front / nid_back / photo / agreement / other), path, 
 | monthly_fee | decimal null | null হলে package price |
 | discount | decimal default 0 | |
 | billing_day | tinyint null | |
-| expiry_at | datetime | |
+| expiry_at | datetime null | null = মেয়াদ নেই (ফ্রি) |
 | grace_days | tinyint default 0 | |
-| status | varchar(20) | active / suspended / disabled / pending |
+| status | varchar(20) | active / suspended / disabled |
 | suspend_reason | varchar(50) null | due / manual / ... |
 | last_synced_at | datetime null | রাউটারের সাথে সিঙ্ক |
 
-### customer_transactions (ledger)
-id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_id, debit, credit, balance_after, note, created_at
+### customer_transactions (ledger) ✔
+id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_id, debit, credit, balance_after, note, created_by, created_at
+- debit = বকেয়া বাড়ে (বিল), credit = কমে (পেমেন্ট, ডিসকাউন্ট, বাতিল)। মোছা বা বদলানো হয় না, উল্টো এন্ট্রি দিয়ে ঠিক করা হয়
 
 ---
 
 ## ৪. Billing
 
-### invoices [SD]
+### invoices ✔
 | কলাম | টাইপ |
 |---|---|
 | id, number (unique) | |
@@ -216,24 +236,30 @@ id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_i
 | status | unpaid / partial / paid / cancelled |
 | due_date | date |
 | generated_by | auto / manual |
+| paid_at | datetime null |
+| previous_expiry_at | datetime null — পেমেন্ট বাতিল হলে মেয়াদ ফেরানোর জন্য |
+| note, created_by | |
 
-### invoice_items
-id, invoice_id, description, qty, unit_price, amount, item_type (monthly / otc / prorated / other)
+### invoice_items ✔
+id, invoice_id, description, qty, unit_price, amount, item_type (monthly / otc / prorated / previous_due / other)
 
-### payments [SD]
+### payments ✔
 | কলাম | টাইপ |
 |---|---|
 | id, receipt_no (unique) | |
 | customer_id | |
 | amount | decimal |
+| unallocated | decimal — কোনো বিলে বসেনি (অগ্রিম) |
 | method | cash / bkash / nagad / sslcommerz / bank / reseller_balance |
+| reference | varchar(100) null — TrxID, চেক নম্বর |
 | gateway_transaction_id | bigint null |
 | collected_by | bigint null (user) |
-| status | pending / verified / failed / refunded |
+| status | verified / void (gateway: pending / failed) |
 | paid_at | datetime |
 | note | |
+| voided_by, voided_at, void_reason | বাতিলের তথ্য |
 
-### payment_allocations
+### payment_allocations ✔
 id, payment_id, invoice_id, amount
 
 ### payment_gateway_transactions
@@ -509,4 +535,6 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-19 | v0.2 (প্রয়োগ) | প্রথম migration: `branches`, `zones`, `areas`, `users`, spatie permission টেবিল (+`roles.panel`), `personal_access_tokens`, `settings`, `audit_logs`, `resellers`, `customers`। কোনো ডিজাইন বদল নেই। |
 | 2026-12-19 | v0.2 (ডাটা) | টেবিল বদলায়নি। ৭টি permission ও ডিফল্ট রোল-অনুমতি seed; `settings.company` এর key তালিকা নির্ধারণ। |
 | 2026-12-20 | v0.3 | নতুন টেবিল `backups`, `backup_restore_tests`। খসড়ার তুলনায় যোগ: `is_full`, `key_fingerprint`, `upload_error`, `created_by`; বাদ: `drive_file_id` (rclone পাথ দিয়ে কাজ করে)। permission `backup.view`, `backup.manage`। |
+| 2026-12-20 | v0.5 | নতুন টেবিল `packages`, `customer_documents`, `customer_services`, `invoices`, `invoice_items`, `payments`, `payment_allocations`, `customer_transactions`; `customers.balance`। খসড়ার তুলনায়: `packages.validity_days` → `validity` + `validity_unit` (month/day/hour); `invoices` এ `paid_at`, `previous_expiry_at`, `note`, `created_by` (soft delete নয়, বাতিল = status); `payments` এ `unallocated`, `reference`, বাতিলের তিন কলাম, status verified/void; `invoice_items.item_type` এ `previous_due`; `customer_documents.name`। permission `customers`, `kyc`, `packages`, `billing` (`billing.collect` সহ)। |
+| 2026-12-20 | v0.6 | নতুন টেবিল `reseller_transactions`। permission `resellers.view`, `resellers.manage`। |
 | 2026-12-20 | v0.4 | নতুন টেবিল `alerts`, `server_metrics`। খসড়ার `device_alerts` বাদ, সব অ্যালার্ট `alerts` এ। permission `health.view`, `health.manage`। |

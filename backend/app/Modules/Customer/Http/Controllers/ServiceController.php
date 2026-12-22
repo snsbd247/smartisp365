@@ -8,8 +8,7 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
-use App\Modules\Customer\Support\Rules;
-use App\Modules\Package\Models\Package;
+use App\Modules\Customer\Support\ServiceForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -29,7 +28,7 @@ class ServiceController extends Controller
         if ($customer->status === 'left') {
             return $this->fail('কাস্টমার কানেকশন ছেড়ে গেছে। আগে স্ট্যাটাস সক্রিয় করুন।', 409);
         }
-        $data = $this->data($request);
+        $data = ServiceForm::validate($request);
         $first = $request->validate([
             'start_date' => ['required', 'date_format:Y-m-d'],
             'first_bill' => ['required', 'in:full,prorated,none'],
@@ -49,7 +48,7 @@ class ServiceController extends Controller
     /** প্যাকেজ বা দাম বদলালে পরের বিল থেকে কার্যকর */
     public function update(Request $request, CustomerService $service): JsonResponse
     {
-        $data = $this->data($request, $service);
+        $data = ServiceForm::validate($request, $service);
         if (empty($data['password'])) {
             unset($data['password']); // ফাঁকা = আগেরটাই থাকবে
         }
@@ -104,36 +103,5 @@ class ServiceController extends Controller
         $this->billing->syncCustomerStatus($service->customer);
 
         return $this->ok(null, 'কানেকশন মুছে ফেলা হয়েছে');
-    }
-
-    private function data(Request $request, ?CustomerService $service = null): array
-    {
-        $request->merge(['mac_address' => Rules::mac($request->input('mac_address'))]);
-        $package = Package::find($request->integer('package_id'));
-        $type = $package?->connection_type;
-        $login = in_array($type, ['pppoe', 'hotspot'], true);
-
-        $data = $request->validate([
-            'package_id' => ['required', 'integer', Rule::exists('packages', 'id')->whereNull('deleted_at')],
-            'username' => [$login ? 'required' : 'nullable', 'string', 'max:100', Rules::USERNAME, Rule::unique('customer_services')->ignore($service)],
-            'password' => [$login && ! $service ? 'required' : 'nullable', 'string', 'max:100'],
-            'ip_address' => [$type === 'static' ? 'required' : 'nullable', 'ip', Rule::unique('customer_services')->whereNull('deleted_at')->ignore($service)],
-            'mac_address' => ['nullable', Rules::MAC],
-            'monthly_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
-            'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
-            'billing_day' => ['nullable', 'integer', 'between:1,28'],
-            'grace_days' => ['nullable', 'integer', 'between:0,60'],
-        ], ['username.regex' => 'ইউজারনেমে শুধু ইংরেজি অক্ষর, সংখ্যা ও . _ @ - দেওয়া যাবে']);
-
-        if (! $package->isRecurring()) {
-            throw ValidationException::withMessages(['package_id' => 'এটি ভাউচারের প্যাকেজ, কানেকশনে দেওয়া যাবে না']);
-        }
-        $data['discount'] = (float) ($data['discount'] ?? 0);
-        $data['grace_days'] = (int) ($data['grace_days'] ?? 0);
-        if ($data['discount'] > ($data['monthly_fee'] ?? $package->price)) {
-            throw ValidationException::withMessages(['discount' => 'ছাড় মাসিক বিলের চেয়ে বেশি হতে পারবে না']);
-        }
-
-        return $data + ['connection_type' => $type];
     }
 }

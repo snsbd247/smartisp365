@@ -193,7 +193,7 @@ function EditDrawer({ customer, onClose }) {
     const body = withNulls(values)
     if (nid_number) body.nid_number = nid_number // ফাঁকা = আগেরটাই
     const res = await api.put(`/studio/customers/${customer.id}`, body)
-    queryClient.invalidateQueries({ queryKey: ['studio'] })
+    queryClient.invalidateQueries()
     return { data: { message: res.data.message || t('cust.saved') } }
   }
 

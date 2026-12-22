@@ -25,7 +25,7 @@ export default function ImportDrawer({ onClose }) {
       setResult({ ...res.data.data, committed: commit })
       if (commit) {
         message.success(res.data.message)
-        queryClient.invalidateQueries({ queryKey: ['studio'] })
+        queryClient.invalidateQueries()
       }
     } catch (e) {
       setResult(null)

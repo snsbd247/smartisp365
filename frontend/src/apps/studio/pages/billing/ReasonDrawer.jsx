@@ -13,7 +13,7 @@ export default function ReasonDrawer({ title, help, request, onClose, children }
       onClose={onClose}
       onSubmit={async (values) => {
         const res = await request(values)
-        queryClient.invalidateQueries({ queryKey: ['studio'] })
+        queryClient.invalidateQueries()
         return res
       }}
     >

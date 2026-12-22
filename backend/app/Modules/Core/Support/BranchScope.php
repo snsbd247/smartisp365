@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * ব্রাঞ্চ-নির্দিষ্ট ইউজার শুধু নিজের ব্রাঞ্চের ডাটা দেখে (architecture.md §৫)।
- * $through = যে relation এর branch_id দেখতে হবে (যেমন invoices → customer); null = নিজের branch_id।
+ * কে কোন কাস্টমারের ডাটা দেখে (architecture.md §৫):
+ * রিসেলার = শুধু নিজের কাস্টমার; ব্রাঞ্চ-নির্দিষ্ট ইউজার = নিজের ব্রাঞ্চ; বাকিরা সব।
+ * $through = যে relation এর মাধ্যমে দেখতে হবে (যেমন invoices → customer); null = এটাই customers টেবিল।
  * Console, queue ও কাস্টমার পোর্টালে কোনো web ইউজার থাকে না, তাই ফিল্টারও হয় না।
  */
 class BranchScope implements Scope
@@ -19,12 +20,21 @@ class BranchScope implements Scope
     public function apply(Builder $builder, Model $model): void
     {
         $guard = Auth::guard('web');
-        $branchId = $guard->hasUser() ? $guard->user()->branch_id : null;
-        if ($branchId === null) {
+        if (! $guard->hasUser()) {
             return;
         }
-        $this->through
-            ? $builder->whereHas($this->through) // ওই model এর নিজের BranchScope ই ফিল্টার করে
-            : $builder->where($model->qualifyColumn('branch_id'), $branchId);
+        $user = $guard->user();
+        $reseller = $user->panel() === Panel::RESELLER;
+        if (! $reseller && $user->branch_id === null) {
+            return;
+        }
+        if ($this->through) {
+            $builder->whereHas($this->through); // customers এর নিজের BranchScope ই ফিল্টার করে
+
+            return;
+        }
+        $reseller
+            ? $builder->where($model->qualifyColumn('reseller_id'), $user->reseller?->id ?? 0)
+            : $builder->where($model->qualifyColumn('branch_id'), $user->branch_id);
     }
 }

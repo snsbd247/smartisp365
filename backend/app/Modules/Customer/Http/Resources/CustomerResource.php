@@ -15,8 +15,9 @@ class CustomerResource extends JsonResource
 
         return $this->only([
             'id', 'code', 'name', 'father_name', 'mobile', 'alt_mobile', 'email', 'address', 'lat', 'lng', 'branch_id', 'zone_id', 'area_id',
-            'reseller_id', 'kyc_status', 'status', 'balance', 'referrer', 'notes', 'portal_enabled',
+            'reseller_id', 'kyc_status', 'status', 'balance', 'referrer', 'portal_enabled',
         ]) + [
+            'notes' => $request->user()->can('customers.view') ? $this->notes : null, // অফিসের নোট রিসেলার দেখে না
             'dob' => $this->dob?->toDateString(),
             'connection_date' => $this->connection_date?->toDateString(),
             'branch' => $this->branch?->name,

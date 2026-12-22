@@ -19,7 +19,7 @@ export default function ManualInvoiceDrawer({ customer, onClose }) {
       onClose={onClose}
       onSubmit={async (values) => {
         const res = await api.post(`/studio/customers/${customer.id}/invoices`, values)
-        queryClient.invalidateQueries({ queryKey: ['studio'] })
+        queryClient.invalidateQueries()
         return res
       }}
     >

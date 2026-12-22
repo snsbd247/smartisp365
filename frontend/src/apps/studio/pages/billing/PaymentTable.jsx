@@ -14,7 +14,7 @@ import ReceiptModal from './ReceiptModal'
 // পেমেন্টের তালিকা; customerId দিলে শুধু ওই কাস্টমারের
 export default function PaymentTable({ customerId, filters, toolbar }) {
   const { t } = useTranslation()
-  const { can } = useAuth()
+  const { can, base } = useAuth()
   const [viewing, setViewing] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const columns = [
@@ -49,8 +49,8 @@ export default function PaymentTable({ customerId, filters, toolbar }) {
   return (
     <>
       <DataTable
-        url="/studio/billing/payments"
-        queryKey={['studio', 'payments']}
+        url={`${base}/billing/payments`}
+        queryKey={[base, 'payments']}
         filters={{ ...filters, customer_id: customerId }}
         toolbar={toolbar}
         columns={columns}

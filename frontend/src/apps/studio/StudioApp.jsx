@@ -18,6 +18,7 @@ const PAGES = {
   '/studio/customers': lazy(() => import('./pages/customers/CustomerList')),
   '/studio/customers/new': lazy(() => import('./pages/customers/CustomerNew')),
   '/studio/customers/kyc': lazy(() => import('./pages/customers/KycList')),
+  '/studio/resellers': lazy(() => import('./pages/customers/Resellers')),
   '/studio/packages': lazy(() => import('./pages/Packages')),
   '/studio/billing/invoices': lazy(() => import('./pages/billing/Invoices')),
   '/studio/billing/payments': lazy(() => import('./pages/billing/Payments')),

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Alert, Card, Col, Dropdown, Layout, Menu, Row, Space, Statistic, Tag, Typography, theme } from 'antd'
+import { Dropdown, Grid, Layout, Menu, Skeleton, Space, Typography, theme } from 'antd'
 import {
   BarChartOutlined,
   CustomerServiceOutlined,
@@ -19,22 +19,28 @@ import ComingSoon from '@/components/ComingSoon'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import LoginPage from '@/components/LoginPage'
 import ProfileCard from '@/components/ProfileCard'
+import { money } from '@/utils/money'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Customers = lazy(() => import('./pages/Customers'))
+const CustomerNew = lazy(() => import('./pages/CustomerNew'))
+const Customer = lazy(() => import('./pages/Customer'))
+const BalancePage = lazy(() => import('./pages/BalancePage'))
+const Commission = lazy(() => import('./pages/Commission'))
 
 const HOME = '/reseller/dashboard'
 
-// UI.md §৬.১ — ছোট মেনু। পূর্ণ প্যানেল ফেজ ২ এ।
+// UI.md §৬.১ — ছোট মেনু; টিকেট ফেজ ৮ এ
 const menu = [
   { key: HOME, icon: <DashboardOutlined />, label: 'menu.dashboard' },
-  { key: '/reseller/customers', icon: <TeamOutlined />, label: 'reseller.customers', phase: 2 },
-  { key: '/reseller/customers/new', icon: <UserAddOutlined />, label: 'menu.customerNew', phase: 2 },
-  { key: '/reseller/recharge', icon: <DollarOutlined />, label: 'reseller.recharge', phase: 2 },
-  { key: '/reseller/balance', icon: <WalletOutlined />, label: 'reseller.balanceLedger', phase: 2 },
-  { key: '/reseller/commission', icon: <BarChartOutlined />, label: 'reseller.commission', phase: 2 },
+  { key: '/reseller/customers', icon: <TeamOutlined />, label: 'reseller.customers' },
+  { key: '/reseller/customers/new', icon: <UserAddOutlined />, label: 'menu.customerNew' },
+  { key: '/reseller/recharge', icon: <DollarOutlined />, label: 'reseller.recharge' },
+  { key: '/reseller/balance', icon: <WalletOutlined />, label: 'reseller.balanceLedger' },
+  { key: '/reseller/commission', icon: <BarChartOutlined />, label: 'reseller.commission' },
   { key: '/reseller/tickets', icon: <CustomerServiceOutlined />, label: 'menu.tickets', phase: 8 },
   { key: '/reseller/profile', icon: <UserOutlined />, label: 'common.profile' },
 ]
-
-const taka = (n) => `৳ ${Number(n || 0).toLocaleString('bn-BD', { minimumFractionDigits: 2 })}`
 
 function ResellerLayout() {
   const { t } = useTranslation()
@@ -43,6 +49,7 @@ function ResellerLayout() {
   const { pathname } = useLocation()
   const { token } = theme.useToken()
   const [collapsed, setCollapsed] = useState(false)
+  const wide = Grid.useBreakpoint().md !== false // মোবাইলে হেডারে শুধু দরকারি জিনিস
   const balance = Number(user?.reseller?.balance || 0)
 
   const userMenu = {
@@ -63,14 +70,14 @@ function ResellerLayout() {
         width={230}
         style={{ background: '#263238' }}
       >
-        <div style={{ height: 56, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 700 }}>
-          {t('reseller.panelName')}
+        <div style={{ height: 56, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          {collapsed ? <TeamOutlined style={{ fontSize: 20 }} /> : t('reseller.panelName')}
         </div>
         <Menu
           theme="dark"
           mode="inline"
           style={{ background: '#263238' }}
-          selectedKeys={[pathname]}
+          selectedKeys={[pathname.replace(/^(\/reseller\/customers)\/\d+$/, '$1')]}
           items={menu.map((m) => ({ key: m.key, icon: m.icon, label: t(m.label) }))}
           onClick={({ key }) => navigate(key)}
         />
@@ -79,7 +86,7 @@ function ResellerLayout() {
         <Layout.Header
           style={{
             background: token.colorBgContainer,
-            padding: '0 20px',
+            padding: wide ? '0 20px' : '0 12px',
             display: 'flex',
             alignItems: 'center',
             gap: 16,
@@ -89,9 +96,9 @@ function ResellerLayout() {
           {/* হেডারে সবসময় বর্তমান ব্যালেন্স (কম হলে লাল) — UI.md §৬.১ */}
           <Space>
             <WalletOutlined />
-            <Typography.Text type="secondary">{t('reseller.balance')}:</Typography.Text>
-            <Typography.Text strong style={{ color: balance <= 0 ? token.colorError : token.colorSuccess }}>
-              {taka(balance)}
+            {wide && <Typography.Text type="secondary">{t('reseller.balance')}:</Typography.Text>}
+            <Typography.Text strong style={{ whiteSpace: 'nowrap', color: balance <= 0 ? token.colorError : token.colorSuccess }}>
+              {money(balance)}
             </Typography.Text>
           </Space>
           <div style={{ flex: 1 }} />
@@ -99,56 +106,17 @@ function ResellerLayout() {
           <Dropdown menu={userMenu} trigger={['click']}>
             <Space style={{ cursor: 'pointer' }}>
               <UserOutlined />
-              <Typography.Text>{user?.reseller?.name || user?.name}</Typography.Text>
+              {wide && <Typography.Text>{user?.reseller?.name || user?.name}</Typography.Text>}
             </Space>
           </Dropdown>
         </Layout.Header>
-        <Layout.Content style={{ padding: 20 }}>
-          <Outlet />
+        <Layout.Content style={{ padding: wide ? 20 : 12 }}>
+          <Suspense fallback={<Skeleton active />}>
+            <Outlet />
+          </Suspense>
         </Layout.Content>
       </Layout>
     </Layout>
-  )
-}
-
-function Dashboard() {
-  const { t } = useTranslation()
-  const { user } = useAuth()
-  const r = user.reseller || {}
-  return (
-    <>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        {t('menu.dashboard')}
-      </Typography.Title>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic title={t('reseller.balance')} value={taka(r.balance)} />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic title={t('reseller.creditLimit')} value={taka(r.credit_limit)} />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic title={t('reseller.customers')} value="—" prefix={<TeamOutlined />} />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title={t('profile.status')}
-              valueRender={() => (
-                <Tag color={r.status === 'active' ? 'success' : 'warning'}>{t(`reseller.status.${r.status}`, r.status)}</Tag>
-              )}
-            />
-          </Card>
-        </Col>
-      </Row>
-      <Alert type="info" showIcon title={t('reseller.phaseNote')} style={{ marginTop: 16 }} />
-    </>
   )
 }
 
@@ -192,6 +160,12 @@ export default function ResellerApp() {
           }
         >
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="customers/new" element={<CustomerNew />} />
+          <Route path="customers/:id" element={<Customer />} />
+          <Route path="recharge" element={<Customers key="recharge" recharge />} />
+          <Route path="balance" element={<BalancePage />} />
+          <Route path="commission" element={<Commission />} />
           <Route path="profile" element={<Profile />} />
           {menu
             .filter((m) => m.phase)

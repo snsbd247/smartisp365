@@ -10,6 +10,7 @@ use App\Modules\Billing\Support\BillingSettings;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Services\ResellerService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,10 +27,13 @@ class BillingService
 {
     // ── কানেকশন ────────────────────────────────────────────
 
-    /** @param  string  $firstBill  full / prorated / none */
-    public function openService(Customer $customer, array $data, CarbonInterface $start, string $firstBill, float $otc = 0, ?CarbonInterface $expiry = null): CustomerService
+    /**
+     * @param  string  $firstBill  full / prorated / none
+     * @param  ?int  $dueDays  প্রথম বিল দেওয়ার সময়; null = সেটিংস অনুযায়ী
+     */
+    public function openService(Customer $customer, array $data, CarbonInterface $start, string $firstBill, float $otc = 0, ?CarbonInterface $expiry = null, ?int $dueDays = null): CustomerService
     {
-        return $this->locked($customer->id, function (Customer $customer) use ($data, $start, $firstBill, $otc, $expiry) {
+        return $this->locked($customer->id, function (Customer $customer) use ($data, $start, $firstBill, $otc, $expiry, $dueDays) {
             $service = new CustomerService($data + ['customer_id' => $customer->id]);
             $service->status = 'active';
             $service->expiry_at = $expiry?->copy()->endOfDay();
@@ -46,7 +50,7 @@ class BillingService
                     array_unshift($items, [$this->periodLabel($service, $start, $end), $amount, $type]);
                     $period = [$start, $end];
                     // প্রথম বিল দেওয়ার জন্য কয়েক দিন চলবে; পরিশোধ হলে পুরো মেয়াদ
-                    $service->update(['expiry_at' => $start->copy()->addDays((int) BillingSettings::get('first_due_days'))->endOfDay()]);
+                    $service->update(['expiry_at' => $start->copy()->addDays($dueDays ?? (int) BillingSettings::get('first_due_days'))->endOfDay()]);
                 }
                 if ($items) {
                     $due = $firstBill === 'none' ? today() : $service->expiry_at;
@@ -210,6 +214,9 @@ class BillingService
             $this->ledger($customer, 'refund', $payment, $payment->amount, 0, "পেমেন্ট {$payment->receipt_no} বাতিল: {$reason}");
             foreach ($invoices as $invoice) {
                 $this->refreshInvoice($invoice);
+            }
+            if ($payment->method === 'reseller_balance') {
+                app(ResellerService::class)->refund($payment);
             }
             $this->applyCredit($customer); // অন্য কোনো অগ্রিম থাকলে সেটা বসবে
         });

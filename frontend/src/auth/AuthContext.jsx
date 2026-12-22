@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import api, { AUTH_EXPIRED_EVENT, csrf } from '@/api/client'
 import { ROUTER_BASENAME } from '@/config'
@@ -11,10 +12,19 @@ const PanelContext = createContext(null)
 export function AuthProvider({ children }) {
   const [sessions, setSessions] = useState({})
   const inflight = useRef({})
+  const userIds = useRef({})
+  const queryClient = useQueryClient()
 
-  const setUser = useCallback((panel, user) => {
-    setSessions((s) => ({ ...s, [panel]: { user } }))
-  }, [])
+  const setUser = useCallback(
+    (panel, user) => {
+      // ইউজার বদলালে বা লগআউট হলে আগের জনের আনা ডাটা (কাস্টমার, বিল) মেমোরিতে থাকে না
+      const id = user?.id ?? null
+      if (userIds.current[panel] && userIds.current[panel] !== id) queryClient.clear()
+      userIds.current[panel] = id
+      setSessions((s) => ({ ...s, [panel]: { user } }))
+    },
+    [queryClient],
+  )
 
   const check = useCallback(
     (panel) => {
@@ -87,6 +97,7 @@ export function useAuth() {
 
   return {
     panel,
+    base: `/${panel}`, // এই প্যানেলের API ও route এর শুরু: /studio, /reseller …
     paths: cfg,
     user: session?.user ?? null,
     loading: !session,

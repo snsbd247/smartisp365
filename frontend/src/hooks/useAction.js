@@ -13,7 +13,7 @@ export function useAction() {
     try {
       const res = await request()
       if (res.data?.message) message.success(res.data.message)
-      queryClient.invalidateQueries({ queryKey: ['studio'] })
+      queryClient.invalidateQueries()
       return res
     } catch (e) {
       message.error(apiErrorMessage(e))

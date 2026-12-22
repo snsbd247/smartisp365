@@ -1,9 +1,12 @@
 <?php
 
+use App\Modules\Billing\Http\Controllers\BillingController;
 use App\Modules\Customer\Http\Controllers\CustomerAuthController;
 use App\Modules\Customer\Http\Controllers\CustomerController;
 use App\Modules\Customer\Http\Controllers\CustomerFileController;
 use App\Modules\Customer\Http\Controllers\DocumentController;
+use App\Modules\Customer\Http\Controllers\ResellerController;
+use App\Modules\Customer\Http\Controllers\ResellerPanelController;
 use App\Modules\Customer\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -56,4 +59,33 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('customers/{customer}/documents', [DocumentController::class, 'store']);
         Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
     });
+});
+
+// Studio → রিসেলার
+Route::middleware('panel:studio')->prefix('studio/resellers')->group(function () {
+    Route::middleware('can:resellers.view')->group(function () {
+        Route::get('/', [ResellerController::class, 'index']);
+        Route::get('{reseller}/transactions', [ResellerController::class, 'transactions']);
+    });
+    Route::middleware('can:resellers.manage')->group(function () {
+        Route::post('{reseller}/topup', [ResellerController::class, 'topUp']);
+        Route::post('{reseller}/adjust', [ResellerController::class, 'adjust']);
+    });
+});
+
+// রিসেলার প্যানেল; ডাটা নিজের কাস্টমারে সীমাবদ্ধ (BranchScope)
+Route::middleware('panel:reseller')->prefix('reseller')->group(function () {
+    Route::get('dashboard', [ResellerPanelController::class, 'dashboard']);
+    Route::get('customers', [ResellerPanelController::class, 'customers']);
+    Route::get('customers/options', [ResellerPanelController::class, 'options']);
+    Route::post('customers', [ResellerPanelController::class, 'store']);
+    Route::get('customers/{customer}', [ResellerPanelController::class, 'customer'])->whereNumber('customer');
+    Route::put('customers/{customer}', [ResellerPanelController::class, 'update']);
+    Route::post('customers/{customer}/recharge', [ResellerPanelController::class, 'recharge']);
+    Route::put('services/{service}', [ResellerPanelController::class, 'updateService']);
+    Route::get('services/{service}/password', [ServiceController::class, 'password']);
+    Route::get('transactions', [ResellerPanelController::class, 'transactions']);
+    Route::get('commission', [ResellerPanelController::class, 'commission']);
+    Route::get('billing/payments', [BillingController::class, 'payments']);
+    Route::get('billing/payments/{payment}', [BillingController::class, 'payment']);
 });

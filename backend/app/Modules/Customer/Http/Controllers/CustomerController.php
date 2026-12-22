@@ -16,12 +16,11 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\Reseller;
 use App\Modules\Customer\Services\CustomerQuery;
 use App\Modules\Customer\Services\CustomerRegistrar;
-use App\Modules\Customer\Support\Rules;
+use App\Modules\Customer\Support\CustomerForm;
 use App\Modules\Package\Models\Package;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /** Studio → কাস্টমার */
@@ -63,14 +62,14 @@ class CustomerController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $customer = $this->registrar->create($this->data($request) + ['connection_date' => today()]);
+        $customer = $this->registrar->create(CustomerForm::validate($request, null, $request->user()->branch_id) + ['connection_date' => today()]);
 
         return $this->ok(new CustomerResource($customer->refresh()), 'কাস্টমার যোগ হয়েছে', [], 201);
     }
 
     public function update(Request $request, Customer $customer): JsonResponse
     {
-        $data = $this->data($request, $customer);
+        $data = CustomerForm::validate($request, $customer, $request->user()->branch_id);
         DB::transaction(function () use ($customer, $data) {
             $nidBefore = $customer->nid_hash;
             $this->registrar->fill($customer, $data);
@@ -144,42 +143,5 @@ class CustomerController extends Controller
         $customer->update(['kyc_status' => $status]);
 
         return $this->show($customer->refresh());
-    }
-
-    private function data(Request $request, ?Customer $customer = null): array
-    {
-        Rules::normalize($request);
-        $own = $request->user()->branch_id;
-        if ($own !== null) {
-            $request->merge(['branch_id' => $own]);
-        }
-        $branch = $request->integer('branch_id');
-        $zone = $request->integer('zone_id');
-
-        $data = $request->validate([
-            'code' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('customers')->ignore($customer)],
-            'name' => ['required', 'string', 'max:150'],
-            'father_name' => ['nullable', 'string', 'max:150'],
-            'mobile' => ['required', 'string', Rules::MOBILE],
-            'alt_mobile' => ['nullable', 'string', Rules::MOBILE],
-            'email' => ['nullable', 'email', 'max:150'],
-            'nid_number' => ['sometimes', 'nullable', 'string', Rules::NID],
-            'dob' => ['nullable', 'date_format:Y-m-d', 'before:today'],
-            'address' => ['required', 'string', 'max:500'],
-            'branch_id' => ['required', 'integer', 'exists:branches,id'],
-            'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')->where('branch_id', $branch)],
-            'area_id' => ['nullable', 'integer', Rule::exists('areas', 'id')->where('zone_id', $zone)],
-            'reseller_id' => ['nullable', 'integer', Rule::exists('resellers', 'id')->whereNull('deleted_at')],
-            'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng'],
-            'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
-            'connection_date' => ['nullable', 'date_format:Y-m-d'],
-            'referrer' => ['nullable', 'string', 'max:150'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ], ['code.regex' => 'কোডে শুধু ইংরেজি অক্ষর, সংখ্যা, - ও _ দেওয়া যাবে', 'nid_number.regex' => 'NID ১০, ১৩ বা ১৭ সংখ্যার হতে হবে']);
-        if ($customer && empty($data['code'])) {
-            unset($data['code']);
-        }
-
-        return $data;
     }
 }

@@ -26,7 +26,7 @@ export default function CustomerNew() {
     try {
       const res = await api.post('/studio/customers', withNulls(values))
       message.success(res.data.message)
-      queryClient.invalidateQueries({ queryKey: ['studio'] })
+      queryClient.invalidateQueries()
       navigate(`/studio/customers/${res.data.data.id}?connect=1`, { replace: true })
     } catch (e) {
       form.setFields(formErrors(e))
