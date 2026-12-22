@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Core\Models\Area;
+use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Models\User;
+use App\Modules\Core\Models\Zone;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Package\Models\Package;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class ReportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const API = '/api/v1/studio';
+
+    private Branch $branch;
+
+    private Zone $zone1;
+
+    private Zone $zone2;
+
+    private Area $area1;
+
+    private Area $area2;
+
+    private Package $home;
+
+    private Package $pro;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleSeeder::class);
+        $this->travelTo(Carbon::parse('2026-12-10 10:00:00'));
+        $this->branch = Branch::create(['code' => 'HQ', 'name' => 'Head Office']);
+        $this->zone1 = Zone::create(['branch_id' => $this->branch->id, 'name' => 'উত্তরা']);
+        $this->zone2 = Zone::create(['branch_id' => $this->branch->id, 'name' => 'মিরপুর']);
+        $this->area1 = Area::create(['zone_id' => $this->zone1->id, 'name' => 'সেক্টর ১০']);
+        $this->area2 = Area::create(['zone_id' => $this->zone2->id, 'name' => 'সেকশন ২']);
+        $package = ['connection_type' => 'pppoe', 'download_kbps' => 20000, 'upload_kbps' => 20000, 'validity' => 1, 'validity_unit' => 'month', 'status' => 'active'];
+        $this->home = Package::create(['name' => 'Home 20', 'price' => 1000] + $package);
+        $this->pro = Package::create(['name' => 'Pro 40', 'price' => 1500, 'download_kbps' => 40000] + $package);
+        $this->actingAsRole('admin');
+    }
+
+    private function actingAsRole(string $role, array $attributes = []): User
+    {
+        $user = User::factory()->create($attributes)->assignRole($role);
+        $this->actingAs($user, 'web');
+
+        return $user;
+    }
+
+    private function customer(string $name, string $mobile, Area $area, ?Package $package = null): Customer
+    {
+        $id = $this->postJson(self::API.'/customers', ['name' => $name, 'mobile' => $mobile, 'address' => 'ঢাকা', 'branch_id' => $this->branch->id,
+            'zone_id' => $area->zone_id, 'area_id' => $area->id])->assertCreated()->json('data.id');
+        if ($package) {
+            $this->postJson(self::API."/customers/{$id}/services", ['package_id' => $package->id, 'username' => 'u'.$mobile, 'password' => 'pppsecret',
+                'start_date' => today()->toDateString(), 'first_bill' => 'full'])->assertCreated();
+        }
+
+        return Customer::findOrFail($id);
+    }
+
+    private function pay(Customer $customer, float $amount, string $method = 'cash'): void
+    {
+        $this->postJson(self::API."/customers/{$customer->id}/payments", ['amount' => $amount, 'method' => $method] + ($method === 'cash' ? [] : ['reference' => 'TRX'.$customer->id]))
+            ->assertCreated();
+    }
+
+    /** @return array<string, mixed> */
+    private function report(string $key, array $params = []): array
+    {
+        return $this->getJson(self::API."/reports/{$key}?".http_build_query($params))->assertOk()->json('data');
+    }
+
+    private function seedData(): array
+    {
+        $karim = $this->customer('Karim', '01711111111', $this->area1, $this->home);
+        $rahim = $this->customer('Rahim', '01722222222', $this->area2, $this->pro);
+        $new = $this->customer('Notun', '01733333333', $this->area1);
+        $this->pay($karim, 300);
+        $this->pay($rahim, 1500, 'bkash');
+        // করিমের বিল অনেক পুরোনো ধরা হলো → ৯০+ দিনের বকেয়া
+        Invoice::where('customer_id', $karim->id)->update(['due_date' => '2026-08-01']);
+
+        return [$karim, $rahim, $new];
+    }
+
+    public function test_dues_aging_collection_and_breakdowns(): void
+    {
+        [$karim, , $new] = $this->seedData();
+
+        $dues = $this->report('dues');
+        $this->assertCount(1, $dues['rows']);
+        $this->assertEquals(['name' => 'Karim', 'total' => 700, 'd90p' => 700, 'd30' => 0], array_intersect_key($dues['rows'][0], array_flip(['name', 'total', 'd90p', 'd30'])));
+        $this->assertSame('2026-08-01', $dues['rows'][0]['oldest']);
+        $this->assertEquals(700, $dues['totals']['total']);
+        $this->assertSame([1, 700, 700], array_column($dues['summary'], 'value'));
+
+        $byDay = $this->report('collection');
+        $this->assertSame([['day' => '2026-12-10', 'count' => 2, 'amount' => 1800]], array_map(fn ($r) => array_map(fn ($v) => is_float($v) ? (int) $v : $v, $r), $byDay['rows']));
+        $this->assertSame(['from' => '2026-12-01', 'to' => '2026-12-10'], $byDay['period']);
+        $this->assertEquals(['bkash' => 1500, 'cash' => 300], collect($this->report('collection', ['group_by' => 'method'])['rows'])->pluck('amount', 'method')->all());
+        $this->assertCount(1, $this->report('collection', ['group_by' => 'collector'])['rows']);
+        $detail = $this->report('collection', ['group_by' => 'detail', 'method' => 'cash']);
+        $this->assertCount(1, $detail['rows']);
+        $this->assertSame('Karim', $detail['rows'][0]['name']);
+        $this->assertEquals(1800, $this->report('collection', ['group_by' => 'month'])['totals']['amount']);
+        $this->assertCount(0, $this->report('collection', ['from' => '2026-11-01', 'to' => '2026-11-30'])['rows']);
+
+        $areas = collect($this->report('areas')['rows'])->keyBy('area');
+        $this->assertEquals([2, 1000, 300, 700], [$areas['সেক্টর ১০']['customers'], $areas['সেক্টর ১০']['billed'], $areas['সেক্টর ১০']['collected'], $areas['সেক্টর ১০']['due']]);
+        $this->assertEquals([1, 1500, 1500, 0], [$areas['সেকশন ২']['customers'], $areas['সেকশন ২']['billed'], $areas['সেকশন ২']['collected'], $areas['সেকশন ২']['due']]);
+        $this->assertCount(1, $this->report('areas', ['zone_id' => $this->zone2->id])['rows']);
+
+        $packages = collect($this->report('packages')['rows'])->keyBy('package');
+        $this->assertEquals([1, 1, 1000, 1000], [$packages['Home 20']['active'], $packages['Home 20']['new'], $packages['Home 20']['monthly'], $packages['Home 20']['billed']]);
+        $this->assertEquals(1500, $packages['Pro 40']['billed']);
+
+        $customers = $this->report('customers');
+        $this->assertCount(3, $customers['rows']);
+        $this->assertSame([3, 0, 3], array_column($customers['summary'], 'value'));
+        $this->putJson(self::API."/customers/{$new->id}/status", ['status' => 'left'])->assertOk();
+        $left = $this->report('customers', ['type' => 'left']);
+        $this->assertSame(['Notun'], array_column($left['rows'], 'name'));
+        $this->assertSame([3, 1, 2], array_column($left['summary'], 'value'));
+
+        // করিমের মেয়াদ (আংশিক পেমেন্টে) ৭ দিনের মধ্যে, রহিমের পরের মাসে
+        $this->assertSame(['Karim'], array_column($this->report('expiry')['rows'], 'name'));
+        $this->assertSame(['Karim', 'Rahim'], array_column($this->report('expiry', ['to' => '2027-01-31'])['rows'], 'name'));
+
+        $btrc = $this->report('btrc');
+        $this->assertSame([2, 2], array_column($btrc['summary'], 'value'));
+        $this->assertSame([20, 40], array_map('intval', array_column($btrc['rows'], 'download')));
+        $this->assertSame([], $this->report('resellers')['rows']);
+        $this->assertSame($karim->id, $dues['rows'][0]['customer_id']);
+    }
+
+    public function test_excel_export_permissions_and_limits(): void
+    {
+        $this->seedData();
+
+        $res = $this->get(self::API.'/reports/dues/export', ['Accept' => 'application/json'])->assertOk();
+        $this->assertStringContainsString('spreadsheetml', $res->headers->get('content-type'));
+        $this->assertStringContainsString('report-dues-2026-12-10.xlsx', $res->headers->get('content-disposition'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'report_exported']);
+        foreach (['collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc'] as $key) {
+            $this->get(self::API."/reports/{$key}/export?group_by=detail", ['Accept' => 'application/json'])->assertOk();
+        }
+
+        $this->getJson(self::API.'/reports/collection?from=2026-12-10&to=2026-12-01')->assertUnprocessable()->assertJsonValidationErrors('to');
+        $this->getJson(self::API.'/reports/collection?from=2025-01-01&to=2026-12-01')->assertUnprocessable();
+        $this->getJson(self::API.'/reports/nai')->assertNotFound();
+
+        $this->actingAsRole('support'); // রিপোর্টের অনুমতি নেই
+        $this->getJson(self::API.'/reports/dues')->assertForbidden();
+        $this->actingAsRole('accountant');
+        $this->getJson(self::API.'/reports/dues')->assertOk();
+    }
+
+    public function test_reports_follow_branch_and_area_limits(): void
+    {
+        $this->seedData();
+        $other = Branch::create(['code' => 'B2', 'name' => 'Branch 2']);
+        $far = Customer::create(['code' => 'X1', 'name' => 'Dure', 'mobile' => '01744444444', 'branch_id' => $other->id, 'status' => 'pending']);
+
+        $this->actingAsRole('admin', ['branch_id' => $other->id]);
+        $this->assertSame(['Dure'], array_column($this->report('customers')['rows'], 'name'));
+        $this->assertSame([], $this->report('dues')['rows']);
+        $this->assertEquals(0, $this->report('collection')['totals']['amount']);
+
+        // মিরপুর জোনে সীমিত ম্যানেজার
+        $manager = $this->actingAsRole('manager', ['branch_id' => $this->branch->id]);
+        $manager->scopes()->create(['scope_type' => 'zone', 'scope_id' => $this->zone2->id]);
+        $manager->forgetLocationScope();
+        $this->assertSame([], $this->report('dues')['rows']);
+        $this->assertSame(['মিরপুর'], array_column($this->report('areas')['rows'], 'zone'));
+        $this->assertEquals(1500, $this->report('collection')['totals']['amount']);
+        $this->assertNotContains('Dure', array_column($this->report('customers')['rows'], 'name'));
+        $this->assertNull($far->fresh()->left_at);
+    }
+}

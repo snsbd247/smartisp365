@@ -8,6 +8,7 @@ import api from '@/api/client'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import ThemeToggle from '@/components/ThemeToggle'
 import AlertBell from '../components/AlertBell'
 
 const { Header, Sider, Content } = Layout
@@ -112,6 +113,7 @@ export default function StudioLayout() {
           <div style={{ flex: 1 }} />
           <Space size={wide ? 'large' : 'middle'}>
             <LanguageSwitch />
+            <ThemeToggle />
             {can('health.view') && <AlertBell />}
             <Dropdown menu={userMenu} trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>

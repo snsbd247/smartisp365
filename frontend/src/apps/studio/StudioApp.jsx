@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
+import ThemeModeProvider from '@/components/ThemeModeProvider'
 import StudioLayout from './layout/StudioLayout'
 import TwoFactorGate from './TwoFactorGate'
 import Login from './pages/Login'
@@ -25,6 +26,7 @@ const PAGES = {
   '/studio/billing/payments': lazy(() => import('./pages/billing/Payments')),
   '/studio/billing/dues': lazy(() => import('./pages/billing/Dues')),
   '/studio/billing/approvals': lazy(() => import('./pages/billing/Approvals')),
+  '/studio/reports': lazy(() => import('./pages/reports/Reports')),
   '/studio/settings/billing': lazy(() => import('./pages/settings/Billing')),
   '/studio/settings/company': lazy(() => import('./pages/settings/Company')),
   '/studio/settings/branches': lazy(() => import('./pages/settings/Locations')),
@@ -48,46 +50,48 @@ function Guarded({ perm, children }) {
 export default function StudioApp() {
   return (
     <PanelProvider panel="studio">
-      <Routes>
-        <Route index element={<Login />} />
-        <Route
-          element={
-            <RequireAuth>
-              <TwoFactorGate>
-                <StudioLayout />
-              </TwoFactorGate>
-            </RequireAuth>
-          }
-        >
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="profile" element={<Profile />} />
+      <ThemeModeProvider>
+        <Routes>
+          <Route index element={<Login />} />
           <Route
-            path="customers/:id"
             element={
-              <Guarded perm="customers.view">
-                <CustomerProfile />
-              </Guarded>
+              <RequireAuth>
+                <TwoFactorGate>
+                  <StudioLayout />
+                </TwoFactorGate>
+              </RequireAuth>
             }
-          />
-          {leafPages
-            .filter((p) => p.key !== HOME)
-            .map((p) => {
-              const Page = PAGES[p.key]
-              return (
-                <Route
-                  key={p.key}
-                  path={p.key.replace('/studio/', '')}
-                  element={
-                    <Guarded perm={p.perm}>
-                      {Page ? <Page /> : <ComingSoon title={p.label} phase={p.phase} home={HOME} />}
-                    </Guarded>
-                  }
-                />
-              )
-            })}
-          <Route path="*" element={<Navigate to={HOME} replace />} />
-        </Route>
-      </Routes>
+          >
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="profile" element={<Profile />} />
+            <Route
+              path="customers/:id"
+              element={
+                <Guarded perm="customers.view">
+                  <CustomerProfile />
+                </Guarded>
+              }
+            />
+            {leafPages
+              .filter((p) => p.key !== HOME)
+              .map((p) => {
+                const Page = PAGES[p.key]
+                return (
+                  <Route
+                    key={p.key}
+                    path={p.key.replace('/studio/', '')}
+                    element={
+                      <Guarded perm={p.perm}>
+                        {Page ? <Page /> : <ComingSoon title={p.label} phase={p.phase} home={HOME} />}
+                      </Guarded>
+                    }
+                  />
+                )
+              })}
+            <Route path="*" element={<Navigate to={HOME} replace />} />
+          </Route>
+        </Routes>
+      </ThemeModeProvider>
     </PanelProvider>
   )
 }

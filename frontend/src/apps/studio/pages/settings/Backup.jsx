@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, App, Button, Card, Col, Form, Input, Modal, Result, Row, Select, Skeleton, Space, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, Form, Input, Modal, Result, Row, Select, Skeleton, Space, Tag, Tooltip, Typography, theme } from 'antd'
 import { CloudOutlined, CloudUploadOutlined, DownloadOutlined, KeyOutlined, LaptopOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -241,6 +241,7 @@ function StatusCards({ status }) {
 // পাসওয়ার্ড দিয়ে key তৈরি বা দেখা। key শুধু এই মোডালের state এ থাকে, cache এ না।
 function KeyModal({ action, onClose }) {
   const { t } = useTranslation()
+  const { token } = theme.useToken()
   const queryClient = useQueryClient()
   const { message } = App.useApp()
   const [form] = Form.useForm()
@@ -286,7 +287,7 @@ function KeyModal({ action, onClose }) {
       {key ? (
         <>
           <Alert type="warning" showIcon title={t('backup.saveKeyNow')} description={t('backup.keyHelp')} style={{ marginBottom: 16 }} />
-          <Typography.Paragraph copyable style={{ fontFamily: 'monospace', fontSize: 16, wordBreak: 'break-all', padding: 12, background: '#f5f7fa', borderRadius: 6 }}>
+          <Typography.Paragraph copyable style={{ fontFamily: 'monospace', fontSize: 16, wordBreak: 'break-all', padding: 12, background: token.colorFillTertiary, borderRadius: 6 }}>
             {key}
           </Typography.Paragraph>
         </>

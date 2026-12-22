@@ -23,3 +23,4 @@ require app_path('Modules/Billing/routes.php');
 require app_path('Modules/Backup/routes.php');
 require app_path('Modules/Notification/routes.php');
 require app_path('Modules/Monitoring/routes.php');
+require app_path('Modules/Report/routes.php');

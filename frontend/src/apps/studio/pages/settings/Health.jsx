@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Col, Result, Row, Select, Skeleton, Space, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Col, Result, Row, Select, Skeleton, Space, Tag, Typography, theme } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
@@ -97,6 +97,7 @@ const GAP_SECONDS = 20 * 60 // এর বেশি ফাঁক = সার্�
 
 // ০–১০০% এর ২৪ ঘণ্টার রেখা
 function UsageChart({ label, points }) {
+  const { token } = theme.useToken()
   const valid = points.filter(([, value]) => value !== null)
   if (!valid.length) return null
 
@@ -120,11 +121,11 @@ function UsageChart({ label, points }) {
       </div>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={`${label}: ${now}%, max ${max}%`} style={{ width: '100%', height: HEIGHT, display: 'block' }}>
         {[0, 50, 100].map((value) => (
-          <line key={value} x1="0" x2={WIDTH} y1={y(value)} y2={y(value)} stroke="#e8eaed" vectorEffect="non-scaling-stroke" />
+          <line key={value} x1="0" x2={WIDTH} y1={y(value)} y2={y(value)} stroke={token.colorSplit} vectorEffect="non-scaling-stroke" />
         ))}
         <path d={path} fill="none" stroke="#1565c0" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: token.colorTextTertiary, marginTop: 4 }}>
         {[start, start + 43200, end].map((time) => (
           <span key={time}>{dayjs.unix(time).format('hh:mm A')}</span>
         ))}

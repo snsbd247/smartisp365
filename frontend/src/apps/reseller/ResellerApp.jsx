@@ -18,6 +18,8 @@ import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import LoginPage from '@/components/LoginPage'
+import ThemeModeProvider from '@/components/ThemeModeProvider'
+import ThemeToggle from '@/components/ThemeToggle'
 import ProfileCard from '@/components/ProfileCard'
 import { money } from '@/utils/money'
 
@@ -103,6 +105,7 @@ function ResellerLayout() {
           </Space>
           <div style={{ flex: 1 }} />
           <LanguageSwitch />
+          <ThemeToggle />
           <Dropdown menu={userMenu} trigger={['click']}>
             <Space style={{ cursor: 'pointer' }}>
               <UserOutlined />
@@ -140,45 +143,47 @@ function Profile() {
 export default function ResellerApp() {
   return (
     <PanelProvider panel="reseller">
-      <Routes>
-        <Route
-          index
-          element={
-            <LoginPage
-              title="login.resellerTitle"
-              loginLabel="login.mobile"
-              loginPlaceholder="01XXXXXXXXX"
-              background="linear-gradient(135deg, #263238 0%, #455A64 100%)"
-            />
-          }
-        />
-        <Route
-          element={
-            <RequireAuth>
-              <ResellerLayout />
-            </RequireAuth>
-          }
-        >
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="customers" element={<Customers />} />
-          <Route path="customers/new" element={<CustomerNew />} />
-          <Route path="customers/:id" element={<Customer />} />
-          <Route path="recharge" element={<Customers key="recharge" recharge />} />
-          <Route path="balance" element={<BalancePage />} />
-          <Route path="commission" element={<Commission />} />
-          <Route path="profile" element={<Profile />} />
-          {menu
-            .filter((m) => m.phase)
-            .map((m) => (
-              <Route
-                key={m.key}
-                path={m.key.replace('/reseller/', '')}
-                element={<ComingSoon title={m.label} phase={m.phase} home={HOME} />}
+      <ThemeModeProvider>
+        <Routes>
+          <Route
+            index
+            element={
+              <LoginPage
+                title="login.resellerTitle"
+                loginLabel="login.mobile"
+                loginPlaceholder="01XXXXXXXXX"
+                background="linear-gradient(135deg, #263238 0%, #455A64 100%)"
               />
-            ))}
-          <Route path="*" element={<Navigate to={HOME} replace />} />
-        </Route>
-      </Routes>
+            }
+          />
+          <Route
+            element={
+              <RequireAuth>
+                <ResellerLayout />
+              </RequireAuth>
+            }
+          >
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="customers" element={<Customers />} />
+            <Route path="customers/new" element={<CustomerNew />} />
+            <Route path="customers/:id" element={<Customer />} />
+            <Route path="recharge" element={<Customers key="recharge" recharge />} />
+            <Route path="balance" element={<BalancePage />} />
+            <Route path="commission" element={<Commission />} />
+            <Route path="profile" element={<Profile />} />
+            {menu
+              .filter((m) => m.phase)
+              .map((m) => (
+                <Route
+                  key={m.key}
+                  path={m.key.replace('/reseller/', '')}
+                  element={<ComingSoon title={m.label} phase={m.phase} home={HOME} />}
+                />
+              ))}
+            <Route path="*" element={<Navigate to={HOME} replace />} />
+          </Route>
+        </Routes>
+      </ThemeModeProvider>
     </PanelProvider>
   )
 }

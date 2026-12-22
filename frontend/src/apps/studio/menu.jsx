@@ -102,7 +102,7 @@ export const menuTree = [
     ],
   },
   { key: '/studio/cms', label: 'menu.cms', icon: <GlobalOutlined />, phase: 10 },
-  { key: '/studio/reports', label: 'menu.reports', icon: <BarChartOutlined />, phase: 10 },
+  { key: '/studio/reports', label: 'menu.reports', icon: <BarChartOutlined />, phase: 2, perm: 'reports.view' },
   {
     key: 'settings', label: 'menu.settings', icon: <SettingOutlined />,
     children: [

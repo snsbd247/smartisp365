@@ -15,6 +15,24 @@ a {
   text-decoration: none;
 }
 
+/* ডার্ক মোড (Studio ও রিসেলার, components/ThemeModeProvider) */
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-theme='dark'] body {
+  background: #000;
+}
+
+html[data-theme='dark'] a {
+  color: #6ea8fe;
+}
+
+/* প্রিন্টের কাগজ ডার্ক মোডেও লাইট (PrintModal) */
+html[data-theme='dark'] .print-modal a {
+  color: #1565c0;
+}
+
 /* রসিদ/বিল প্রিন্ট: পেছনের পেজ বাদ, শুধু .print-area */
 @media print {
   body:has(.print-area) #root,

@@ -1,3 +1,5 @@
+import { theme } from 'antd'
+
 // UI.md এর ডিজাইন টোকেন — রঙ বদলাতে হলে এখানে এবং UI.md দুই জায়গায় আপডেট করুন
 export const colors = {
   primary: '#1565C0',
@@ -24,3 +26,21 @@ export const antdTheme = {
     borderRadius: 6,
   },
 }
+
+// ডার্ক মোড (Studio ও রিসেলার): একই ব্র্যান্ড রঙ, কিন্তু হালকা পটভূমির টোকেনগুলো বাদ — সেগুলো antd নিজে ডার্কের জন্য বানায়
+export const darkTheme = {
+  inherit: false,
+  algorithm: theme.darkAlgorithm,
+  token: {
+    colorPrimary: colors.primary,
+    colorSuccess: colors.success,
+    colorWarning: colors.warning,
+    colorError: colors.danger,
+    colorInfo: colors.info,
+    fontFamily: antdTheme.token.fontFamily,
+    borderRadius: antdTheme.token.borderRadius,
+  },
+}
+
+// প্রিন্টের কাগজ সবসময় লাইট
+export const lightTheme = { ...antdTheme, inherit: false, algorithm: theme.defaultAlgorithm }
