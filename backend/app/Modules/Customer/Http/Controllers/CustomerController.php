@@ -20,6 +20,7 @@ use App\Modules\Customer\Support\CustomerForm;
 use App\Modules\Package\Models\Package;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 
@@ -43,12 +44,18 @@ class CustomerController extends Controller
     public function options(Request $request): JsonResponse
     {
         $own = $request->user()->branch_id;
+        $scope = $request->user()->locationScope(); // জোন/এলাকায় সীমিত ইউজার শুধু নিজেরগুলো দেখে
 
         return $this->ok([
             'all_branches' => $own === null,
             'branches' => Branch::when($own, fn ($q) => $q->whereKey($own))->orderBy('name')->get(['id', 'name', 'code', 'status']),
-            'zones' => Zone::when($own, fn ($q) => $q->where('branch_id', $own))->orderBy('name')->get(['id', 'branch_id', 'name', 'status']),
-            'areas' => Area::when($own, fn ($q) => $q->whereHas('zone', fn ($z) => $z->where('branch_id', $own)))->orderBy('name')->get(['id', 'zone_id', 'parent_id', 'name', 'status']),
+            'zones' => Zone::when($own, fn ($q) => $q->where('branch_id', $own))
+                ->when($scope, fn ($q) => $q->where(fn ($w) => $w->whereIn('id', $scope['zones'] ?: [0])
+                    ->orWhereIn('id', Area::whereIn('id', $scope['areas'] ?: [0])->select('zone_id'))))
+                ->orderBy('name')->get(['id', 'branch_id', 'name', 'status']),
+            'areas' => Area::when($own, fn ($q) => $q->whereHas('zone', fn ($z) => $z->where('branch_id', $own)))
+                ->when($scope, fn ($q) => $q->where(fn ($w) => $w->whereIn('zone_id', $scope['zones'] ?: [0])->orWhereIn('id', $scope['areas'] ?: [0])))
+                ->orderBy('name')->get(['id', 'zone_id', 'parent_id', 'name', 'status']),
             'packages' => Package::orderBy('price')->get(['id', 'name', 'connection_type', 'price', 'validity', 'validity_unit', 'status']),
             'resellers' => Reseller::when($own, fn ($q) => $q->where('branch_id', $own))->orderBy('name')->get(['id', 'name', 'status']),
             'billing' => BillingSettings::all(),
@@ -62,7 +69,9 @@ class CustomerController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $customer = $this->registrar->create(CustomerForm::validate($request, null, $request->user()->branch_id) + ['connection_date' => today()]);
+        $data = CustomerForm::validate($request, null, $request->user()->branch_id);
+        $this->ensureLocation($request, $data);
+        $customer = $this->registrar->create($data + ['connection_date' => today()]);
 
         return $this->ok(new CustomerResource($customer->refresh()), 'কাস্টমার যোগ হয়েছে', [], 201);
     }
@@ -70,6 +79,7 @@ class CustomerController extends Controller
     public function update(Request $request, Customer $customer): JsonResponse
     {
         $data = CustomerForm::validate($request, $customer, $request->user()->branch_id);
+        $this->ensureLocation($request, $data);
         DB::transaction(function () use ($customer, $data) {
             $nidBefore = $customer->nid_hash;
             $this->registrar->fill($customer, $data);
@@ -143,5 +153,13 @@ class CustomerController extends Controller
         $customer->update(['kyc_status' => $status]);
 
         return $this->show($customer->refresh());
+    }
+
+    /** জোন/এলাকায় সীমিত ইউজার নিজের সীমার বাইরে কাস্টমার রাখতে পারে না */
+    private function ensureLocation(Request $request, array $data): void
+    {
+        if (! $request->user()->allowsLocation($data['zone_id'] ?? null, $data['area_id'] ?? null)) {
+            throw ValidationException::withMessages(['zone_id' => 'এই জোন/এলাকা আপনার সীমার বাইরে']);
+        }
     }
 }

@@ -118,7 +118,9 @@ export function useAuth() {
     logout,
     changePassword,
     refresh: () => check(panel),
-    // অনুমতি আছে কি না (backend Permissions.php); permission না দিলে সবার জন্য খোলা
-    can: (permission) => !permission || !!session?.user?.permissions?.includes(permission),
+    // অনুমতি আছে কি না (backend Permissions.php); permission না দিলে সবার জন্য খোলা; তালিকা দিলে যেকোনো একটা থাকলেই হবে
+    can: (permission) =>
+      !permission ||
+      (Array.isArray(permission) ? permission : [permission]).some((p) => !!session?.user?.permissions?.includes(p)),
   }
 }

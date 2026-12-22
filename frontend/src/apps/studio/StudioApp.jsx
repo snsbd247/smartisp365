@@ -29,6 +29,7 @@ const PAGES = {
   '/studio/settings/company': lazy(() => import('./pages/settings/Company')),
   '/studio/settings/branches': lazy(() => import('./pages/settings/Locations')),
   '/studio/settings/users': lazy(() => import('./pages/settings/Users')),
+  '/studio/settings/security': lazy(() => import('./pages/settings/Security')),
   '/studio/settings/backup': lazy(() => import('./pages/settings/Backup')),
   '/studio/settings/health': lazy(() => import('./pages/settings/Health')),
   '/studio/settings/audit-log': lazy(() => import('./pages/settings/AuditLog')),

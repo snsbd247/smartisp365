@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Services\LoginRecorder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,10 +27,15 @@ class AppServiceProvider extends ServiceProvider
             'message' => 'অনেকবার চেষ্টা করা হয়েছে, ১ মিনিট পর আবার চেষ্টা করুন',
         ], 429);
 
-        // লগিন: প্রতি ইউজারনেম + IP তে মিনিটে ৫ বার, প্রতি IP তে মিনিটে ২০ বার (architecture.md §৫)
+        // লগিন: প্রতি ইউজারনেম + IP তে মিনিটে ৫ বার, প্রতি IP তে মিনিটে ২০ বার (architecture.md §৫); আটকালে লগিন ইতিহাসে থাকে
+        $loginTooMany = function (Request $request) use ($tooMany) {
+            LoginRecorder::record($request, $request->route('panel') ?? 'portal', 'throttled');
+
+            return $tooMany();
+        };
         RateLimiter::for('login', fn (Request $request) => [
-            Limit::perMinute(5)->by(mb_strtolower((string) $request->input('login')).'|'.$request->ip())->response($tooMany),
-            Limit::perMinute(20)->by('ip:'.$request->ip())->response($tooMany),
+            Limit::perMinute(5)->by(mb_strtolower((string) $request->input('login')).'|'.$request->ip())->response($loginTooMany),
+            Limit::perMinute(20)->by('ip:'.$request->ip())->response($loginTooMany),
         ]);
 
         // পাসওয়ার্ড পরিবর্তন, 2FA ইত্যাদি

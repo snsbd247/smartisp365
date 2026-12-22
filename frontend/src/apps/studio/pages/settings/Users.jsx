@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { App, Button, Col, Dropdown, Form, Input, InputNumber, Row, Select, Tabs, Tag, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, KeyOutlined, MoreOutlined, PlusOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { App, Button, Col, Dropdown, Form, Input, InputNumber, Row, Select, Tabs, Tag, Tooltip, TreeSelect, Typography } from 'antd'
+import { DeleteOutlined, EditOutlined, KeyOutlined, LogoutOutlined, MoreOutlined, PlusOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -86,6 +86,7 @@ function UserTable({ options, onEdit }) {
           ? []
           : [
               { key: 'password', icon: <KeyOutlined />, label: t('users.resetPassword') },
+              { key: 'logout', icon: <LogoutOutlined />, label: t('security.forceLogout') },
               user.two_factor_enabled && { key: '2fa', icon: <SafetyCertificateOutlined />, label: t('users.resetTwoFactor') },
               { type: 'divider' },
               { key: 'delete', icon: <DeleteOutlined />, label: t('common.delete'), danger: true },
@@ -94,6 +95,14 @@ function UserTable({ options, onEdit }) {
       onClick: ({ key }) => {
         if (key === 'edit') onEdit(user)
         if (key === 'password') setResetUser(user)
+        if (key === 'logout') {
+          confirmDelete(user, {
+            title: t('security.forceLogoutTitle', { name: user.name }),
+            content: t('security.forceLogoutText'),
+            okText: t('security.forceLogout'),
+            path: '/sessions',
+          })
+        }
         if (key === '2fa') {
           confirmDelete(user, {
             title: t('users.resetTwoFactorTitle', { name: user.name }),
@@ -140,7 +149,18 @@ function UserTable({ options, onEdit }) {
     {
       title: t('profile.role'),
       key: 'role',
-      render: (_, u) => u.role && <Tag color={PANEL_COLORS[u.panel]}>{t(`roles.${u.role}`, u.role)}</Tag>,
+      render: (_, u) =>
+        u.role && (
+          <>
+            <Tag color={PANEL_COLORS[u.panel]}>{t(`roles.${u.role}`, u.role)}</Tag>
+            {u.permissions?.length > 0 && (
+              <Tooltip title={u.permissions.map((p) => t(`perm.${p}`, p)).join(', ')}>
+                <Tag>{t('users.extraCount', { n: u.permissions.length })}</Tag>
+              </Tooltip>
+            )}
+            {(u.scope_zone_ids?.length > 0 || u.scope_area_ids?.length > 0) && <Tag color="gold">{t('users.scoped')}</Tag>}
+          </>
+        ),
     },
     { title: t('profile.branch'), key: 'branch', render: (_, u) => u.branch?.name || t('common.allBranches') },
     { title: t('common.status'), key: 'status', render: (_, u) => <StatusTag status={u.status} /> },
@@ -260,24 +280,45 @@ function UserDrawer({ user, options, onClose }) {
     .filter((b) => b.status === 'active' || b.id === user?.branch_id)
     .map((b) => ({ value: b.id, label: `${b.name} (${b.code})` }))
 
-  async function submit(values) {
+  async function submit({ scope, ...values }) {
     // Select খালি করলে undefined হয়; null না পাঠালে পরিবর্তনটা হারিয়ে যায়
     const body = self ? values : { ...values, branch_id: values.branch_id ?? null }
-    const res = user ? await api.put(`/studio/users/${user.id}`, body) : await api.post('/studio/users', body)
-    queryClient.invalidateQueries({ queryKey: KEY })
-    if (self) refresh()
-    return res
+    if (scope) Object.assign(body, scopeIds(scope, options))
+    if (body.permissions === undefined && 'permissions' in body) body.permissions = []
+    try {
+      const res = user ? await api.put(`/studio/users/${user.id}`, body) : await api.post('/studio/users', body)
+      queryClient.invalidateQueries({ queryKey: KEY })
+      if (self) refresh()
+      return res
+    } catch (e) {
+      // সার্ভারের scope_zone_ids / permissions.0 এররগুলো ফর্মের ঘরের নিচে দেখাতে
+      const errors = e?.response?.data?.errors
+      if (errors) {
+        for (const key of Object.keys(errors)) {
+          const field = key.startsWith('scope_') ? 'scope' : key.startsWith('permissions.') ? 'permissions' : null
+          if (field) {
+            errors[field] = [...(errors[field] ?? []), ...errors[key]]
+            delete errors[key]
+          }
+        }
+      }
+      throw e
+    }
   }
 
   return (
     <FormDrawer
       title={user ? `${t('users.edit')} — ${user.name}` : t('users.add')}
       initialValues={
-        user ?? {
-          status: 'active',
-          branch_id: options.all_branches ? undefined : options.branches[0]?.id,
-          reseller: { commission_type: 'percent', commission_value: 0, credit_limit: 0 },
-        }
+        user
+          ? { ...user, scope: [...user.scope_zone_ids.map((id) => `zone:${id}`), ...user.scope_area_ids.map((id) => `area:${id}`)] }
+          : {
+              status: 'active',
+              branch_id: options.all_branches ? undefined : options.branches[0]?.id,
+              reseller: { commission_type: 'percent', commission_value: 0, credit_limit: 0 },
+              scope: [],
+              permissions: [],
+            }
       }
       onSubmit={submit}
       onClose={onClose}
@@ -306,10 +347,116 @@ function UserDrawer({ user, options, onClose }) {
           <Form.Item name="status" label={t('common.status')} extra={t('users.statusHelp')}>
             <Select options={['active', 'inactive'].map((value) => ({ value, label: t(`status.${value}`) }))} />
           </Form.Item>
+          <Form.Item noStyle dependencies={['role', 'branch_id']}>
+            {({ getFieldValue }) => {
+              const role = options.roles.find((r) => r.name === getFieldValue('role'))
+              if (!role || role.panel === 'reseller') return null
+              return (
+                <>
+                  <ScopeField options={options} branchId={getFieldValue('branch_id')} />
+                  {role.panel === 'studio' && <ExtraPermissionsField options={options} role={role} />}
+                </>
+              )
+            }}
+          </Form.Item>
         </>
       )}
       {!user && <PasswordField label={t('login.password')} />}
     </FormDrawer>
+  )
+}
+
+// জোন → এলাকা → সাব-এলাকা গাছ; মান 'zone:ID' / 'area:ID'
+function ScopeField({ options, branchId }) {
+  const { t } = useTranslation()
+  const mine = options.my_scope
+  const zones = options.zones.filter((z) => !branchId || z.branch_id === branchId)
+  const branchCode = (id) => options.branches.find((b) => b.id === id)?.code
+  const multiBranch = !branchId && new Set(zones.map((z) => z.branch_id)).size > 1
+  const ids = new Set(options.areas.map((a) => a.id))
+  const areaNode = (area) => {
+    const children = options.areas.filter((c) => c.parent_id === area.id).map(areaNode)
+    return { value: `area:${area.id}`, title: area.name, children: children.length ? children : undefined }
+  }
+  const treeData = zones.map((zone) => {
+    // মূল এলাকা, অথবা যার মূল এলাকা তালিকায় নেই (সীমিত এডমিনের ক্ষেত্রে)
+    const children = options.areas.filter((a) => a.zone_id === zone.id && (!a.parent_id || !ids.has(a.parent_id))).map(areaNode)
+    return {
+      value: `zone:${zone.id}`,
+      title: multiBranch ? `${zone.name} (${branchCode(zone.branch_id)})` : zone.name,
+      // নিজের পুরো জোন না থাকলে জোনটা দেওয়া যায় না, শুধু ভেতরের এলাকা
+      disableCheckbox: !!mine && !mine.zones.includes(zone.id),
+      children: children.length ? children : undefined,
+    }
+  })
+
+  return (
+    <Form.Item
+      name="scope"
+      label={t('users.scope')}
+      extra={mine ? t('users.scopeHelpLimited') : t('users.scopeHelp')}
+      rules={mine ? [{ required: true, type: 'array', min: 1, message: t('users.scopeRequired') }] : []}
+    >
+      <TreeSelect
+        treeData={treeData}
+        treeCheckable
+        showCheckedStrategy={TreeSelect.SHOW_PARENT}
+        treeDefaultExpandAll
+        allowClear
+        showSearch={{ treeNodeFilterProp: 'title' }}
+        placeholder={t('users.scopeAll')}
+        maxTagCount="responsive"
+        style={{ width: '100%' }}
+      />
+    </Form.Item>
+  )
+}
+
+// গাছের মান → API এর scope_zone_ids / scope_area_ids
+function scopeIds(values, options) {
+  const mine = options.my_scope
+  const zones = []
+  const areas = []
+  for (const value of values ?? []) {
+    const [type, raw] = String(value).split(':')
+    const id = Number(raw)
+    if (type === 'area') areas.push(id)
+    else if (mine && !mine.zones.includes(id)) {
+      // নিজের পুরো জোন নেই → জোনের বদলে ভেতরের এলাকাগুলো
+      const listed = new Set(options.areas.map((a) => a.id))
+      options.areas.filter((a) => a.zone_id === id && (!a.parent_id || !listed.has(a.parent_id))).forEach((a) => areas.push(a.id))
+    } else zones.push(id)
+  }
+  return { scope_zone_ids: zones, scope_area_ids: [...new Set(areas)] }
+}
+
+// রোলের বাইরে শুধু এই ইউজারের জন্য অনুমতি; নিজের যা আছে শুধু তাই দেওয়া যায়
+function ExtraPermissionsField({ options, role }) {
+  const { t } = useTranslation()
+  const grouped = {}
+  options.grantable
+    .filter((p) => !role.permissions.includes(p))
+    .forEach((p) => {
+      const group = p.split('.')[0]
+      grouped[group] = [...(grouped[group] ?? []), p]
+    })
+  const selectOptions = Object.entries(grouped).map(([group, perms]) => ({
+    label: t(`perm.${group}.title`, group),
+    options: perms.map((p) => ({ value: p, label: `${t(`perm.${group}.title`, group)}: ${t(`perm.${p}`, p)}` })),
+  }))
+  if (!selectOptions.length) return null // রোলেই সব আছে (যেমন এডমিন)
+
+  return (
+    <Form.Item name="permissions" label={t('users.extraPermissions')} extra={t('users.extraPermissionsHelp')}>
+      <Select
+        mode="multiple"
+        allowClear
+        options={selectOptions}
+        placeholder={t('users.extraNone')}
+        showSearch={{ optionFilterProp: 'label' }}
+        style={{ width: '100%' }}
+      />
+    </Form.Item>
   )
 }
 

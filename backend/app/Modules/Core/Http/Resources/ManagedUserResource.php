@@ -26,6 +26,9 @@ class ManagedUserResource extends JsonResource
             'last_login_ip' => $this->last_login_ip,
             'created_at' => $this->created_at?->toIso8601String(),
             'reseller' => $this->reseller?->only(['id', 'name', 'balance', 'commission_type', 'commission_value', 'credit_limit', 'status']),
+            'permissions' => $this->getDirectPermissions()->pluck('name')->values(),
+            'scope_zone_ids' => $this->scopes->where('scope_type', 'zone')->pluck('scope_id')->map(fn ($id) => (int) $id)->values(),
+            'scope_area_ids' => $this->scopes->where('scope_type', 'area')->pluck('scope_id')->map(fn ($id) => (int) $id)->values(),
             'is_self' => $this->id === $request->user()->id,
             'can_manage' => app(UserAccess::class)->canManage($request->user(), $this->resource),
         ];

@@ -4,12 +4,15 @@ namespace App\Modules\Core\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Http\Resources\ManagedUserResource;
+use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Models\Zone;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Services\UserAccess;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Core\Support\Panel;
+use App\Modules\Core\Support\Permissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -25,7 +28,7 @@ class UserController extends Controller
 {
     use ApiResponse;
 
-    private const RELATIONS = ['roles.permissions', 'branch', 'reseller'];
+    private const RELATIONS = ['roles.permissions', 'branch', 'reseller', 'permissions', 'scopes'];
 
     public function __construct(private UserAccess $access) {}
 
@@ -67,10 +70,15 @@ class UserController extends Controller
                 'name' => $role->name,
                 'panel' => $role->panel,
                 'assignable' => $actor->can('users.manage') && $this->access->canAssign($actor, $role),
+                'permissions' => $role->permissions->pluck('name'),
             ]),
             'branches' => Branch::when($actor->branch_id, fn ($q, $id) => $q->whereKey($id))
                 ->orderBy('name')->get(['id', 'code', 'name', 'status']),
             'all_branches' => $actor->branch_id === null,
+            // বাড়তি অনুমতি: নিজের যা আছে শুধু তাই দেওয়া যায়
+            'grantable' => $actor->isSuperAdmin() ? Permissions::all() : $actor->getAllPermissions()->pluck('name')->values(),
+            // জোন/এলাকার সীমা বাছাইয়ের তালিকা (নিজে সীমিত হলে শুধু নিজের সীমার ভেতরের)
+            ...$this->scopeOptions($actor),
         ]);
     }
 
@@ -80,10 +88,11 @@ class UserController extends Controller
         $password = $request->validate($this->passwordRules())['password'];
 
         $user = DB::transaction(function () use ($data, $password) {
-            $user = User::create(Arr::except($data, ['role', 'reseller']) + ['password' => $password]);
+            $user = User::create(Arr::except($data, ['role', 'reseller', 'permissions', 'scopes']) + ['password' => $password]);
             $user->assignRole($data['role']);
             AuditLogger::log('role_changed', $user, [], ['role' => $data['role']]);
             $this->saveReseller($user, $data);
+            $this->saveAccess($user, $data);
 
             return $user;
         });
@@ -98,12 +107,13 @@ class UserController extends Controller
 
         DB::transaction(function () use ($user, $data) {
             $oldRole = $user->roles->first()?->name;
-            $user->update(Arr::except($data, ['role', 'reseller']));
+            $user->update(Arr::except($data, ['role', 'reseller', 'permissions', 'scopes']));
             if (isset($data['role']) && $data['role'] !== $oldRole) {
                 $user->syncRoles($data['role']);
                 AuditLogger::log('role_changed', $user, ['role' => $oldRole], ['role' => $data['role']]);
             }
             $this->saveReseller($user, $data);
+            $this->saveAccess($user, $data);
         });
 
         return $this->ok(new ManagedUserResource($user->fresh(self::RELATIONS)), 'ইউজার আপডেট হয়েছে');
@@ -206,7 +216,8 @@ class UserController extends Controller
         // ব্রাঞ্চ-নির্দিষ্ট এডমিন শুধু নিজের ব্রাঞ্চে ইউজার বানাতে পারে
         $data['branch_id'] = $actor->branch_id ?? $data['branch_id'] ?? null;
 
-        if (! $this->access->canAssign($actor, Role::with('permissions')->where('name', $roleName)->firstOrFail())) {
+        $role = Role::with('permissions')->where('name', $roleName)->firstOrFail();
+        if (! $this->access->canAssign($actor, $role)) {
             throw ValidationException::withMessages(['role' => 'এই রোল দেওয়ার অনুমতি আপনার নেই']);
         }
         $data['role'] = $roleName;
@@ -215,6 +226,8 @@ class UserController extends Controller
         if ($user && ($user->panel() === Panel::RESELLER) !== ($panel === Panel::RESELLER)) {
             throw ValidationException::withMessages(['role' => 'রিসেলার ও অন্য রোলের মধ্যে বদলানো যায় না। নতুন ইউজার তৈরি করুন।']);
         }
+
+        $data += $this->accessData($request, $actor, $user, $panel, $data['branch_id'], $role->permissions->pluck('name')->all());
 
         if ($panel === Panel::RESELLER) {
             $max = $request->input('reseller.commission_type') === 'percent' ? 'max:100' : 'max:9999999999';
@@ -240,6 +253,97 @@ class UserController extends Controller
             'mobile' => $data['mobile'],
             'status' => $data['status'],
         ]);
+    }
+
+    /**
+     * ইউজারভিত্তিক বাড়তি অনুমতি (শুধু Studio রোলে) ও জোন/এলাকার সীমা (Studio ও স্টাফ)।
+     * রিকোয়েস্টে না থাকলে (এডিটে) আগের মতো থাকে।
+     *
+     * @return array{permissions?: list<string>, scopes?: array{zones: list<int>, areas: list<int>}}
+     */
+    private function accessData(Request $request, User $actor, ?User $user, ?string $panel, ?int $branchId, array $rolePermissions): array
+    {
+        $input = $request->validate([
+            'permissions' => ['sometimes', 'array'],
+            'permissions.*' => ['string', Rule::in(Permissions::all())],
+            'scope_zone_ids' => ['sometimes', 'array'],
+            'scope_zone_ids.*' => ['integer', 'distinct'],
+            'scope_area_ids' => ['sometimes', 'array'],
+            'scope_area_ids.*' => ['integer', 'distinct'],
+        ]);
+        $out = [];
+
+        if (array_key_exists('permissions', $input) || ! $user || $panel !== Panel::STUDIO) {
+            // রোলে যা আছে তা বাদ, শুধু বাড়তিগুলো থাকে
+            $permissions = $panel === Panel::STUDIO
+                ? array_values(array_diff(Permissions::normalize(array_values($input['permissions'] ?? [])), $rolePermissions)) : [];
+            if (! $this->access->canGrant($actor, $permissions)) {
+                throw ValidationException::withMessages(['permissions' => 'নিজের নেই এমন অনুমতি দেওয়া যায় না']);
+            }
+            $out['permissions'] = $permissions;
+        }
+
+        $touched = array_key_exists('scope_zone_ids', $input) || array_key_exists('scope_area_ids', $input);
+        if ($touched || ! $user || $panel === Panel::RESELLER) {
+            $zones = $panel === Panel::RESELLER ? [] : array_map('intval', $input['scope_zone_ids'] ?? []);
+            $areas = $panel === Panel::RESELLER ? [] : array_map('intval', $input['scope_area_ids'] ?? []);
+            $zoneOk = count($zones) === Zone::whereIn('id', $zones)->when($branchId, fn ($q, $b) => $q->where('branch_id', $b))->count();
+            $areaOk = count($areas) === Area::whereIn('id', $areas)->when($branchId, fn ($q, $b) => $q->whereHas('zone', fn ($z) => $z->where('branch_id', $b)))->count();
+            if (! $zoneOk || ! $areaOk) {
+                throw ValidationException::withMessages(['scope_zone_ids' => 'জোন/এলাকা ইউজারের ব্রাঞ্চের ভেতরে হতে হবে']);
+            }
+            if (! $this->access->withinScope($actor, $zones, $areas)) {
+                throw ValidationException::withMessages(['scope_zone_ids' => 'আপনার নিজের জোন/এলাকার বাইরে দেওয়া যায় না']);
+            }
+            $out['scopes'] = ['zones' => $zones, 'areas' => $areas];
+        }
+
+        return $out;
+    }
+
+    private function saveAccess(User $user, array $data): void
+    {
+        if (array_key_exists('permissions', $data)) {
+            $old = $user->getDirectPermissions()->pluck('name')->sort()->values()->all();
+            $new = collect($data['permissions'])->sort()->values()->all();
+            if ($old !== $new) {
+                $user->syncPermissions($new);
+                AuditLogger::log('permissions_changed', $user, ['permissions' => $old], ['permissions' => $new]);
+            }
+        }
+        if (array_key_exists('scopes', $data)) {
+            $current = $user->scopes()->get(['scope_type', 'scope_id']);
+            $old = ['zones' => $current->where('scope_type', 'zone')->pluck('scope_id')->map(fn ($id) => (int) $id)->sort()->values()->all(),
+                'areas' => $current->where('scope_type', 'area')->pluck('scope_id')->map(fn ($id) => (int) $id)->sort()->values()->all()];
+            $new = ['zones' => collect($data['scopes']['zones'])->sort()->values()->all(), 'areas' => collect($data['scopes']['areas'])->sort()->values()->all()];
+            if ($old !== $new) {
+                $user->scopes()->delete();
+                $user->scopes()->createMany([
+                    ...array_map(fn ($id) => ['scope_type' => 'zone', 'scope_id' => $id], $new['zones']),
+                    ...array_map(fn ($id) => ['scope_type' => 'area', 'scope_id' => $id], $new['areas']),
+                ]);
+                $user->forgetLocationScope();
+                AuditLogger::log('scopes_changed', $user, $old, $new);
+            }
+        }
+    }
+
+    /** @return array{zones: mixed, areas: mixed, my_scope: array{zones: list<int>, areas: list<int>}|null} */
+    private function scopeOptions(User $actor): array
+    {
+        $scope = $actor->isSuperAdmin() ? null : $actor->locationScope();
+        $own = $actor->branch_id;
+
+        return [
+            'my_scope' => $scope,
+            'zones' => Zone::when($own, fn ($q) => $q->where('branch_id', $own))
+                ->when($scope, fn ($q) => $q->where(fn ($w) => $w->whereIn('id', $scope['zones'] ?: [0])
+                    ->orWhereIn('id', Area::whereIn('id', $scope['areas'] ?: [0])->select('zone_id'))))
+                ->orderBy('name')->get(['id', 'branch_id', 'name']),
+            'areas' => Area::when($own, fn ($q) => $q->whereHas('zone', fn ($z) => $z->where('branch_id', $own)))
+                ->when($scope, fn ($q) => $q->where(fn ($w) => $w->whereIn('zone_id', $scope['zones'] ?: [0])->orWhereIn('id', $scope['areas'] ?: [0])))
+                ->orderBy('name')->get(['id', 'zone_id', 'parent_id', 'name']),
+        ];
     }
 
     private function passwordRules(): array

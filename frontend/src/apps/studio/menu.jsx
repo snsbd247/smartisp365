@@ -109,6 +109,7 @@ export const menuTree = [
       { key: '/studio/settings/company', label: 'menu.company', phase: 1, perm: 'settings.view' },
       { key: '/studio/settings/branches', label: 'menu.branches', phase: 1, perm: 'branches.view' },
       { key: '/studio/settings/users', label: 'menu.users', phase: 1, perm: 'users.view' },
+      { key: '/studio/settings/security', label: 'menu.security', phase: 2, perm: ['users.view', 'audit.view'] },
       { key: '/studio/settings/billing', label: 'menu.billingSettings', phase: 2, perm: 'billing.view' },
       { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5, perm: 'settings.view' },
       { key: '/studio/settings/backup', label: 'menu.backup', phase: 1, perm: 'backup.view' },

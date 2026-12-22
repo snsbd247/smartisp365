@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Http\Resources\UserResource;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\AuditLogger;
+use App\Modules\Core\Services\LoginRecorder;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Core\Support\Panel;
 use Illuminate\Http\JsonResponse;
@@ -45,12 +46,14 @@ class UserAuthController extends Controller
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             AuditLogger::log('login_failed', $user, [], ['panel' => $panel, 'login' => $login], $user?->id);
+            LoginRecorder::record($request, $panel, 'failed', $user);
 
             return $this->fail('মোবাইল/ইমেইল বা পাসওয়ার্ড সঠিক নয়', 422, ['login' => ['মোবাইল/ইমেইল বা পাসওয়ার্ড সঠিক নয়']]);
         }
 
         if ($error = $this->panelError($user, $panel)) {
             AuditLogger::log('login_denied', $user, [], ['panel' => $panel, 'reason' => $error], $user->id);
+            LoginRecorder::record($request, $panel, 'denied', $user);
 
             return $this->fail($error, 403);
         }
@@ -89,6 +92,7 @@ class UserAuthController extends Controller
         $user = User::with('roles', 'reseller')->find($pending['user_id']);
         if (! $user || ! $user->two_factor_secret || ! $google2fa->verifyKey($user->two_factor_secret, $data['code'], 1)) {
             AuditLogger::log('two_factor_failed', $user, [], ['panel' => $panel], $user?->id);
+            LoginRecorder::record($request, $panel, 'two_factor_failed', $user);
 
             return $this->fail('কোডটি সঠিক নয়', 422, ['code' => ['কোডটি সঠিক নয়']]);
         }
@@ -165,6 +169,7 @@ class UserAuthController extends Controller
 
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->saveQuietly();
         AuditLogger::log('login', $user, [], ['panel' => $panel], $user->id);
+        LoginRecorder::record($request, $panel, 'success', $user);
 
         $user->load('roles', 'branch', 'reseller');
 

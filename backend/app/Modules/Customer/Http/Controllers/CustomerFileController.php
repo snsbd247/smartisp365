@@ -31,6 +31,7 @@ class CustomerFileController extends Controller
             'file' => ['required', 'file', 'extensions:xlsx,csv', 'max:20480'],
             'commit' => ['required', 'boolean'],
         ], ['file.extensions' => 'xlsx বা csv ফাইল দিন']);
+        abort_if((bool) $request->user()->locationScope(), 403, 'জোন/এলাকায় সীমিত ইউজার Excel থেকে কাস্টমার আনতে পারেন না');
         set_time_limit(1800); // ৭০০০ সারিতে কয়েক মিনিট লাগতে পারে
         $file = $data['file'];
         $result = $importer->run($file->getRealPath(), strtolower($file->getClientOriginalExtension()), (bool) $data['commit'], $request->user()->branch_id);

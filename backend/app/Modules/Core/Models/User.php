@@ -8,6 +8,7 @@ use App\Modules\Customer\Models\Reseller;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -92,5 +93,50 @@ class User extends Authenticatable
     public function seesBranch(?int $branchId): bool
     {
         return $this->branch_id === null || $this->branch_id === $branchId;
+    }
+
+    public function scopes(): HasMany
+    {
+        return $this->hasMany(UserScope::class);
+    }
+
+    /** @var array{zones: int[], areas: int[]}|false|null  null = এখনো পড়া হয়নি, false = সীমা নেই */
+    private array|false|null $locationScope = null;
+
+    /**
+     * জোন/এলাকার সীমা (user_scopes): ['zones' => [...], 'areas' => [...সাব-এলাকাসহ]]; সীমা না থাকলে null।
+     * এক রিকোয়েস্টে একবারই পড়া হয় (BranchScope বারবার ডাকে)।
+     */
+    public function locationScope(): ?array
+    {
+        if ($this->locationScope === null) {
+            $rows = $this->scopes()->get(['scope_type', 'scope_id']);
+            if ($rows->isEmpty()) {
+                $this->locationScope = false;
+            } else {
+                $zones = $rows->where('scope_type', 'zone')->pluck('scope_id')->map(fn ($id) => (int) $id)->values()->all();
+                $areas = $rows->where('scope_type', 'area')->pluck('scope_id')->map(fn ($id) => (int) $id)->values()->all();
+                if ($areas) { // সাব-এলাকা (এক স্তর)
+                    $areas = array_values(array_unique([...$areas, ...Area::whereIn('parent_id', $areas)->pluck('id')->all()]));
+                }
+                $this->locationScope = ['zones' => $zones, 'areas' => $areas];
+            }
+        }
+
+        return $this->locationScope ?: null;
+    }
+
+    /** সীমা বদলালে আবার পড়ার জন্য */
+    public function forgetLocationScope(): void
+    {
+        $this->locationScope = null;
+    }
+
+    /** এই জোন/এলাকার কাস্টমার এই ইউজারের সীমার ভেতরে কি না */
+    public function allowsLocation(?int $zoneId, ?int $areaId): bool
+    {
+        $scope = $this->locationScope();
+
+        return ! $scope || in_array($zoneId, $scope['zones'], true) || ($areaId && in_array($areaId, $scope['areas'], true));
     }
 }

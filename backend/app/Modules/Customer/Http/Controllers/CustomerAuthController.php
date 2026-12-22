@@ -4,6 +4,7 @@ namespace App\Modules\Customer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Services\AuditLogger;
+use App\Modules\Core\Services\LoginRecorder;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Http\Resources\CustomerSelfResource;
 use App\Modules\Customer\Models\Customer;
@@ -45,12 +46,14 @@ class CustomerAuthController extends Controller
 
         if (! $customer || ! $customer->portal_password || ! Hash::check($data['password'], $customer->portal_password)) {
             AuditLogger::log('customer_login_failed', $customer, [], ['login' => $login], null);
+            LoginRecorder::record($request, 'portal', 'failed', null, $customer);
 
             return $this->fail(self::INVALID, 422, ['login' => [self::INVALID]]);
         }
 
         if (! $customer->canUsePortal()) {
             AuditLogger::log('customer_login_denied', $customer, [], [], null);
+            LoginRecorder::record($request, 'portal', 'denied', null, $customer);
 
             return $this->fail('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ। অফিসে যোগাযোগ করুন।', 403);
         }
@@ -60,6 +63,7 @@ class CustomerAuthController extends Controller
 
         $customer->forceFill(['portal_last_login_at' => now()])->saveQuietly();
         AuditLogger::log('customer_login', $customer, [], [], null);
+        LoginRecorder::record($request, 'portal', 'success', null, $customer);
 
         return $this->ok(new CustomerSelfResource($customer), 'লগিন সফল');
     }

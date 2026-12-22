@@ -7,6 +7,7 @@ use App\Modules\Core\Http\Controllers\Studio\AuditLogController;
 use App\Modules\Core\Http\Controllers\Studio\CompanyController;
 use App\Modules\Core\Http\Controllers\Studio\LocationController;
 use App\Modules\Core\Http\Controllers\Studio\RoleController;
+use App\Modules\Core\Http\Controllers\Studio\SecurityController;
 use App\Modules\Core\Http\Controllers\Studio\UserController;
 use App\Modules\Core\Support\Panel;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::get('users', [UserController::class, 'index']);
         Route::get('users/options', [UserController::class, 'options']);
         Route::get('roles', [RoleController::class, 'index']);
+        Route::get('sessions', [SecurityController::class, 'sessions']); // এখন অনলাইন
     });
     Route::middleware('can:users.manage')->group(function () {
         Route::post('users', [UserController::class, 'store']);
@@ -75,12 +77,15 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::put('users/{user}/password', [UserController::class, 'resetPassword'])->middleware('throttle:sensitive');
         Route::delete('users/{user}/two-factor', [UserController::class, 'resetTwoFactor'])->middleware('throttle:sensitive');
         Route::put('roles/{role}/permissions', [RoleController::class, 'updatePermissions']);
+        Route::delete('users/{user}/sessions', [SecurityController::class, 'forceLogout'])->middleware('throttle:sensitive');
     });
 
     Route::middleware('can:audit.view')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index']);
         Route::get('audit-logs/options', [AuditLogController::class, 'options']);
+        Route::get('login-activities', [SecurityController::class, 'logins']);
     });
+    Route::get('my-logins', [SecurityController::class, 'mine']); // নিজের সাম্প্রতিক লগিন
 
     // অনুমোদন: কে দেখবে ও সিদ্ধান্ত দেবে তা ধরন অনুযায়ী (ApprovalService::TYPES)
     Route::get('approvals', [ApprovalController::class, 'index']);
