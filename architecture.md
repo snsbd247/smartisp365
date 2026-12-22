@@ -53,8 +53,8 @@
 |---|---|
 | XAMPP রুট | `F:\web` (C:\xampp থেকে স্থানান্তরিত, 2026-12-19) |
 | htdocs | `F:\web\htdocs` |
-| PHP | `F:\web\php\php.exe` — 8.2.12 (চালু নেই: `sockets`, `snmp`; ফেজ ৩/৬ এ php.ini তে চালু করতে হবে) |
-| MySQL | `F:\web\mysql` — MariaDB 10.4.32, root পাসওয়ার্ড খালি, ডাটা `F:\web\mysql\data` |
+| PHP | `F:\web\php\php.exe` — 8.2.12 (চালু নেই: `sockets`, `snmp`; ফেজ ৩/৬ এ php.ini তে চালু করতে হবে)। OPcache চালু: ২৫৬MB, ২০০০০ ফাইল, `validate_timestamps=1` + `revalidate_freq=2` (কোড বদলালে ২ সেকেন্ডের মধ্যে ধরে), JIT `disable` |
+| MySQL | `F:\web\mysql` — MariaDB 10.4.32, root পাসওয়ার্ড খালি, ডাটা `F:\web\mysql\data`, `innodb_buffer_pool_size=1G` (`bin\my.ini`) |
 | Composer | `C:\Users\Administrator\tools\composer\composer.bat` (2.11) |
 | Node.js | v26, npm 11 |
 | Service | `Apache2.4`, `mysql` — Windows service, Automatic start, ব্যর্থ হলে অটো-রিস্টার্ট |
@@ -80,6 +80,8 @@ http://<host>/smartisp/...
 - **পাবলিক IP:** পিসির LAN IP 192.168.0.104। রাউটারে পোর্ট 80 → 192.168.0.104 ফরওয়ার্ড থাকতে হবে। Windows Firewall এ পোর্ট 80 খোলা ("Polsha - Apache HTTP (TCP 80)" রুল)।
 
 - ডেভ মোডে চালাতে (hot reload): `cd backend && php artisan serve` → :8000, আর `cd frontend && npm run dev` → http://localhost:5173 (`/api` প্রক্সি :8000 এ)
+- **গতির সেটিং (2026-12-22):** OPcache ও MySQL এর মেমোরি বাড়ানোয় লগিন-চেকের মতো API ০.১৮ → ০.০১৬ সেকেন্ড। আগের কনফিগ: `F:\web\php\php.ini.bak-20261222`, `F:\web\mysql\bin\my.ini.bak-20261222`। php.ini বদলালে Apache, my.ini বদলালে MySQL সার্ভিস রিস্টার্ট লাগে। PHP 8.2 এর Windows সংস্করণে JIT চালু অথচ `jit_buffer_size=0` থাকলে প্রতিটা নতুন ফাইল ক্যাশ হওয়ার সময় `error.log` এ `VirtualProtect() failed [87]` লেখে, তাই JIT বন্ধ। Ubuntu সেটআপ স্ক্রিপ্টেও এই দুটো সেটিং রাখতে হবে।
+- **একই MySQL এ অন্য প্রজেক্ট:** এই পিসির MySQL এ অন্য প্রজেক্টের টেস্ট (বারবার টেবিল বানানো/মোছা) চললে এই সাইটের query মাঝে মাঝে ১০০–৩০০ms আটকে যায়।
 - **সতর্কতা:** ডেভে MariaDB 10.4, প্রোডাকশনে MySQL 8। MySQL 8-only ফিচার (যেমন functional index, `CHECK` এর কিছু আচরণ) এড়িয়ে চলতে হবে, অথবা দুটোতেই টেস্ট করতে হবে।
 
 ## ২. লোকাল সার্ভার হার্ডওয়্যার

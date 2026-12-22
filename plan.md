@@ -90,7 +90,8 @@
 - [x] Branch/POP → Zone → Area → সাব-এলাকা (`/studio/settings/branches`)
 - [x] Settings মডিউল: কোম্পানির তথ্য ও লোগো (`/studio/settings/company`), ওয়েবসাইট ও লগিন পেজে দেখায়। SMS/Payment Gateway সেটিংস ফেজ ৫ এ
 - [x] Audit log ও দেখার পেজ (`/studio/settings/audit-log`)
-- [ ] লোকাল সার্ভার সেটআপ স্ক্রিপ্ট (Ubuntu, Nginx, PHP 8.3, MySQL, Redis, ClickHouse, Supervisor, NTP, Cloudflare Tunnel)
+- [ ] লোকাল সার্ভার সেটআপ স্ক্রিপ্ট (Ubuntu, Nginx, PHP 8.3 + OPcache, MySQL (InnoDB buffer pool RAM অনুযায়ী), Redis, ClickHouse, Supervisor, NTP, Cloudflare Tunnel)
+- [x] Windows ডেভ/লাইভ পিসিতে PHP OPcache চালু ও MySQL `innodb_buffer_pool_size` 16M → 1G (মালিকের অনুমতিতে, 2026-12-22)
 - [x] **ব্যাকআপ সিস্টেম:** প্রতি ৩ ঘণ্টায়, ৩০ দিন retention, encryption, checksum, অটো ডিলিট, Backup Dashboard (`/studio/settings/backup`), ব্যর্থতায় Telegram অ্যালার্ট, সাপ্তাহিক রিস্টোর টেস্ট, রিস্টোর কমান্ড
 - [ ] **ব্যাকআপ চালু করা** (`deploy/backup/README.md`):
   - [x] Windows scheduled task বসানো (`deploy/windows/install-scheduler.ps1`)
