@@ -181,7 +181,8 @@ class BillingService
     {
         $this->locked($customer->id, function (Customer $customer) use ($status) {
             $was = $customer->status;
-            $customer->update(['status' => $status]);
+            // বন্ধের তারিখ রিপোর্টের জন্য; ফিরে এলে মুছে যায়
+            $customer->update(['status' => $status, 'left_at' => $status === 'left' ? ($was === 'left' ? $customer->left_at : today()) : null]);
             foreach ($customer->services as $service) {
                 if ($status === 'left') {
                     $service->update(['status' => 'disabled', 'suspend_reason' => null]);

@@ -3,44 +3,175 @@
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Core\Models\Area;
+use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Models\Reseller;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Studio ড্যাশবোর্ডের সংখ্যা; যেটার অনুমতি নেই সেটা null */
+/**
+ * Studio ড্যাশবোর্ড। যেটার অনুমতি নেই সেটা null। সব কাস্টমার/বিল/পেমেন্ট BranchScope দিয়ে
+ * ইউজারের ব্রাঞ্চ, রিসেলার ও জোন/এলাকার সীমায় আটকানো থাকে।
+ */
 class DashboardController extends Controller
 {
     use ApiResponse;
 
+    /** এর বেশি দিন পুরোনো খোলা বিল থাকলে "পুরোনো বকেয়া" */
+    private const OLD_DUE_DAYS = 60;
+
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
-        $data = ['customers' => null, 'billing' => null];
+        $money = $user->can('billing.view');
+        $data = ['customers' => null, 'billing' => null, 'areas' => null, 'resellers' => null, 'expiring' => null, 'recent_payments' => null, 'attention' => []];
 
         if ($user->can('customers.view')) {
-            $data['customers'] = [
-                'by_status' => Customer::selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status'),
-                'new_this_month' => Customer::where('connection_date', '>=', now()->startOfMonth())->where('status', '!=', 'left')->count(),
-                'expiring_3_days' => CustomerService::where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(3)->endOfDay()])->count(),
-            ];
+            $data['customers'] = $this->customers();
+            $data['expiring'] = $this->expiring();
+            $data['areas'] = $this->areas($money);
+            $data['attention'] = $this->attention($user);
         }
-        if ($user->can('billing.view')) {
-            $paid = fn ($from) => round((float) Payment::where('status', 'verified')->where('paid_at', '>=', $from)->sum('amount'), 2);
-            $months = Payment::where('status', 'verified')->where('paid_at', '>=', now()->startOfMonth()->subMonths(5))
-                ->get(['paid_at', 'amount'])->groupBy(fn ($p) => $p->paid_at->format('Y-m'))->map(fn ($g) => round($g->sum('amount'), 2));
-            $data['billing'] = [
-                'today' => $paid(today()),
-                'month' => $paid(now()->startOfMonth()),
-                'due' => round((float) Customer::where('balance', '>', 0)->sum('balance'), 2),
-                'due_customers' => Customer::where('balance', '>', 0)->count(),
-                'months' => collect(range(5, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'))
-                    ->map(fn ($m) => ['month' => $m, 'amount' => $months[$m] ?? 0]),
-            ];
+        if ($money) {
+            $data['billing'] = $this->billing();
+            $data['recent_payments'] = Payment::with(['customer:id,code,name', 'collector:id,name'])->where('status', 'verified')
+                ->latest('paid_at')->latest('id')->limit(8)->get()
+                ->map(fn (Payment $p) => [
+                    'id' => $p->id, 'receipt_no' => $p->receipt_no, 'amount' => $p->amount, 'method' => $p->method,
+                    'paid_at' => $p->paid_at->toIso8601String(),
+                    'customer' => $p->customer?->only(['id', 'code', 'name']), 'collector' => $p->collector?->name,
+                ]);
+        }
+        if ($user->can('resellers.view') && $user->can('customers.view')) {
+            $data['resellers'] = $this->resellers($user, $money);
         }
 
         return $this->ok($data);
+    }
+
+    private function customers(): array
+    {
+        return [
+            'by_status' => Customer::selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status'),
+            'new_this_month' => Customer::where('connection_date', '>=', now()->startOfMonth()->toDateString())->where('status', '!=', 'left')->count(),
+            'left_this_month' => Customer::where('status', 'left')->where('left_at', '>=', now()->startOfMonth()->toDateString())->count(),
+            'expiring_3_days' => CustomerService::where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(3)->endOfDay()])->count(),
+            'kyc_pending' => Customer::where('kyc_status', 'pending')->where('status', '!=', 'left')->count(),
+        ];
+    }
+
+    private function billing(): array
+    {
+        $paid = fn ($from) => round((float) Payment::where('status', 'verified')->where('paid_at', '>=', $from)->sum('amount'), 2);
+        $months = Payment::where('status', 'verified')->where('paid_at', '>=', now()->startOfMonth()->subMonths(5))
+            ->get(['paid_at', 'amount'])->groupBy(fn ($p) => $p->paid_at->format('Y-m'))->map(fn ($g) => round($g->sum('amount'), 2));
+        // এই মাসের বিল: মেয়াদ এই মাসে শুরু, হাতে তৈরি বিল হলে তৈরির দিন
+        $start = now()->startOfMonth()->toDateString();
+        $next = now()->startOfMonth()->addMonth()->toDateString();
+        $thisMonth = fn () => Invoice::whereRaw('COALESCE(period_start, DATE(created_at)) >= ? AND COALESCE(period_start, DATE(created_at)) < ?', [$start, $next]);
+        $statuses = $thisMonth()->selectRaw('status, COUNT(*) AS n, SUM(total) AS total')->groupBy('status')->get()
+            ->mapWithKeys(fn ($r) => [$r->status => ['count' => (int) $r->n, 'total' => round((float) $r->total, 2)]]);
+        $billed = $thisMonth()->where('status', '!=', 'cancelled');
+
+        return [
+            'today' => $paid(today()),
+            'month' => $paid(now()->startOfMonth()),
+            'due' => round((float) Customer::where('balance', '>', 0)->sum('balance'), 2),
+            'due_customers' => Customer::where('balance', '>', 0)->count(),
+            'advance' => round(-(float) Customer::where('balance', '<', 0)->sum('balance'), 2),
+            'month_billed' => round((float) (clone $billed)->sum('total'), 2),
+            'month_billed_paid' => round((float) (clone $billed)->sum('paid'), 2),
+            'invoice_status' => $statuses,
+            'by_method' => Payment::where('status', 'verified')->where('paid_at', '>=', now()->startOfMonth())
+                ->selectRaw('method, SUM(amount) AS amount, COUNT(*) AS n')->groupBy('method')->get()
+                ->map(fn ($r) => ['method' => $r->method, 'amount' => round((float) $r->amount, 2), 'count' => (int) $r->n])->sortByDesc('amount')->values(),
+            'months' => collect(range(5, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'))
+                ->map(fn ($m) => ['month' => $m, 'amount' => $months[$m] ?? 0]),
+        ];
+    }
+
+    /** আগামী ৭ দিনে যাদের মেয়াদ শেষ */
+    private function expiring()
+    {
+        return CustomerService::with(['customer:id,code,name,mobile', 'package:id,name'])
+            ->where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(7)->endOfDay()])
+            ->whereHas('customer', fn ($q) => $q->whereNotIn('status', ['free', 'left']))
+            ->orderBy('expiry_at')->limit(8)->get()
+            ->map(fn (CustomerService $s) => [
+                'id' => $s->id, 'customer' => $s->customer?->only(['id', 'code', 'name', 'mobile']),
+                'package' => $s->package?->name, 'expiry_at' => $s->expiry_at->toIso8601String(),
+            ]);
+    }
+
+    /** এলাকাভিত্তিক অবস্থা: বেশি বকেয়া/স্থগিত আগে */
+    private function areas(bool $money): array
+    {
+        $rows = Customer::where('status', '!=', 'left')
+            ->selectRaw("area_id, COUNT(*) AS total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
+                SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended, SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END) AS due")
+            ->groupBy('area_id')->get();
+        $names = Area::whereIn('id', $rows->pluck('area_id')->filter())->pluck('name', 'id');
+
+        $list = $rows->map(fn ($r) => [
+            'area_id' => $r->area_id,
+            'name' => $r->area_id ? ($names[$r->area_id] ?? '—') : null,
+            'total' => (int) $r->total,
+            'active' => (int) $r->active,
+            'suspended' => (int) $r->suspended,
+            'due' => $money ? round((float) $r->due, 2) : null,
+        ])->sortByDesc(fn ($a) => [$a['due'] ?? 0, $a['suspended']])->values();
+
+        return ['count' => $list->count(), 'items' => $list->take(8)->values()];
+    }
+
+    private function resellers(User $user, bool $money): array
+    {
+        $stats = Customer::whereNotNull('reseller_id')->where('status', '!=', 'left')
+            ->selectRaw("reseller_id, COUNT(*) AS customers, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active")
+            ->groupBy('reseller_id')->get()->keyBy('reseller_id');
+        $resellers = Reseller::when($user->branch_id, fn ($q, $b) => $q->where('branch_id', $b))
+            // জোন/এলাকায় সীমিত ইউজার শুধু নিজের সীমার কাস্টমার আছে এমন রিসেলার দেখে
+            ->when($user->locationScope(), fn ($q) => $q->whereIn('id', $stats->keys()))
+            ->get(['id', 'name', 'balance', 'credit_limit', 'status']);
+
+        return [
+            'count' => $resellers->count(),
+            'active' => $resellers->where('status', 'active')->count(),
+            'customers' => (int) $stats->sum('customers'),
+            'balance' => $money ? round((float) $resellers->sum('balance'), 2) : null,
+            'low_balance' => $money ? $resellers->where('status', 'active')->filter(fn ($r) => (float) $r->balance <= 0)->count() : null,
+            'top' => $resellers->map(fn (Reseller $r) => [
+                'id' => $r->id, 'name' => $r->name, 'status' => $r->status,
+                'customers' => (int) ($stats[$r->id]->customers ?? 0), 'active' => (int) ($stats[$r->id]->active ?? 0),
+                'balance' => $money ? (float) $r->balance : null,
+            ])->sortByDesc('customers')->take(5)->values(),
+        ];
+    }
+
+    /** যেসব কাজে মনোযোগ দরকার (শূন্য হলে বাদ) */
+    private function attention(User $user): array
+    {
+        $items = [
+            ['key' => 'pending', 'count' => Customer::where('status', 'pending')->count(), 'to' => '/studio/customers?status=pending'],
+            ['key' => 'suspended_due', 'count' => CustomerService::where('status', 'suspended')->where('suspend_reason', 'due')->count(),
+                'to' => '/studio/customers?status=suspended'],
+        ];
+        if ($user->can('kyc.view')) {
+            $items[] = ['key' => 'kyc_pending', 'count' => Customer::where('kyc_status', 'pending')->where('status', '!=', 'left')->count(),
+                'to' => '/studio/customers/kyc'];
+        }
+        if ($user->can('billing.view')) {
+            $items[] = ['key' => 'old_due', 'days' => self::OLD_DUE_DAYS, 'to' => '/studio/billing/dues',
+                'count' => Customer::whereHas('invoices', fn (Builder $q) => $q->whereIn('status', Invoice::OPEN)
+                    ->where('due_date', '<', today()->subDays(self::OLD_DUE_DAYS)->toDateString()))->count()];
+        }
+
+        return array_values(array_filter($items, fn ($i) => $i['count'] > 0));
     }
 }

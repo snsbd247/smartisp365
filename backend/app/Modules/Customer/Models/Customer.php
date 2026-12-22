@@ -26,7 +26,7 @@ class Customer extends Authenticatable
     protected $fillable = [
         'code', 'branch_id', 'zone_id', 'area_id', 'reseller_id', 'name', 'father_name', 'mobile',
         'alt_mobile', 'email', 'nid_number', 'nid_hash', 'dob', 'address', 'lat', 'lng', 'kyc_status',
-        'status', 'connection_date', 'referrer', 'portal_password', 'portal_enabled', 'notes',
+        'status', 'connection_date', 'left_at', 'referrer', 'portal_password', 'portal_enabled', 'notes',
     ];
 
     protected $hidden = ['portal_password', 'remember_token', 'nid_number', 'nid_hash'];
@@ -46,6 +46,7 @@ class Customer extends Authenticatable
             'nid_number' => 'encrypted',
             'dob' => 'date',
             'connection_date' => 'date',
+            'left_at' => 'date',
             'lat' => 'float',
             'lng' => 'float',
             'balance' => 'float',

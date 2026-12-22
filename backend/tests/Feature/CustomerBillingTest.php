@@ -508,7 +508,37 @@ class CustomerBillingTest extends TestCase
         $this->getJson(self::API.'/dashboard')->assertOk()
             ->assertJsonPath('data.billing.today', 300)->assertJsonPath('data.billing.due', 700)
             ->assertJsonPath('data.customers.by_status.active', 1)->assertJsonCount(6, 'data.billing.months')
-            ->assertJsonPath('data.billing.months.5', ['month' => '2026-12', 'amount' => 300]);
+            ->assertJsonPath('data.billing.months.5', ['month' => '2026-12', 'amount' => 300])
+            ->assertJsonPath('data.billing.month_billed', 1000)->assertJsonPath('data.billing.month_billed_paid', 300)
+            ->assertJsonPath('data.billing.invoice_status.partial.count', 1)
+            ->assertJsonPath('data.billing.by_method.0', ['method' => 'cash', 'amount' => 300, 'count' => 1])
+            ->assertJsonPath('data.recent_payments.0.amount', 300)->assertJsonPath('data.recent_payments.0.customer.name', 'Karim')
+            ->assertJsonCount(1, 'data.expiring')->assertJsonPath('data.expiring.0.customer.name', 'Karim')
+            ->assertJsonPath('data.areas.items.0.due', 700)
+            ->assertJsonPath('data.customers.kyc_pending', 2);
+        $attention = collect($this->getJson(self::API.'/dashboard')->json('data.attention'))->pluck('count', 'key');
+        $this->assertSame(['pending' => 1, 'kyc_pending' => 2], $attention->all());
+
+        // বন্ধ হলে তারিখ থাকে, ফিরে এলে মুছে যায়
+        $other = Customer::where('name', 'Other')->sole();
+        $this->putJson(self::API."/customers/{$other->id}/status", ['status' => 'left'])->assertOk();
+        $this->assertSame('2026-12-10', $other->fresh()->left_at->toDateString());
+        $this->getJson(self::API.'/dashboard')->assertJsonPath('data.customers.left_this_month', 1);
+        $this->putJson(self::API."/customers/{$other->id}/status", ['status' => 'active'])->assertOk();
+        $this->assertNull($other->fresh()->left_at);
+
+        // পুরোনো বকেয়া
+        $this->travelTo(Carbon::parse('2027-02-20 10:00:00'));
+        $old = collect($this->getJson(self::API.'/dashboard')->json('data.attention'))->firstWhere('key', 'old_due');
+        $this->assertSame(1, $old['count']);
+
+        // বিল দেখার অনুমতি ছাড়া টাকার তথ্য আসে না
+        \Spatie\Permission\Models\Role::findByName('support')->revokePermissionTo('billing.view');
+        $this->actingAsRole('support');
+        $this->getJson(self::API.'/dashboard')->assertOk()->assertJsonPath('data.billing', null)->assertJsonPath('data.recent_payments', null)
+            ->assertJsonPath('data.areas.items.0.due', null);
+        $this->getJson(self::API.'/audit-logs')->assertForbidden();
+        $this->actingAsRole('admin');
         $this->getJson(self::API.'/audit-logs')->assertOk();
     }
 
