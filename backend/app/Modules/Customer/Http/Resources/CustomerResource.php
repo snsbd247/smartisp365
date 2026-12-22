@@ -39,6 +39,8 @@ class CustomerResource extends JsonResource
                 'fee' => round($s->fee() - $s->discount, 2),
                 'speed' => [$s->package->download_kbps, $s->package->upload_kbps],
                 'expiry_at' => $s->expiry_at?->toIso8601String(),
+                'temp_extend_until' => $s->temp_extend_until?->isFuture() ? $s->temp_extend_until->toIso8601String() : null,
+                'temp_extend_used' => $s->temp_extend_until !== null, // বিল পরিশোধের আগে আবার দিতে billing.manage লাগে
             ]),
             'created_at' => $this->created_at->toIso8601String(),
         ];

@@ -4,10 +4,12 @@ import { Alert, Card, Empty, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
-import ComingSoon from '@/components/ComingSoon'
 import LoginPage from '@/components/LoginPage'
 import MobileShell from '@/components/MobileShell'
 import ProfileCard from '@/components/ProfileCard'
+import Collection from './pages/Collection'
+import CustomerView from './pages/CustomerView'
+import Search from './pages/Search'
 
 // UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · প্রোফাইল
 const tabs = [
@@ -51,7 +53,7 @@ function Profile() {
   )
 }
 
-// /staff — স্টাফ লগিন, /staff/* — স্টাফ অ্যাপ (পূর্ণ অ্যাপ ফেজ ৮ এ)
+// /staff — স্টাফ লগিন, /staff/* — স্টাফ অ্যাপ: কাস্টমার সার্চ, বিল নেওয়া, কালেকশন (কাজের তালিকা টিকেট ধাপে)
 export default function StaffApp() {
   return (
     <PanelProvider panel="staff">
@@ -76,8 +78,9 @@ export default function StaffApp() {
           }
         >
           <Route path="home" element={<Tasks />} />
-          <Route path="collection" element={<ComingSoon title="staff.collection" phase={8} home="/staff/home" />} />
-          <Route path="search" element={<ComingSoon title="staff.search" phase={2} home="/staff/home" />} />
+          <Route path="collection" element={<Collection />} />
+          <Route path="search" element={<Search />} />
+          <Route path="customers/:id" element={<CustomerView />} />
           <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/staff/home" replace />} />
         </Route>

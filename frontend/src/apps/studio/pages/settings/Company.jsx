@@ -67,9 +67,9 @@ function CompanyForm({ data, editable }) {
     }
   }
 
-  const field = (name, { span = 12, rules, input = <Input /> } = {}) => (
+  const field = (name, { span = 12, rules, extra, input = <Input /> } = {}) => (
     <Col xs={24} md={span}>
-      <Form.Item name={name} label={t(`company.${name}`)} rules={rules}>
+      <Form.Item name={name} label={t(`company.${name}`)} rules={rules} extra={extra}>
         {input}
       </Form.Item>
     </Col>
@@ -89,6 +89,7 @@ function CompanyForm({ data, editable }) {
           {field('btrc_license')}
           {field('bin')}
           {field('address', { span: 24, input: <Input.TextArea rows={2} /> })}
+          {field('form_terms', { span: 24, extra: t('company.form_terms_help'), input: <Input.TextArea rows={6} maxLength={5000} /> })}
         </Row>
         {editable && (
           <Button type="primary" htmlType="submit" loading={saving}>

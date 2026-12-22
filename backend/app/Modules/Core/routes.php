@@ -2,6 +2,7 @@
 
 use App\Modules\Core\Http\Controllers\Auth\TwoFactorController;
 use App\Modules\Core\Http\Controllers\Auth\UserAuthController;
+use App\Modules\Core\Http\Controllers\Studio\ApprovalController;
 use App\Modules\Core\Http\Controllers\Studio\AuditLogController;
 use App\Modules\Core\Http\Controllers\Studio\CompanyController;
 use App\Modules\Core\Http\Controllers\Studio\LocationController;
@@ -42,6 +43,7 @@ Route::get('public/company/logo', [CompanyController::class, 'publicLogo']);
 // Studio → সেটিংস (অনুমতির তালিকা: Support/Permissions.php)
 Route::middleware('panel:studio')->prefix('studio')->group(function () {
     Route::get('settings/company', [CompanyController::class, 'show'])->middleware('can:settings.view');
+    Route::get('customer-form', [CompanyController::class, 'customerForm'])->middleware('can:customers.view');
     Route::middleware('can:settings.manage')->group(function () {
         Route::put('settings/company', [CompanyController::class, 'update']);
         Route::post('settings/company/logo', [CompanyController::class, 'storeLogo']);
@@ -79,4 +81,11 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index']);
         Route::get('audit-logs/options', [AuditLogController::class, 'options']);
     });
+
+    // অনুমোদন: কে দেখবে ও সিদ্ধান্ত দেবে তা ধরন অনুযায়ী (ApprovalService::TYPES)
+    Route::get('approvals', [ApprovalController::class, 'index']);
+    Route::get('approvals/count', [ApprovalController::class, 'count']);
+    Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve']);
+    Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject']);
+    Route::post('approvals/{approval}/cancel', [ApprovalController::class, 'cancel']);
 });

@@ -2,6 +2,8 @@
 
 use App\Modules\Billing\Http\Controllers\BillingController;
 use App\Modules\Billing\Http\Controllers\DashboardController;
+use App\Modules\Billing\Http\Controllers\StaffController;
+use App\Modules\Billing\Http\Controllers\StatementController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('panel:studio')->prefix('studio')->group(function () {
@@ -15,13 +17,24 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::get('billing/collectors', [BillingController::class, 'collectors']);
         Route::get('billing/settings', [BillingController::class, 'settings']);
         Route::get('customers/{customer}/ledger', [BillingController::class, 'ledger']);
+        Route::get('customers/{customer}/statement', [StatementController::class, 'show']);
+        Route::get('customers/{customer}/statement/export', [StatementController::class, 'export']);
     });
     Route::post('customers/{customer}/payments', [BillingController::class, 'storePayment'])->middleware('can:billing.collect');
     Route::middleware('can:billing.manage')->group(function () {
         Route::post('customers/{customer}/invoices', [BillingController::class, 'storeInvoice']);
         Route::post('billing/invoices/{invoice}/cancel', [BillingController::class, 'cancelInvoice']);
-        Route::post('billing/invoices/{invoice}/discount', [BillingController::class, 'discountInvoice']);
+        Route::post('billing/invoices/{invoice}/waive', [BillingController::class, 'waiveInvoice']);
         Route::post('billing/payments/{payment}/void', [BillingController::class, 'voidPayment']);
         Route::put('billing/settings', [BillingController::class, 'updateSettings']);
     });
+});
+
+// স্টাফ প্যানেল (মোবাইল): কাস্টমার খোঁজা ও বিল নেওয়া; ডাটা নিজের ব্রাঞ্চে (BranchScope)
+Route::middleware('panel:staff')->prefix('staff')->group(function () {
+    Route::get('customers', [StaffController::class, 'customers']);
+    Route::get('customers/{customer}', [StaffController::class, 'customer'])->whereNumber('customer');
+    Route::post('customers/{customer}/payments', [StaffController::class, 'storePayment'])->whereNumber('customer');
+    Route::get('payments', [StaffController::class, 'payments']);
+    Route::get('payments/{payment}', [StaffController::class, 'payment'])->whereNumber('payment');
 });

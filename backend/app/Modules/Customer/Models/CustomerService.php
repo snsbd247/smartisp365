@@ -30,7 +30,7 @@ class CustomerService extends Model
 
     protected function casts(): array
     {
-        return ['password' => 'encrypted', 'monthly_fee' => 'float', 'discount' => 'float', 'expiry_at' => 'datetime'];
+        return ['password' => 'encrypted', 'monthly_fee' => 'float', 'discount' => 'float', 'expiry_at' => 'datetime', 'temp_extend_until' => 'datetime'];
     }
 
     public function customer(): BelongsTo

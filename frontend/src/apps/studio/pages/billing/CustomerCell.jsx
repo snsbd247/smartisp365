@@ -8,7 +8,7 @@ export default function CustomerCell({ customer }) {
     <>
       <Link to={`${base}/customers/${customer.id}`}>{customer.name}</Link>
       <div style={{ fontSize: 12 }}>
-        {customer.code} · {customer.mobile}
+        {[customer.code, customer.mobile].filter(Boolean).join(' · ')}
       </div>
     </>
   )

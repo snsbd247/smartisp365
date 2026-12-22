@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
-import { DownOutlined, EditOutlined, LinkOutlined } from '@ant-design/icons'
+import { DownOutlined, EditOutlined, LinkOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -19,7 +19,9 @@ import CollectButton from '../billing/CollectButton'
 import InvoiceTable from '../billing/InvoiceTable'
 import ManualInvoiceDrawer from '../billing/ManualInvoiceDrawer'
 import PaymentTable from '../billing/PaymentTable'
+import StatementModal from '../billing/StatementModal'
 import CustomerFields from './CustomerFields'
+import CustomerFormModal from './CustomerFormModal'
 import KycCard from './KycCard'
 import ServicesTab from './ServicesTab'
 
@@ -31,7 +33,7 @@ export default function CustomerProfile() {
   const navigate = useNavigate()
   const { confirm } = useAction()
   const [params, setParams] = useSearchParams()
-  const [drawer, setDrawer] = useState(null) // edit / portal / invoice
+  const [drawer, setDrawer] = useState(null) // edit / portal / invoice / statement / form
   const { data: customer, error } = useQuery({
     queryKey: ['studio', 'customer', id],
     queryFn: async () => (await api.get(`/studio/customers/${id}`)).data.data,
@@ -71,6 +73,11 @@ export default function CustomerProfile() {
     },
   ]
 
+  const printItems = [
+    seesBills && { key: 'statement', label: t('bill.statement'), onClick: () => setDrawer('statement') },
+    { key: 'form', label: t('cust.form'), onClick: () => setDrawer('form') },
+  ].filter(Boolean)
+
   const items = [
     { key: 'overview', label: t('cust.overview'), children: <Overview customer={customer} /> },
     {
@@ -102,6 +109,11 @@ export default function CustomerProfile() {
           <Space wrap>
             <CollectButton customer={customer} type="primary" />
             {can('billing.manage') && <Button onClick={() => setDrawer('invoice')}>{t('bill.manualInvoice')}</Button>}
+            <Dropdown menu={{ items: printItems }} trigger={['click']}>
+              <Button icon={<PrinterOutlined />}>
+                {t('common.print_pdf')} <DownOutlined />
+              </Button>
+            </Dropdown>
             {manage && (
               <Button icon={<EditOutlined />} onClick={() => setDrawer('edit')}>
                 {t('common.edit')}
@@ -121,6 +133,8 @@ export default function CustomerProfile() {
       {drawer === 'edit' && <EditDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'portal' && <PortalDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'invoice' && <ManualInvoiceDrawer customer={customer} onClose={() => setDrawer(null)} />}
+      {drawer === 'statement' && <StatementModal customer={customer} onClose={() => setDrawer(null)} />}
+      {drawer === 'form' && <CustomerFormModal customer={customer} onClose={() => setDrawer(null)} />}
     </>
   )
 }

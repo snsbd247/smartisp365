@@ -145,12 +145,12 @@ smartisp365/
 ### Backend (Laravel) মডিউল কাঠামো
 ```
 backend/app/Modules/
-├── Core/          # Auth (2FA সহ), User, Role, Branch, Zone, Area, Setting, AuditLog, Console; অনুমোদন ব্যবস্থা (ধাপ ১), লগিন ইতিহাস (ধাপ ২)
+├── Core/          # Auth (2FA সহ), User, Role, Branch, Zone, Area, Setting, AuditLog, Console, Support/Xlsx; অনুমোদন ব্যবস্থা (`ApprovalService`) ✔; লগিন ইতিহাস (ধাপ ২)
 ├── Monitoring/    # সার্ভার হেলথ: Probe (মাপ নেয়), HealthMonitor (বিচার করে), DatabaseWatch, ServerMetric
 ├── Backup/        # Models, Services (BackupService, RestoreService), Support (Cipher, Database, Drive, BackupKey), Jobs, Console
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
-├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড; মওকুফ/সমন্বয় ও স্টেটমেন্ট (ধাপ ১)
+├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড, মওকুফ, স্টেটমেন্ট, স্টাফের কালেকশন API, Support/PaymentRules ✔
 ├── Report/        # রিপোর্ট (ধাপ ২)
 ├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook, পার্সোনাল bKash/Nagad ইনবক্স (ধাপ ৫)
 ├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
@@ -179,7 +179,7 @@ frontend/src/
 ├── apps/
 │   ├── studio/     # এডমিন প্যানেল → /studio (StudioApp, menu.jsx, layout/, pages/ — Login, Dashboard, Profile; TwoFactorGate)
 │   ├── portal/     # কাস্টমার পোর্টাল → লগিন /login (PortalLogin), পোর্টাল /account (PortalApp)
-│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp)
+│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp; pages/ Search, CustomerView, Collection; components/RowList)
 │   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
 │   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
@@ -234,7 +234,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা)। রাউটে `can:<permission>` middleware। `manage` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন)। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা বা পাসওয়ার্ড রিসেটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -256,11 +256,19 @@ frontend/src/
 | `GET/POST/PUT/DELETE studio/packages` | `packages.view` · `packages.manage` |
 | `GET customers, customers/options, customers/{id}, customers/{id}/ledger, customers/export` · `POST customers, customers/{id}/services` · `PUT customers/{id}, …/status, …/portal` · `POST customers/import` | `customers.view` · `customers.manage` |
 | `POST customers/{id}/documents` · `PUT customers/{id}/kyc` · `GET customers/{id}/nid` | `kyc.view` · `kyc.manage` |
-| `GET billing/invoices, billing/payments, billing/collectors, dashboard` · `POST customers/{id}/payments` · `POST customers/{id}/invoices, invoices/{id}/discount, invoices/{id}/cancel, payments/{id}/void` · `GET/PUT billing/settings` | `billing.view` · `billing.collect` · `billing.manage` |
-| `GET resellers, resellers/{id}/transactions` · `POST resellers/{id}/topup, resellers/{id}/adjust` | `resellers.view` · `resellers.manage` |
+| `GET billing/invoices, billing/payments, billing/collectors, dashboard, customers/{id}/statement, …/statement/export` · `POST customers/{id}/payments, services/{id}/temp-extend` · `POST customers/{id}/invoices, invoices/{id}/waive, invoices/{id}/cancel, payments/{id}/void` · `GET/PUT billing/settings` | `billing.view` · `billing.collect` · `billing.manage` |
+| `GET customer-form` (কোম্পানির সব তথ্য + শর্তাবলি) | `customers.view` |
+| `POST services/bulk/extend` · `POST services/bulk/package` (দুটোতেই `preview: true` দিলে শুধু সংখ্যা) | `billing.manage` (প্যাকেজ বদলে `customers.manage` ও) |
+| `GET approvals, approvals/count` · `POST approvals/{id}/approve, …/reject` (নোট বাধ্যতামূলক) · `POST approvals/{id}/cancel` (শুধু যিনি চেয়েছেন) | `billing.view`; সিদ্ধান্তে ধরনের অনুমতি (`ApprovalService::TYPES`), নিজের অনুরোধে নয় |
+| `GET resellers, resellers/{id}/transactions, resellers/{id}/rates` · `POST resellers/{id}/topup, resellers/{id}/adjust` · `PUT resellers/{id}/rates` | `resellers.view` · `resellers.manage` |
 | রিসেলার প্যানেল `/api/v1/reseller/...`: `dashboard`, `customers` (তালিকা, options, দেখা, নতুন, এডিট), `customers/{id}/recharge`, `services/{id}` (ইউজারনেম, পাসওয়ার্ড, MAC), `services/{id}/password`, `transactions`, `commission`, `billing/payments` | রিসেলার রোল, শুধু নিজের কাস্টমার |
+| স্টাফ অ্যাপ `/api/v1/staff/...`: `customers?q=` (কমপক্ষে ২ অক্ষর, ৩০টা), `customers/{id}`, `POST customers/{id}/payments`, `payments?date=`, `payments/{id}` | স্টাফ প্যানেল; টাকা নেয় শুধু কালেক্টর ও ফিল্ড স্টাফ, আগের তারিখ নয়; পেমেন্ট তালিকা/রসিদ শুধু নিজের |
 
 - **টাকার নিয়ম (`Billing/Services/BillingService`):** বিল, পেমেন্ট, ডিসকাউন্ট, বাতিল সবই কাস্টমারের row lock নিয়ে একটা transaction এ, আর প্রতিটা লেজারে (`customer_transactions`) যায়। পেমেন্ট পুরোনো বিলে আগে বসে; বিল পুরো শোধ হলে তবেই মেয়াদ বাড়ে; বকেয়ায় বন্ধ থাকলে নতুন মেয়াদ পেমেন্টের দিন থেকে (`renew_from` সেটিং)।
+- **মওকুফ (ধাপ ১):** `waiveInvoice` → `invoices.waived` বাড়ে, total/due কমে, লেজারে `adjustment`। একটা বিলে মোট মওকুফ `waiver_approval_above` এর বেশি আর ইউজারের `billing.approve` না থাকলে `ApprovalService::request()` (202); অনুমোদনে `approveWaiver()` একই কাজ করে, তখন বিল বদলে গেলে 409 দিয়ে অনুরোধ অপেক্ষমাণ রাখে।
+- **অস্থায়ী মেয়াদ (ধাপ ১):** `tempExtend()` → `temp_extend_until`; `runDaily` এর আগে বন্ধ করে না; বিল শোধে মুছে যায়। বকেয়ায় বন্ধ লাইন চালু হলে (টাকা বা অস্থায়ী মেয়াদ) `renewFromToday()` খোলা বিলের মেয়াদ আজ থেকে করে (নির্দিষ্ট বিলিং তারিখ বা `renew_from` = expiry হলে নয়)।
+- **ক্ষতিপূরণ (ধাপ ১):** `shiftExpiry()` — মেয়াদ +N দিন, পরের খোলা বিল (মেয়াদের পরে শুরু) সরে; নির্দিষ্ট বিলিং তারিখে বিলের শেষ তারিখ একই থাকে আর বাড়তি দিনের টাকা মওকুফ হয়। `nextInvoice()` এ তারিখ না মিললে বিল prorated হয়ে বিলিং তারিখে ফেরে।
+- **রিসেলারের প্যাকেজ রেট (ধাপ ১):** রেট থাকলে কমিশন = (মাসিক − ডিসকাউন্ট − মওকুফ) − রেট × min(১, মাসিক/প্যাকেজের দাম), আংশিক পেমেন্টে অনুপাতে; মাইনাস হলে রিসেলারের ব্যালেন্স থেকে কাটে।
 - **রিসেলার (`Customer/Services/ResellerService`):** আগে টাকা দিয়ে ব্যালেন্স, `credit_limit` পর্যন্ত মাইনাসে যেতে পারে। রিচার্জ পুরো বিল শোধ করে (method `reseller_balance`), কমিশন শুধু মাসিক অংশে, সাথে সাথে ব্যালেন্সে আসে। Studio থেকে পেমেন্ট বাতিল করলে ব্যালেন্স ফেরত যায় ও কমিশন কেটে নেয়। রিসেলারের বানানো কাস্টমারের প্রথম বিল সেদিনই দিতে হয়। lock এর ক্রম: কাস্টমার → রিসেলার।
 
 - লোগো থাকে `storage/app/private/company` এ, API দিয়ে দেখানো হয় (Windows এ `storage:link` লাগে না)। SVG নেওয়া হয় না।
@@ -370,6 +378,16 @@ health:check (প্রতি ৫ মিনিট) → Probe মাপে → He
 - **ডাটাবেস বন্ধ হলে** cache ও সেটিংসও পড়া যায় না। তখন `schedule:run` এর এরর থেকে `DatabaseWatch` ধরে; Telegram এর তথ্য নেয় `storage/app/telegram.enc` (এনক্রিপ্টেড) থেকে, অবস্থা রাখে `storage/framework/database-down.json` এ। ডাটাবেস ফিরলে `alerts` এ লেখা হয়।
 - **সার্ভার বন্ধ হলে** নিজে জানাতে পারে না; চালু হওয়ার পর কতক্ষণ বন্ধ ছিল জানায়। সাথে সাথে জানতে বাইরের কোনো সার্ভিস (যেমন UptimeRobot) দিয়ে `/up` দেখতে হবে।
 - **API:** `GET studio/health`, `GET studio/alerts`, `GET studio/alerts/active` (`health.view`); `POST studio/alerts/{id}/acknowledge`, `GET|PUT studio/telegram`, `POST studio/telegram/test` (`health.manage`)
+
+### ছ) অনুমোদন (ধাপ ১, পরে অ্যাকাউন্টসেও)
+```
+কাজ সীমার বেশি → ApprovalService::request(type, amount, reason, payload, ref, customer) → approval_requests (pending) + audit
+   → বিলিং → অনুমোদন পেজ (মেনুতে সংখ্যা: যে ধরনে সিদ্ধান্ত দিতে পারেন, নিজেরটা বাদে)
+   → approve: row lock → TYPES[type].handler (যেমন BillingService::approveWaiver) → approved + audit
+        handler 409 দিলে (যেমন বিল বদলে গেছে) সব ফেরত, অনুরোধ pending থাকে
+   → reject (নোট বাধ্যতামূলক) / cancel (যিনি চেয়েছেন)
+```
+- নতুন ধরন যোগ: `ApprovalService::TYPES` এ `['permission' => ..., 'handler' => [Class, 'method']]`, i18n এ `approval.types.<type>`। ব্রাঞ্চ ইউজার শুধু নিজের ব্রাঞ্চের অনুরোধ দেখে।
 
 ---
 

@@ -24,6 +24,7 @@ const PAGES = {
   '/studio/billing/invoices': lazy(() => import('./pages/billing/Invoices')),
   '/studio/billing/payments': lazy(() => import('./pages/billing/Payments')),
   '/studio/billing/dues': lazy(() => import('./pages/billing/Dues')),
+  '/studio/billing/approvals': lazy(() => import('./pages/billing/Approvals')),
   '/studio/settings/billing': lazy(() => import('./pages/settings/Billing')),
   '/studio/settings/company': lazy(() => import('./pages/settings/Company')),
   '/studio/settings/branches': lazy(() => import('./pages/settings/Locations')),

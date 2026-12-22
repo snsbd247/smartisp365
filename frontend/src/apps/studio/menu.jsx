@@ -14,6 +14,7 @@ import {
   BarChartOutlined,
   SettingOutlined,
 } from '@ant-design/icons'
+import { Badge, Space } from 'antd'
 
 // UI.md §৩ এর Sidebar মেনু। `phase` = কোন ফেজে পেজটি তৈরি হবে (plan.md)।
 // key = route path (সব /studio এর নিচে)। `perm` = যে অনুমতি ছাড়া মেনু ও পেজ দেখা যাবে না (backend Permissions.php)।
@@ -36,6 +37,7 @@ export const menuTree = [
       { key: '/studio/billing/invoices', label: 'menu.invoices', phase: 2, perm: 'billing.view' },
       { key: '/studio/billing/payments', label: 'menu.payments', phase: 2, perm: 'billing.view' },
       { key: '/studio/billing/dues', label: 'menu.dues', phase: 2, perm: 'billing.view' },
+      { key: '/studio/billing/approvals', label: 'menu.approvals', phase: 2, perm: 'billing.view' },
       { key: '/studio/billing/online', label: 'menu.onlineTransactions', phase: 5 },
     ],
   },
@@ -119,15 +121,23 @@ export const menuTree = [
 // সব leaf পেজ (রাউট তৈরির জন্য)
 export const leafPages = menuTree.flatMap((item) => (item.children ? item.children : [item]))
 
-// Ant Design Menu এর items ফরম্যাটে রূপান্তর; অনুমতি না থাকলে বাদ, সব child বাদ গেলে গ্রুপও বাদ
-export function toAntdItems(tree, t, can) {
+// Ant Design Menu এর items ফরম্যাটে রূপান্তর; অনুমতি না থাকলে বাদ, সব child বাদ গেলে গ্রুপও বাদ।
+// badges = { key: সংখ্যা } — যেমন অনুমোদনের অপেক্ষায় কয়টা
+export function toAntdItems(tree, t, can, badges = {}) {
   return tree
     .filter((item) => can(item.perm) && (!item.children || item.children.some((c) => can(c.perm))))
     .map((item) => ({
       key: item.key,
       icon: item.icon,
-      label: t(item.label),
-      children: item.children ? toAntdItems(item.children, t, can) : undefined,
+      label: badges[item.key] ? (
+        <Space size={6}>
+          {t(item.label)}
+          <Badge count={badges[item.key]} size="small" />
+        </Space>
+      ) : (
+        t(item.label)
+      ),
+      children: item.children ? toAntdItems(item.children, t, can, badges) : undefined,
     }))
 }
 

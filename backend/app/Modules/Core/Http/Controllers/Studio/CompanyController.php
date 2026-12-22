@@ -30,6 +30,7 @@ class CompanyController extends Controller
         'facebook_url' => ['nullable', 'url:http,https', 'max:200'],
         'btrc_license' => ['nullable', 'string', 'max:100'],
         'bin' => ['nullable', 'string', 'max:50'],
+        'form_terms' => ['nullable', 'string', 'max:5000'], // কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা
     ];
 
     /** লগিন ছাড়াই দেখা যাবে এমন ফিল্ড */
@@ -76,6 +77,12 @@ class CompanyController extends Controller
         }
 
         return $this->ok($this->data(array_keys(self::FIELDS)), 'লোগো মুছে ফেলা হয়েছে');
+    }
+
+    /** কাস্টমার ফর্ম প্রিন্টের জন্য (customers.view): কোম্পানির তথ্য + শর্তাবলি */
+    public function customerForm(): JsonResponse
+    {
+        return $this->ok($this->data(array_keys(self::FIELDS)));
     }
 
     public function publicShow(): JsonResponse

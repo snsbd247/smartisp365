@@ -44,6 +44,11 @@ class Reseller extends Model
         return $this->hasMany(Customer::class);
     }
 
+    public function rates(): HasMany
+    {
+        return $this->hasMany(ResellerPackageRate::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

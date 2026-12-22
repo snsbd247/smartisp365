@@ -61,6 +61,8 @@ export default function Billing() {
             <Radio.Group vertical options={['payment', 'expiry'].map((value) => ({ value, label: t(`billSet.renew.${value}`) }))} />
           </Form.Item>
           {number('vat_percent', 50, '%')}
+          {number('waiver_approval_above', 9999999, '৳')}
+          {number('temp_extend_max_days', 15, t('billSet.days'))}
           {can('billing.manage') && (
             <Button type="primary" htmlType="submit" loading={saving}>
               {t('common.save')}

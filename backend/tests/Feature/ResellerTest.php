@@ -9,6 +9,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Customer\Models\ResellerPackageRate;
 use App\Modules\Customer\Models\ResellerTransaction;
 use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
@@ -235,5 +236,39 @@ class ResellerTest extends TestCase
         auth('web')->forgetUser();
         $this->artisan('billing:run');
         $this->assertSame('suspended', CustomerService::withoutGlobalScopes()->find($service->id)->status);
+    }
+
+    public function test_package_rate_replaces_commission(): void
+    {
+        $this->admin();
+        $rates = self::STUDIO."/resellers/{$this->reseller->id}/rates";
+        $this->putJson($rates, ['rates' => [['package_id' => $this->package->id, 'rate' => 700]]])->assertOk();
+        $this->getJson($rates)->assertOk()->assertJsonPath('data.0.rate', 700)->assertJsonPath('data.0.price', 1000);
+        $this->actingAs($this->user->fresh(), 'web');
+        $this->topUp(2000);
+        $customer = $this->newCustomer();
+        $this->getJson(self::PANEL.'/customers/options')->assertJsonPath('data.packages.0.rate', 700);
+        $this->getJson(self::PANEL."/customers/{$customer->id}")->assertJsonPath('data.open_invoices.0.commission', 300);
+        $this->postJson(self::PANEL."/customers/{$customer->id}/recharge")->assertCreated();
+        $this->assertEquals(1300, $this->reseller->refresh()->balance); // শুধু রেট কাটে
+        $this->assertLedger();
+
+        // রেটের চেয়ে কম দামে বিক্রি: পার্থক্যও রিসেলারের ব্যালেন্স থেকে
+        $this->admin();
+        $this->putJson($rates, ['rates' => [['package_id' => $this->package->id, 'rate' => 1200]]])->assertOk();
+        $this->actingAs($this->user->fresh(), 'web');
+        $body = ['service_id' => $customer->services()->sole()->id, 'expiry_at' => $this->getJson(self::PANEL."/customers/{$customer->id}")->json('data.services.0.expiry_at')];
+        $this->postJson(self::PANEL."/customers/{$customer->id}/recharge", $body)->assertCreated();
+        $this->assertEquals(100, $this->reseller->refresh()->balance);
+        $this->assertLedger();
+
+        $this->admin();
+        $this->postJson(self::STUDIO.'/billing/payments/'.Payment::latest('id')->first()->id.'/void', ['reason' => 'ভুল'])->assertOk();
+        $this->assertEquals(1300, $this->reseller->refresh()->balance);
+        $this->assertLedger();
+        $this->putJson($rates, ['rates' => [['package_id' => $this->package->id, 'rate' => null]]])->assertOk();
+        $this->assertSame(0, ResellerPackageRate::count());
+        $this->actingAs($this->user->fresh(), 'web');
+        $this->putJson($rates, ['rates' => []])->assertForbidden();
     }
 }

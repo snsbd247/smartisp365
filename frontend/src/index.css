@@ -22,7 +22,8 @@ a {
   .ant-message,
   .print-modal .ant-modal-header,
   .print-modal .ant-modal-footer,
-  .print-modal .ant-modal-close {
+  .print-modal .ant-modal-close,
+  .no-print {
     display: none !important;
   }
 
@@ -50,5 +51,50 @@ a {
 @media (max-width: 640px) {
   .site-nav {
     display: none !important;
+  }
+}
+
+/* কাস্টমার ফর্ম ও স্টেটমেন্টের টেবিল */
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid #d9d9d9;
+  padding: 4px 6px;
+  vertical-align: top;
+}
+
+.print-table th {
+  background: #fafafa;
+  text-align: left;
+}
+
+.print-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.form-line {
+  border-bottom: 1px dotted #8c8c8c;
+  min-height: 22px;
+}
+
+@media print {
+  @page {
+    margin: 10mm; /* কাগজের মাপ প্রিন্টারের উপর (A4 বা রসিদ প্রিন্টার) */
+  }
+
+  .print-table th {
+    background: #f0f0f0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-table tr {
+    break-inside: avoid;
   }
 }

@@ -9,6 +9,7 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Customer\Models\ResellerPackageRate;
 use App\Modules\Customer\Models\ResellerTransaction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -77,8 +78,9 @@ class ResellerService
             $payment = $this->billing->pay($customer, $amount, 'reseller_balance', Auth::guard('web')->id());
             $link = ['payment_id' => $payment->id, 'customer_id' => $customer->id];
             $this->entry($reseller, 'recharge', $amount, 0, $link + ['note' => $payment->receipt_no]);
-            if ($commission > 0) {
-                $this->entry($reseller, 'commission', 0, $commission, $link + ['note' => $payment->receipt_no]);
+            if ($commission != 0) {
+                // ঋণাত্মক = রেটের চেয়ে কম দামে বিক্রি; পার্থক্যটা রিসেলারের ব্যালেন্স থেকে কাটে
+                $this->entry($reseller, 'commission', max(0, -$commission), max(0, $commission), $link + ['note' => $payment->receipt_no]);
             }
 
             return $payment;
@@ -100,18 +102,38 @@ class ResellerService
         }
     }
 
-    /** শুধু মাসিক বিলে; সংযোগ ফি বা আগের বকেয়ায় নয়। VAT এর উপর নয়। */
+    /**
+     * শুধু মাসিক বিলে; সংযোগ ফি বা আগের বকেয়ায় নয়। VAT এর উপর নয়।
+     * প্যাকেজের রেট ঠিক করা থাকলে রিসেলার সেই রেটই দেয়: কমিশন = কাস্টমারের দাম - রেট
+     * (কাস্টমারের দাম রেটের কম হলে কমিশন ঋণাত্মক, মানে রিসেলারকে বাকিটা দিতে হয়)।
+     */
     public function commission(Reseller $reseller, Invoice $invoice): float
     {
         if (! $invoice->period_end || $invoice->total <= 0) {
             return 0;
         }
         $monthly = (float) $invoice->items()->whereIn('item_type', ['monthly', 'prorated'])->sum('amount');
-        // ছাড় মাসিক বিলের উপরেই ধরা হয়; আংশিক পরিশোধ থাকলে শুধু বাকি অংশে
-        $base = max(0, $monthly - $invoice->discount) * $invoice->due / $invoice->total;
+        // ছাড় ও মওকুফ মাসিক বিলের উপরেই ধরা হয়; আংশিক পরিশোধ থাকলে শুধু বাকি অংশে
+        $share = $invoice->due / $invoice->total;
+        $net = max(0, $monthly - $invoice->discount - $invoice->waived);
+
+        if ($rate = $this->rate($reseller, $invoice)) {
+            $fee = $invoice->service?->fee() ?: $monthly;
+            $cost = $rate * min(1, $fee > 0 ? $monthly / $fee : 1); // আংশিক মাসে আনুপাতিক
+
+            return round(($net - $cost) * $share, 2);
+        }
+        $base = $net * $share;
         $value = (float) $reseller->commission_value;
 
         return round($reseller->commission_type === 'percent' ? $base * $value / 100 : min($value, $base), 2);
+    }
+
+    private function rate(Reseller $reseller, Invoice $invoice): ?float
+    {
+        $package = $invoice->service?->package_id;
+
+        return $package ? ResellerPackageRate::where('reseller_id', $reseller->id)->where('package_id', $package)->value('rate') : null;
     }
 
     /** লেনদেনের তালিকা (Studio ও রিসেলার প্যানেল) */

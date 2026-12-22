@@ -10,11 +10,12 @@ import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
 import PrintRows from './PrintRows'
 
-// টাকা জমার রসিদ
-export default function ReceiptModal({ id, onClose }) {
+// টাকা জমার রসিদ। url না দিলে এই প্যানেলের /billing/payments/{id} (স্টাফ অ্যাপ নিজের url দেয়)
+export default function ReceiptModal({ id, url, onClose }) {
   const { t } = useTranslation()
   const { base } = useAuth()
-  const { data: p, error } = useQuery({ queryKey: [base, 'payment', id], queryFn: async () => (await api.get(`${base}/billing/payments/${id}`)).data.data })
+  const endpoint = url || `${base}/billing/payments/${id}`
+  const { data: p, error } = useQuery({ queryKey: [base, 'payment', id], queryFn: async () => (await api.get(endpoint)).data.data })
   return (
     <PrintModal title={t('bill.receipt')} loading={!p} error={error} onClose={onClose}>
       {p && (

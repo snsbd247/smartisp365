@@ -84,6 +84,9 @@ export default function Resellers() {
                         </Button>
                       </>
                     )}
+                    <Button size="small" onClick={() => setDrawer({ type: 'rates', reseller })}>
+                      {t('reseller.rates')}
+                    </Button>
                     <Button size="small" onClick={() => setDrawer({ type: 'ledger', reseller })}>
                       {t('reseller.transactions')}
                     </Button>
@@ -96,6 +99,7 @@ export default function Resellers() {
       </Card>
       {drawer?.type === 'topup' && <TopUpDrawer reseller={drawer.reseller} onClose={close} />}
       {drawer?.type === 'adjust' && <AdjustDrawer reseller={drawer.reseller} onClose={close} />}
+      {drawer?.type === 'rates' && <RatesDrawer reseller={drawer.reseller} editable={can('resellers.manage')} onClose={close} />}
       {drawer?.type === 'ledger' && (
         <Drawer open size={900} title={`${t('reseller.transactions')} — ${drawer.reseller.name}`} onClose={close}>
           <ResellerLedger url={`/studio/resellers/${drawer.reseller.id}/transactions`} queryKey={['studio', 'reseller-ledger', drawer.reseller.id]} />
@@ -171,6 +175,59 @@ function AdjustDrawer({ reseller, onClose }) {
       <Form.Item name="reason" label={t('bill.reason')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
         <Input.TextArea rows={2} maxLength={200} />
       </Form.Item>
+    </FormDrawer>
+  )
+}
+
+// প্যাকেজভিত্তিক দাম: রেট থাকলে রিসেলার কমিশনের বদলে প্রতি মেয়াদে এই দাম দেয়; ফাঁকা = কমিশন
+function RatesDrawer({ reseller, editable, onClose }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const url = `/studio/resellers/${reseller.id}/rates`
+  const { data: packages, error } = useQuery({ queryKey: ['studio', 'reseller-rates', reseller.id], queryFn: async () => (await api.get(url)).data.data })
+  if (error) return <Drawer open title={t('reseller.rates')} onClose={onClose}><Result status="warning" title={apiErrorMessage(error)} /></Drawer>
+  if (!packages) return null
+
+  return (
+    <FormDrawer
+      title={`${t('reseller.rates')} — ${reseller.name}`}
+      initialValues={{ rates: Object.fromEntries(packages.map((p) => [p.id, p.rate])) }}
+      onClose={onClose}
+      onSubmit={async ({ rates }) => {
+        const body = { rates: packages.map((p) => ({ package_id: p.id, rate: rates?.[p.id] ?? null })) }
+        const res = await api.put(url, body)
+        queryClient.invalidateQueries({ queryKey: ['studio', 'reseller-rates', reseller.id] })
+        return res
+      }}
+    >
+      <Typography.Paragraph type="secondary">{t('reseller.ratesHelp')}</Typography.Paragraph>
+      <Table
+        rowKey="id"
+        size="small"
+        pagination={false}
+        dataSource={packages}
+        columns={[
+          {
+            title: t('cust.package'),
+            dataIndex: 'name',
+            render: (name, p) => (
+              <>
+                {name} {p.status !== 'active' && <StatusTag status={p.status} />}
+              </>
+            ),
+          },
+          { title: t('reseller.packagePrice'), dataIndex: 'price', align: 'right', render: money },
+          {
+            title: t('reseller.rate'),
+            key: 'rate',
+            render: (_, p) => (
+              <Form.Item name={['rates', String(p.id)]} style={{ margin: 0 }}>
+                <InputNumber min={0} precision={2} prefix="৳" disabled={!editable} style={{ width: 140 }} />
+              </Form.Item>
+            ),
+          },
+        ]}
+      />
     </FormDrawer>
   )
 }

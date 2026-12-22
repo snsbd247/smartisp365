@@ -417,8 +417,8 @@ class CustomerBillingTest extends TestCase
         $this->assertEquals(2500, $customer->refresh()->balance);
 
         $this->postJson("{$invoices}/{$second->id}/cancel", ['reason' => 'ভুল'])->assertOk();
-        $this->postJson("{$invoices}/{$first->id}/discount", ['amount' => 1001, 'reason' => 'x'])->assertStatus(409);
-        $this->postJson("{$invoices}/{$first->id}/discount", ['amount' => 300, 'reason' => 'পুরোনো কাস্টমার'])->assertOk();
+        $this->postJson("{$invoices}/{$first->id}/waive", ['amount' => 1001, 'reason' => 'x'])->assertStatus(409);
+        $this->postJson("{$invoices}/{$first->id}/waive", ['amount' => 300, 'reason' => 'পুরোনো কাস্টমার'])->assertOk();
         $this->assertEquals(700, $customer->refresh()->balance);
         $this->pay($customer, 700);
         $this->assertSame('paid', $first->refresh()->status);
@@ -427,11 +427,11 @@ class CustomerBillingTest extends TestCase
         $this->getJson(self::API."/customers/{$customer->id}/ledger")->assertOk()->assertJsonPath('meta.total', 7);
     }
 
-    public function test_full_discount_settles_invoice_and_extends(): void
+    public function test_full_waiver_settles_invoice_and_extends(): void
     {
         $customer = $this->customer();
         $service = $this->service($customer);
-        $this->postJson(self::API.'/billing/invoices/'.Invoice::sole()->id.'/discount', ['amount' => 1000, 'reason' => 'উপহার'])->assertOk();
+        $this->postJson(self::API.'/billing/invoices/'.Invoice::sole()->id.'/waive', ['amount' => 1000, 'reason' => 'উপহার'])->assertOk();
         $this->assertSame('paid', Invoice::sole()->status);
         $this->assertSame('2027-01-09', $service->refresh()->expiry_at->toDateString());
         $this->assertBooksBalance($customer);
@@ -477,7 +477,7 @@ class CustomerBillingTest extends TestCase
                 1, 2 => $billing->pay($customer, mt_rand(100, 70000) / 100, 'cash', null),
                 3 => ($p = Payment::where('status', 'verified')->orderByDesc('id')->skip(mt_rand(0, 2))->first()) ? $billing->voidPayment($p, 'x', auth()->id()) : null,
                 4 => ($inv = $open()->where('paid', 0)->first()) ? $billing->cancelInvoice($inv, 'x') : null,
-                5 => ($inv = $open()->first()) ? $billing->discountInvoice($inv, max(0.01, $inv->due / 3), 'x') : null,
+                5 => ($inv = $open()->first()) ? $billing->waiveInvoice($inv, max(0.01, $inv->due / 3), 'x') : null,
             };
             $billing->runDaily();
             $this->assertBooksBalance($customer);

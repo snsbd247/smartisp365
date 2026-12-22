@@ -7,6 +7,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Support\BillingSettings;
+use App\Modules\Core\Models\ApprovalRequest;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
@@ -80,12 +81,13 @@ class BillingService
                 return $manual ? throw new ConflictHttpException($refusal) : null;
             }
 
-            $end = $this->periodEnd($service, $start);
-            $fee = $service->fee();
+            // নির্দিষ্ট তারিখের কাস্টমারের মেয়াদ সেই তারিখে না মিললে (মেয়াদ বদলানো, ক্ষতিপূরণ, import) পরের তারিখ পর্যন্ত আনুপাতিক বিল
+            [$end, $amount, $type] = $this->aligned($service) && $start->day !== $service->billing_day
+                ? $this->firstPeriod($service, $start, 'prorated') : [$this->periodEnd($service, $start), $service->fee(), 'monthly'];
             $due = $start->copy()->subDay();
 
-            return $this->createInvoice($customer, [[$this->periodLabel($service, $start, $end), $fee, 'monthly']],
-                $due->isPast() ? today() : $due, $service, [$start, $end], $this->discountFor($service, $fee), $manual ? 'manual' : 'auto');
+            return $this->createInvoice($customer, [[$this->periodLabel($service, $start, $end), $amount, $type]],
+                $due->isPast() ? today() : $due, $service, [$start, $end], $this->discountFor($service, $amount), $manual ? 'manual' : 'auto');
         });
     }
 
@@ -94,6 +96,76 @@ class BillingService
         // ফেজ ৩: রাউটারে enable/disable এখান থেকেই queue হবে
         $service->update(['status' => $status, 'suspend_reason' => $reason]);
         $this->syncCustomerStatus($service->customer()->withoutGlobalScopes()->first());
+    }
+
+    /**
+     * অস্থায়ী মেয়াদ: কাস্টমার কয়েক দিনের মধ্যে টাকা দেবে বলেছে। এই সময়ে বকেয়ার কারণে বন্ধ হয় না (বন্ধ থাকলে চালু হয়);
+     * পার হলে বিল না দিলে billing:run আবার বন্ধ করে। বিল পরিশোধ পর্যন্ত একবারই; আবার দিতে $again (billing.manage)।
+     */
+    public function tempExtend(CustomerService $service, int $days, string $reason, bool $again = false): CarbonInterface
+    {
+        return $this->locked($service->customer_id, function (Customer $customer) use ($service, $days, $reason, $again) {
+            $service->refresh();
+            $until = today()->addDays($days)->endOfDay();
+            $refusal = match (true) {
+                in_array($customer->status, ['free', 'left'], true) || $service->status === 'disabled' || ! $service->expiry_at => 'এই কানেকশনে অস্থায়ী মেয়াদ দেওয়া যায় না',
+                $service->status === 'suspended' && $service->suspend_reason !== 'due' => 'কানেকশনটি হাতে বন্ধ করা হয়েছে',
+                (bool) $service->temp_extend_until?->isFuture() => 'অস্থায়ী মেয়াদ এখনো চলছে ('.$service->temp_extend_until->format('d-m-Y').' পর্যন্ত)',
+                $service->temp_extend_until && ! $again => 'বিল পরিশোধের আগে একবার অস্থায়ী মেয়াদ দেওয়া হয়েছে। আবার দিতে বিল ম্যানেজের অনুমতি লাগবে।',
+                $service->expiry_at->copy()->addDays($service->grace_days)->gte($until) => 'মেয়াদ এখনো এর চেয়ে বেশি দিন আছে',
+                default => null,
+            };
+            if ($refusal) {
+                throw new ConflictHttpException($refusal);
+            }
+            $old = $service->temp_extend_until;
+            $service->forceFill(['temp_extend_until' => $until])->saveQuietly();
+            if ($service->status === 'suspended') { // বকেয়ায় বন্ধ ছিল (হাতে বন্ধ হলে উপরেই ফেরত)
+                $this->renewFromToday($service);
+                $this->setServiceStatus($service, 'active');
+            }
+            AuditLogger::log('temp_extended', $service, ['temp_extend_until' => $old?->toIso8601String()],
+                ['temp_extend_until' => $until->toIso8601String(), 'days' => $days, 'reason' => $reason]);
+
+            return $until;
+        });
+    }
+
+    /**
+     * ক্ষতিপূরণ (নেটওয়ার্ক বন্ধ ছিল): চালু কানেকশনের মেয়াদ N দিন বাড়ে, পরের মেয়াদের বকেয়া বিলও সরে যায়।
+     * নির্দিষ্ট তারিখের কাস্টমারের বিলের শেষ তারিখ একই থাকে; বাড়তি দিনগুলোর টাকা সেই বিল থেকে মওকুফ হয়।
+     */
+    public function shiftExpiry(CustomerService $service, int $days, string $reason): bool
+    {
+        return $this->locked($service->customer_id, function () use ($service, $days, $reason) {
+            $service = CustomerService::with('package')->find($service->id);
+            if (! $service || $service->status !== 'active' || ! $service->expiry_at) {
+                return false;
+            }
+            $old = $service->expiry_at->copy();
+            $service->forceFill(['expiry_at' => $old->copy()->addDays($days)])->saveQuietly();
+
+            $next = $service->invoices()->whereIn('status', Invoice::OPEN)->whereNotNull('period_start')->where('period_start', '>', $old->toDateString())->get();
+            foreach ($next as $invoice) {
+                $start = $invoice->period_start->copy()->addDays($days);
+                $end = $this->aligned($service) ? $invoice->period_end : $invoice->period_end->copy()->addDays($days);
+                $start = $start->gt($end) ? $end->copy() : $start;
+                $invoice->update(['period_start' => $start, 'period_end' => $end, 'due_date' => $invoice->due_date->copy()->addDays($days)]);
+                $invoice->items()->whereIn('item_type', ['monthly', 'prorated'])->update(['description' => $this->periodLabel($service, $start, $end)]);
+                if ($this->aligned($service)) {
+                    $length = (int) $invoice->period_start->copy()->subDays($days)->diffInDays($end) + 1;
+                    $monthly = (float) $invoice->items()->whereIn('item_type', ['monthly', 'prorated'])->sum('amount');
+                    $amount = round(min($invoice->due, max(0, $monthly - $invoice->discount) * min(1, $days / max(1, $length))), 2);
+                    if ($amount > 0) {
+                        $this->waiveInvoice($invoice, $amount, "{$days} দিনের ক্ষতিপূরণ: {$reason}");
+                    }
+                }
+            }
+            AuditLogger::log('expiry_extended', $service, ['expiry_at' => $old->toIso8601String()],
+                ['expiry_at' => $service->expiry_at->toIso8601String(), 'days' => $days, 'reason' => $reason]);
+
+            return true;
+        });
     }
 
     public function setExpiry(CustomerService $service, CarbonInterface $date): void
@@ -165,20 +237,26 @@ class BillingService
         });
     }
 
-    /** বাকি টাকা থেকে ছাড় */
-    public function discountInvoice(Invoice $invoice, float $amount, string $reason): void
+    /** বাকি টাকা থেকে মওকুফ (কারণসহ)। বড় অঙ্কে আগে অনুমোদন লাগে — BillingController::waiveInvoice */
+    public function waiveInvoice(Invoice $invoice, float $amount, string $reason): void
     {
         $this->locked($invoice->customer_id, function (Customer $customer) use ($invoice, $amount, $reason) {
             $invoice->refresh();
             $amount = round($amount, 2);
             if (! in_array($invoice->status, Invoice::OPEN, true) || $amount > $invoice->due) {
-                throw new ConflictHttpException('ছাড় বিলের বাকি টাকার চেয়ে বেশি হতে পারবে না');
+                throw new ConflictHttpException('মওকুফ বিলের বাকি টাকার চেয়ে বেশি হতে পারবে না');
             }
-            $invoice->update(['discount' => round($invoice->discount + $amount, 2), 'total' => round($invoice->total - $amount, 2)]);
-            $this->ledger($customer, 'adjustment', $invoice, 0, $amount, "বিল {$invoice->number} এ ছাড়: {$reason}");
+            $invoice->update(['waived' => round($invoice->waived + $amount, 2), 'total' => round($invoice->total - $amount, 2)]);
+            $this->ledger($customer, 'adjustment', $invoice, 0, $amount, "বিল {$invoice->number} এ মওকুফ: {$reason}");
             $this->refreshInvoice($invoice);
-            AuditLogger::log('invoice_discounted', $invoice, [], ['amount' => $amount, 'reason' => $reason]);
+            AuditLogger::log('invoice_waived', $invoice, [], ['amount' => $amount, 'reason' => $reason]);
         });
+    }
+
+    /** ApprovalService থেকে: অনুমোদিত মওকুফ */
+    public function approveWaiver(ApprovalRequest $approval): void
+    {
+        $this->waiveInvoice(Invoice::findOrFail($approval->ref_id), $approval->amount, $approval->reason);
     }
 
     // ── পেমেন্ট ────────────────────────────────────────────
@@ -241,13 +319,15 @@ class BillingService
         }
         if (BillingSettings::get('auto_suspend')) {
             CustomerService::where('status', 'active')->where('expiry_at', '<', now())
+                ->where(fn ($q) => $q->whereNull('temp_extend_until')->orWhere('temp_extend_until', '<', now()))
                 ->whereHas('customer', fn ($q) => $q->whereNotIn('status', ['free', 'left']))
                 ->chunkById(200, function ($services) use (&$count) {
                     foreach ($services as $service) {
                         // পেমেন্টের সাথে ধাক্কা না লাগে, তাই লকের ভেতরে আবার দেখা
                         $count['suspended'] += (int) $this->locked($service->customer_id, function () use ($service) {
                             $service->refresh();
-                            if ($service->status !== 'active' || ! $service->expiry_at?->copy()->addDays($service->grace_days)->isPast()) {
+                            if ($service->status !== 'active' || ! $service->expiry_at?->copy()->addDays($service->grace_days)->isPast()
+                                || $service->temp_extend_until?->isFuture()) {
                                 return false;
                             }
                             $this->setServiceStatus($service, 'suspended', 'due');
@@ -338,20 +418,38 @@ class BillingService
             return;
         }
         $suspendedForDue = $service->status === 'suspended' && $service->suspend_reason === 'due';
-        // যত দিন বন্ধ ছিল তার টাকা নেওয়া হয় না: মেয়াদ আজ থেকে (নির্দিষ্ট বিলিং তারিখ থাকলে নয়)
-        if ($suspendedForDue && ! $service->billing_day && BillingSettings::get('renew_from') === 'payment' && $invoice->period_start->lt(today())) {
-            $end = $this->periodEnd($service, today());
-            $invoice->update(['period_start' => today(), 'period_end' => $end]);
-            $invoice->items()->whereIn('item_type', ['monthly', 'prorated'])->update(['description' => $this->periodLabel($service, today(), $end)]);
+        if ($suspendedForDue) {
+            $this->renewFromToday($service, $invoice);
         }
         $invoice->update(['previous_expiry_at' => $service->expiry_at]);
         $expiry = $invoice->period_end->copy()->endOfDay();
         if (! $service->expiry_at || $expiry->gt($service->expiry_at)) {
             $service->update(['expiry_at' => $expiry]);
         }
+        if ($service->temp_extend_until) {
+            $service->forceFill(['temp_extend_until' => null])->saveQuietly(); // কথা রেখেছে; পরের বার আবার দেওয়া যাবে
+        }
         if ($suspendedForDue && $service->expiry_at->isFuture()) {
             $this->setServiceStatus($service, 'active');
         }
+    }
+
+    /**
+     * বকেয়ায় বন্ধ লাইন আবার চালু হলে (টাকা দিয়ে বা অস্থায়ী মেয়াদে): যত দিন বন্ধ ছিল তার টাকা নেওয়া হয় না,
+     * খোলা বিলের মেয়াদ আজ থেকে। নির্দিষ্ট বিলিং তারিখ থাকলে বা নিয়ম "আগের মেয়াদ থেকে" হলে নয়।
+     */
+    private function renewFromToday(CustomerService $service, ?Invoice $invoice = null): void
+    {
+        if ($service->billing_day || BillingSettings::get('renew_from') !== 'payment') {
+            return;
+        }
+        $invoice ??= $service->invoices()->whereIn('status', Invoice::OPEN)->whereNotNull('period_start')->oldest('period_start')->first();
+        if (! $invoice?->period_start?->lt(today())) {
+            return;
+        }
+        $end = $this->periodEnd($service, today());
+        $invoice->update(['period_start' => today(), 'period_end' => $end]);
+        $invoice->items()->whereIn('item_type', ['monthly', 'prorated'])->update(['description' => $this->periodLabel($service, today(), $end)]);
     }
 
     private function ledger(Customer $customer, string $type, Invoice|Payment $ref, float $debit, float $credit, string $note): void
@@ -383,12 +481,18 @@ class BillingService
     private function periodEnd(CustomerService $service, CarbonInterface $start): CarbonInterface
     {
         $end = $service->package->periodEnd($start);
-        if ($service->billing_day && $service->package->validity_unit === 'month') {
+        if ($this->aligned($service)) {
             // নির্দিষ্ট তারিখের কাস্টমার: মেয়াদ সবসময় ওই তারিখের আগের দিন শেষ
             $end = $this->nextBillingDay($start->copy()->addMonthsNoOverflow($service->package->validity - 1), $service->billing_day)->subDay();
         }
 
         return $end;
+    }
+
+    /** মাসের নির্দিষ্ট তারিখে বিল হয় এমন কানেকশন */
+    private function aligned(CustomerService $service): bool
+    {
+        return $service->billing_day && $service->package->validity_unit === 'month';
     }
 
     private function nextBillingDay(CarbonInterface $after, int $day): CarbonInterface

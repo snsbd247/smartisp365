@@ -16,6 +16,8 @@ final class BillingSettings
         'first_due_days' => 7,         // নতুন কানেকশনের প্রথম বিল দেওয়ার সময়
         'renew_from' => 'payment',     // বন্ধ থাকার পর বিল দিলে মেয়াদ: payment = সেদিন থেকে, expiry = আগের মেয়াদের পর থেকে
         'vat_percent' => 0,            // বিলের সাথে যোগ হবে
+        'waiver_approval_above' => 500, // একটা বিলে এর বেশি মওকুফে অনুমোদন লাগবে (billing.approve থাকলে লাগে না)
+        'temp_extend_max_days' => 3,   // অস্থায়ী মেয়াদ সর্বোচ্চ কত দিন; 0 = বন্ধ
     ];
 
     public static function all(): array

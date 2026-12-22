@@ -53,7 +53,7 @@ export default function CustomerNew() {
           <Row gutter={16}>
             <Col xs={24} md={8}>
               <Form.Item name="package_id" label={t('cust.package')} rules={required}>
-                <Select showSearch={{ optionFilterProp: 'label' }} options={options.packages.map((p) => ({ value: p.id, label: `${p.name} — ${money(p.price)}` }))} />
+                <Select showSearch={{ optionFilterProp: 'label' }} options={options.packages.map((p) => ({ value: p.id, label: `${p.name} — ${money(p.price)}${p.rate !== null && p.rate !== undefined ? ` (${t('reseller.yourCost', { amount: money(p.rate) })})` : ''}` }))} />
               </Form.Item>
             </Col>
             {login && (

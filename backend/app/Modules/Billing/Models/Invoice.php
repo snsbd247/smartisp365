@@ -25,7 +25,7 @@ class Invoice extends Model
     {
         return [
             'period_start' => 'date', 'period_end' => 'date', 'due_date' => 'date', 'paid_at' => 'datetime', 'previous_expiry_at' => 'datetime',
-            'subtotal' => 'float', 'discount' => 'float', 'vat' => 'float', 'total' => 'float', 'paid' => 'float', 'due' => 'float',
+            'subtotal' => 'float', 'discount' => 'float', 'vat' => 'float', 'waived' => 'float', 'total' => 'float', 'paid' => 'float', 'due' => 'float',
         ];
     }
 

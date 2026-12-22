@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-22 · ভার্সন: v0.7 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v0.8 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -63,14 +63,17 @@ id, zone_id, parent_id (null = মূল এলাকা, অন্যথা স
 ### settings
 id, group (company/billing/sms/payment/backup/btrc/...), key, value (json), is_encrypted
 unique(group, key)
-`company` গ্রুপের key: name, tagline, phone, hotline, email, address, website_url, facebook_url, btrc_license, bin, logo_path
+`company` গ্রুপের key: name, tagline, phone, hotline, email, address, website_url, facebook_url, btrc_license, bin, logo_path, form_terms (কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা; পাবলিক API তে যায় না)
+`billing` গ্রুপের key: `Billing/Support/BillingSettings::DEFAULTS` এ (auto_invoice, invoice_days_before, auto_suspend, new_connection_days, first_bill, renew_from, vat_percent, waiver_approval_above, temp_extend_max_days)
 
 ### audit_logs
 id, user_id, action (created/updated/deleted/login/restore/log_search...), auditable_type, auditable_id, old_values (json), new_values (json), ip, user_agent, created_at
 index(auditable_type, auditable_id), index(user_id, created_at)
 
-### approval_requests (খসড়া — ধাপ ১, পরে অ্যাকাউন্টসেও)
-id, type (bill_waiver / bill_adjustment / payment_void / expense / fund_transfer ...), ref_type, ref_id, customer_id null, branch_id, amount, payload (json — অনুমোদন হলে যা করা হবে), reason, status (pending / approved / rejected / cancelled), requested_by, decided_by, decided_at, decision_note
+### approval_requests ✔
+id, type varchar(30) (এখন `bill_waiver`; পরে payment_void / expense / fund_transfer ...), ref_type, ref_id, customer_id null (FK, null on delete), branch_id null, amount decimal(12,2), payload (json — অনুমোদন হলে যা করা হবে), reason varchar(500), status (pending / approved / rejected / cancelled), requested_by, decided_by (users, null on delete), decided_at, decision_note varchar(500), timestamps
+index(status, type), index(ref_type, ref_id)
+- কোন ধরনে কোন অনুমতি আর অনুমোদনে কী হবে: `Core/Services/ApprovalService::TYPES`
 
 ### login_activities (খসড়া — ধাপ ২)
 id, panel (studio / staff / reseller / portal), user_id null, customer_id null, login (যা লেখা হয়েছিল), ip, user_agent, status (success / failed / two_factor_failed / throttled), created_at
@@ -227,18 +230,18 @@ id, customer_id, type (nid_front / nid_back / photo / agreement / other), name, 
 | grace_days | tinyint default 0 | |
 | status | varchar(20) | active / suspended / disabled |
 | suspend_reason | varchar(50) null | due / manual / ... |
+| temp_extend_until | datetime null | অস্থায়ী মেয়াদ (ধাপ ১): এর আগে বকেয়ায় বন্ধ হয় না; বিল দিলে null, না দিলে আবার বন্ধ |
 | last_synced_at | datetime null | রাউটারের সাথে সিঙ্ক |
 
 ### customer_transactions (ledger) ✔
 id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_id, debit, credit, balance_after, note, created_by, created_at
 - debit = বকেয়া বাড়ে (বিল), credit = কমে (পেমেন্ট, ডিসকাউন্ট, বাতিল)। মোছা বা বদলানো হয় না, উল্টো এন্ট্রি দিয়ে ঠিক করা হয়
 
-### reseller_package_rates (খসড়া — ধাপ ১)
-id, reseller_id, package_id, rate (রিসেলারের ব্যালেন্স থেকে এই দাম কাটা হবে), unique(reseller_id, package_id)
-- রেট থাকলে কমিশন % এর বদলে এই দাম; না থাকলে আগের মতো কমিশন
+### reseller_package_rates ✔
+id, reseller_id (cascade), package_id (cascade), rate decimal(12,2), timestamps, unique(reseller_id, package_id)
+- রেট থাকলে কমিশন % এর বদলে রিসেলার প্রতি মেয়াদে এই দাম দেয় (কাস্টমারের মাসিক বিল প্যাকেজের দামের চেয়ে কম হলে একই অনুপাতে কম); না থাকলে আগের মতো কমিশন
 
 ### customer_services এ নতুন কলাম (খসড়া)
-- ধাপ ১: `temp_extend_until` datetime null — অস্থায়ী মেয়াদ, পার হলে আবার বন্ধ
 - ধাপ ৭ (ডেডিকেটেড ক্লায়েন্ট): `billing_mode` (prepaid / postpaid), `bandwidth_mbps`, `rate_per_mbps`, `vat_percent`, `ait_percent`
 
 ---
@@ -252,6 +255,7 @@ id, reseller_id, package_id, rate (রিসেলারের ব্যাল�
 | customer_id, customer_service_id | |
 | period_start, period_end | date |
 | subtotal, discount, vat, total, paid, due | decimal |
+| waived | decimal default 0 — মওকুফ (ধাপ ১); total = subtotal − discount + vat − waived |
 | status | unpaid / partial / paid / cancelled |
 | due_date | date |
 | generated_by | auto / manual |
@@ -284,9 +288,10 @@ id, payment_id, invoice_id, amount
 ### payment_gateway_transactions
 id, gateway, purpose (bill / voucher), merchant_invoice_no (unique), gateway_trx_id, amount, customer_id null, mobile null, status (initiated / success / failed / cancelled), request_payload (json), response_payload (json), verified_at
 
-### বিল মওকুফ/সমন্বয় (খসড়া — ধাপ ১)
-- `invoices` এ `waived` decimal (মওকুফ করা অঙ্ক); লেজারে `adjustment` এন্ট্রি; বড় অঙ্কে `approval_requests` দিয়ে
-- `invoice_items.item_type` এ `product` (ধাপ ৬ — পরের বিলে যোগ করা প্রোডাক্ট)
+### বিল মওকুফ ✔ (ধাপ ১)
+- `invoices.waived` এ জমা হয়, `total` ও `due` কমে; লেজারে `adjustment` এন্ট্রি (credit); সীমার বেশি হলে `approval_requests` দিয়ে
+- "সমন্বয়" আলাদা কিছু নয়: বাড়াতে আলাদা বিল, কমাতে মওকুফ
+- খসড়া (ধাপ ৬): `invoice_items.item_type` এ `product` (পরের বিলে যোগ করা প্রোডাক্ট)
 
 ### mfs_devices (খসড়া — ধাপ ৫)
 id, name, wallet (bkash / nagad / rocket), number, api_token (hashed), last_seen_at, is_active
@@ -606,3 +611,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-20 | v0.6 | নতুন টেবিল `reseller_transactions`। permission `resellers.view`, `resellers.manage`। |
 | 2026-12-20 | v0.4 | নতুন টেবিল `alerts`, `server_metrics`। খসড়ার `device_alerts` বাদ, সব অ্যালার্ট `alerts` এ। permission `health.view`, `health.manage`। |
 | 2026-12-22 | v0.7 (খসড়া) | ফাইনাল প্ল্যানের নতুন খসড়া টেবিল: `approval_requests`, `login_activities`, `user_scopes`, `reseller_package_rates`, `mfs_devices`, `mfs_inbox_messages`, `sms_batches`, `portal_notices`, `media_servers`, `wallets`, `wallet_transactions`, `settlements`, `vendor_payments`, `product_sales`, `product_sale_items`, `customer_devices`; `customer_services`, `invoices`, `invoice_items`, `tickets`, `notification_logs` এ নতুন কলামের খসড়া। কোনো migration হয়নি। 2FA বাধ্যতামূলক করায় টেবিল বদলায়নি। |
+| 2026-12-23 | v0.8 | ধাপ ১ এর migration: নতুন টেবিল `approval_requests`, `reseller_package_rates`; `invoices.waived`, `customer_services.temp_extend_until`। খসড়ার তুলনায়: `approval_requests.type` এখন শুধু `bill_waiver`, `branch_id` null হতে পারে; লেজারে নতুন টাইপ লাগেনি (`adjustment`)। permission `billing.approve`; settings `billing.waiver_approval_above` (৫০০), `billing.temp_extend_max_days` (৩), `company.form_terms`। |

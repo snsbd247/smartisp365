@@ -6,7 +6,7 @@ namespace App\Modules\Core\Support;
  * Studio প্যানেলের অনুমতির তালিকা (architecture.md §১১)।
  * নতুন মডিউল বানালে এখানে গ্রুপ যোগ করে `php artisan db:seed --class=RoleSeeder` চালাতে হবে।
  * UI তে নাম আসে frontend/src/i18n এর `perm.<group>.<action>` থেকে।
- * নিয়ম: `x.manage` বা `x.collect` থাকলে `x.view` ও থাকবে (normalize())।
+ * নিয়ম: `x.manage`, `x.collect` বা `x.approve` থাকলে `x.view` ও থাকবে (normalize())।
  */
 final class Permissions
 {
@@ -14,7 +14,7 @@ final class Permissions
         'customers' => ['customers.view', 'customers.manage'],
         'kyc' => ['kyc.view', 'kyc.manage'],
         'packages' => ['packages.view', 'packages.manage'],
-        'billing' => ['billing.view', 'billing.collect', 'billing.manage'],
+        'billing' => ['billing.view', 'billing.collect', 'billing.manage', 'billing.approve'],
         'resellers' => ['resellers.view', 'resellers.manage'],
         'settings' => ['settings.view', 'settings.manage'],
         'branches' => ['branches.view', 'branches.manage'],
@@ -50,7 +50,7 @@ final class Permissions
     public static function normalize(array $names): array
     {
         foreach ($names as $name) {
-            $view = preg_replace('/\.(manage|collect)$/', '.view', $name);
+            $view = preg_replace('/\.(manage|collect|approve)$/', '.view', $name);
             if ($view !== $name && in_array($view, self::all(), true)) {
                 $names[] = $view;
             }

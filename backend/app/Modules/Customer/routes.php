@@ -7,6 +7,7 @@ use App\Modules\Customer\Http\Controllers\CustomerFileController;
 use App\Modules\Customer\Http\Controllers\DocumentController;
 use App\Modules\Customer\Http\Controllers\ResellerController;
 use App\Modules\Customer\Http\Controllers\ResellerPanelController;
+use App\Modules\Customer\Http\Controllers\ServiceBulkController;
 use App\Modules\Customer\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,9 +47,13 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
     // বকেয়াও তৈরি হয়, তাই দুটো অনুমতিই লাগে
     Route::post('customers/import', [CustomerFileController::class, 'import'])->middleware(['can:customers.manage', 'can:billing.manage']);
     Route::middleware('can:billing.manage')->group(function () {
-        Route::put('services/{service}/expiry', [ServiceController::class, 'expiry']);
-        Route::post('services/{service}/invoice', [ServiceController::class, 'invoice']);
+        Route::put('services/{service}/expiry', [ServiceController::class, 'expiry'])->whereNumber('service');
+        Route::post('services/{service}/invoice', [ServiceController::class, 'invoice'])->whereNumber('service');
+        Route::post('services/bulk/extend', [ServiceBulkController::class, 'extend']);
+        Route::post('services/bulk/package', [ServiceBulkController::class, 'package'])->middleware('can:customers.manage');
     });
+    // কাস্টমারের কথায় কয়েক দিন চালু রাখা; যারা বিল নেয় তারাই দিতে পারে
+    Route::post('services/{service}/temp-extend', [ServiceController::class, 'tempExtend'])->whereNumber('service')->middleware('can:billing.collect');
 
     Route::middleware('can:kyc.view')->group(function () {
         Route::get('customers/{customer}/nid', [CustomerController::class, 'nid']);
@@ -66,10 +71,12 @@ Route::middleware('panel:studio')->prefix('studio/resellers')->group(function ()
     Route::middleware('can:resellers.view')->group(function () {
         Route::get('/', [ResellerController::class, 'index']);
         Route::get('{reseller}/transactions', [ResellerController::class, 'transactions']);
+        Route::get('{reseller}/rates', [ResellerController::class, 'rates']);
     });
     Route::middleware('can:resellers.manage')->group(function () {
         Route::post('{reseller}/topup', [ResellerController::class, 'topUp']);
         Route::post('{reseller}/adjust', [ResellerController::class, 'adjust']);
+        Route::put('{reseller}/rates', [ResellerController::class, 'updateRates']);
     });
 });
 

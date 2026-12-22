@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { App, Button, Input, Select, Space } from 'antd'
-import { DownloadOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
+import { App, Button, Dropdown, Input, Select, Space } from 'antd'
+import { DownloadOutlined, DownOutlined, PlusOutlined, PrinterOutlined, UploadOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
@@ -12,7 +12,9 @@ import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { download } from '@/utils/download'
+import { BulkExtendDrawer, BulkPackageDrawer } from './BulkDrawers'
 import { CUSTOMER_STATUSES } from './constants'
+import CustomerFormModal from './CustomerFormModal'
 import ImportDrawer from './ImportDrawer'
 
 // Studio → সব কাস্টমার। হেডারের সার্চ আর ড্যাশবোর্ডের কার্ড ?q= / ?status= / ?expiring_days= দিয়ে এখানে আসে।
@@ -25,6 +27,7 @@ export default function CustomerList() {
   const { data: options } = useCustomerOptions()
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [open, setOpen] = useState(null) // blank-form / extend / package
 
   const filters = Object.fromEntries(params)
   const { q, ...rest } = filters
@@ -87,26 +90,43 @@ export default function CustomerList() {
     { title: t('common.status'), dataIndex: 'status', render: (status) => <StatusTag status={status} /> },
   ]
 
+  const bulkItems = [
+    { key: 'extend', label: t('cust.bulkExtend'), onClick: () => setOpen('extend') },
+    can('customers.manage') && { key: 'package', label: t('cust.bulkPackage'), onClick: () => setOpen('package') },
+  ].filter(Boolean)
+
   return (
     <>
       <PageHeader
         title={t('menu.customerList')}
         extra={
-          can('customers.manage') && (
-            <Space wrap>
+          <Space wrap>
+            <Button icon={<PrinterOutlined />} onClick={() => setOpen('blank-form')}>
+              {t('cust.blankForm')}
+            </Button>
+            {can('billing.manage') && (
+              <Dropdown menu={{ items: bulkItems }} trigger={['click']}>
+                <Button>
+                  {t('cust.bulk')} <DownOutlined />
+                </Button>
+              </Dropdown>
+            )}
+            {can('customers.manage') && (
               <Button icon={<DownloadOutlined />} loading={exporting} onClick={exportExcel}>
                 {t('cust.export')}
               </Button>
-              {can('billing.manage') && (
-                <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>
-                  {t('cust.import')}
-                </Button>
-              )}
+            )}
+            {can('customers.manage') && can('billing.manage') && (
+              <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>
+                {t('cust.import')}
+              </Button>
+            )}
+            {can('customers.manage') && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/studio/customers/new')}>
                 {t('menu.customerNew')}
               </Button>
-            </Space>
-          )
+            )}
+          </Space>
         }
       />
       <DataTable
@@ -127,6 +147,9 @@ export default function CustomerList() {
         }
       />
       {importing && <ImportDrawer onClose={() => setImporting(false)} />}
+      {open === 'blank-form' && <CustomerFormModal onClose={() => setOpen(null)} />}
+      {open === 'extend' && <BulkExtendDrawer filters={filters} onClose={() => setOpen(null)} />}
+      {open === 'package' && <BulkPackageDrawer filters={filters} onClose={() => setOpen(null)} />}
     </>
   )
 }

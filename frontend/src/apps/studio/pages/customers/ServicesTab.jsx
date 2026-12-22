@@ -23,7 +23,20 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
   const { run, confirm } = useAction()
   const [editing, setEditing] = useState(openNew ? {} : null) // {} = নতুন
   const [expiry, setExpiry] = useState(null)
+  const [temp, setTemp] = useState(null)
+  const { data: options } = useCustomerOptions()
+  const maxTempDays = options?.billing?.temp_extend_max_days || 0
   const manage = can('customers.manage')
+  // অস্থায়ী মেয়াদ: বিল নেয় এমন ইউজার; বিল দেওয়ার আগে একবার, আবার দিতে billing.manage
+  const canTemp = (s) =>
+    maxTempDays > 0 &&
+    can('billing.collect') &&
+    !['free', 'left'].includes(customer.status) &&
+    s.expiry_at &&
+    s.status !== 'disabled' &&
+    s.suspend_reason !== 'manual' &&
+    !s.temp_extend_until &&
+    (!s.temp_extend_used || can('billing.manage'))
   const canAdd = manage && customer.status !== 'left'
 
   // ?connect=1 একবার কাজে লাগার পর URL থেকে সরে যায়, না হলে রিফ্রেশে আবার খুলত
@@ -66,6 +79,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                   <Tag>{t(`pkg.types.${s.connection_type}`)}</Tag>
                   <StatusTag status={s.status} />
                   {s.suspend_reason && <Typography.Text type="danger">{t(`cust.suspendReason.${s.suspend_reason}`)}</Typography.Text>}
+                  {s.temp_extend_until && <Tag color="orange">{t('bill.tempUntil', { date: dayjs(s.temp_extend_until).format('DD-MM-YYYY') })}</Tag>}
                 </Space>
               }
             >
@@ -92,6 +106,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                     <Button onClick={() => setExpiry(s)}>{t('cust.changeExpiry')}</Button>
                   </>
                 )}
+                {canTemp(s) && <Button onClick={() => setTemp(s)}>{t('bill.tempExtend')}</Button>}
                 {manage && s.status === 'active' && (
                   <Button danger onClick={() => setStatus(s, 'suspended')}>
                     {t('cust.suspend')}
@@ -122,7 +137,34 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
       )}
       {editing && <ServiceDrawer customer={customer} service={editing} onClose={() => setEditing(null)} />}
       {expiry && <ExpiryDrawer service={expiry} onClose={() => setExpiry(null)} />}
+      {temp && <TempExtendDrawer service={temp} max={maxTempDays} onClose={() => setTemp(null)} />}
     </>
+  )
+}
+
+// কাস্টমার কয়েক দিনের মধ্যে বিল দেবে বলেছে: এই কদিন লাইন চালু, না দিলে আবার বন্ধ (BillingService::tempExtend)
+function TempExtendDrawer({ service, max, onClose }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  return (
+    <FormDrawer
+      title={`${t('bill.tempExtend')} — ${service.username || service.package}`}
+      initialValues={{ days: Math.min(2, max) }}
+      onClose={onClose}
+      onSubmit={async (values) => {
+        const res = await api.post(`/studio/services/${service.id}/temp-extend`, values)
+        queryClient.invalidateQueries()
+        return res
+      }}
+    >
+      <Typography.Paragraph type="secondary">{t('bill.tempExtendHelp')}</Typography.Paragraph>
+      <Form.Item name="days" label={t('bill.days')} rules={[{ required: true, message: t('login.required') }]}>
+        <InputNumber min={1} max={max} precision={0} style={{ width: 160 }} />
+      </Form.Item>
+      <Form.Item name="reason" label={t('bill.reason')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
+        <Input.TextArea rows={2} maxLength={200} />
+      </Form.Item>
+    </FormDrawer>
   )
 }
 

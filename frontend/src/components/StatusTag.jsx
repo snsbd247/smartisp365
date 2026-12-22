@@ -16,6 +16,7 @@ const COLORS = {
   cancelled: 'default',
   verified: 'success',
   rejected: 'error',
+  approved: 'success',
   void: 'default',
 }
 

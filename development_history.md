@@ -15,6 +15,33 @@
 
 ---
 
+## 2026-12-23 — ধাপ ১: কাস্টমার প্রোফাইল ২.০ ও বিলিং উন্নয়ন (ফেজ ২খ)
+- **ফেজ:** ২খ (দফা ১ এর প্রথম ধাপ)
+- **কী করা হয়েছে:**
+  - **স্টেটমেন্ট:** প্রোফাইল → "প্রিন্ট / PDF" → স্টেটমেন্ট। তারিখ বাছাই (এই মাস, গত মাস, ৬/১২ মাস), শুরুর ব্যালেন্স (তারিখের আগের শেষ লেজার এন্ট্রি থেকে), প্রতিটা এন্ট্রি, মোট ও শেষের ব্যালেন্স; প্রিন্ট/PDF ও Excel (সর্বোচ্চ ৫০০০ এন্ট্রি)
+  - **কাস্টমার ফর্ম:** লোগো, কোম্পানির তথ্য ও BTRC লাইসেন্স, কাস্টমারের ছবি (KYC এর photo), তথ্য, কানেকশন, শর্তাবলি, দুই পক্ষের সই। কাস্টমার তালিকায় "ফাঁকা ফর্ম"। শর্তাবলি সেটিংস → কোম্পানি (`form_terms`, পাবলিক API তে যায় না; না থাকলে প্রিন্টে শর্তের অংশ থাকে না)
+  - **মওকুফ ও অনুমোদন:** আগের "ডিসকাউন্ট" বোতামের বদলে "মওকুফ" (`invoices.waived`, কারণ বাধ্যতামূলক, লেজারে `adjustment`)। একটা বিলে মোট মওকুফ `waiver_approval_above` (৳৫০০) এর বেশি হলে আর ইউজারের `billing.approve` না থাকলে অনুরোধ যায় (HTTP 202)। সাধারণ `ApprovalService` (ধরন → অনুমতি + handler), বিলিং → অনুমোদন পেজ, মেনুতে অপেক্ষমাণ সংখ্যা। নিজের অনুরোধ নিজে অনুমোদন করা যায় না; অনুমোদনের সময় বিল বদলে গেলে (বকেয়া কম) অনুরোধ অপেক্ষমাণই থাকে
+  - **অস্থায়ী মেয়াদ:** কানেকশন ট্যাবে বোতাম (`billing.collect`), সর্বোচ্চ `temp_extend_max_days` (৩) দিন, বিল দেওয়ার আগে একবার (`billing.manage` আবার দিতে পারে)। এই সময়ে `billing:run` বন্ধ করে না; বিল দিলে মুছে যায়। বকেয়ায় বন্ধ লাইন এভাবে চালু হলে খোলা বিলের মেয়াদ সেদিন থেকে (টাকা দিয়ে চালু হওয়ার একই নিয়ম, `renew_from` = payment হলে)
+  - **একসাথে কাজ (কাস্টমার তালিকা):** ক্ষতিপূরণে মেয়াদ বাড়ানো (জোন/এলাকা/প্যাকেজ, ১–১৫ দিন, শুধু চালু কানেকশন; পরের বকেয়া বিলও সরে; নির্দিষ্ট বিলিং তারিখের কাস্টমারের শেষ তারিখ একই থাকে, বাড়তি দিনের টাকা পরের বিল থেকে মওকুফ) আর প্যাকেজ বদল (একই কানেকশন টাইপ, দাম পরের বিল থেকে)
+  - **নতুন বিলের নিয়ম:** নির্দিষ্ট বিলিং তারিখের কাস্টমারের মেয়াদ তারিখের সাথে না মিললে পরের বিল prorated হয়ে আবার তারিখে ফেরে
+  - **রিসেলারের প্যাকেজ রেট:** রিসেলার → "প্যাকেজ রেট"। রেট থাকলে কমিশনের বদলে রেট কাটা হয় (কমিশন = বিল − রেট, মাইনাসও হতে পারে); রিসেলার প্যানেলে প্যাকেজের পাশে "আপনার খরচ"
+  - **স্টাফ অ্যাপ:** কাস্টমার সার্চ (আইডি, নাম, মোবাইল, ইউজারনেম), কাস্টমারের পাতা (কল, বকেয়া বিল, কানেকশন ও অস্থায়ী মেয়াদ, সাম্প্রতিক পেমেন্ট), টাকা জমা ও রসিদ (কালেক্টর ও ফিল্ড স্টাফ; নগদ/bKash/Nagad; আগের তারিখ দেওয়া যায় না), নিজের দিনের কালেকশন
+  - শেয়ার্ড: `Core/Support/Xlsx` (Excel ডাউনলোড), `Billing/Support/PaymentRules` (Studio ও স্টাফের একই নিয়ম), `PrintModal` এ লোগো ও টুলবার, প্রিন্টের CSS; স্টাফ অ্যাপে `RowList` (antd এর `List` deprecated)
+- **ভুল ঠিক:** `PrintModal` কোম্পানির তথ্য পড়ত না (`useCompany` এর ফল ভুলভাবে নেওয়া) — রসিদ ও বিলে এখন কোম্পানির নাম ও ঠিকানা আসে
+- **পরিবর্তিত ফাইল:**
+  - নতুন: `Core/Models/ApprovalRequest.php`, `Core/Services/ApprovalService.php`, `Core/Http/Controllers/Studio/ApprovalController.php`, `Core/Support/Xlsx.php`, `Billing/Http/Controllers/StatementController.php`, `Billing/Http/Controllers/StaffController.php`, `Billing/Support/PaymentRules.php`, `Customer/Http/Controllers/ServiceBulkController.php`, `Customer/Models/ResellerPackageRate.php`, migration `2026_12_23_100000_create_approval_requests_and_billing_extras`, `tests/Feature/BillingToolsTest.php`; frontend `billing/StatementModal.jsx`, `billing/Approvals.jsx`, `customers/CustomerFormModal.jsx`, `customers/BulkDrawers.jsx`, `staff/pages/` (Search, CustomerView, Collection), `staff/components/RowList.jsx`
+  - বদল: `BillingService`, `BillingSettings`, `BillingController`, `InvoiceResource`, `Invoice`, `Billing/routes.php`, `Customer/routes.php`, `ServiceController`, `ResellerController`, `ResellerPanelController`, `ResellerService`, `Reseller`, `CustomerService`, `CustomerResource`, `CustomerFileController`, `Permissions`, `CompanyController`, `Core/routes.php`, `AuditLog`; frontend `PrintModal`, `index.css`, `CustomerProfile`, `CustomerList`, `ServicesTab`, `InvoiceModal`, `ReceiptModal`, `CustomerCell`, `Resellers`, reseller `CustomerNew`, settings `Billing` ও `Company`, `menu.jsx`, `StudioApp`, `StudioLayout`, `StaffApp`, `StatusTag`, `i18n/bn.js`, `i18n/en.js`
+- **ডাটাবেস:** নতুন migration আসল ডাটাবেসে চালানো হয়েছে; `RoleSeeder` চালানো (এডমিন `billing.approve` পেয়েছে)
+- **টেস্ট:**
+  - `php artisan test`: ৯৯ passed (২৮৮৬ assertion); নতুন `BillingToolsTest` (৯টা) ও রিসেলার রেটের টেস্ট
+  - lint পরিষ্কার, i18n ৭৭৮/৭৭৮, build ঠিক
+  - সাময়িক ডাটাবেসে ব্রাউজারে: ফাঁকা ও পূরণ করা ফর্ম, স্টেটমেন্ট, হিসাবরক্ষকের ৬০০ টাকার মওকুফ → অনুমোদন পেজ (মেনুতে ১) → সুপার এডমিনের অনুমোদন, অস্থায়ী মেয়াদ, একসাথে মেয়াদ বাড়ানো ও প্যাকেজ বদল, রিসেলার রেট ও রিসেলার প্যানেলে খরচ, দুই সেটিংস পেজ, স্টাফ অ্যাপে সার্চ → টাকা জমা → রসিদ → কালেকশন। পরে সাময়িক ডাটাবেস মুছে ফেলা হয়েছে
+  - ব্রাউজারে পাওয়া ও ঠিক করা: শর্তাবলির বাংলা নম্বর দুবার দেখাত; অনুমোদনের তালিকায় কাস্টমারের মোবাইল আসত না; অস্থায়ী মেয়াদে চালু অবস্থায় টাকা দিলে মেয়াদ পুরোনো তারিখেই থাকত আর পরদিন আবার বন্ধ হত (এখন চালু হওয়ার দিন থেকে নতুন মেয়াদ, টেস্টে যোগ করা)
+- **পরবর্তী কাজ:** ধাপ ২ — ফেজ ২গ (রিপোর্ট, ড্যাশবোর্ড, লাইট/ডার্ক মোড, লগিন ইতিহাস, অনলাইন ইউজার ও জোর করে লগআউট, জোন/এলাকা সীমা, ইউজারভিত্তিক অনুমতি), দফা ১ এর ভেতরে থামা ছাড়া; তারপর ধাপ ৩ (টিকেট)
+- **সমস্যা/নোট:**
+  - কাজের সময় নেওয়া সিদ্ধান্তগুলো (মওকুফের সীমা ৫০০, অস্থায়ী ৩ দিন, শুধু এডমিন অনুমোদন দেয় ইত্যাদি) সেটিংস ও রোল থেকে বদলানো যায়; `chat_history.md` §২১ এ লেখা
+  - স্টেটমেন্টের তারিখ = লেজারে এন্ট্রির সময় (আগের তারিখ দিয়ে নেওয়া পেমেন্টও যেদিন এন্ট্রি হয়েছে সেদিনে দেখায়), যাতে চলতি ব্যালেন্স ঠিক থাকে
+
 ## 2026-12-22 — ফাইনাল প্ল্যান: মালিকের নতুন চাহিদা ও CIS এর সাথে তুলনা
 - **ফেজ:** প্ল্যান (সব ফেজ)
 - **কী করা হয়েছে:**

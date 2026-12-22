@@ -4,16 +4,17 @@ import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/client'
 import { useCompany } from '@/hooks/useCompany'
 
-// রসিদ ও বিল দেখা এবং প্রিন্ট; প্রিন্টে শুধু ভেতরের অংশ যায় (index.css এর @media print)
-export default function PrintModal({ title, loading, error, onClose, extra, children }) {
+// রসিদ, বিল, স্টেটমেন্ট ও ফর্ম দেখা এবং প্রিন্ট; প্রিন্টে শুধু .print-area যায় (index.css এর @media print)।
+// toolbar = প্রিন্টে যায় না এমন অংশ (তারিখ বাছাই ইত্যাদি); header={false} = নিজের হেডার (কাস্টমার ফর্ম)।
+export default function PrintModal({ title, loading, error, onClose, extra, toolbar, width = 620, header = true, children }) {
   const { t } = useTranslation()
-  const { data: company } = useCompany()
+  const company = useCompany()
   return (
     <Modal
       open
       title={title}
       onCancel={onClose}
-      width={620}
+      width={width}
       className="print-modal"
       footer={[
         extra,
@@ -25,17 +26,21 @@ export default function PrintModal({ title, loading, error, onClose, extra, chil
         </Button>,
       ]}
     >
+      {toolbar && <div className="no-print" style={{ marginBottom: 16 }}>{toolbar}</div>}
       {error ? (
         <Result status="warning" title={apiErrorMessage(error)} />
       ) : loading ? (
         <Skeleton active />
       ) : (
         <div className="print-area">
-          <div style={{ textAlign: 'center', marginBottom: 16 }}>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{company?.name || t('app.name')}</div>
-            <div>{company?.address}</div>
-            <div>{[company?.hotline, company?.phone].filter(Boolean).join(' · ')}</div>
-          </div>
+          {header && (
+            <div style={{ textAlign: 'center', marginBottom: 16 }}>
+              {company.logo && <img src={company.logo} alt="" style={{ maxHeight: 48, marginBottom: 4 }} />}
+              <div style={{ fontSize: 20, fontWeight: 700 }}>{company.name}</div>
+              <div>{company.address}</div>
+              <div>{[company.hotline, company.phone].filter(Boolean).join(' · ')}</div>
+            </div>
+          )}
           {children}
         </div>
       )}

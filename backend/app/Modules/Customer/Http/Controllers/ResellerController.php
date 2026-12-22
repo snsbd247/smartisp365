@@ -4,10 +4,14 @@ namespace App\Modules\Customer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Http\Resources\ResellerTransactionResource;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Customer\Models\ResellerPackageRate;
 use App\Modules\Customer\Services\ResellerService;
+use App\Modules\Package\Models\Package;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -64,6 +68,47 @@ class ResellerController extends Controller
         $this->service->adjust($reseller, round((float) $data['amount'], 2), $data['reason']);
 
         return $this->ok(null, 'ব্যালেন্স ঠিক করা হয়েছে');
+    }
+
+    /** প্যাকেজভিত্তিক দাম: রেট থাকলে রিসেলার সেটাই দেয়, না থাকলে কমিশন (ResellerService::commission) */
+    public function rates(Request $request, Reseller $reseller): JsonResponse
+    {
+        $this->authorizeBranch($request, $reseller);
+        $rates = $reseller->rates()->pluck('rate', 'package_id');
+
+        return $this->ok(Package::where('validity_unit', '!=', 'hour')
+            ->where(fn ($q) => $q->where('status', 'active')->orWhereIn('id', $rates->keys()))
+            ->orderBy('price')->get(['id', 'name', 'connection_type', 'price', 'status'])
+            ->map(fn (Package $p) => $p->only(['id', 'name', 'connection_type', 'status']) + [
+                'price' => (float) $p->price, 'rate' => isset($rates[$p->id]) ? (float) $rates[$p->id] : null,
+            ]));
+    }
+
+    public function updateRates(Request $request, Reseller $reseller): JsonResponse
+    {
+        $this->authorizeBranch($request, $reseller);
+        $data = $request->validate([
+            'rates' => ['present', 'array', 'max:500'],
+            'rates.*.package_id' => ['required', 'integer', 'distinct', 'exists:packages,id'],
+            'rates.*.rate' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+        ]);
+        $old = $reseller->rates()->pluck('rate', 'package_id')->map(fn ($r) => (float) $r)->all();
+        $new = collect($data['rates'])->filter(fn ($r) => $r['rate'] !== null && $r['rate'] !== '')
+            ->mapWithKeys(fn ($r) => [(int) $r['package_id'] => round((float) $r['rate'], 2)])->all();
+
+        DB::transaction(function () use ($reseller, $new) {
+            $reseller->rates()->whereNotIn('package_id', array_keys($new))->delete();
+            foreach ($new as $package => $rate) {
+                ResellerPackageRate::updateOrCreate(['reseller_id' => $reseller->id, 'package_id' => $package], ['rate' => $rate]);
+            }
+        });
+        ksort($old);
+        ksort($new);
+        if ($old !== $new) {
+            AuditLogger::log('reseller_rates_updated', $reseller, ['rates' => $old], ['rates' => $new]);
+        }
+
+        return $this->ok(null, 'প্যাকেজ রেট সংরক্ষণ হয়েছে');
     }
 
     private function authorizeBranch(Request $request, Reseller $reseller): void

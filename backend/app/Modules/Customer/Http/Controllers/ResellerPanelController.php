@@ -58,15 +58,19 @@ class ResellerPanelController extends Controller
 
     public function options(Request $request): JsonResponse
     {
-        $branch = $this->reseller($request)->branch_id;
+        $reseller = $this->reseller($request);
+        $branch = $reseller->branch_id;
+        $rates = $reseller->rates()->pluck('rate', 'package_id')->map(fn ($r) => (float) $r);
 
         return $this->ok([
             'all_branches' => $branch === null,
             'branches' => Branch::when($branch, fn ($q) => $q->whereKey($branch))->where('status', 'active')->orderBy('name')->get(['id', 'name', 'status']),
             'zones' => Zone::when($branch, fn ($q) => $q->where('branch_id', $branch))->orderBy('name')->get(['id', 'branch_id', 'name', 'status']),
             'areas' => Area::when($branch, fn ($q) => $q->whereHas('zone', fn ($z) => $z->where('branch_id', $branch)))->orderBy('name')->get(['id', 'zone_id', 'parent_id', 'name', 'status']),
+            // rate = রিসেলারের নিজের খরচ (ঠিক করা থাকলে); না থাকলে কমিশন
             'packages' => Package::where('status', 'active')->where('validity_unit', '!=', 'hour')->orderBy('price')
-                ->get(['id', 'name', 'connection_type', 'price', 'validity', 'validity_unit', 'status']),
+                ->get(['id', 'name', 'connection_type', 'price', 'validity', 'validity_unit', 'status'])
+                ->each(fn (Package $p) => $p->setAttribute('rate', $rates[$p->id] ?? null)),
         ]);
     }
 

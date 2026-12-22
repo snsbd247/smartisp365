@@ -10,7 +10,7 @@ class InvoiceResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return $this->only(['id', 'number', 'customer_id', 'subtotal', 'discount', 'vat', 'total', 'paid', 'due', 'status', 'generated_by', 'note']) + [
+        return $this->only(['id', 'number', 'customer_id', 'subtotal', 'discount', 'vat', 'waived', 'total', 'paid', 'due', 'status', 'generated_by', 'note']) + [
             'period_start' => $this->period_start?->toDateString(),
             'period_end' => $this->period_end?->toDateString(),
             'due_date' => $this->due_date->toDateString(),

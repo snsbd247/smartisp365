@@ -2,7 +2,9 @@ import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Dropdown, Grid, Input, Layout, Menu, Skeleton, Space, Tag, Typography, theme } from 'antd'
 import { BankOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import api from '@/api/client'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from '@/components/LanguageSwitch'
@@ -22,6 +24,13 @@ export default function StudioLayout() {
   // কাস্টমারের প্রোফাইল (/studio/customers/12) মেনুতে "সব কাস্টমার" এর নিচে
   const selected = location.pathname.replace(/^(\/studio\/customers)\/\d+$/, '$1')
   const parent = findParentKey(selected)
+  // অনুমোদনের অপেক্ষায় কয়টা — মেনুতে ব্যাজ
+  const { data: approvals } = useQuery({
+    queryKey: ['studio', 'approvals-count'],
+    queryFn: async () => (await api.get('/studio/approvals/count')).data.data,
+    enabled: can('billing.approve'),
+    refetchInterval: 120_000,
+  })
 
   const userMenu = {
     items: [
@@ -67,7 +76,7 @@ export default function StudioLayout() {
           mode="inline"
           selectedKeys={[selected]}
           defaultOpenKeys={parent ? [parent] : []}
-          items={toAntdItems(menuTree, t, can)}
+          items={toAntdItems(menuTree, t, can, { '/studio/billing/approvals': approvals?.pending })}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>

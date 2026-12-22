@@ -36,6 +36,7 @@ class AuditLog extends Model
         'document' => CustomerDocument::class,
         'invoice' => Invoice::class,
         'payment' => Payment::class,
+        'approval' => ApprovalRequest::class,
     ];
 
     protected $guarded = [];

@@ -11,24 +11,35 @@ import { money } from '@/utils/money'
 import PrintRows from './PrintRows'
 import ReasonDrawer from './ReasonDrawer'
 
-// বিলের বিস্তারিত: প্রিন্ট, ছাড়, বাতিল
+// বিলের বিস্তারিত: প্রিন্ট, মওকুফ (বড় অঙ্কে অনুমোদন), বাতিল
 export default function InvoiceModal({ id, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [action, setAction] = useState(null) // discount / cancel
+  const [action, setAction] = useState(null) // waive / cancel
   const { data: inv, error } = useQuery({ queryKey: ['studio', 'invoice', id], queryFn: async () => (await api.get(`/studio/billing/invoices/${id}`)).data.data })
+  const { data: settings } = useQuery({
+    queryKey: ['studio', 'billing-settings'],
+    queryFn: async () => (await api.get('/studio/billing/settings')).data.data,
+    enabled: action === 'waive',
+  })
   const open = inv && (inv.status === 'unpaid' || inv.status === 'partial') && can('billing.manage')
 
   if (action) {
+    const help =
+      action === 'cancel'
+        ? t('bill.cancelHelp', { due: money(inv.due) })
+        : can('billing.approve')
+          ? t('bill.waiveHelpApprover', { due: money(inv.due) })
+          : t('bill.waiveHelp', { due: money(inv.due), limit: money(settings?.waiver_approval_above) })
     return (
       <ReasonDrawer
         title={`${t(`bill.${action}Invoice`)} — ${inv.number}`}
-        help={t(`bill.${action}Help`, { due: money(inv.due) })}
+        help={help}
         request={(values) => api.post(`/studio/billing/invoices/${id}/${action}`, values)}
         onClose={() => setAction(null)}
       >
-        {action === 'discount' && (
-          <Form.Item name="amount" label={t('bill.discount')} rules={[{ required: true, message: t('login.required') }]}>
+        {action === 'waive' && (
+          <Form.Item name="amount" label={t('bill.waived')} rules={[{ required: true, message: t('login.required') }]}>
             <InputNumber min={0.01} max={inv.due} precision={2} prefix="৳" style={{ width: '100%' }} />
           </Form.Item>
         )}
@@ -49,8 +60,8 @@ export default function InvoiceModal({ id, onClose }) {
               {t('bill.cancelInvoice')}
             </Button>
           ),
-          <Button key="discount" onClick={() => setAction('discount')}>
-            {t('bill.discountInvoice')}
+          <Button key="waive" onClick={() => setAction('waive')}>
+            {t('bill.waiveInvoice')}
           </Button>,
         ]
       }
@@ -76,6 +87,7 @@ export default function InvoiceModal({ id, onClose }) {
             rows={[
               [t('bill.subtotal'), inv.total !== inv.subtotal && money(inv.subtotal)],
               [t('bill.discount'), inv.discount > 0 && `- ${money(inv.discount)}`],
+              [t('bill.waived'), inv.waived > 0 && `- ${money(inv.waived)}`],
               ['VAT', inv.vat > 0 && money(inv.vat)],
               [t('bill.total'), money(inv.total), true],
               ...inv.payments.map((p, i) => [

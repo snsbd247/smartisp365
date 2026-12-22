@@ -4,6 +4,7 @@ namespace App\Modules\Customer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Services\BillingService;
+use App\Modules\Billing\Support\BillingSettings;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
@@ -76,6 +77,22 @@ class ServiceController extends Controller
         $this->billing->setExpiry($service, Carbon::parse($date));
 
         return $this->ok(null, 'মেয়াদ বদলানো হয়েছে');
+    }
+
+    /** অস্থায়ী মেয়াদ: কাস্টমার কয়েক দিনের মধ্যে টাকা দেবে বলেছে (BillingService::tempExtend) */
+    public function tempExtend(Request $request, CustomerService $service): JsonResponse
+    {
+        $max = (int) BillingSettings::get('temp_extend_max_days');
+        if ($max < 1) {
+            return $this->fail('অস্থায়ী মেয়াদ বন্ধ আছে (বিলিং সেটিংস)', 409);
+        }
+        $data = $request->validate([
+            'days' => ['required', 'integer', 'between:1,'.$max],
+            'reason' => ['required', 'string', 'max:200'],
+        ], ['days.between' => "১ থেকে {$max} দিন দেওয়া যায়"]);
+        $until = $this->billing->tempExtend($service, (int) $data['days'], $data['reason'], $request->user()->can('billing.manage'));
+
+        return $this->ok(['until' => $until->toIso8601String()], 'অস্থায়ী মেয়াদ দেওয়া হয়েছে: '.$until->format('d-m-Y').' পর্যন্ত');
     }
 
     public function invoice(CustomerService $service): JsonResponse

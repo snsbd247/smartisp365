@@ -10,15 +10,16 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Services\BillingService;
 use App\Modules\Billing\Support\BillingSettings;
+use App\Modules\Billing\Support\PaymentRules;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Services\ApprovalService;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
 
 /** Studio → বিলিং */
 class BillingController extends Controller
@@ -83,12 +84,29 @@ class BillingController extends Controller
         return $this->ok(null, 'বিল বাতিল হয়েছে');
     }
 
-    public function discountInvoice(Request $request, Invoice $invoice): JsonResponse
+    /**
+     * বিল মওকুফ। একটা বিলে মোট মওকুফ সেটিংসের সীমা ছাড়ালে অনুমোদনের অনুরোধ যায় (billing.approve থাকলে লাগে না)।
+     * অনুমোদন হলে ApprovalService → BillingService::approveWaiver
+     */
+    public function waiveInvoice(Request $request, Invoice $invoice, ApprovalService $approvals): JsonResponse
     {
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01'], 'reason' => self::REASON]);
-        $this->billing->discountInvoice($invoice, (float) $data['amount'], $data['reason']);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01', 'max:9999999'], 'reason' => self::REASON]);
+        $amount = round((float) $data['amount'], 2);
+        if (! in_array($invoice->status, Invoice::OPEN, true) || $amount > $invoice->due) {
+            return $this->fail('মওকুফ বিলের বাকি টাকার চেয়ে বেশি হতে পারবে না', 409);
+        }
+        if ($approvals->hasPending('bill_waiver', $invoice)) {
+            return $this->fail('এই বিলের মওকুফের একটা অনুরোধ অনুমোদনের অপেক্ষায় আছে', 409);
+        }
+        if (! $request->user()->can('billing.approve') && $invoice->waived + $amount > (float) BillingSettings::get('waiver_approval_above')) {
+            $approvals->request('bill_waiver', $amount, $data['reason'], ['invoice_number' => $invoice->number, 'invoice_due' => $invoice->due],
+                $invoice, $invoice->customer()->withoutGlobalScopes()->first());
 
-        return $this->ok(null, 'ছাড় দেওয়া হয়েছে');
+            return $this->ok(['pending' => true], 'অঙ্কটা সীমার বেশি, তাই অনুমোদনের জন্য পাঠানো হয়েছে', [], 202);
+        }
+        $this->billing->waiveInvoice($invoice, $amount, $data['reason']);
+
+        return $this->ok(['pending' => false], 'বিল মওকুফ হয়েছে');
     }
 
     // ── পেমেন্ট ────────────────────────────────────────────
@@ -133,15 +151,7 @@ class BillingController extends Controller
 
     public function storePayment(Request $request, Customer $customer): JsonResponse
     {
-        $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:1', 'max:9999999'],
-            'method' => ['required', Rule::in(Payment::METHODS)],
-            'reference' => ['nullable', 'string', 'max:100', Rule::requiredIf(in_array($request->input('method'), ['bkash', 'nagad'], true)),
-                // একই TrxID দুবার তোলা আটকায়
-                Rule::unique('payments')->where('method', $request->input('method'))->where('status', 'verified')],
-            'paid_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'note' => ['nullable', 'string', 'max:500'],
-        ], ['reference.unique' => 'এই TrxID দিয়ে আগেই পেমেন্ট নেওয়া হয়েছে']);
+        $data = PaymentRules::validate($request);
 
         $paidAt = empty($data['paid_at']) || $data['paid_at'] === today()->toDateString() ? now() : Carbon::parse($data['paid_at'])->setTimeFrom(now());
         $payment = $this->billing->pay($customer, (float) $data['amount'], $data['method'], $request->user()->id, $paidAt, $data['reference'] ?? null, $data['note'] ?? null);
@@ -180,6 +190,8 @@ class BillingController extends Controller
             'first_due_days' => ['required', 'integer', 'between:0,60'],
             'renew_from' => ['required', 'in:payment,expiry'],
             'vat_percent' => ['required', 'numeric', 'between:0,50'],
+            'waiver_approval_above' => ['required', 'numeric', 'between:0,9999999'],
+            'temp_extend_max_days' => ['required', 'integer', 'between:0,15'],
         ]);
         $old = BillingSettings::all();
         $changed = array_filter($data, fn ($value, $key) => $value != $old[$key], ARRAY_FILTER_USE_BOTH);
