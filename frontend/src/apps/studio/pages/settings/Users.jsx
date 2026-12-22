@@ -147,7 +147,8 @@ function UserTable({ options, onEdit }) {
     {
       title: '2FA',
       key: '2fa',
-      render: (_, u) => (u.panel !== 'studio' ? '—' : u.two_factor_enabled ? <Tag color="success">{t('profile.on')}</Tag> : <Tag>{t('profile.off')}</Tag>),
+      render: (_, u) =>
+        u.panel !== 'studio' ? '—' : u.two_factor_enabled ? <Tag color="success">{t('profile.on')}</Tag> : u.two_factor_mandatory ? <Tag color="warning">{t('users.twoFactorPending')}</Tag> : <Tag>{t('profile.off')}</Tag>,
     },
     { title: t('users.lastLogin'), key: 'last_login', render: (_, u) => <DateText value={u.last_login_at} /> },
     can('users.manage') && {

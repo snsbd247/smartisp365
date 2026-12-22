@@ -58,9 +58,13 @@ class TwoFactorController extends Controller
         return $this->ok(['two_factor_enabled' => true], '2FA চালু হয়েছে');
     }
 
-    /** পাসওয়ার্ড দিয়ে 2FA বন্ধ */
+    /** পাসওয়ার্ড দিয়ে 2FA বন্ধ (যাদের রোলে বাধ্যতামূলক, তারা পারে না) */
     public function disable(Request $request): JsonResponse
     {
+        if ($request->user()->requiresTwoFactor()) {
+            return $this->fail('আপনার রোলের জন্য 2FA বাধ্যতামূলক, তাই বন্ধ করা যাবে না', 409);
+        }
+
         $data = $request->validate(['password' => ['required', 'string']], ['password.required' => 'পাসওয়ার্ড দিন']);
 
         $user = $request->user();

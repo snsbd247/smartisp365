@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import api, { AUTH_EXPIRED_EVENT, csrf } from '@/api/client'
+import api, { AUTH_EXPIRED_EVENT, AUTH_REFRESH_EVENT, csrf } from '@/api/client'
 import { ROUTER_BASENAME } from '@/config'
 import { PANELS, panelFromPath } from './panels'
 
@@ -41,15 +41,27 @@ export function AuthProvider({ children }) {
   )
 
   // কোনো API তে 401 এলে বর্তমান প্যানেল লগআউট ধরা হয় → RequireAuth লগিন পেজে পাঠাবে
+  // 403 two_factor_setup_required এলে `me` আবার আনা হয় → Studio 2FA সেটআপ পেজ দেখায়
   useEffect(() => {
-    function onExpired() {
+    const current = () => {
       const base = ROUTER_BASENAME.replace(/\/$/, '')
-      const panel = panelFromPath(window.location.pathname.slice(base.length) || '/')
+      return panelFromPath(window.location.pathname.slice(base.length) || '/')
+    }
+    function onExpired() {
+      const panel = current()
       if (panel) setUser(panel, null)
     }
+    function onRefresh() {
+      const panel = current()
+      if (panel) check(panel)
+    }
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
-  }, [setUser])
+    window.addEventListener(AUTH_REFRESH_EVENT, onRefresh)
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+      window.removeEventListener(AUTH_REFRESH_EVENT, onRefresh)
+    }
+  }, [setUser, check])
 
   return <AuthStore.Provider value={{ sessions, setUser, check }}>{children}</AuthStore.Provider>
 }

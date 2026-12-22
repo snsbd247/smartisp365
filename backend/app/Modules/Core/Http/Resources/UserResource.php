@@ -27,6 +27,7 @@ class UserResource extends JsonResource
             'role_labels' => $roles->map(fn ($r) => Panel::ROLE_LABELS[$r] ?? $r),
             'permissions' => $this->isSuperAdmin() ? Permissions::all() : $this->getAllPermissions()->pluck('name'),
             'two_factor_enabled' => (bool) $this->two_factor_enabled,
+            'two_factor_mandatory' => $this->requiresTwoFactor(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'reseller' => $this->whenLoaded('reseller', fn () => $this->reseller?->only(['id', 'name', 'balance', 'credit_limit', 'status'])),
             'created_at' => $this->created_at?->toIso8601String(),

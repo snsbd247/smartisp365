@@ -11,6 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * `panel:studio|staff|reseller|customer` — লগিন করা ইউজার এই প্যানেলের কি না যাচাই করে।
  * লগিন না থাকলে 401, অন্য প্যানেলের ইউজার হলে 403।
+ * Studio তে যাদের 2FA বাধ্যতামূলক কিন্তু চালু নেই, তারা শুধু `studio/auth/*` (me, লগআউট,
+ * পাসওয়ার্ড, 2FA সেটআপ) পায়; বাকি সব 403 + code `two_factor_setup_required`।
  */
 class EnsurePanel
 {
@@ -45,6 +47,13 @@ class EnsurePanel
         }
         if ($panel === Panel::RESELLER && ! $user->reseller?->isActive()) {
             return $this->deny('রিসেলার অ্যাকাউন্টটি সক্রিয় নয়', 403);
+        }
+        if ($panel === Panel::STUDIO && $user->needsTwoFactorSetup() && ! $request->is('api/v1/studio/auth/*')) {
+            return response()->json([
+                'success' => false,
+                'code' => 'two_factor_setup_required',
+                'message' => 'আপনার রোলের জন্য 2FA বাধ্যতামূলক। আগে 2FA চালু করুন।',
+            ], 403);
         }
         Auth::shouldUse('web');
 

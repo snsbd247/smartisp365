@@ -75,6 +75,19 @@ class User extends Authenticatable
         return $this->hasRole('super_admin');
     }
 
+    /** এই ইউজারের রোলে 2FA বাধ্যতামূলক কি না (config/auth.php → two_factor) */
+    public function requiresTwoFactor(): bool
+    {
+        return config('auth.two_factor.mandatory')
+            && $this->roles->pluck('name')->intersect(config('auth.two_factor.roles'))->isNotEmpty();
+    }
+
+    /** বাধ্যতামূলক অথচ এখনো চালু করেনি — তখন Studio তে শুধু 2FA সেটআপ করা যায় */
+    public function needsTwoFactorSetup(): bool
+    {
+        return ! $this->two_factor_enabled && $this->requiresTwoFactor();
+    }
+
     /** branch_id null হলে সব ব্রাঞ্চ, না হলে শুধু নিজের ব্রাঞ্চ */
     public function seesBranch(?int $branchId): bool
     {

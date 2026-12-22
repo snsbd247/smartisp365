@@ -6,6 +6,7 @@ import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
 import StudioLayout from './layout/StudioLayout'
+import TwoFactorGate from './TwoFactorGate'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Profile from './pages/Profile'
@@ -50,7 +51,9 @@ export default function StudioApp() {
         <Route
           element={
             <RequireAuth>
-              <StudioLayout />
+              <TwoFactorGate>
+                <StudioLayout />
+              </TwoFactorGate>
             </RequireAuth>
           }
         >

@@ -126,4 +126,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | 2FA (TOTP) বাধ্যতামূলক রোল — architecture.md §১১।
+    | এই রোলের ইউজার 2FA চালু না করা পর্যন্ত Studio তে শুধু 2FA সেটআপ, পাসওয়ার্ড বদল ও
+    | লগআউট করতে পারে (EnsurePanel)। ফোন হারালে: Studio → ইউজার → "2FA রিসেট", সুপার এডমিনের
+    | জন্য সার্ভারে `php artisan user:reset-two-factor <মোবাইল>`। শুধু জরুরি অবস্থায়
+    | .env এ TWO_FACTOR_MANDATORY=false।
+    */
+    'two_factor' => [
+        'mandatory' => (bool) env('TWO_FACTOR_MANDATORY', true),
+        'roles' => ['super_admin', 'admin', 'accountant', 'log_officer'],
+    ],
+
 ];

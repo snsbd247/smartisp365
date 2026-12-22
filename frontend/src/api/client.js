@@ -16,6 +16,8 @@ export async function csrf() {
 // সেশন শেষ হলে (401) AuthContext কে জানানো হয়; সে ঠিক প্যানেলের লগিন পেজে পাঠায়।
 // `me` চেকের মতো রিকোয়েস্টে config.skipAuthEvent = true দিলে ইভেন্ট যায় না।
 export const AUTH_EXPIRED_EVENT = 'smartisp:auth-expired'
+// 2FA বাধ্যতামূলক অথচ চালু নেই (403) → `me` আবার এনে সেটআপ পেজ দেখানো হয়
+export const AUTH_REFRESH_EVENT = 'smartisp:auth-refresh'
 
 api.interceptors.response.use(
   (res) => res,
@@ -29,6 +31,9 @@ api.interceptors.response.use(
     }
     if (response?.status === 401 && !config?.skipAuthEvent) {
       window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT))
+    }
+    if (response?.status === 403 && response.data?.code === 'two_factor_setup_required') {
+      window.dispatchEvent(new CustomEvent(AUTH_REFRESH_EVENT))
     }
     return Promise.reject(error)
   },
