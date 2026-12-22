@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-19 · ভার্সন: v0.2 (Core, resellers ও customers এর migration হয়েছে; বাকি টেবিল ডিজাইন খসড়া)
+সর্বশেষ আপডেট: 2026-12-22 · ভার্সন: v0.7 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -68,6 +68,17 @@ unique(group, key)
 ### audit_logs
 id, user_id, action (created/updated/deleted/login/restore/log_search...), auditable_type, auditable_id, old_values (json), new_values (json), ip, user_agent, created_at
 index(auditable_type, auditable_id), index(user_id, created_at)
+
+### approval_requests (খসড়া — ধাপ ১, পরে অ্যাকাউন্টসেও)
+id, type (bill_waiver / bill_adjustment / payment_void / expense / fund_transfer ...), ref_type, ref_id, customer_id null, branch_id, amount, payload (json — অনুমোদন হলে যা করা হবে), reason, status (pending / approved / rejected / cancelled), requested_by, decided_by, decided_at, decision_note
+
+### login_activities (খসড়া — ধাপ ২)
+id, panel (studio / staff / reseller / portal), user_id null, customer_id null, login (যা লেখা হয়েছিল), ip, user_agent, status (success / failed / two_factor_failed / throttled), created_at
+- অনলাইন ইউজার: Laravel এর `sessions` টেবিল (SESSION_DRIVER=database) থেকে; জোর করে লগআউট = সেই session মুছে ফেলা
+
+### user_scopes (খসড়া — ধাপ ২)
+id, user_id, scope_type (zone / area), scope_id
+- থাকলে ইউজার শুধু এই জোন/এলাকার কাস্টমার দেখে; না থাকলে আগের মতো ব্রাঞ্চ অনুযায়ী
 
 ---
 
@@ -222,6 +233,14 @@ id, customer_id, type (nid_front / nid_back / photo / agreement / other), name, 
 id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_id, debit, credit, balance_after, note, created_by, created_at
 - debit = বকেয়া বাড়ে (বিল), credit = কমে (পেমেন্ট, ডিসকাউন্ট, বাতিল)। মোছা বা বদলানো হয় না, উল্টো এন্ট্রি দিয়ে ঠিক করা হয়
 
+### reseller_package_rates (খসড়া — ধাপ ১)
+id, reseller_id, package_id, rate (রিসেলারের ব্যালেন্স থেকে এই দাম কাটা হবে), unique(reseller_id, package_id)
+- রেট থাকলে কমিশন % এর বদলে এই দাম; না থাকলে আগের মতো কমিশন
+
+### customer_services এ নতুন কলাম (খসড়া)
+- ধাপ ১: `temp_extend_until` datetime null — অস্থায়ী মেয়াদ, পার হলে আবার বন্ধ
+- ধাপ ৭ (ডেডিকেটেড ক্লায়েন্ট): `billing_mode` (prepaid / postpaid), `bandwidth_mbps`, `rate_per_mbps`, `vat_percent`, `ait_percent`
+
 ---
 
 ## ৪. Billing
@@ -264,6 +283,17 @@ id, payment_id, invoice_id, amount
 
 ### payment_gateway_transactions
 id, gateway, purpose (bill / voucher), merchant_invoice_no (unique), gateway_trx_id, amount, customer_id null, mobile null, status (initiated / success / failed / cancelled), request_payload (json), response_payload (json), verified_at
+
+### বিল মওকুফ/সমন্বয় (খসড়া — ধাপ ১)
+- `invoices` এ `waived` decimal (মওকুফ করা অঙ্ক); লেজারে `adjustment` এন্ট্রি; বড় অঙ্কে `approval_requests` দিয়ে
+- `invoice_items.item_type` এ `product` (ধাপ ৬ — পরের বিলে যোগ করা প্রোডাক্ট)
+
+### mfs_devices (খসড়া — ধাপ ৫)
+id, name, wallet (bkash / nagad / rocket), number, api_token (hashed), last_seen_at, is_active
+- পার্সোনাল নম্বরের SMS যে Android ফোন থেকে আসে
+
+### mfs_inbox_messages (খসড়া — ধাপ ৫)
+id, mfs_device_id, wallet, sender, raw_text, received_at, trx_id (unique), amount, from_number, reference, customer_id null, payment_id null, status (new / matched / approved / rejected / duplicate), handled_by, handled_at
 
 ---
 
@@ -353,6 +383,7 @@ id, name, sla_hours
 
 ### tickets [SD]
 id, number, customer_id null, customer_service_id null, category_id, subject, description, priority (low / medium / high / urgent), status (open / assigned / in_progress / resolved / closed), source (portal / phone / staff / auto), assigned_to, sla_due_at, resolved_at
+- ধাপ ৩ এ যোগ হবে (খসড়া): `rating` (১–৫), `rating_note`, `closed_at`, `reseller_id` null; source এ `reseller`
 
 ### ticket_comments
 id, ticket_id, user_id null, customer_id null, body, is_internal
@@ -375,6 +406,20 @@ id, key (bill_reminder / payment_received / expiry_notice / voucher / otp ...), 
 
 ### notification_logs
 id, channel (sms / email / telegram), to, template_key, body, status, provider_response (json), cost, sent_at
+
+### sms_batches (খসড়া — ধাপ ৪)
+id, name, filter (json — এলাকা/প্যাকেজ/বকেয়া), template_key null, body, total, sent, failed, status, created_by
+- `notification_logs` এ যোগ হবে (খসড়া): `batch_id`, `customer_id`, `provider_message_id`, `parts`, `delivered_at`; status: queued / sent / delivered / failed
+- SMS প্রোভাইডারের তথ্য `settings` এ (group `sms`, এনক্রিপ্টেড)
+
+### portal_notices (খসড়া — ধাপ ৪)
+id, title, body, type (notice / marquee), audience (all / branch / area / reseller), audience_id null, starts_at, ends_at, is_active
+
+### media_servers (খসড়া — ধাপ ৪)
+id, name, url, type (movie / ftp / live_tv / other), sort, is_active
+
+### notifications (Laravel স্ট্যান্ডার্ড — ধাপ ৪)
+প্রতিটা ইউজারের নিজের নোটিফিকেশন আর্কাইভ
 
 ---
 
@@ -405,6 +450,15 @@ id, name, mobile, address, type (bandwidth / equipment / service / other), openi
 ### vendor_bills
 id, vendor_id, bill_no, date, amount, paid, due, status, journal_entry_id
 
+### wallets / wallet_transactions (খসড়া — ধাপ ৭)
+wallets: id, user_id (কালেক্টর/স্টাফ), balance
+wallet_transactions: id, wallet_id, type (collection / settlement / adjustment), payment_id null, settlement_id null, debit, credit, balance_after, created_at
+
+### settlements (খসড়া — ধাপ ৭)
+id, user_id, amount, to_account_id (→ bank_accounts), status (pending / approved / rejected), note, approved_by, approved_at
+- কালেক্টর অফিসে টাকা জমা দিলে; অনুমোদনের পর জার্নাল
+- upstream ব্যান্ডউইথ বিল: `vendors.type = bandwidth` এর `vendor_bills`
+
 ---
 
 ## ১২. Inventory
@@ -433,6 +487,19 @@ id, po_no, vendor_id, date, status (draft / ordered / received / cancelled), tot
 
 ### purchase_order_items
 id, purchase_order_id, product_id, quantity, unit_price, received_qty
+
+### vendor_payments (খসড়া — ধাপ ৬)
+id, vendor_id, purchase_order_id null, date, amount, method, reference, note, created_by
+
+### product_sales (খসড়া — ধাপ ৬)
+id, sale_no, customer_id null, warehouse_id, date, subtotal, discount, total, paid, due, payment_mode (cash / add_to_bill), invoice_id null, payment_id null, note, created_by
+
+### product_sale_items (খসড়া — ধাপ ৬)
+id, product_sale_id, product_id, inventory_serial_id null, quantity, unit_price, cost_price, amount
+
+### customer_devices (খসড়া — ধাপ ৬)
+id, customer_id, customer_service_id null, product_id, inventory_serial_id null, type (onu / router / other), ownership (free / rent / sold), deposit, monthly_rent, installed_at, installed_by, returned_at, status (installed / replaced / returned / lost), note
+- প্রোফাইলের "ডিভাইস ও ONU" ট্যাব ও ONU এর ইতিহাস এখান থেকে; ধাপ ৯ এ `onus` এর সাথে সিরিয়াল মিলিয়ে লাইভ সিগন্যাল
 
 ---
 
@@ -538,3 +605,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-20 | v0.5 | নতুন টেবিল `packages`, `customer_documents`, `customer_services`, `invoices`, `invoice_items`, `payments`, `payment_allocations`, `customer_transactions`; `customers.balance`। খসড়ার তুলনায়: `packages.validity_days` → `validity` + `validity_unit` (month/day/hour); `invoices` এ `paid_at`, `previous_expiry_at`, `note`, `created_by` (soft delete নয়, বাতিল = status); `payments` এ `unallocated`, `reference`, বাতিলের তিন কলাম, status verified/void; `invoice_items.item_type` এ `previous_due`; `customer_documents.name`। permission `customers`, `kyc`, `packages`, `billing` (`billing.collect` সহ)। |
 | 2026-12-20 | v0.6 | নতুন টেবিল `reseller_transactions`। permission `resellers.view`, `resellers.manage`। |
 | 2026-12-20 | v0.4 | নতুন টেবিল `alerts`, `server_metrics`। খসড়ার `device_alerts` বাদ, সব অ্যালার্ট `alerts` এ। permission `health.view`, `health.manage`। |
+| 2026-12-22 | v0.7 (খসড়া) | ফাইনাল প্ল্যানের নতুন খসড়া টেবিল: `approval_requests`, `login_activities`, `user_scopes`, `reseller_package_rates`, `mfs_devices`, `mfs_inbox_messages`, `sms_batches`, `portal_notices`, `media_servers`, `wallets`, `wallet_transactions`, `settlements`, `vendor_payments`, `product_sales`, `product_sale_items`, `customer_devices`; `customer_services`, `invoices`, `invoice_items`, `tickets`, `notification_logs` এ নতুন কলামের খসড়া। কোনো migration হয়নি। 2FA বাধ্যতামূলক করায় টেবিল বদলায়নি। |

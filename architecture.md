@@ -145,23 +145,24 @@ smartisp365/
 ### Backend (Laravel) মডিউল কাঠামো
 ```
 backend/app/Modules/
-├── Core/          # Auth, User, Role, Branch, Zone, Area, Setting, AuditLog
+├── Core/          # Auth (2FA সহ), User, Role, Branch, Zone, Area, Setting, AuditLog, Console; অনুমোদন ব্যবস্থা (ধাপ ১), লগিন ইতিহাস (ধাপ ২)
 ├── Monitoring/    # সার্ভার হেলথ: Probe (মাপ নেয়), HealthMonitor (বিচার করে), DatabaseWatch, ServerMetric
 ├── Backup/        # Models, Services (BackupService, RestoreService), Support (Cipher, Database, Drive, BackupKey), Jobs, Console
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
-├── Billing/       # Invoice, Payment, Ledger
-├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook
+├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড; মওকুফ/সমন্বয় ও স্টেটমেন্ট (ধাপ ১)
+├── Report/        # রিপোর্ট (ধাপ ২)
+├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook, পার্সোনাল bKash/Nagad ইনবক্স (ধাপ ৫)
 ├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
 ├── Olt/           # OLT, PON, ONU, Driver
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
 ├── Support/       # Ticket, ConnectionRequest, WorkOrder
-├── Accounts/
-├── Inventory/
+├── Inventory/     # প্রোডাক্ট, পারচেজ, স্টক, সিরিয়াল, কাস্টমারের কাছে বিক্রি ও ডিভাইস (ধাপ ৬)
+├── Accounts/      # জার্নাল, হিসাব, আয়-খরচ, ওয়ালেট ও settlement, upstream ও ডেডিকেটেড বিল (ধাপ ৭)
 ├── Hrm/
 ├── Cms/           # Website
-└── Notification/  # Alert, AlertCenter, Telegram (তৈরি); SMS, Email পরে
+└── Notification/  # Alert, AlertCenter, Telegram (তৈরি); SMS, টেমপ্লেট, পোর্টালের নোটিশ (ধাপ ৪); Email (ধাপ ১৪)
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -176,7 +177,7 @@ frontend/src/
 │   ├── AuthContext.jsx  # AuthProvider (সব প্যানেলের সেশন), PanelProvider, useAuth()
 │   └── RequireAuth.jsx  # লগিন না থাকলে নিজের প্যানেলের লগিন পেজে
 ├── apps/
-│   ├── studio/     # এডমিন প্যানেল → /studio (StudioApp, menu.jsx, layout/, pages/ — Login, Dashboard, Profile)
+│   ├── studio/     # এডমিন প্যানেল → /studio (StudioApp, menu.jsx, layout/, pages/ — Login, Dashboard, Profile; TwoFactorGate)
 │   ├── portal/     # কাস্টমার পোর্টাল → লগিন /login (PortalLogin), পোর্টাল /account (PortalApp)
 │   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp)
 │   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
@@ -184,11 +185,12 @@ frontend/src/
 │   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
 ├── components/     # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
 │                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin
-├── api/client.js   # axios: /api/v1, withCredentials + XSRF, 419 এ CSRF নিয়ে একবার retry, 401 এ auth-expired ইভেন্ট
+├── api/client.js   # axios: /api/v1, withCredentials + XSRF, 419 এ CSRF নিয়ে একবার retry, 401 এ auth-expired ইভেন্ট, 403 `two_factor_setup_required` এ auth-refresh ইভেন্ট
 └── i18n/           # bn.js, en.js
 ```
 - **প্যানেলভিত্তিক auth:** প্রতিটি অ্যাপ `<PanelProvider panel="...">` দিয়ে মোড়ানো। `useAuth()` সেই প্যানেলের `/{panel}/auth/me` একবার চেক করে, আর `login`, `verifyTwoFactor`, `logout`, `changePassword` দেয়। একটা প্যানেলে লগিন থাকলে অন্য প্যানেলে আলাদা লগিন লাগে।
 - **সেশন শেষ (401):** `api/client.js` একটা ইভেন্ট পাঠায়, AuthContext বর্তমান URL দেখে সেই প্যানেলের ইউজার মুছে দেয়, তখন `RequireAuth` লগিন পেজে নিয়ে যায়। লগিনের পর আগের পেজে ফেরত আসে।
+- **2FA বাকি (403):** Studio API `code: two_factor_setup_required` দিলে `api/client.js` `smartisp:auth-refresh` ইভেন্ট পাঠায়, AuthContext `me` আবার আনে, আর `apps/studio/TwoFactorGate.jsx` পুরো পেজে 2FA সেটআপ দেখায়। নিয়ম §১১ এ।
 - **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এর `PAGES` ম্যাপে key → lazy component যোগ করুন। `perm` দিলে অনুমতি ছাড়া মেনু লুকানো থাকে আর সরাসরি URL এ 403 দেখায়।
 - **শেয়ার্ড কম্পোনেন্ট:** `DataTable` (সার্ভার পেজিনেশন + ফিল্টার), `FormDrawer` (ফর্ম + সার্ভারের 422 এরর), `PageHeader`, `StatusTag`, `DateText`; `hooks/useCompany` (কোম্পানির নাম/লোগো); `useAuth().can('users.manage')`।
 - **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে।
@@ -413,7 +415,11 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 
 ## ১১. নিরাপত্তা
 
-- 2FA (TOTP) — Admin, Accountant, Log Officer, Super Admin এর জন্য বাধ্যতামূলক
+- 2FA (TOTP) — Super Admin, Admin, Accountant, Log Officer এর জন্য বাধ্যতামূলক ✔
+  - নিয়ম `config/auth.php` → `two_factor`: `mandatory` (`.env` এ `TWO_FACTOR_MANDATORY`, ডিফল্ট true; `phpunit.xml` এ false) ও `roles`
+  - `User::requiresTwoFactor()` / `needsTwoFactorSetup()`; 2FA চালু না থাকলে `EnsurePanel` Studio এর `api/v1/studio/auth/*` ছাড়া সব রিকোয়েস্টে 403 `code: two_factor_setup_required` দেয়
+  - এই রোল 2FA বন্ধ করতে পারে না (409); `UserResource` এ `two_factor_mandatory`
+  - রিকভারি: অন্য এডমিন ইউজার পেজ থেকে রিসেট, অথবা সার্ভারে `php artisan user:reset-two-factor <মোবাইল/ইমেইল>` (নিশ্চিত করতে হয়, audit log এ `two_factor_reset`)
 - Rate limiting (login, OTP, payment, public API)
 - ডিভাইস ক্রেডেনশিয়াল, NID, ব্যাকআপ — encrypted
 - Audit log — সব write অপারেশন, লগ সার্চ, রিস্টোর
