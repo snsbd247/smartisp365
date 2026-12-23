@@ -34,8 +34,9 @@ class CustomerResource extends JsonResource
             'documents' => $kyc ? $this->documents->map->only(['id', 'type', 'name', 'mime', 'size', 'created_at']) : [],
             'services' => $this->services->map(fn ($s) => $s->only([
                 'id', 'package_id', 'connection_type', 'username', 'ip_address', 'mac_address', 'monthly_fee', 'discount',
-                'billing_day', 'grace_days', 'status', 'suspend_reason',
+                'billing_day', 'grace_days', 'status', 'suspend_reason', 'router_id', 'sync_status',
             ]) + [
+                'is_online' => $s->router_id ? $s->is_online : null,
                 'package' => $s->package->name,
                 'fee' => round($s->fee() - $s->discount, 2),
                 'speed' => [$s->package->download_kbps, $s->package->upload_kbps],

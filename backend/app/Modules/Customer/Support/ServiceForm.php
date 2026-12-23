@@ -3,6 +3,8 @@
 namespace App\Modules\Customer\Support;
 
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Network\Models\Router;
+use App\Modules\Network\Support\NetworkSettings;
 use App\Modules\Package\Models\Package;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,10 +30,17 @@ final class ServiceForm
             'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'billing_day' => ['nullable', 'integer', 'between:1,28'],
             'grace_days' => ['nullable', 'integer', 'between:0,60'],
+            'router_id' => ['sometimes', 'nullable', 'integer', Rule::exists('routers', 'id')->whereNull('deleted_at')],
         ], ['username.regex' => 'ইউজারনেমে শুধু ইংরেজি অক্ষর, সংখ্যা ও . _ @ - দেওয়া যাবে']);
 
         if (! $package->isRecurring()) {
             throw ValidationException::withMessages(['package_id' => 'এটি ভাউচারের প্যাকেজ, কানেকশনে দেওয়া যাবে না']);
+        }
+        if (! $request->user()?->can('customers.manage')) {
+            unset($data['router_id']); // রিসেলার রাউটার বাছে না
+        }
+        if (! $service && empty($data['router_id'])) {
+            $data['router_id'] = self::defaultRouter();
         }
         $data['discount'] = (float) ($data['discount'] ?? 0);
         $data['grace_days'] = (int) ($data['grace_days'] ?? 0);
@@ -40,5 +49,14 @@ final class ServiceForm
         }
 
         return $data + ['connection_type' => $type];
+    }
+
+    /** না বাছলে: সেটিংসের রাউটার, অথবা একটাই থাকলে সেটা */
+    private static function defaultRouter(): ?int
+    {
+        $routers = Router::withoutGlobalScope('branch')->where('is_active', true)->pluck('id');
+        $default = NetworkSettings::get('default_router_id');
+
+        return $routers->contains($default) ? $default : ($routers->count() === 1 ? $routers->first() : null);
     }
 }

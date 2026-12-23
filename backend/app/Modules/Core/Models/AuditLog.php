@@ -25,6 +25,10 @@ use App\Modules\Inventory\Models\PurchaseOrder;
 use App\Modules\Inventory\Models\Vendor;
 use App\Modules\Inventory\Models\VendorPayment;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Network\Models\HotspotVoucherBatch;
+use App\Modules\Network\Models\HotspotVoucherSale;
+use App\Modules\Network\Models\IpPool;
+use App\Modules\Network\Models\Router;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Package\Models\Package;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +73,10 @@ class AuditLog extends Model
         'dedicated_client' => DedicatedClient::class,
         'dedicated_invoice' => DedicatedInvoice::class,
         'dedicated_payment' => DedicatedPayment::class,
+        'router' => Router::class,
+        'ip_pool' => IpPool::class,
+        'voucher_batch' => HotspotVoucherBatch::class,
+        'voucher_sale' => HotspotVoucherSale::class,
     ];
 
     protected $guarded = [];

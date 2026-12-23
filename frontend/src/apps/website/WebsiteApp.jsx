@@ -16,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import { useCompany } from '@/hooks/useCompany'
+import Hotspot, { Unpaid } from './Hotspot'
 import QuickPay, { QuickPayResult } from './QuickPay'
 
 // domainname.com/ — ওয়েবসাইট (ফেজ ১: প্রাথমিক হোম পেজ, ফেজ ১০: পূর্ণ CMS)
@@ -213,6 +214,8 @@ export default function WebsiteApp() {
         <Route index element={<Home />} />
         <Route path="pay" element={<QuickPay />} />
         <Route path="pay/result" element={<QuickPayResult />} />
+        <Route path="hotspot" element={<Hotspot />} />
+        <Route path="unpaid" element={<Unpaid />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </div>

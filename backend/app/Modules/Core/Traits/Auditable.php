@@ -16,7 +16,7 @@ trait Auditable
         static::updated(function ($model) {
             $changes = $model->getChanges();
             unset($changes['updated_at'], $changes['last_login_at'], $changes['last_login_ip'],
-                $changes['portal_last_login_at'], $changes['remember_token']);
+                $changes['portal_last_login_at'], $changes['remember_token'], $changes['sync_status'], $changes['sync_error']);
             if (! $changes) {
                 return;
             }

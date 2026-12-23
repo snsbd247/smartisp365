@@ -8,9 +8,11 @@ import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
+import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { useRouters } from '@/hooks/useRouters'
 import { download } from '@/utils/download'
 import { BulkExtendDrawer, BulkPackageDrawer } from './BulkDrawers'
 import { CUSTOMER_STATUSES } from './constants'
@@ -25,6 +27,7 @@ export default function CustomerList() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { data: options } = useCustomerOptions()
+  const { data: routers } = useRouters()
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [open, setOpen] = useState(null) // blank-form / extend / package
@@ -83,7 +86,7 @@ export default function CustomerList() {
     {
       title: t('cust.package'),
       key: 'package',
-      render: (_, c) => c.services.map((s) => <div key={s.id}>{[s.package, s.username].filter(Boolean).join(' · ')}</div>),
+      render: (_, c) => c.services.map((s) => <div key={s.id}><OnlineTag online={s.is_online} dot /> {[s.package, s.username].filter(Boolean).join(' · ')}</div>),
     },
     { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
     { title: t('bill.balance'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} /> },
@@ -142,6 +145,8 @@ export default function CustomerList() {
             {select('zone_id', t('locations.zone'), named(zones), (v) => set({ zone_id: v, area_id: null }))}
             {filters.zone_id && select('area_id', t('locations.area'), named(areas))}
             {select('package_id', t('cust.package'), named(options?.packages))}
+            {routers?.length > 0 && select('online', t('net.line'), ['1', '0'].map((value) => ({ value, label: t(value === '1' ? 'net.online' : 'net.offline') })))}
+            {routers?.length > 1 && select('router_id', t('net.router'), named(routers))}
             {select('expiring_days', t('cust.expiringSoon'), [0, 3, 7].map((n) => ({ value: String(n), label: n ? t('cust.withinDays', { n }) : t('cust.today') })))}
           </>
         }

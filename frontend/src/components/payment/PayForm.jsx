@@ -27,7 +27,7 @@ export function GatewayName({ gateway, label, sandbox }) {
 }
 
 // বড় বোতামের মতো মাধ্যম বাছাই (Form.Item এর ভেতরে value/onChange)
-function GatewayPicker({ gateways, value, onChange }) {
+export function GatewayPicker({ gateways, value, onChange }) {
   const { t } = useTranslation()
   return (
     <div role="radiogroup" style={{ display: 'grid', gap: 8 }}>

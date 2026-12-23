@@ -9,11 +9,14 @@ import { useAuth } from '@/auth/AuthContext'
 import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
+import OnlineTag from '@/components/OnlineTag'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { useRouters } from '@/hooks/useRouters'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
+import ServiceNetwork from '../network/ServiceNetwork'
 
 // প্রোফাইল → কানেকশন
 export default function ServicesTab({ customer, openNew, onOpened }) {
@@ -25,6 +28,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
   const [expiry, setExpiry] = useState(null)
   const [temp, setTemp] = useState(null)
   const { data: options } = useCustomerOptions()
+  const { data: routers } = useRouters()
   const maxTempDays = options?.billing?.temp_extend_max_days || 0
   const manage = can('customers.manage')
   // অস্থায়ী মেয়াদ: বিল নেয় এমন ইউজার; বিল দেওয়ার আগে একবার, আবার দিতে billing.manage
@@ -78,6 +82,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                   {s.package}
                   <Tag>{t(`pkg.types.${s.connection_type}`)}</Tag>
                   <StatusTag status={s.status} />
+                  <OnlineTag online={s.is_online} />
                   {s.suspend_reason && <Typography.Text type="danger">{t(`cust.suspendReason.${s.suspend_reason}`)}</Typography.Text>}
                   {s.temp_extend_until && <Tag color="orange">{t('bill.tempUntil', { date: dayjs(s.temp_extend_until).format('DD-MM-YYYY') })}</Tag>}
                 </Space>
@@ -97,6 +102,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                   ['cust.graceDays', s.grace_days],
                 ].map(([label, value]) => ({ key: label, label: t(label), children: value || '—' }))}
               />
+              {routers?.length > 0 && <ServiceNetwork service={s} />}
               <Space wrap style={{ marginTop: 12 }}>
                 {manage && <Button onClick={() => setEditing(s)}>{t('common.edit')}</Button>}
                 {manage && s.username && <Button onClick={() => showPassword(s)}>{t('cust.showPassword')}</Button>}
@@ -221,6 +227,7 @@ function ServiceDrawer({ customer, service, onClose }) {
 function ServiceFields({ customer, service, options }) {
   const { t } = useTranslation()
   const form = Form.useFormInstance()
+  const { data: routers } = useRouters()
   const isNew = !service.id
   const packageId = Form.useWatch('package_id', form)
   const pkg = options.packages.find((p) => p.id === packageId)
@@ -268,6 +275,16 @@ function ServiceFields({ customer, service, options }) {
               </Form.Item>
             </Col>
           </Row>
+          {(routers?.length > 0 || service.router_id) && (
+            <Form.Item name="router_id" label={t('net.router')} extra={isNew && t('net.routerFieldHelp')}>
+              <Select
+                allowClear
+                placeholder={t(isNew ? 'net.routerDefault' : 'net.sum.no_router')}
+                showSearch={{ optionFilterProp: 'label' }}
+                options={(routers ?? []).map((r) => ({ value: r.id, label: `${r.name}${r.mode === 'monitor' ? ` (${t('net.mode.monitor')})` : ''}` }))}
+              />
+            </Form.Item>
+          )}
           {billed && (
             <>
               <Row gutter={12}>

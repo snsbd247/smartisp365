@@ -2,10 +2,11 @@
 
 namespace App\Modules\Customer\Http\Resources;
 
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Modules\Customer\Models\Customer */
+/** @mixin Customer */
 class CustomerListResource extends JsonResource
 {
     public function toArray(Request $request): array
@@ -27,6 +28,7 @@ class CustomerListResource extends JsonResource
                 'username' => $service->username,
                 'status' => $service->status,
                 'expiry_at' => $service->expiry_at?->toIso8601String(),
+                'is_online' => $service->router_id ? $service->is_online : null, // null = রাউটার নেই, জানা যায় না
             ]),
             'created_at' => $this->created_at->toIso8601String(),
         ];

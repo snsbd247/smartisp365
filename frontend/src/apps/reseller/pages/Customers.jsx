@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
+import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { CUSTOMER_STATUSES } from '@/apps/studio/pages/customers/constants'
@@ -66,7 +67,7 @@ export default function Customers({ recharge }) {
               </>
             ),
           },
-          { title: t('cust.package'), key: 'package', render: (_, c) => c.services.map((s) => <div key={s.id}>{[s.package, s.username].filter(Boolean).join(' · ')}</div>) },
+          { title: t('cust.package'), key: 'package', render: (_, c) => c.services.map((s) => <div key={s.id}><OnlineTag online={s.is_online} dot /> {[s.package, s.username].filter(Boolean).join(' · ')}</div>) },
           { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
           { title: t('bill.due'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} /> },
           { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} /> },

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Modules\Accounts\Services\AutoPoster;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\LoginRecorder;
+use App\Modules\Network\Services\RouterSync;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -24,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn ($user) => $user instanceof User && $user->hasRole('super_admin') ? true : null);
 
         AutoPoster::listen(); // টাকা ও মালের লেনদেন থেকে জার্নাল (architecture.md §৭ ট)
+        RouterSync::listen(); // কানেকশন বদলালে রাউটারে পাঠানো (architecture.md §৭ ঠ)
 
         $tooMany = fn () => response()->json([
             'success' => false,
@@ -47,6 +49,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by('public|'.$request->ip())->response($tooMany));
         RateLimiter::for('pay-status', fn (Request $request) => Limit::perMinute(240)->by('pay-status|'.$request->ip())->response($tooMany));
         RateLimiter::for('device', fn (Request $request) => Limit::perMinute(120)->by('device|'.$request->ip())->response($tooMany));
+
+        // লাইভ গতির গ্রাফ: প্রতি ২–৩ সেকেন্ডে এক বিন্দু
+        RateLimiter::for('live', fn (Request $request) => Limit::perMinute(90)->by('live|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))->response($tooMany));
 
         RateLimiter::for('sensitive', fn (Request $request) => Limit::perMinute(10)
             ->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip())->response($tooMany));

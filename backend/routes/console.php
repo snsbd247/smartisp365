@@ -34,9 +34,14 @@ Schedule::command('payments:verify')->everyFiveMinutes()->withoutOverlapping(10)
 Schedule::command('accounts:sync')->everyTenMinutes()->withoutOverlapping(30);
 Schedule::command('accounts:monthly')->dailyAt('01:30')->withoutOverlapping(60);
 
+// রাউটারের অবস্থা, অনলাইন তালিকা ও ব্যবহার (ধাপ ৮); কত মিনিট পরপর তা সেটিংসে
+Schedule::command('network:poll')->everyMinute()->withoutOverlapping(10);
+
 // আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।
 // SMS এর worker আলাদা, যাতে লম্বা ব্যাকআপ চলার সময়ও SMS আটকে না থাকে।
 if (config('queue.default') === 'database') {
+    // রাউটারের কাজ আগে: বিল দিলে লাইন যেন এক মিনিটের মধ্যে চালু হয়
+    Schedule::command('queue:work --queue=network --stop-when-empty --tries=1 --timeout=1750')->everyMinute()->withoutOverlapping(30);
     Schedule::command('queue:work --queue=notifications --stop-when-empty --tries=3 --timeout=3550')->everyMinute()->withoutOverlapping(60);
     Schedule::command('queue:work --queue=backup,default --stop-when-empty --tries=1 --timeout=7200')->everyMinute()->withoutOverlapping(240);
 }

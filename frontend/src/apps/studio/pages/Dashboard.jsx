@@ -10,6 +10,7 @@ import {
   RiseOutlined,
   TeamOutlined,
   WarningOutlined,
+  WifiOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
@@ -28,7 +29,6 @@ const CUSTOMER_STATUSES = ['active', 'suspended', 'pending', 'free', 'left']
 const INVOICE_STATUSES = ['unpaid', 'partial', 'paid', 'cancelled']
 
 // কাস্টমার, টাকা, এলাকা, রিসেলার, অ্যালার্ট ও ব্যাকআপের অবস্থা; অনুমতি না থাকলে ওই অংশ দেখায় না।
-// অনলাইন সংখ্যা ফেজ ৩ (রাউটার), টিকেট ফেজ ৮।
 export default function Dashboard() {
   const { t } = useTranslation()
   const { can } = useAuth()
@@ -47,7 +47,7 @@ export default function Dashboard() {
   const { data: backup } = useBackupStatus({ enabled: can('backup.view') })
   const { data: alerts } = useActiveAlerts(can('health.view'))
 
-  const { customers, billing, tickets } = stats ?? {}
+  const { customers, billing, tickets, network } = stats ?? {}
   const byStatus = customers?.by_status ?? {}
   // বন্ধ (left) কাস্টমার মোট সংখ্যায় ধরা হয় না
   const running = Object.entries(byStatus).reduce((sum, [status, n]) => sum + (status === 'left' ? 0 : n), 0)
@@ -61,6 +61,7 @@ export default function Dashboard() {
       note: t('dashboard.newLeft', { n: customers.new_this_month, left: customers.left_this_month }),
     },
     customers && { key: 'activeCustomers', icon: <CheckCircleOutlined />, value: byStatus.active ?? 0, to: '/studio/customers?status=active', note: t('dashboard.suspended', { n: byStatus.suspended ?? 0 }) },
+    network && { key: 'onlineNow', icon: <WifiOutlined />, value: network.online, to: '/studio/network/services', note: t('dashboard.offlineN', { n: network.offline }) },
     customers && { key: 'expiringSoon', icon: <ClockCircleOutlined />, value: customers.expiring_3_days, to: '/studio/customers?expiring_days=3' },
     billing && { key: 'todayCollection', icon: <DollarOutlined />, value: money(billing.today), to: '/studio/billing/payments' },
     billing && { key: 'monthCollection', icon: <RiseOutlined />, value: money(billing.month), to: '/studio/billing/payments' },
@@ -68,8 +69,8 @@ export default function Dashboard() {
     tickets && { key: 'openTickets', icon: <CustomerServiceOutlined />, value: tickets.active, to: '/studio/support/tickets', note: t('dashboard.ticketsOverdue', { n: tickets.overdue }) },
     tickets && { key: 'resolvedToday', icon: <FileDoneOutlined />, value: tickets.resolved_today, to: '/studio/support/tickets?view=all', note: t('dashboard.ticketsUnassigned', { n: tickets.unassigned }) },
   ].filter(Boolean)
-  // ৭-৮টি কার্ড হলে এক সারিতে ৪টি
-  const kpiSpan = kpis.length > 6 ? 6 : 8
+  // ৭-৮টি কার্ড হলে এক সারিতে ৪টি, নয়তো ৩টি
+  const kpiSpan = kpis.length > 6 && kpis.length !== 9 ? 6 : 8
 
   const attention = [
     ...(stats?.attention ?? []),

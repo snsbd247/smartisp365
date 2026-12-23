@@ -18,6 +18,7 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\VendorPayment;
 use App\Modules\Inventory\Models\VendorTransaction;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Network\Models\HotspotVoucherSale;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -33,6 +34,7 @@ class AutoPoster
     public const SOURCES = [
         'customer' => CustomerTransaction::class, 'reseller' => ResellerTransaction::class, 'vendor' => VendorTransaction::class,
         'stock' => StockMovement::class, 'sale' => ProductSale::class, 'device' => CustomerDevice::class,
+        'hotspot' => HotspotVoucherSale::class,
     ];
 
     /** বিলের লাইনের ধরন → আয়ের খাত */
@@ -72,6 +74,7 @@ class AutoPoster
             $row instanceof StockMovement => $this->stock($row),
             $row instanceof ProductSale => $this->sale($row->id),
             $row instanceof CustomerDevice => $this->device($row->id),
+            $row instanceof HotspotVoucherSale => $this->hotspot($row->id),
             default => null,
         };
     }
@@ -265,6 +268,18 @@ class AutoPoster
         if ($sale->status === 'cancelled') {
             $this->journal->reverse("ps:{$id}:cancel", "ps:{$id}", $sale->cancelled_at ?? $sale->updated_at, "বিক্রি {$sale->sale_no} বাতিল: {$sale->cancel_reason}");
         }
+    }
+
+    /** Hotspot ভাউচার বিক্রি (অনলাইনেরটা গেটওয়ের হিসাবে) */
+    private function hotspot(int $id): void
+    {
+        $sale = HotspotVoucherSale::find($id);
+        if (! $sale || $sale->amount <= 0 || $this->journal->has("hv:{$id}")) {
+            return;
+        }
+        [$account, $who] = $sale->gateway_transaction_id ? [$this->router->forMethod("gw_{$sale->method}", $sale->branch_id)->account_id, null]
+            : $this->router->received($sale->method, $sale->created_by, $sale->branch_id, $sale->money_account_id);
+        $this->journal->post("hv:{$id}", 'sale', $sale->date, "Hotspot ভাউচার বিক্রি {$sale->sale_no} ({$sale->quantity} টা)", [[$account, $sale->amount, $who], ['internet_income', -$sale->amount]], $sale->branch_id, $sale->created_by);
     }
 
     /** ডিভাইসের জামানত নেওয়া ও ফেরত (বিলে নিলে বিলের এন্ট্রিতে, বকেয়ায় সমন্বয় করলে পেমেন্টের এন্ট্রিতে) */

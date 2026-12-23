@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Payment\Models\GatewayTransaction;
 use App\Modules\Payment\Services\GatewaySettings;
 use App\Modules\Payment\Services\OnlinePaymentService;
@@ -113,8 +114,19 @@ class PayController extends Controller
             'created_at' => $trx->created_at?->toIso8601String(),
             'customer' => $trx->customer ? ['code' => $trx->customer->code, 'name' => self::mask($trx->customer->name)] : null,
             'due' => $trx->status === 'success' && $trx->customer ? max(0.0, (float) $trx->customer->balance) : null,
+            'purpose' => $trx->purpose,
+            'voucher' => $trx->purpose === 'hotspot' && $trx->status === 'success' ? self::voucher($trx) : null,
             'error' => in_array($trx->status, ['failed', 'cancelled', 'expired'], true) ? $trx->error : null,
         ]);
+    }
+
+    /** কেনা WiFi কোড; ready = রাউটারে পৌঁছেছে, এখন লগিন করা যাবে */
+    private static function voucher(GatewayTransaction $trx): ?array
+    {
+        $voucher = HotspotVoucher::with('package')->whereRelation('sale', 'gateway_transaction_id', $trx->id)->first();
+
+        return $voucher ? ['code' => $voucher->code, 'package' => $voucher->package->name, 'validity' => $voucher->package->validity, 'validity_unit' => $voucher->package->validity_unit,
+            'ready' => $voucher->sync_status === 'synced'] : null;
     }
 
     /** টেস্ট গেটওয়ের পেজ — "সফল / ব্যর্থ / বাতিল" (শুধু PAYMENT_TEST_GATEWAY=true হলে) */
@@ -127,7 +139,7 @@ class PayController extends Controller
         $callback = e($trx->meta['callback'] ?? '');
         $company = e((string) (Setting::get('company', 'name') ?: config('app.name')));
         $amount = e(number_format($trx->amount, 2));
-        $who = e(($trx->customer?->code ?? '').' · '.self::mask((string) $trx->customer?->name));
+        $who = e($trx->customer ? $trx->customer->code.' · '.self::mask($trx->customer->name) : 'WiFi ভাউচার');
         $button = fn (string $status, string $label, string $color) => "<a href=\"{$callback}?status={$status}\" style=\"display:block;margin:10px 0;padding:14px;border-radius:8px;background:{$color};color:#fff;text-decoration:none;font-size:17px\">{$label}</a>";
         $buttons = $button('success', 'সফল পেমেন্ট', '#2e7d32').$button('failure', 'ব্যর্থ পেমেন্ট', '#c62828').$button('cancel', 'বাতিল', '#757575');
         $ref = e($trx->ref);

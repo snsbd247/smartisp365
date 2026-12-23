@@ -5,6 +5,7 @@ namespace App\Modules\Payment\Services;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Services\BillingService;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Network\Services\VoucherService;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Services\AlertCenter;
 use App\Modules\Payment\Models\GatewayTransaction;
@@ -45,12 +46,31 @@ class OnlinePaymentService
             throw ValidationException::withMessages(['amount' => "৳{$settings['min_amount']} থেকে ৳{$settings['max_amount']} এর মধ্যে দিন"]);
         }
 
-        $trx = GatewayTransaction::create([
-            'ref' => self::newRef(), 'gateway' => $gateway, 'sandbox' => GatewaySettings::sandbox($gateway), 'source' => $source,
-            'customer_id' => $customer->id, 'amount' => $amount, 'ip' => $ip,
-            'meta' => ['return' => $base.($source === 'portal' ? '/account/pay/result' : '/pay/result')],
-        ]);
-        $trx->update(['meta' => ['return' => $trx->meta['return'].'?ref='.$trx->ref]]);
+        return $this->open($customer, ['source' => $source, 'customer_id' => $customer->id], $amount, $gateway, $base, $ip, $source === 'portal' ? '/account/pay/result' : '/pay/result');
+    }
+
+    /**
+     * Hotspot ভাউচার কেনা (কাস্টমার নয় এমন কেউ); সফল হলে VoucherService::sellOnline কোড বানায়।
+     *
+     * @param  array{package_id: int, package: string, router_id: int, mobile: string}  $hotspot
+     * @return array{0: GatewayTransaction, 1: string}
+     */
+    public function startVoucher(array $hotspot, float $amount, string $gateway, string $base, ?string $ip): array
+    {
+        if (! in_array($gateway, array_column(GatewaySettings::available(), 'name'), true)) {
+            throw ValidationException::withMessages(['gateway' => 'এই মাধ্যমে এখন পরিশোধ করা যাচ্ছে না']);
+        }
+        $buyer = (new Customer)->forceFill(['code' => 'WIFI', 'name' => 'Hotspot', 'mobile' => $hotspot['mobile']]); // শুধু গেটওয়ের ফর্মের জন্য, সংরক্ষণ হয় না
+
+        return $this->open($buyer, ['source' => 'hotspot', 'purpose' => 'hotspot', 'meta' => ['hotspot' => $hotspot]], round($amount, 2), $gateway, $base, $ip, '/pay/result');
+    }
+
+    /** @return array{0: GatewayTransaction, 1: string} */
+    private function open(Customer $customer, array $fields, float $amount, string $gateway, string $base, ?string $ip, string $result): array
+    {
+        $ref = self::newRef();
+        $trx = GatewayTransaction::create(['ref' => $ref, 'gateway' => $gateway, 'sandbox' => GatewaySettings::sandbox($gateway), 'amount' => $amount, 'ip' => $ip,
+            'meta' => ($fields['meta'] ?? []) + ['return' => "{$base}{$result}?ref={$ref}"]] + $fields);
         try {
             $start = GatewaySettings::gateway($gateway)->start($trx, $customer, [
                 'callback' => "{$base}/api/v1/pay/callback/{$gateway}/{$trx->ref}",
@@ -156,6 +176,13 @@ class OnlinePaymentService
                 // টাকা হয়তো কেটেছে অথচ জমা হয়নি — অফিসকে জানানো
                 $this->alerts->raise("payment:review:{$trx->ref}", 'online_payment', Alert::WARNING,
                     "অনলাইন পেমেন্ট {$trx->ref} হাতে দেখতে হবে: {$problem}");
+
+                return $trx;
+            }
+
+            if ($trx->purpose === 'hotspot') {
+                app(VoucherService::class)->sellOnline($trx);
+                $trx->update($base + ['status' => 'success', 'gateway_trx_id' => $result->trxId, 'payer' => $result->payer, 'meta' => $meta, 'error' => null, 'completed_at' => now()]);
 
                 return $trx;
             }

@@ -11,6 +11,7 @@ use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Network\Models\Router;
 use App\Modules\Support\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +33,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $money = $user->can('billing.view');
         $data = ['customers' => null, 'billing' => null, 'areas' => null, 'resellers' => null, 'expiring' => null, 'recent_payments' => null,
-            'tickets' => null, 'attention' => []];
+            'tickets' => null, 'network' => null, 'attention' => []];
 
         if ($user->can('customers.view')) {
             $data['customers'] = $this->customers();
@@ -53,6 +54,15 @@ class DashboardController extends Controller
         if ($user->can('resellers.view') && $user->can('customers.view')) {
             $data['resellers'] = $this->resellers($user, $money);
         }
+        if ($user->can('network.view') && Router::where('is_active', true)->exists()) {
+            $data['network'] = $this->network();
+            if ($data['network']['down']) {
+                $data['attention'][] = ['key' => 'routers_down', 'count' => count($data['network']['down']), 'to' => '/studio/network/routers'];
+            }
+            if ($data['network']['failed']) {
+                $data['attention'][] = ['key' => 'router_sync_failed', 'count' => $data['network']['failed'], 'to' => '/studio/network/services?tab=sync'];
+            }
+        }
         if ($user->can('tickets.view')) {
             $data['tickets'] = $this->tickets();
             $data['attention'] = [...$data['attention'], ...array_values(array_filter([
@@ -62,6 +72,19 @@ class DashboardController extends Controller
         }
 
         return $this->ok($data);
+    }
+
+    /** কে এখন লাইনে, আর কোন রাউটার বন্ধ */
+    private function network(): array
+    {
+        $routers = Router::where('is_active', true)->get(['id', 'name', 'status']);
+        $linked = fn () => CustomerService::whereNotNull('router_id')->where('status', 'active');
+
+        return [
+            'online' => $linked()->where('is_online', true)->count(), 'offline' => $linked()->where('is_online', false)->count(),
+            'routers' => $routers->count(), 'down' => $routers->where('status', 'offline')->pluck('name')->values()->all(),
+            'failed' => CustomerService::where('sync_status', 'failed')->count(),
+        ];
     }
 
     private function customers(): array

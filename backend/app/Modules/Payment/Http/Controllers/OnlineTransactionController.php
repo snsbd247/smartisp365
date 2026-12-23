@@ -21,7 +21,7 @@ class OnlineTransactionController extends Controller
         $f = $request->validate([
             'filter.status' => ['nullable', Rule::in(GatewayTransaction::STATUSES)],
             'filter.gateway' => ['nullable', 'string', 'max:20'],
-            'filter.source' => ['nullable', 'in:portal,quick_pay'],
+            'filter.source' => ['nullable', 'in:portal,quick_pay,hotspot'],
             'filter.customer_id' => ['nullable', 'integer'],
             'filter.search' => ['nullable', 'string', 'max:50'],
             'filter.from' => ['nullable', 'date'],
@@ -63,7 +63,7 @@ class OnlineTransactionController extends Controller
         }
         $trx = $payments->check($transaction)->load(['customer:id,code,name,mobile', 'payment:id,receipt_no']);
         $message = match ($trx->status) {
-            'success' => 'পেমেন্ট পাওয়া গেছে, কাস্টমারের হিসাবে জমা হয়েছে',
+            'success' => $trx->purpose === 'hotspot' ? 'পেমেন্ট পাওয়া গেছে, ভাউচার তৈরি হয়েছে' : 'পেমেন্ট পাওয়া গেছে, কাস্টমারের হিসাবে জমা হয়েছে',
             'initiated' => 'গেটওয়েতে এখনো পরিশোধ হয়নি',
             default => 'পরিশোধ হয়নি: '.$trx->error,
         };
@@ -75,7 +75,7 @@ class OnlineTransactionController extends Controller
     {
         return [
             'id' => $t->id, 'ref' => $t->ref, 'gateway' => $t->gateway, 'gateway_label' => GatewaySettings::LABELS[$t->gateway] ?? $t->gateway,
-            'sandbox' => $t->sandbox, 'source' => $t->source, 'amount' => $t->amount, 'status' => $t->status,
+            'sandbox' => $t->sandbox, 'source' => $t->source, 'buyer_mobile' => $t->meta['hotspot']['mobile'] ?? null, 'amount' => $t->amount, 'status' => $t->status,
             'trx_id' => $t->gateway_trx_id, 'payer' => $t->payer, 'error' => $t->error, 'checks' => $t->checks,
             'customer' => $t->customer ? $t->customer->only(['id', 'code', 'name', 'mobile']) : null,
             'payment' => $t->payment ? $t->payment->only(['id', 'receipt_no']) : null,

@@ -12,6 +12,7 @@ import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
+import OnlineTag from '@/components/OnlineTag'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
 import { withNulls } from '@/utils/form'
@@ -120,6 +121,7 @@ export default function Customer() {
                 <Space wrap>
                   {s.package}
                   <StatusTag status={s.status} />
+                  <OnlineTag online={s.is_online} />
                 </Space>
               }
             >

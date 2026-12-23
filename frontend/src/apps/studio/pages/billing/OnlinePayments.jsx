@@ -81,7 +81,7 @@ export default function OnlinePayments() {
         </>
       ),
     },
-    { title: t('menu.customers'), dataIndex: 'customer', render: (c) => <CustomerCell customer={c} /> },
+    { title: t('menu.customers'), dataIndex: 'customer', render: (c, r) => (c ? <CustomerCell customer={c} /> : r.buyer_mobile || '—') },
     { title: t('pay.method'), dataIndex: 'gateway', render: (g, r) => <GatewayName gateway={g} label={r.gateway_label} sandbox={r.sandbox} /> },
     { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: (v) => money(v) },
     {
@@ -172,7 +172,7 @@ export default function OnlinePayments() {
               placeholder={t('online.source')}
               style={{ width: 150 }}
               onChange={(source) => set({ source })}
-              options={['portal', 'quick_pay'].map((value) => ({ value, label: t(`online.sources.${value}`) }))}
+              options={['portal', 'quick_pay', 'hotspot'].map((value) => ({ value, label: t(`online.sources.${value}`) }))}
             />
             <DatePicker.RangePicker
               format="DD-MM-YYYY"

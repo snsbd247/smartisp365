@@ -8,6 +8,7 @@ import dayjs from 'dayjs'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import Balance from '@/components/Balance'
 import DateText from '@/components/DateText'
+import OnlineTag from '@/components/OnlineTag'
 import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
 import ReceiptModal from '@/apps/studio/pages/billing/ReceiptModal'
@@ -128,6 +129,7 @@ export default function CustomerView() {
                   children: (
                     <Space size={4} wrap>
                       <StatusTag status={s.status} />
+                      <OnlineTag online={s.is_online} />
                       {s.temp_extend_until && <Tag color="orange">{t('bill.tempUntil', { date: dayjs(s.temp_extend_until).format('DD-MM-YYYY') })}</Tag>}
                     </Space>
                   ),

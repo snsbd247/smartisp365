@@ -12,6 +12,7 @@ use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Network\Http\Controllers\SessionController;
 use App\Modules\Package\Models\Package;
 use App\Modules\Payment\Services\GatewaySettings;
 use App\Modules\Portal\Models\MediaServer;
@@ -152,6 +153,9 @@ class PortalController extends Controller
             'suspend_reason' => $s->suspend_reason, 'monthly_fee' => $s->fee(),
             'expiry_at' => $s->expiry_at?->toIso8601String(), 'temp_extend_until' => $s->temp_extend_until?->toIso8601String(),
             'package' => $s->package ? $s->package->only(['id', 'name', 'download_kbps', 'upload_kbps', 'price']) : null,
+            'is_online' => $s->router_id ? $s->is_online : null, // null = জানা যায় না
+            'last_online_at' => $s->last_online_at?->toIso8601String(),
+            'usage' => $s->router_id ? SessionController::daily($s->id, 30) : [],
         ];
     }
 

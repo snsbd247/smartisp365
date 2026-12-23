@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button, Descriptions, Result, Skeleton } from 'antd'
+import { Alert, Button, Descriptions, Result, Skeleton, Typography } from 'antd'
 import { ClockCircleOutlined, LoadingOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -28,7 +28,7 @@ export default function PayResult({ refId, actions, retryTo }) {
     queryFn: async () => (await api.get(`/public/pay/status/${refId}`, { skipAuthEvent: true })).data.data,
     enabled: Boolean(refId),
     retry: (count, e) => e?.response?.status !== 404 && count < 2,
-    refetchInterval: (query) => (query.state.data?.status === 'initiated' && !gaveUp ? 4000 : false),
+    refetchInterval: (query) => ((query.state.data?.status === 'initiated' || query.state.data?.voucher?.ready === false) && !gaveUp ? 4000 : false),
   })
 
   if (!refId || error?.response?.status === 404) return <Result status="404" title={t('pay.notFound')} extra={actions(true)} />
@@ -66,17 +66,32 @@ export default function PayResult({ refId, actions, retryTo }) {
     />
   )
 
+  // Hotspot এর ভাউচার কেনা হলে কোডটাই আসল জিনিস
+  const voucher = data.voucher && (
+    <div style={{ maxWidth: 440, margin: '0 auto 16px', padding: 16, textAlign: 'center', border: '2px dashed #2E7D32', borderRadius: 12 }}>
+      <div>{t('hotspot.yourCode')}</div>
+      <Typography.Text copyable strong style={{ fontSize: 28, fontFamily: 'monospace', letterSpacing: 2 }}>
+        {data.voucher.code}
+      </Typography.Text>
+      <div>
+        {data.voucher.package} · {data.voucher.validity} {t(`pkg.units.${data.voucher.validity_unit}`)}
+      </div>
+      <Alert type={data.voucher.ready ? 'success' : 'info'} style={{ marginTop: 12, textAlign: 'left' }} title={t(data.voucher.ready ? 'hotspot.codeReady' : 'hotspot.codeWait')} />
+    </div>
+  )
+
   // ফল → বিবরণ → বোতাম (মোবাইলে পুরো চওড়ায়)
   const view = (result, buttons) => (
     <>
       <Result style={{ padding: '24px 8px 16px' }} {...result} />
+      {voucher}
       {details}
       <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, margin: '20px 0 8px' }}>{buttons}</div>
     </>
   )
 
   if (data.status === 'success') {
-    return view({ status: 'success', title: t('pay.success'), subTitle: t('pay.successHelp') }, actions(true))
+    return view({ status: 'success', title: t('pay.success'), subTitle: t(data.purpose === 'hotspot' ? 'hotspot.paid' : 'pay.successHelp') }, actions(true))
   }
 
   if (data.status === 'initiated') {

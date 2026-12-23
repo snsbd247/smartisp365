@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, Card, Col, Result, Row, Skeleton, Space, Statistic, Typography, theme } from 'antd'
+import { Alert, Button, Card, Col, Collapse, Result, Row, Skeleton, Space, Statistic, Typography, theme } from 'antd'
 import {
   CloudServerOutlined,
   CustomerServiceOutlined,
@@ -15,8 +15,12 @@ import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import DateText from '@/components/DateText'
 import NoticeBoard, { Marquee } from '@/components/NoticeBoard'
+import LineChart from '@/components/LineChart'
+import OnlineTag from '@/components/OnlineTag'
 import StatusTag from '@/components/StatusTag'
+import { formatBytes } from '@/utils/formatBytes'
 import { money, speed } from '@/utils/money'
+import { DOWN, UP } from '@/utils/network'
 
 const MEDIA_ICONS = { movie: <PlayCircleOutlined />, ftp: <CloudServerOutlined />, live_tv: <DesktopOutlined />, other: <LinkOutlined /> }
 
@@ -38,6 +42,36 @@ function Expiry({ service }) {
   )
 }
 
+// গত ৩০ দিনে কত ডাটা চলেছে (রাউটার যুক্ত থাকলে)
+function Usage({ days = [] }) {
+  const { t } = useTranslation()
+  const sum = (key) => days.reduce((total, d) => total + d[key], 0)
+  if (!sum('up') && !sum('down')) return null
+  return (
+    <Collapse
+      ghost
+      size="small"
+      style={{ margin: '4px -12px -8px' }}
+      items={[
+        {
+          key: 'usage',
+          label: t('portal.usage30', { total: formatBytes(sum('up') + sum('down')) }),
+          children: (
+            <LineChart
+              points={days.map((d) => ({ label: dayjs(d.date).format('DD-MM'), up: d.up, down: d.down }))}
+              format={formatBytes}
+              series={[
+                { key: 'down', name: t('net.download'), color: DOWN },
+                { key: 'up', name: t('net.upload'), color: UP },
+              ]}
+            />
+          ),
+        },
+      ]}
+    />
+  )
+}
+
 function ServiceCard({ service }) {
   const { t } = useTranslation()
   const p = service.package
@@ -54,7 +88,10 @@ function ServiceCard({ service }) {
             </div>
           )}
         </div>
-        <StatusTag status={service.status} />
+        <span style={{ textAlign: 'right' }}>
+          <StatusTag status={service.status} />
+          {service.status === 'active' && <OnlineTag online={service.is_online} />}
+        </span>
       </div>
       <div style={{ marginTop: 8 }}>
         {t('portal.expiry')}: <Expiry service={service} />
@@ -72,6 +109,7 @@ function ServiceCard({ service }) {
           title={service.suspend_reason === 'due' ? t('portal.suspendedDue') : t('portal.suspended')}
         />
       )}
+      <Usage days={service.usage} />
     </Card>
   )
 }

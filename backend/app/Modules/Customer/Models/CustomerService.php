@@ -18,7 +18,7 @@ class CustomerService extends Model
 
     protected $fillable = [
         'customer_id', 'package_id', 'connection_type', 'username', 'password', 'ip_address', 'mac_address',
-        'monthly_fee', 'discount', 'billing_day', 'expiry_at', 'grace_days', 'status', 'suspend_reason',
+        'monthly_fee', 'discount', 'billing_day', 'expiry_at', 'grace_days', 'status', 'suspend_reason', 'router_id',
     ];
 
     protected $hidden = ['password'];
@@ -30,7 +30,8 @@ class CustomerService extends Model
 
     protected function casts(): array
     {
-        return ['password' => 'encrypted', 'monthly_fee' => 'float', 'discount' => 'float', 'expiry_at' => 'datetime', 'temp_extend_until' => 'datetime'];
+        return ['password' => 'encrypted', 'monthly_fee' => 'float', 'discount' => 'float', 'expiry_at' => 'datetime', 'temp_extend_until' => 'datetime',
+            'router_state' => 'array', 'is_online' => 'boolean', 'last_online_at' => 'datetime', 'last_synced_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
