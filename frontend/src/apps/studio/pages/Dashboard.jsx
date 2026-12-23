@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Alert, Card, Col, Empty, Progress, Row, Space, Statistic, Table, Tag, Typography, theme } from 'antd'
 import {
+  ApiOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   CustomerServiceOutlined,
@@ -47,7 +48,7 @@ export default function Dashboard() {
   const { data: backup } = useBackupStatus({ enabled: can('backup.view') })
   const { data: alerts } = useActiveAlerts(can('health.view'))
 
-  const { customers, billing, tickets, network } = stats ?? {}
+  const { customers, billing, tickets, network, onu } = stats ?? {}
   const byStatus = customers?.by_status ?? {}
   // বন্ধ (left) কাস্টমার মোট সংখ্যায় ধরা হয় না
   const running = Object.entries(byStatus).reduce((sum, [status, n]) => sum + (status === 'left' ? 0 : n), 0)
@@ -62,6 +63,7 @@ export default function Dashboard() {
     },
     customers && { key: 'activeCustomers', icon: <CheckCircleOutlined />, value: byStatus.active ?? 0, to: '/studio/customers?status=active', note: t('dashboard.suspended', { n: byStatus.suspended ?? 0 }) },
     network && { key: 'onlineNow', icon: <WifiOutlined />, value: network.online, to: '/studio/network/services', note: t('dashboard.offlineN', { n: network.offline }) },
+    onu && { key: 'onuOnline', icon: <ApiOutlined />, value: onu.online, to: '/studio/network/olt?tab=onus', note: t('dashboard.onuNote', { n: onu.total, bad: onu.bad }) },
     customers && { key: 'expiringSoon', icon: <ClockCircleOutlined />, value: customers.expiring_3_days, to: '/studio/customers?expiring_days=3' },
     billing && { key: 'todayCollection', icon: <DollarOutlined />, value: money(billing.today), to: '/studio/billing/payments' },
     billing && { key: 'monthCollection', icon: <RiseOutlined />, value: money(billing.month), to: '/studio/billing/payments' },

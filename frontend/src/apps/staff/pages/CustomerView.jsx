@@ -9,6 +9,8 @@ import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import Balance from '@/components/Balance'
 import DateText from '@/components/DateText'
 import OnlineTag from '@/components/OnlineTag'
+import OnuLive from '@/components/OnuLive'
+import OnuSignal, { OnuStatus } from '@/components/OnuSignal'
 import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
 import ReceiptModal from '@/apps/studio/pages/billing/ReceiptModal'
@@ -136,7 +138,20 @@ export default function CustomerView() {
                 },
                 { key: 'f', label: t('cust.monthlyFee'), children: money(s.fee) },
                 { key: 'e', label: t('cust.expiry'), children: <DateText value={s.expiry_at} /> },
-              ]}
+                s.onu && {
+                  key: 'o',
+                  label: t('olt.signal'),
+                  children: (
+                    <div>
+                      <Space size={8} wrap style={{ marginBottom: 8 }}>
+                        <OnuStatus status={s.onu.status} />
+                        <OnuSignal onu={s.onu} strong />
+                      </Space>
+                      <OnuLive url={`/staff/services/${s.id}/onu/${s.onu.id}/live`} />
+                    </div>
+                  ),
+                },
+              ].filter(Boolean)}
             />
           ))
         )}

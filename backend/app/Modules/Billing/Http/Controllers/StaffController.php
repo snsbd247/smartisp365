@@ -13,6 +13,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerQuery;
+use App\Modules\Olt\Http\Controllers\OnuController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -46,6 +47,7 @@ class StaffController extends Controller
     {
         $customer->load(['area.parent', 'zone', 'services.package']);
         $open = Invoice::where('customer_id', $customer->id)->whereIn('status', Invoice::OPEN)->orderBy('due_date')->orderBy('id')->get();
+        $onus = OnuController::forServices($customer->services->modelKeys());
         $payments = Payment::where('customer_id', $customer->id)->where('status', 'verified')->latest('paid_at')->latest('id')->limit(5)->get();
 
         return $this->ok($this->summary($customer) + [
@@ -54,6 +56,7 @@ class StaffController extends Controller
             'zone' => $customer->zone?->name,
             'services' => $customer->services->map(fn ($s) => [
                 'id' => $s->id, 'package' => $s->package->name, 'username' => $s->username, 'status' => $s->status,
+                'is_online' => $s->router_id ? $s->is_online : null, 'onu' => $onus[$s->id] ?? null,
                 'suspend_reason' => $s->suspend_reason, 'fee' => round($s->fee() - $s->discount, 2),
                 'expiry_at' => $s->expiry_at?->toIso8601String(),
                 'temp_extend_until' => $s->temp_extend_until?->isFuture() ? $s->temp_extend_until->toIso8601String() : null,

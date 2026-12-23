@@ -17,6 +17,7 @@ import { useRouters } from '@/hooks/useRouters'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
 import ServiceNetwork from '../network/ServiceNetwork'
+import ServiceOnu from '../network/ServiceOnu'
 
 // প্রোফাইল → কানেকশন
 export default function ServicesTab({ customer, openNew, onOpened }) {
@@ -103,6 +104,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                 ].map(([label, value]) => ({ key: label, label: t(label), children: value || '—' }))}
               />
               {routers?.length > 0 && <ServiceNetwork service={s} />}
+              <ServiceOnu service={s} />
               <Space wrap style={{ marginTop: 12 }}>
                 {manage && <Button onClick={() => setEditing(s)}>{t('common.edit')}</Button>}
                 {manage && s.username && <Button onClick={() => showPassword(s)}>{t('cust.showPassword')}</Button>}

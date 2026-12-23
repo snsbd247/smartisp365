@@ -30,3 +30,4 @@ require app_path('Modules/Payment/routes.php');
 require app_path('Modules/Inventory/routes.php');
 require app_path('Modules/Accounts/routes.php');
 require app_path('Modules/Network/routes.php');
+require app_path('Modules/Olt/routes.php');

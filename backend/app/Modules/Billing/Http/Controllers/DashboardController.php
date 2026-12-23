@@ -12,6 +12,8 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
 use App\Modules\Network\Models\Router;
+use App\Modules\Olt\Http\Controllers\OnuController;
+use App\Modules\Olt\Models\NetworkDevice;
 use App\Modules\Support\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +35,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $money = $user->can('billing.view');
         $data = ['customers' => null, 'billing' => null, 'areas' => null, 'resellers' => null, 'expiring' => null, 'recent_payments' => null,
-            'tickets' => null, 'network' => null, 'attention' => []];
+            'tickets' => null, 'network' => null, 'onu' => null, 'attention' => []];
 
         if ($user->can('customers.view')) {
             $data['customers'] = $this->customers();
@@ -62,6 +64,15 @@ class DashboardController extends Controller
             if ($data['network']['failed']) {
                 $data['attention'][] = ['key' => 'router_sync_failed', 'count' => $data['network']['failed'], 'to' => '/studio/network/services?tab=sync'];
             }
+        }
+        if ($user->can('network.view') && ($devices = NetworkDevice::where('is_active', true)->get(['id', 'type', 'status']))->isNotEmpty()) {
+            $data['onu'] = $devices->contains('type', 'olt') ? OnuController::counts() : null;
+            $data['attention'] = [...$data['attention'], ...array_values(array_filter([
+                ['key' => 'olts_down', 'count' => $devices->where('type', 'olt')->where('status', 'offline')->count(), 'to' => '/studio/network/olt'],
+                ['key' => 'switches_down', 'count' => $devices->where('type', '!=', 'olt')->where('status', 'offline')->count(), 'to' => '/studio/network/switches'],
+                ['key' => 'onu_los', 'count' => $data['onu']['los'] ?? 0, 'to' => '/studio/network/olt?tab=onus&state=los'],
+                ['key' => 'onu_bad_signal', 'count' => $data['onu']['bad'] ?? 0, 'to' => '/studio/network/olt?tab=onus&level=bad'],
+            ], fn ($i) => $i['count'] > 0))];
         }
         if ($user->can('tickets.view')) {
             $data['tickets'] = $this->tickets();

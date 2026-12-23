@@ -37,6 +37,10 @@ Schedule::command('accounts:monthly')->dailyAt('01:30')->withoutOverlapping(60);
 // রাউটারের অবস্থা, অনলাইন তালিকা ও ব্যবহার (ধাপ ৮); কত মিনিট পরপর তা সেটিংসে
 Schedule::command('network:poll')->everyMinute()->withoutOverlapping(10);
 
+// OLT, ONU ও switch (ধাপ ৯); কত মিনিট পরপর তা সেটিংসে
+Schedule::command('devices:poll')->everyMinute()->withoutOverlapping(10);
+Schedule::command('devices:prune')->dailyAt('02:40')->withoutOverlapping(60);
+
 // আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।
 // SMS এর worker আলাদা, যাতে লম্বা ব্যাকআপ চলার সময়ও SMS আটকে না থাকে।
 if (config('queue.default') === 'database') {

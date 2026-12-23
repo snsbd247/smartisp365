@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 class AuditLogger
 {
     /** এই ফিল্ডগুলোর মান কখনো লগে যাবে না */
-    public const MASKED = ['password', 'portal_password', 'two_factor_secret', 'remember_token', 'nid_number', 'nid_hash', 'path', 'token_hash'];
+    public const MASKED = ['password', 'portal_password', 'two_factor_secret', 'remember_token', 'nid_number', 'nid_hash', 'path', 'token_hash', 'community', 'write_community'];
 
     public static function log(string $action, ?Model $model = null, array $old = [], array $new = [], ?int $userId = null): void
     {
