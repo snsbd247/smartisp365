@@ -27,7 +27,7 @@ export const menuTree = [
       { key: '/studio/customers', label: 'menu.customerList', phase: 2, perm: 'customers.view' },
       { key: '/studio/customers/new', label: 'menu.customerNew', phase: 2, perm: 'customers.manage' },
       { key: '/studio/customers/kyc', label: 'menu.kyc', phase: 2, perm: 'kyc.view' },
-      { key: '/studio/connection-requests', label: 'menu.connectionRequests', phase: 8 },
+      { key: '/studio/connection-requests', label: 'menu.connectionRequests', phase: 8, perm: 'field.view' },
       { key: '/studio/resellers', label: 'menu.resellers', phase: 2, perm: 'resellers.view' },
     ],
   },
@@ -52,7 +52,7 @@ export const menuTree = [
       { key: '/studio/network/ip-pools', label: 'menu.ipPools', phase: 3, perm: 'network.view' },
       { key: '/studio/network/olt', label: 'menu.olt', phase: 6, perm: 'network.view' },
       { key: '/studio/network/switches', label: 'menu.switches', phase: 6, perm: 'network.view' },
-      { key: '/studio/network/monitoring', label: 'menu.monitoring', phase: 8 },
+      { key: '/studio/network/monitoring', label: 'menu.monitoring', phase: 8, perm: 'network.view' },
     ],
   },
   {
@@ -79,7 +79,8 @@ export const menuTree = [
     key: 'support', label: 'menu.support', icon: <CustomerServiceOutlined />,
     children: [
       { key: '/studio/support/tickets', label: 'menu.tickets', phase: 8, perm: 'tickets.view' },
-      { key: '/studio/support/work-orders', label: 'menu.workOrders', phase: 8 },
+      { key: '/studio/support/work-orders', label: 'menu.workOrders', phase: 8, perm: 'field.view' },
+      { key: '/studio/support/outages', label: 'menu.outages', phase: 8, perm: 'outages.view' },
     ],
   },
   {

@@ -1,0 +1,14 @@
+{
+  "name": "Smart ISP 365 স্টাফ",
+  "short_name": "ISP স্টাফ",
+  "lang": "bn",
+  "start_url": "../staff",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00838F",
+  "icons": [
+    { "src": "staff-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "staff-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

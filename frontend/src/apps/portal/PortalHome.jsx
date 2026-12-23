@@ -133,6 +133,25 @@ export default function PortalHome() {
   return (
     <>
       <Marquee items={data.marquee} />
+      {data.outages?.map((o) => (
+        <Alert
+          key={o.id}
+          type={o.kind === 'planned' ? 'info' : 'warning'}
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={o.title}
+          description={
+            <>
+              {o.message && <div style={{ whiteSpace: 'pre-line' }}>{o.message}</div>}
+              {o.expected_at && (
+                <div>
+                  {t('outage.expected')}: <DateText value={o.expected_at} />
+                </div>
+              )}
+            </>
+          }
+        />
+      ))}
       <Typography.Title level={4} style={{ marginTop: 0 }}>
         {t('portal.greeting', { name: customer.name })}
       </Typography.Title>

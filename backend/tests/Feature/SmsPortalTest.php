@@ -139,7 +139,7 @@ class SmsPortalTest extends TestCase
 
         // টেমপ্লেট: ৮টা অটো; OTP বন্ধ বা {otp} ছাড়া নয়; অটো টেমপ্লেট মোছা যায় না
         $templates = $this->getJson(self::API.'/sms/templates')->assertOk()->json('data');
-        $this->assertCount(8, $templates);
+        $this->assertCount(10, $templates);
         $otp = SmsTemplate::where('key', 'otp')->first();
         $this->putJson(self::API."/sms-templates/{$otp->id}", ['is_active' => false])->assertUnprocessable();
         $this->putJson(self::API."/sms-templates/{$otp->id}", ['body' => 'কোড নেই'])->assertUnprocessable()->assertJsonValidationErrors('body');

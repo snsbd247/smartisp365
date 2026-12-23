@@ -17,6 +17,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Field\Models\Outage;
 use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductCategory;
@@ -81,6 +82,7 @@ class AuditLog extends Model
         'ip_pool' => IpPool::class,
         'voucher_batch' => HotspotVoucherBatch::class,
         'voucher_sale' => HotspotVoucherSale::class,
+        'outage' => Outage::class,
     ];
 
     protected $guarded = [];

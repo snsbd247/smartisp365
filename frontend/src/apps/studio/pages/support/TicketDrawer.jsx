@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Button, Card, Drawer, Input, Rate, Result, Select, Skeleton, Space, Typography } from 'antd'
-import { EditOutlined } from '@ant-design/icons'
+import { EditOutlined, ToolOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -16,6 +17,7 @@ import { assigneeOptions, isActiveTicket, moveLabel } from '@/components/tickets
 import { useAction } from '@/hooks/useAction'
 import { useTicketOptions } from '@/hooks/useTickets'
 import TicketFormDrawer from './TicketFormDrawer'
+import WorkOrderForm from './WorkOrderForm'
 
 const FILES = '/studio/ticket-files'
 
@@ -27,6 +29,8 @@ export default function TicketDrawer({ id, onClose }) {
   const manage = can('tickets.manage')
   const [moving, setMoving] = useState(null)
   const [editing, setEditing] = useState(false)
+  const [sending, setSending] = useState(false)
+  const navigate = useNavigate()
   const { data: ticket, error } = useQuery({
     queryKey: ['studio', 'ticket', id],
     queryFn: async () => (await api.get(`/studio/tickets/${id}`)).data.data,
@@ -39,6 +43,7 @@ export default function TicketDrawer({ id, onClose }) {
   if (ticket?.assignee && !people.some((g) => g.options.some((o) => o.value === ticket.assignee.id))) {
     people.push({ value: ticket.assignee.id, label: ticket.assignee.name })
   }
+  const canSend = !!ticket && isActiveTicket(ticket) && can('field.manage')
   const assign = (assigned_to) => run(() => api.post(`/studio/tickets/${id}/assign`, { assigned_to: assigned_to ?? null }))
 
   return (
@@ -86,13 +91,18 @@ export default function TicketDrawer({ id, onClose }) {
                   options={people}
                 />
               </Space>
-              {moves.length > 0 && (
+              {(moves.length > 0 || canSend) && (
                 <Space wrap style={{ display: 'flex', marginTop: 10 }}>
                   {moves.map((to) => (
                     <Button key={to} type={to === 'resolved' ? 'primary' : 'default'} onClick={() => setMoving(to)}>
                       {moveLabel(ticket.status, to, t)}
                     </Button>
                   ))}
+                  {canSend && (
+                    <Button icon={<ToolOutlined />} onClick={() => setSending(true)}>
+                      {t('field.sendWorker')}
+                    </Button>
+                  )}
                 </Space>
               )}
             </Card>
@@ -121,6 +131,7 @@ export default function TicketDrawer({ id, onClose }) {
         </Space>
       )}
       {moving && <MoveModal ticket={ticket} to={moving} url={`/studio/tickets/${id}/status`} onClose={() => setMoving(null)} />}
+      {sending && <WorkOrderForm ticket={ticket} onClose={() => setSending(false)} onCreated={(o) => navigate(`/studio/support/work-orders?id=${o.id}`)} />}
       {editing && <TicketFormDrawer ticket={ticket} onClose={() => setEditing(false)} />}
     </Drawer>
   )

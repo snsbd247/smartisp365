@@ -178,7 +178,7 @@ class StockService
         return StockMovement::create([
             'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'type' => $type, 'quantity' => $qty, 'balance_after' => $after,
             'unit_cost' => round($unitCost, 2), 'created_by' => Auth::guard('web')->id(),
-        ] + array_intersect_key($ctx, array_flip(['ref_type', 'ref_id', 'batch', 'counterpart_warehouse_id', 'customer_id', 'inventory_serial_id', 'ticket_id', 'note'])));
+        ] + array_intersect_key($ctx, array_flip(['ref_type', 'ref_id', 'batch', 'counterpart_warehouse_id', 'customer_id', 'inventory_serial_id', 'ticket_id', 'work_order_id', 'note'])));
     }
 
     /** গড় খরচ: (আগের মোট × আগের গড় + নতুন × দাম) ÷ মোট */

@@ -11,6 +11,9 @@ use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Field\Models\ConnectionRequest;
+use App\Modules\Field\Models\Outage;
+use App\Modules\Field\Models\WorkOrder;
 use App\Modules\Network\Models\Router;
 use App\Modules\Olt\Http\Controllers\OnuController;
 use App\Modules\Olt\Models\NetworkDevice;
@@ -73,6 +76,18 @@ class DashboardController extends Controller
                 ['key' => 'onu_los', 'count' => $data['onu']['los'] ?? 0, 'to' => '/studio/network/olt?tab=onus&state=los'],
                 ['key' => 'onu_bad_signal', 'count' => $data['onu']['bad'] ?? 0, 'to' => '/studio/network/olt?tab=onus&level=bad'],
             ], fn ($i) => $i['count'] > 0))];
+        }
+        if ($user->can('field.view')) {
+            $orders = fn () => WorkOrder::whereIn('status', WorkOrder::ACTIVE);
+            $data['attention'] = [...$data['attention'], ...array_values(array_filter([
+                ['key' => 'requests_new', 'count' => ConnectionRequest::where('status', 'new')->count(), 'to' => '/studio/connection-requests?status=new'],
+                ['key' => 'requests_surveyed', 'count' => ConnectionRequest::where('status', 'survey')->whereNotNull('survey')->count(), 'to' => '/studio/connection-requests?status=surveyed'],
+                ['key' => 'orders_overdue', 'count' => $orders()->where('scheduled_at', '<', now())->count(), 'to' => '/studio/support/work-orders?view=overdue'],
+                ['key' => 'orders_unassigned', 'count' => $orders()->whereNull('assigned_to')->count(), 'to' => '/studio/support/work-orders?view=unassigned'],
+            ], fn ($i) => $i['count'] > 0))];
+        }
+        if ($user->can('outages.view') && ($open = Outage::open()->visible($user)->count())) {
+            $data['attention'][] = ['key' => 'outages_open', 'count' => $open, 'to' => '/studio/support/outages'];
         }
         if ($user->can('tickets.view')) {
             $data['tickets'] = $this->tickets();

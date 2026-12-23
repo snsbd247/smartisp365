@@ -23,6 +23,7 @@ const COLORS = {
   in_progress: 'processing',
   resolved: 'success',
   closed: 'default',
+  completed: 'success',
 }
 
 export default function StatusTag({ status, label }) {

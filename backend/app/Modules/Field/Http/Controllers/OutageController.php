@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Modules\Field\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Core\Support\ApiResponse;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Field\Models\Outage;
+use App\Modules\Field\Services\FieldView;
+use App\Modules\Field\Services\OutageService;
+use App\Modules\Network\Models\Router;
+use App\Modules\Notification\Services\SmsSettings;
+use App\Modules\Olt\Models\NetworkDevice;
+use App\Modules\Olt\Models\Onu;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** Studio → সাপোর্ট → লাইনের সমস্যা (`outages.view` / `outages.manage`; SMS এ `sms.send` ও লাগে) */
+class OutageController extends Controller
+{
+    use ApiResponse;
+
+    public function __construct(private OutageService $outages) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $state = $request->validate(['filter.state' => ['nullable', 'in:open,resolved']])['filter']['state'] ?? null;
+        $page = Outage::visible($request->user())->with(['creator:id,name', 'resolver:id,name'])
+            ->when($state === 'open', fn ($q) => $q->whereNull('resolved_at'))->when($state === 'resolved', fn ($q) => $q->whereNotNull('resolved_at'))
+            ->orderByRaw('resolved_at IS NOT NULL')->latest('id')->paginate($this->perPage($request));
+
+        return $this->ok($page->getCollection()->map(fn (Outage $o) => FieldView::outage($o)), '',
+            ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()]);
+    }
+
+    /** রাউটার, OLT ও তাদের PON পোর্ট (জোন/এলাকা কাস্টমারের তালিকা থেকেই আসে) */
+    public function options(): JsonResponse
+    {
+        $olts = NetworkDevice::where('type', 'olt')->orderBy('name')->get(['id', 'name']);
+        $ports = Onu::present()->whereIn('network_device_id', $olts->modelKeys())->whereNotNull('customer_service_id')
+            ->selectRaw('network_device_id, port, COUNT(*) AS n')->groupBy('network_device_id', 'port')->orderBy('port')->get()->groupBy('network_device_id');
+
+        return $this->ok([
+            'routers' => Router::orderBy('name')->get(['id', 'name']),
+            'olts' => $olts->map(fn ($d) => $d->only(['id', 'name']) + ['ports' => ($ports[$d->id] ?? collect())->map(fn ($p) => ['port' => $p->port, 'customers' => (int) $p->n])
+                ->sortBy('port', SORT_NATURAL)->values()]),
+            'sms_live' => SmsSettings::live(),
+        ]);
+    }
+
+    public function preview(Request $request): JsonResponse
+    {
+        $data = $request->validate($this->scopeRules());
+        [$query, $label] = $this->outages->affected($data['scope_type'], $data['scope'] ?? []);
+
+        return $this->ok(['count' => (clone $query)->count(), 'with_mobile' => (clone $query)->whereNotNull('mobile')->count(), 'label' => $label,
+            'sample' => (clone $query)->limit(5)->get(['id', 'code', 'name'])]);
+    }
+
+    public function show(Request $request, int $outage): JsonResponse
+    {
+        $outage = Outage::visible($request->user())->with(['creator', 'resolver'])->findOrFail($outage);
+
+        return $this->ok(FieldView::outage($outage) + ['customers' => $outage->customers()->orderBy('code')->limit(500)->get(['customers.id', 'code', 'name', 'mobile', 'status'])
+            ->map(fn (Customer $c) => $c->only(['id', 'code', 'name', 'mobile', 'status']))]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate($this->scopeRules() + [
+            'kind' => ['required', Rule::in(Outage::KINDS)], 'title' => ['required', 'string', 'max:150'], 'message' => ['nullable', 'string', 'max:1000'],
+            'starts_at' => ['nullable', 'date'], 'expected_at' => ['nullable', 'date', 'after:starts_at'], 'sms' => ['nullable', 'string', 'max:1000'],
+        ], ['title.required' => 'শিরোনাম লিখুন', 'expected_at.after' => 'ঠিক হওয়ার সময় শুরুর পরে দিন']);
+        abort_if(trim((string) ($data['sms'] ?? '')) !== '' && ! $request->user()->can('sms.send'), 403);
+        $outage = $this->outages->open($data, $request->user());
+
+        return $this->ok(FieldView::outage($outage), "{$outage->affected} জন কাস্টমারের পোর্টালে নোটিশ গেছে", [], 201);
+    }
+
+    public function resolve(Request $request, int $outage): JsonResponse
+    {
+        $data = $request->validate(['resolution' => ['nullable', 'string', 'max:500'], 'sms' => ['nullable', 'string', 'max:1000']]);
+        abort_if(trim((string) ($data['sms'] ?? '')) !== '' && ! $request->user()->can('sms.send'), 403);
+        $model = Outage::visible($request->user())->findOrFail($outage);
+        $this->outages->resolve($model, $data['resolution'] ?? null, $data['sms'] ?? null, $request->user());
+
+        return $this->ok(FieldView::outage($model->fresh()), 'ঠিক হয়েছে বলে লেখা হলো, পোর্টালের নোটিশ সরে গেছে');
+    }
+
+    private function scopeRules(): array
+    {
+        return ['scope_type' => ['required', Rule::in(Outage::SCOPES)], 'scope' => ['nullable', 'array'], 'scope.id' => ['nullable', 'integer'], 'scope.port' => ['nullable', 'string', 'max:60'],
+            'scope.label' => ['nullable', 'string', 'max:200'], 'scope.node_id' => ['nullable', 'integer'],
+            'scope.customer_ids' => ['nullable', 'array', 'max:20000'], 'scope.customer_ids.*' => ['integer']];
+    }
+}

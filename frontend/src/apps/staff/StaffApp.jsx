@@ -9,13 +9,15 @@ import ProfileCard from '@/components/ProfileCard'
 import Collection from './pages/Collection'
 import CustomerView from './pages/CustomerView'
 import MyStock from './pages/MyStock'
+import NewConnection from './pages/NewConnection'
 import Search from './pages/Search'
 import Tasks from './pages/Tasks'
 import TicketView from './pages/TicketView'
+import WorkOrderView from './pages/WorkOrderView'
 
 // UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · আমার মাল · প্রোফাইল
 const tabs = [
-  { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks', also: ['/staff/tickets'] },
+  { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks', also: ['/staff/tickets', '/staff/work-orders', '/staff/new-connection'] },
   { path: '/staff/collection', icon: <DollarOutlined />, label: 'staff.collection' },
   { path: '/staff/search', icon: <SearchOutlined />, label: 'staff.search', also: ['/staff/customers'] },
   { path: '/staff/stock', icon: <InboxOutlined />, label: 'inv.staffTab' },
@@ -41,10 +43,14 @@ function Profile() {
   )
 }
 
-// /staff — স্টাফ লগিন, /staff/* — স্টাফ অ্যাপ: আজকের কাজ (টিকেট), কাস্টমার সার্চ, বিল নেওয়া, কালেকশন
+// /staff — স্টাফ লগিন, /staff/* — স্টাফ অ্যাপ: আজকের কাজ (মাঠের কাজ ও টিকেট), কাস্টমার সার্চ, বিল নেওয়া, কালেকশন
 export default function StaffApp() {
   return (
     <PanelProvider panel="staff">
+      {/* ফোনের হোম স্ক্রিনে অ্যাপ হিসেবে বসানো (HTTPS এ) */}
+      <link rel="manifest" href={`${import.meta.env.BASE_URL}staff.json`} />
+      <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}staff-192.png`} />
+      <meta name="theme-color" content="#00838F" />
       <Routes>
         <Route
           index
@@ -67,6 +73,8 @@ export default function StaffApp() {
         >
           <Route path="home" element={<Tasks />} />
           <Route path="tickets/:id" element={<TicketView />} />
+          <Route path="work-orders/:id" element={<WorkOrderView />} />
+          <Route path="new-connection" element={<NewConnection />} />
           <Route path="collection" element={<Collection />} />
           <Route path="search" element={<Search />} />
           <Route path="stock" element={<MyStock />} />

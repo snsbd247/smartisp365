@@ -13,7 +13,7 @@ class StockMovement extends Model
     public const TYPES = ['opening', 'purchase', 'sale', 'sale_cancel', 'issue', 'return', 'transfer', 'install', 'customer_return', 'damage', 'adjustment'];
 
     protected $fillable = ['product_id', 'warehouse_id', 'type', 'quantity', 'balance_after', 'unit_cost', 'ref_type', 'ref_id', 'batch',
-        'counterpart_warehouse_id', 'customer_id', 'inventory_serial_id', 'ticket_id', 'note', 'created_by'];
+        'counterpart_warehouse_id', 'customer_id', 'inventory_serial_id', 'ticket_id', 'work_order_id', 'note', 'created_by'];
 
     protected function casts(): array
     {

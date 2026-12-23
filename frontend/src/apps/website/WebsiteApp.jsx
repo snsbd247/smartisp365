@@ -1,7 +1,6 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import { Button, Card, Col, Result, Row, Typography } from 'antd'
 import {
-  ClockCircleOutlined,
   CreditCardOutlined,
   CustomerServiceOutlined,
   EnvironmentOutlined,
@@ -16,8 +15,11 @@ import {
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import { useCompany } from '@/hooks/useCompany'
+import { money, speed } from '@/utils/money'
+import Apply from './Apply'
 import Hotspot, { Unpaid } from './Hotspot'
 import QuickPay, { QuickPayResult } from './QuickPay'
+import { useConnectionOptions } from './useConnectionOptions'
 
 // domainname.com/ — ওয়েবসাইট (ফেজ ১: প্রাথমিক হোম পেজ, ফেজ ১০: পূর্ণ CMS)
 // নিয়ম: এখানে শুধু কাস্টমার লগিন (/login) ও Quick Pay (/pay) এর লিংক থাকবে; /studio, /staff, /reseller এর লিংক থাকবে না।
@@ -116,8 +118,42 @@ function ContactInfo({ company }) {
   )
 }
 
+// প্যাকেজের তালিকা (Studio → প্যাকেজ এ "ওয়েবসাইটে দেখাবে" চালু যেগুলো)
+function Packages() {
+  const { t } = useTranslation()
+  const { data } = useConnectionOptions()
+  if (!data) return null
+  if (!data.packages.length) return <Typography.Paragraph style={{ textAlign: 'center', fontSize: 16 }}>{t('website.packagesSoonText')}</Typography.Paragraph>
+  return (
+    <Row gutter={[16, 16]} justify="center">
+      {data.packages.map((p) => (
+        <Col key={p.id} xs={24} sm={12} lg={6}>
+          <Card style={{ height: '100%', textAlign: 'center' }}>
+            <Typography.Title level={4} style={{ marginTop: 0 }}>
+              {p.name}
+            </Typography.Title>
+            <div style={{ fontSize: 24, fontWeight: 600, color: '#1565C0' }}>{speed(p.download_kbps)}</div>
+            <div style={{ fontSize: 18, margin: '8px 0 16px' }}>
+              {money(p.price)} / {p.validity > 1 ? `${p.validity} ` : ''}
+              {t(`pkg.units.${p.validity_unit}`)}
+            </div>
+            {data.form && (
+              <Link to={`/apply?package=${p.id}`}>
+                <Button type="primary" block>
+                  {t('website.applyNow')}
+                </Button>
+              </Link>
+            )}
+          </Card>
+        </Col>
+      ))}
+    </Row>
+  )
+}
+
 function Home() {
   const { t } = useTranslation()
+  const { data: options } = useConnectionOptions()
   const company = useCompany()
   return (
     <>
@@ -143,6 +179,15 @@ function Home() {
               </Button>
             </a>
           </Col>
+          {options?.form && (
+            <Col>
+              <Link to="/apply">
+                <Button size="large" icon={<WifiOutlined />} style={{ minWidth: 180 }}>
+                  {t('website.newConnection')}
+                </Button>
+              </Link>
+            </Col>
+          )}
           <Col>
             <Link to="/pay">
               <Button size="large" icon={<WalletOutlined />} style={{ minWidth: 180, background: '#FFC107', borderColor: '#FFC107', color: '#1F2937', fontWeight: 600 }}>
@@ -175,7 +220,7 @@ function Home() {
       </Section>
 
       <Section id="packages" title={t('website.nav.packages')} alt>
-        <Result icon={<ClockCircleOutlined style={{ color: '#1565C0' }} />} title={t('website.packagesSoon')} subTitle={t('website.packagesSoonText')} />
+        <Packages />
       </Section>
 
       <Section id="contact" title={t('website.nav.contact')}>
@@ -212,6 +257,7 @@ export default function WebsiteApp() {
       <Header />
       <Routes>
         <Route index element={<Home />} />
+        <Route path="apply" element={<Apply />} />
         <Route path="pay" element={<QuickPay />} />
         <Route path="pay/result" element={<QuickPayResult />} />
         <Route path="hotspot" element={<Hotspot />} />

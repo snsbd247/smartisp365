@@ -2,9 +2,8 @@
 
 namespace App\Modules\Support\Services;
 
-use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\User;
-use App\Modules\Core\Models\Zone;
+use App\Modules\Core\Support\Location;
 use App\Modules\Core\Support\Panel;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\Reseller;
@@ -61,7 +60,7 @@ final class TicketService
             throw ValidationException::withMessages(['subject' => 'বিষয় লিখুন বা ধরন বাছুন']);
         }
         $priority = $data['priority'] ?? $category?->priority ?? 'medium';
-        $location = $customer ? $customer->only(['branch_id', 'zone_id', 'area_id', 'reseller_id']) : $this->location($data, $by);
+        $location = $customer ? $customer->only(['branch_id', 'zone_id', 'area_id', 'reseller_id']) : Location::resolve($data, $by);
         $assignee = empty($data['assigned_to']) ? null : User::find($data['assigned_to']);
         if (! empty($data['assigned_to']) && ! $assignee) {
             throw ValidationException::withMessages(['assigned_to' => 'ইউজার পাওয়া যায়নি']);
@@ -360,25 +359,6 @@ final class TicketService
 
         return TicketCategory::where('is_active', true)->find($id)
             ?? throw ValidationException::withMessages(['category_id' => 'এই ধরন চালু নেই']);
-    }
-
-    /** কাস্টমার ছাড়া টিকেট (যেমন পুরো এলাকায় লাইন নেই): এলাকা → জোন → ব্রাঞ্চ */
-    private function location(array $data, ?User $by): array
-    {
-        $area = empty($data['area_id']) ? null : Area::find($data['area_id']);
-        $zone = $area ? Zone::find($area->zone_id) : (empty($data['zone_id']) ? null : Zone::find($data['zone_id']));
-        if ((! empty($data['area_id']) && ! $area) || (! empty($data['zone_id']) && (! $zone || $zone->id != $data['zone_id']))) {
-            throw ValidationException::withMessages(['zone_id' => 'জোন/এলাকা মিলছে না']);
-        }
-        $branchId = $zone?->branch_id ?? ($data['branch_id'] ?? null) ?? $by?->branch_id;
-        if ($by && ! $by->seesBranch($branchId)) {
-            throw ValidationException::withMessages(['branch_id' => 'এই ব্রাঞ্চে টিকেট খোলার অনুমতি নেই']);
-        }
-        if ($by?->locationScope() && (! $zone || ! $by->allowsLocation($zone->id, $area?->id))) {
-            throw ValidationException::withMessages(['zone_id' => 'আপনার সীমার ভেতরের জোন/এলাকা দিন']);
-        }
-
-        return ['branch_id' => $branchId, 'zone_id' => $zone?->id, 'area_id' => $area?->id, 'reseller_id' => null];
     }
 
     /** @param UploadedFile[] $files */

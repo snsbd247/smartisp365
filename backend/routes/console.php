@@ -41,6 +41,9 @@ Schedule::command('network:poll')->everyMinute()->withoutOverlapping(10);
 Schedule::command('devices:poll')->everyMinute()->withoutOverlapping(10);
 Schedule::command('devices:prune')->dailyAt('02:40')->withoutOverlapping(60);
 
+// NOC এর ২৪ ঘণ্টার গ্রাফ (ধাপ ১১)
+Schedule::command('noc:sample')->everyFiveMinutes()->withoutOverlapping(10);
+
 // আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।
 // SMS এর worker আলাদা, যাতে লম্বা ব্যাকআপ চলার সময়ও SMS আটকে না থাকে।
 if (config('queue.default') === 'database') {

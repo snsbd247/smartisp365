@@ -10,8 +10,8 @@ import { linesPayload } from '@/apps/studio/pages/inventory/utils'
 import RowList from '../components/RowList'
 import { useMyStock } from '../useMyStock'
 
-// স্টাফ → কাস্টমার: নিজের হাতের মাল থেকে কাস্টমারের লাইনে খরচ (ক্যাবল, ONU …)
-export function InstallForm({ customer, onDone }) {
+// স্টাফ → কাস্টমার বা মাঠের কাজ (url): নিজের হাতের মাল থেকে কাস্টমারের লাইনে খরচ (ক্যাবল, ONU …)
+export function InstallForm({ customer, url, onDone }) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const queryClient = useQueryClient()
@@ -25,7 +25,7 @@ export function InstallForm({ customer, onDone }) {
     clearFormErrors(form)
     setSaving(true)
     try {
-      const res = await api.post('/staff/inventory/install', { ...values, customer_id: customer.id, items: linesPayload(values.items, products, 'pick') })
+      const res = await api.post(url || '/staff/inventory/install', { ...values, customer_id: customer.id, items: linesPayload(values.items, products, 'pick') })
       message.success(res.data.message)
       queryClient.invalidateQueries()
       onDone()

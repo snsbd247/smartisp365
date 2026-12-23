@@ -39,7 +39,7 @@ class DeviceService
             foreach ($data['items'] as $row) {
                 $product = $products->get((int) $row['product_id']) ?? throw ValidationException::withMessages(['items' => 'প্রোডাক্ট পাওয়া যায়নি']);
                 $out = $this->stock->remove($warehouse, $product, (float) $row['quantity'], 'install',
-                    ['customer_id' => $customer->id, 'ticket_id' => $data['ticket_id'] ?? null, 'batch' => $batch, 'note' => $data['note'] ?? null],
+                    ['customer_id' => $customer->id, 'ticket_id' => $data['ticket_id'] ?? null, 'work_order_id' => $data['work_order_id'] ?? null, 'batch' => $batch, 'note' => $data['note'] ?? null],
                     $row['serial_ids'] ?? [], 'installed');
                 foreach ($out['serials'] as $serial) {
                     $devices[] = $this->device($customer, $product, $serial, $data + ['ownership' => $ownership]);

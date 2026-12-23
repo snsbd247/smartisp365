@@ -19,6 +19,8 @@ class SmsTemplate extends Model
         'service_reactivated' => ['name', 'code', 'expiry', 'company', 'hotline'],
         'ticket_created' => ['name', 'code', 'ticket', 'company', 'hotline'],
         'ticket_resolved' => ['name', 'code', 'ticket', 'company', 'hotline'],
+        'request_received' => ['name', 'request', 'company', 'hotline'],
+        'visit_scheduled' => ['name', 'date', 'staff', 'work', 'company', 'hotline'],
         'otp' => ['otp', 'company'],
     ];
 

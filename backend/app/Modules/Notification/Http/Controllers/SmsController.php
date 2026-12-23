@@ -7,10 +7,9 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerQuery;
-use App\Modules\Notification\Jobs\SendSmsBatch;
 use App\Modules\Notification\Models\NotificationLog;
 use App\Modules\Notification\Models\SmsBatch;
-use App\Modules\Notification\Services\CustomerNotifier;
+use App\Modules\Notification\Services\BulkSms;
 use App\Modules\Notification\Services\SmsService;
 use App\Modules\Notification\Services\SmsSettings;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,9 +26,7 @@ class SmsController extends Controller
 
     private const MAX_NUMBERS = 100;
 
-    private const MAX_RECIPIENTS = 20000;
-
-    public function __construct(private SmsService $sms, private CustomerQuery $query) {}
+    public function __construct(private SmsService $sms, private CustomerQuery $query, private BulkSms $bulk) {}
 
     /** কতজন পাবে, কয় ভাগ, একটা নমুনা */
     public function preview(Request $request): JsonResponse
@@ -44,7 +41,7 @@ class SmsController extends Controller
         }
         if ($data['mode'] === 'customer') {
             $customer = Customer::with('services.package')->findOrFail($data['customer_id']);
-            $sample = SmsService::fill($body, $this->vars($customer));
+            $sample = SmsService::fill($body, BulkSms::vars($customer));
 
             return $this->ok(['count' => SmsService::normalize($customer->mobile) ? 1 : 0, 'parts' => SmsService::parts($sample),
                 'total_parts' => SmsService::parts($sample), 'sample' => $sample, 'live' => SmsSettings::live()]);
@@ -52,7 +49,7 @@ class SmsController extends Controller
         $query = $this->recipients($data);
         $count = (clone $query)->count();
         $first = (clone $query)->with('services.package')->first();
-        $sample = $first ? SmsService::fill($body, $this->vars($first)) : SmsService::fill($body, []);
+        $sample = $first ? SmsService::fill($body, BulkSms::vars($first)) : SmsService::fill($body, []);
         $parts = SmsService::parts($sample);
 
         return $this->ok(['count' => $count, 'parts' => $parts, 'total_parts' => $parts * $count, 'sample' => $sample, 'live' => SmsSettings::live()]);
@@ -65,7 +62,7 @@ class SmsController extends Controller
 
         if ($data['mode'] === 'customer') {
             $customer = Customer::with('services.package')->findOrFail($data['customer_id']);
-            $log = $this->sms->send((string) $customer->mobile, SmsService::fill($data['body'], $this->vars($customer)), ['customer_id' => $customer->id]);
+            $log = $this->sms->send((string) $customer->mobile, SmsService::fill($data['body'], BulkSms::vars($customer)), ['customer_id' => $customer->id]);
             if (! $log) {
                 return $this->fail('কাস্টমারের মোবাইল নম্বর সঠিক নয়', 422, ['body' => ['কাস্টমারের মোবাইল নম্বর সঠিক নয়']]);
             }
@@ -74,42 +71,13 @@ class SmsController extends Controller
             return $this->ok(['batch_id' => null, 'count' => 1], 'SMS পাঠানোর জন্য জমা হয়েছে');
         }
 
-        $batch = DB::transaction(function () use ($data, $user) {
-            if ($data['mode'] === 'numbers') {
-                $numbers = $this->numbers($data['numbers'] ?? '');
-                $rows = array_map(fn ($n) => ['to' => $n, 'body' => SmsService::fill($data['body'], []), 'customer_id' => null], $numbers);
-                $filters = ['numbers' => count($numbers)];
-            } else {
-                $query = $this->recipients($data);
-                if (($count = (clone $query)->count()) > self::MAX_RECIPIENTS) {
-                    throw ValidationException::withMessages(['filter' => 'একবারে সর্বোচ্চ '.self::MAX_RECIPIENTS." জনকে পাঠানো যায় ({$count} জন হচ্ছে)"]);
-                }
-                $rows = [];
-                $query->with('services.package')->chunkById(500, function ($customers) use (&$rows, $data) {
-                    foreach ($customers as $customer) {
-                        if ($to = SmsService::normalize($customer->mobile)) {
-                            $rows[] = ['to' => $to, 'body' => SmsService::fill($data['body'], $this->vars($customer)), 'customer_id' => $customer->id];
-                        }
-                    }
-                });
-                $filters = array_filter($data['filter'] ?? [], fn ($v) => $v !== null && $v !== '');
-            }
-            if (! $rows) {
-                throw ValidationException::withMessages(['filter' => 'কাউকে পাওয়া যায়নি (সঠিক মোবাইল নম্বরসহ)']);
-            }
-            $batch = SmsBatch::create(['filters' => $filters, 'body' => $data['body'], 'total' => count($rows), 'status' => 'queued', 'created_by' => $user->id]);
-            $now = now();
-            foreach (array_chunk($rows, 500) as $chunk) {
-                NotificationLog::insert(array_map(fn ($row) => $row + [
-                    'channel' => 'sms', 'batch_id' => $batch->id, 'parts' => SmsService::parts($row['body']), 'status' => 'queued',
-                    'created_by' => $user->id, 'created_at' => $now, 'updated_at' => $now,
-                ], $chunk));
-            }
-            SendSmsBatch::dispatch($batch->id);
-
-            return $batch;
-        });
-        AuditLogger::log('sms_bulk_sent', null, [], ['batch_id' => $batch->id, 'total' => $batch->total, 'filters' => $batch->filters]);
+        if ($data['mode'] === 'numbers') {
+            $numbers = $this->numbers($data['numbers'] ?? '');
+            $batch = $this->bulk->queue(array_map(fn ($n) => ['to' => $n, 'body' => SmsService::fill($data['body'], []), 'customer_id' => null], $numbers),
+                $data['body'], ['numbers' => count($numbers)], $user->id);
+        } else {
+            $batch = $this->bulk->toCustomers($this->recipients($data), $data['body'], array_filter($data['filter'] ?? [], fn ($v) => $v !== null && $v !== ''), $user->id);
+        }
 
         return $this->ok(['batch_id' => $batch->id, 'count' => $batch->total], "{$batch->total} জনের SMS পাঠানোর জন্য জমা হয়েছে");
     }
@@ -186,20 +154,6 @@ class SmsController extends Controller
         AuditLogger::log('sms_bulk_cancelled', null, [], ['batch_id' => $batch->id]);
 
         return $this->ok(null, 'বাকি SMS বাতিল হয়েছে');
-    }
-
-    /** কাস্টমারভিত্তিক {চলক} */
-    private function vars(Customer $customer): array
-    {
-        $services = $customer->services->whereIn('status', ['active', 'suspended']);
-        $expiry = $services->max('expiry_at');
-
-        return [
-            'name' => $customer->name, 'code' => $customer->code,
-            'due' => CustomerNotifier::money(max(0, (float) $customer->balance)),
-            'expiry' => $expiry ? $expiry->format('d-m-Y') : '—',
-            'package' => $services->map(fn ($s) => $s->package?->name)->filter()->unique()->implode(', ') ?: '—',
-        ];
     }
 
     private function recipients(array $data): Builder

@@ -22,6 +22,7 @@ import PaymentTable from '../billing/PaymentTable'
 import StatementModal from '../billing/StatementModal'
 import CustomerInventory from '../inventory/CustomerInventory'
 import CustomerTickets from '../support/CustomerTickets'
+import CustomerWork from '../support/CustomerWork'
 import { SmsLogTable } from '../sms/SmsLogs'
 import CustomerFields from './CustomerFields'
 import CustomerFormModal from './CustomerFormModal'
@@ -95,6 +96,7 @@ export default function CustomerProfile() {
     seesBills && { key: 'payments', label: t('bill.payments'), children: <PaymentTable customerId={customer.id} /> },
     seesBills && { key: 'ledger', label: t('bill.ledger'), children: <Ledger customerId={customer.id} /> },
     can('tickets.view') && { key: 'tickets', label: t('menu.tickets'), children: <CustomerTickets customer={customer} /> },
+    can('field.view') && { key: 'work', label: t('menu.workOrders'), children: <CustomerWork customer={customer} /> },
     can('inventory.view') && { key: 'devices', label: t('inv.devicesTab'), children: <CustomerInventory customer={customer} /> },
     can('sms.view') && { key: 'sms', label: 'SMS', children: <SmsLogTable customerId={customer.id} /> },
   ].filter(Boolean)

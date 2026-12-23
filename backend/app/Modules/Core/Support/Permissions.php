@@ -27,6 +27,8 @@ final class Permissions
         'inventory' => ['inventory.view', 'inventory.manage'],
         'accounts' => ['accounts.view', 'accounts.manage', 'accounts.approve'],
         'network' => ['network.view', 'network.manage'],
+        'field' => ['field.view', 'field.manage'],
+        'outages' => ['outages.view', 'outages.manage'],
         'backup' => ['backup.view', 'backup.manage'],
         'health' => ['health.view', 'health.manage'],
     ];
@@ -40,10 +42,12 @@ final class Permissions
         'admin' => ['*'],
         'manager' => ['settings.view', 'branches.view', 'branches.manage', 'users.view', 'customers.view', 'customers.manage', 'kyc.view', 'kyc.manage',
             'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view',
-            'tickets.view', 'tickets.manage', 'sms.view', 'sms.send', 'portal.manage', 'inventory.view', 'inventory.manage', 'accounts.view', 'network.view', 'network.manage'],
+            'tickets.view', 'tickets.manage', 'sms.view', 'sms.send', 'portal.manage', 'inventory.view', 'inventory.manage', 'accounts.view', 'network.view', 'network.manage',
+            'field.view', 'field.manage', 'outages.view', 'outages.manage'],
         'accountant' => ['branches.view', 'customers.view', 'packages.view', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view',
             'inventory.view', 'inventory.manage', 'accounts.view', 'accounts.manage'],
-        'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view', 'tickets.view', 'tickets.manage', 'sms.view', 'inventory.view', 'network.view'],
+        'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view', 'tickets.view', 'tickets.manage', 'sms.view', 'inventory.view', 'network.view',
+            'field.view', 'field.manage', 'outages.view', 'outages.manage'],
     ];
 
     /** @return list<string> */

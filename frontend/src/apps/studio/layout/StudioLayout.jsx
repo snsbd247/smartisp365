@@ -11,6 +11,7 @@ import LanguageSwitch from '@/components/LanguageSwitch'
 import NotificationBell from '@/components/NotificationBell'
 import ThemeToggle from '@/components/ThemeToggle'
 import AlertBell from '../components/AlertBell'
+import { useFieldCounts } from '@/hooks/useField'
 import { useTicketCounts } from '@/hooks/useTickets'
 
 const { Header, Sider, Content } = Layout
@@ -43,6 +44,8 @@ export default function StudioLayout() {
   })
   // কাউকে দেওয়া হয়নি এমন টিকেট — মেনুতে ব্যাজ
   const { data: tickets } = useTicketCounts(can('tickets.view'))
+  // নতুন আবেদন ও কাউকে দেওয়া হয়নি এমন কাজ — মেনুতে ব্যাজ
+  const { data: field } = useFieldCounts(can('field.view'))
 
   const userMenu = {
     items: [
@@ -92,6 +95,8 @@ export default function StudioLayout() {
             '/studio/billing/approvals': approvals?.pending,
             '/studio/billing/mfs-inbox': inbox && inbox.new + inbox.matched,
             '/studio/support/tickets': tickets?.unassigned,
+            '/studio/connection-requests': field?.requests.new,
+            '/studio/support/work-orders': field?.orders_unassigned,
           })}
           onClick={({ key }) => navigate(key)}
         />
