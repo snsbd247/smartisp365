@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.3 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.4 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -503,40 +503,55 @@ id uuid, type, notifiable (morph — users), data (json: kind, title, body, link
 
 ---
 
-## ১১. Accounts
+## ১১. Accounts ✔ (ধাপ ৭)
 
-### chart_of_accounts
-id, parent_id, code (unique), name, type (asset / liability / equity / income / expense), is_system, is_active
+### accounts ✔ (হিসাবের খাত)
+id, code (unique), name, type (asset / liability / equity / income / expense), subtype (cash / current / fixed / long / operating / other / contra / direct), system_key (unique, null), is_active, note
+- `system_key` থাকলে অটো জার্নাল ওই খাত খোঁজে; মোছা যায় না
 
-### fiscal_years
-id, name, start_date, end_date, is_closed
+### money_accounts ✔ (ক্যাশ, ব্যাংক, মোবাইল, গেটওয়ে)
+id, account_id (unique → accounts), name, type (cash / bank / mobile / gateway), bank_name, account_number, branch_id null (null = সব ব্রাঞ্চ), methods json (কোন মাধ্যমের টাকা এখানে আসে), opening_balance, opening_date, is_active, note
+- এক মাধ্যম এক ব্রাঞ্চে একটা হিসাবে; আগে নিজের ব্রাঞ্চের, না থাকলে সবার
 
-### journal_entries
-id, entry_no, date, fiscal_year_id, ref_type, ref_id, narration, branch_id, created_by, is_auto
+### journal_entries ✔
+id, entry_no (unique), date, source (unique — একই কাজের দুটো এন্ট্রি হয় না), type, narration, branch_id, created_by null (null = নিজে থেকে)
 
-### journal_lines
-id, journal_entry_id, account_id, debit, credit, memo
+### journal_lines ✔
+id, journal_entry_id, account_id, date (এন্ট্রি থেকে কপি), branch_id, debit, credit, party_type (user / customer / reseller / vendor / dedicated), party_id
 (শর্ত: প্রতিটি entry তে Σdebit = Σcredit)
+- স্টাফের হাতের নগদ আলাদা টেবিলে নয়: "স্টাফের হাতে নগদ" খাতের party_type = user এর যোগফল
 
-### bank_accounts
-id, account_id (→ chart_of_accounts), type (cash / bank / mobile_wallet), name, account_number, bank_name, branch_id
+### vouchers ✔
+id, voucher_no (unique), type (expense / income / transfer / journal / refund), date, amount, account_id, money_account_id, to_money_account_id, wallet_user_id (স্টাফের হাতের টাকা থেকে খরচ), fee, lines json (হাতে জার্নাল), customer_id (refund), payee, reference, note, attachment, attachment_name, status (pending / approved / rejected / cancelled), branch_id, created_by, decided_by, decided_at, decision_note
 
-### expenses [SD]
-id, expense_no, date, account_id, paid_from_account_id, vendor_id null, amount, description, attachment, journal_entry_id
+### settlements ✔ (স্টাফের অফিসে জমা)
+id, settlement_no (unique), user_id, date, amount, money_account_id, status (pending / approved / rejected / cancelled), note, branch_id, created_by, decided_by, decided_at, decision_note
 
-### vendors ✔ (ধাপ ৬ এ তৈরি, §১২ দেখুন)
+### cash_counts ✔ (গুনে মেলানো)
+id, money_account_id, date, system_balance, counted, difference (+ বেশি, − কম), voucher_id null, note, created_by
 
-### vendor_bills
-id, vendor_id, bill_no, date, amount, paid, due, status, journal_entry_id
+### vendor_bills ✔
+id, vendor_id, account_id, bill_no, date, month, amount, note, status (active / cancelled), cancel_reason, is_auto, created_by
+- পাওনা থাকে `vendors.balance` ও `vendor_transactions` এ (§১২)
 
-### wallets / wallet_transactions (খসড়া — ধাপ ৭)
-wallets: id, user_id (কালেক্টর/স্টাফ), balance
-wallet_transactions: id, wallet_id, type (collection / settlement / adjustment), payment_id null, settlement_id null, debit, credit, balance_after, created_at
+### dedicated_clients ✔
+id, name, contact_person, mobile, email, address, bin, branch_id, vat_rate (ডিফল্ট ৫), vat_included, ait_rate, due_days (ডিফল্ট ১৫), status (active / closed), balance (+ = আমরা পাব), note
 
-### settlements (খসড়া — ধাপ ৭)
-id, user_id, amount, to_account_id (→ bank_accounts), status (pending / approved / rejected), note, approved_by, approved_at
-- কালেক্টর অফিসে টাকা জমা দিলে; অনুমোদনের পর জার্নাল
-- upstream ব্যান্ডউইথ বিল: `vendors.type = bandwidth` এর `vendor_bills`
+### dedicated_links ✔
+id, dedicated_client_id, name, mbps null (null = মাসে নির্দিষ্ট), rate, start_date, end_date (এই দিনসহ), note
+
+### dedicated_invoices ✔ / dedicated_invoice_items ✔
+- invoices: id, number (unique), dedicated_client_id, period_start, period_end, subtotal, discount, vat_rate, vat, total, paid (AIT সহ), due, status (unpaid / partial / paid / cancelled), issue_date, due_date, challan_no (unique, মূসক-৬.৩), challan_at, note, cancel_reason, generated_by, created_by
+- items: id, dedicated_invoice_id, dedicated_link_id, description, mbps, rate, days (পুরো মাস হলে null), amount
+
+### dedicated_payments ✔
+id, receipt_no (unique), dedicated_client_id, date, amount, ait, method, money_account_id, reference, note, status (valid / void), void_reason, created_by
+
+### অন্য টেবিলে যোগ হওয়া কলাম ✔
+- `payments`, `reseller_transactions`, `product_sales`, `vendor_payments`: `money_account_id` (null = মাধ্যম দেখে)
+- `product_sales.cancelled_at` · `vendor_payments.status`, `void_reason`
+- `vendors.monthly_bill`, `monthly_account_id` (প্রতি মাসে নিজে থেকে বিল)
+- `customer_devices.deposit_source` (cash / bill / old), `refund_to` (cash / balance / forfeit), `refund_account_id`
 
 ---
 
@@ -703,3 +718,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.2 | ধাপ ৫ এর migration `2026_12_23_235000`: নতুন টেবিল `payment_gateway_transactions`, `mfs_devices`, `mfs_inbox_messages` (খসড়ার তুলনায় বদল প্রতিটা টেবিলের নিচে)। সময়ের কলাম সব `dateTime` (MariaDB এর ON UPDATE এড়াতে)। `payments.gateway_transaction_id` এখন ব্যবহার হয়; `payments.method` এ নতুন মান sslcommerz, rocket, upay, test (কলাম আগের মতো string 20)। settings গ্রুপ `payment`: min_amount, max_amount, mfs_auto_approve, প্রতিটা গেটওয়ের `<gw>_enabled`, `<gw>_sandbox` ও তথ্য (password/secret/private key/store password এনক্রিপ্টেড)। নতুন অনুমতি নেই (billing.view, billing.collect, settings.manage দিয়েই)। |
 | 2026-12-23 | v1.0 | ধাপ ৩ এর migration: নতুন টেবিল `ticket_categories` (৭টা শুরুর ধরনসহ), `tickets`, `ticket_comments`, `ticket_attachments`, `ticket_events`। খসড়ার তুলনায়: status এ `assigned` নেই (`assigned_to` থেকেই বোঝা যায়); `tickets` এ branch/zone/area/reseller (কাস্টমার থেকে কপি), `assigned_at`, `created_by`, `sla_breached_at`, `closed_at`, `rating`, `rating_note`, `rated_at`; source এখন phone / office / staff / reseller / portal (`auto` পরে NOC এর সাথে); ধরনে `priority`, `is_active`, `sort`; ফাইল এনক্রিপ্টেড। permission `tickets.view`, `tickets.manage` (ম্যানেজার, সাপোর্ট); settings গ্রুপ `tickets`। |
 | 2026-12-23 | v1.3 | ধাপ ৬ এর migration `2026_12_24_000000`: ১৪টা নতুন টেবিল — `product_categories`, `products`, `warehouses`, `stock_balances`, `inventory_serials`, `stock_movements`, `vendors`, `purchase_orders`, `purchase_order_items`, `vendor_payments`, `vendor_transactions`, `product_sales`, `product_sale_items`, `customer_devices`। খসড়ার তুলনায়: টেকনিশিয়ানের মাল `holder_type` দিয়ে নয়, `warehouses.type = technician` দিয়ে; `products` এ `avg_cost`, `device_type`; `purchase_orders.received_total`; সাপ্লায়ার লেজার `vendor_transactions`; `product_sales.payment_mode` নেই (`paid` + `due`)। `invoice_items.type` এ নতুন মান product, rent, deposit। permission `inventory.view`, `inventory.manage`। |
+| 2026-12-23 | v1.4 | ধাপ ৭ এর migration `2026_12_24_100000`: ১৩টা নতুন টেবিল — `accounts`, `money_accounts`, `journal_entries`, `journal_lines`, `vouchers`, `settlements`, `cash_counts`, `vendor_bills`, `dedicated_clients`, `dedicated_links`, `dedicated_invoices`, `dedicated_invoice_items`, `dedicated_payments`; ৬টা পুরোনো টেবিলে কলাম (§১১)। খসড়ার তুলনায়: `chart_of_accounts` → `accounts`, `bank_accounts` → `money_accounts`, `expenses` → `vouchers`; `fiscal_years` (বদলে হিসাব বন্ধের তারিখ, সেটিংসে) ও `wallets`/`wallet_transactions` (বদলে জার্নাল) লাগেনি |

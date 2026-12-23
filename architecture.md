@@ -159,7 +159,7 @@ backend/app/Modules/
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets); ConnectionRequest, WorkOrder (ধাপ ১১)
 ├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
-├── Accounts/      # জার্নাল, হিসাব, আয়-খরচ, ওয়ালেট ও settlement, upstream ও ডেডিকেটেড বিল (ধাপ ৭)
+├── Accounts/      # অ্যাকাউন্টস ✔ (ধাপ ৭): Services/Journal (জার্নালের একমাত্র পথ), AutoPoster (বিল, পেমেন্ট, স্টক ইত্যাদির অটো জার্নাল), MoneyRouter (মাধ্যম → হিসাব), VoucherService, Wallets, DedicatedBilling, AccountReports
 ├── Hrm/
 ├── Cms/           # Website
 ├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদলের অনুরোধ), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
@@ -238,7 +238,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪), `inventory` × `view`/`manage` (ধাপ ৬))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪), `inventory` × `view`/`manage` (ধাপ ৬), `accounts` × `view`/`manage`/`approve` (ধাপ ৭))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা, পাসওয়ার্ড রিসেট বা জোর করে লগআউটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -365,6 +365,18 @@ frontend/src/
 - **লাইন (`items`):** {product_id, quantity, unit_price/unit_cost} বা সিরিয়ালের প্রোডাক্টে `serial_ids` (গুদাম থেকে বের করতে) / `serials` [{serial, mac}] (নতুন ঢোকাতে); সিরিয়াল দিলে পরিমাণ = সিরিয়ালের সংখ্যা
 - **`StockService`:** `add()` / `remove()` / `transfer()` ছাড়া কোথাও `stock_balances` বদলানো যাবে না — এখানেই lock, গড় খরচ, সিরিয়ালের অবস্থা, মুভমেন্ট ও কম স্টকের অ্যালার্ট (`stock:low:{product}`) হয়। স্টকের চেয়ে বেশি বের করলে 422
 - **`WarehouseScope`:** ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চের গুদাম (ও সেই ব্রাঞ্চের টেকনিশিয়ানের হাতের মাল) দেখে ও ব্যবহার করে
+
+### অ্যাকাউন্টস API (ধাপ ৭)
+| API | অনুমতি |
+|---|---|
+| `GET studio/money-accounts` (শুধু নাম, টাকার ফর্মে) | Studio |
+| `GET studio/accounts/{summary, options, chart, settings, vouchers, wallets, settlements, vendors, vendor-bills, journal}` · `money/{id}/counts` · `wallets/{user}/statement` · `dedicated/{clients, preview, invoices/{id}}` · `reports/{pl,balance,cashflow,months,trial,ledger,daybook,vat}` (+ `/export` Excel) | `accounts.view` |
+| `POST/PUT/DELETE studio/accounts/chart` · `POST/PUT money`, `money/{id}/counts` · `POST vouchers`, `vouchers/{id}/{cancel, attachment}` · `POST wallets/{user}/receive`, `settlements/{id}/{approve, reject}` · ভেন্ডরের `bills`, `monthly`, `payments`, বাতিল · `dedicated/*` (ক্লায়েন্ট, লিংক, বিল, `generate`, `challan`, পেমেন্ট) | `accounts.manage` |
+| `PUT studio/accounts/settings` | `accounts.approve` |
+| `GET studio/customers/{id}/settlement` (শেষ হিসাব) · `POST studio/customers/{id}/refund` | `billing.view` · `accounts.manage` |
+| `GET staff/wallet`, `staff/wallet/statement` · `POST staff/wallet/settlements`, `settlements/{id}/cancel` | স্টাফ, শুধু নিজের |
+
+- **নিয়ম:** `Services/Journal` ছাড়া কোথাও `journal_*` টেবিলে লেখা যাবে না; নতুন টাকার লেনদেন বানালে `AutoPoster` এ তার জার্নাল যোগ করতে হবে
 
 ---
 
@@ -517,6 +529,17 @@ telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + 
 ফেরত: ডিভাইস → গুদামে (নষ্ট হলে ঢুকে সাথে সাথে damage) → জামানত ফেরতের চিহ্ন; হারালে lost
 ```
 
+### ট) অ্যাকাউন্টস (ধাপ ৭)
+```
+অটো জার্নাল: বিল, পেমেন্ট, মওকুফ, রিসেলার, পারচেজ, স্টক, বিক্রি, জামানত, ভেন্ডর → লেনদেন commit এর পর AutoPoster → Journal (source unique, তাই একবারই)
+             accounts:sync (১০ মিনিটে) বাদ পড়া এন্ট্রি তোলে; আটকে থাকলে অ্যালার্ট
+নগদ: স্টাফ অ্যাপে নেওয়া → স্টাফের হাতে নগদ → অফিসে জমার খবর (pending) → অফিস গুনে গ্রহণ → অফিসের হিসাব
+     Studio তে নেওয়া → মাধ্যম অনুযায়ী হিসাব (MoneyRouter) বা ফর্মে বাছা হিসাব
+খরচ/জার্নাল: সীমার বেশি + accounts.approve নেই → pending → বিলিং → অনুমোদন → হিসাবে ওঠে
+বাতিল: উল্টো এন্ট্রি; পুরোনোটা থাকে। হিসাব বন্ধের তারিখের ভেতরে হাতে লেখা যায় না, অটো এন্ট্রি পরের খোলা দিনে
+মাস শেষে: accounts:monthly (১ তারিখ) → ডেডিকেটেড ক্লায়েন্টের ও মাসিক ভেন্ডরের আগের মাসের বিল
+```
+
 ---
 
 ## ৮. BTRC লগ সিস্টেম
@@ -548,6 +571,8 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Generate invoices + check expiry / suspend (`billing:run`) ✔ | প্রতি ঘণ্টার ৫ মিনিটে |
 | মেয়াদ শেষের রিমাইন্ডার SMS (`sms:reminders`) ✔ | দৈনিক 10:00 |
 | অনলাইন পেমেন্ট যাচাই ও ২৪ ঘণ্টা পর মেয়াদ শেষ (`payments:verify`) ✔ | প্রতি ৫ মিনিট |
+| বাদ পড়া জার্নাল তোলা (`accounts:sync`) ✔ | প্রতি ১০ মিনিট |
+| ডেডিকেটেড ও মাসিক ভেন্ডর বিল (`accounts:monthly`) ✔ | দৈনিক 01:30 (মাসের বিল একবারই হয়) |
 | Router health / online sync | প্রতি ১–৫ মিনিট |
 | OLT/ONU signal poll | প্রতি ১৫ মিনিট |
 | Log ingestion watchdog | প্রতি ৫ মিনিট |
