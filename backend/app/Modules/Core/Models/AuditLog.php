@@ -8,9 +8,17 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Models\Reseller;
+use App\Modules\Inventory\Models\CustomerDevice;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\ProductCategory;
+use App\Modules\Inventory\Models\ProductSale;
+use App\Modules\Inventory\Models\PurchaseOrder;
+use App\Modules\Inventory\Models\Vendor;
+use App\Modules\Inventory\Models\VendorPayment;
+use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Package\Models\Package;
-use App\Modules\Customer\Models\Reseller;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -37,6 +45,14 @@ class AuditLog extends Model
         'invoice' => Invoice::class,
         'payment' => Payment::class,
         'approval' => ApprovalRequest::class,
+        'product' => Product::class,
+        'product_category' => ProductCategory::class,
+        'warehouse' => Warehouse::class,
+        'vendor' => Vendor::class,
+        'vendor_payment' => VendorPayment::class,
+        'purchase' => PurchaseOrder::class,
+        'product_sale' => ProductSale::class,
+        'device' => CustomerDevice::class,
     ];
 
     protected $guarded = [];

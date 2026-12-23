@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, InputNumber, Radio, Result, Skeleton, Space, Tag, Typography } from 'antd'
-import { ArrowLeftOutlined, DollarOutlined, PhoneOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DollarOutlined, PhoneOutlined, ToolOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
@@ -12,6 +12,8 @@ import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
 import ReceiptModal from '@/apps/studio/pages/billing/ReceiptModal'
 import RowList from '../components/RowList'
+import { useMyStock } from '../useMyStock'
+import { InstallForm } from './MyStock'
 
 const METHODS = ['cash', 'bkash', 'nagad']
 
@@ -21,6 +23,8 @@ export default function CustomerView() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [collecting, setCollecting] = useState(false)
+  const [installing, setInstalling] = useState(false)
+  const { data: stock } = useMyStock()
   const [receipt, setReceipt] = useState(null)
   const { data: c, error } = useQuery({ queryKey: ['staff', 'customer', id], queryFn: async () => (await api.get(`/staff/customers/${id}`)).data.data })
 
@@ -57,7 +61,14 @@ export default function CustomerView() {
             {t('bill.collect')}
           </Button>
         )}
+        {stock?.items.length > 0 && !installing && (
+          <Button size="large" block icon={<ToolOutlined />} style={{ marginTop: 8 }} onClick={() => setInstalling(true)}>
+            {t('inv.staffInstall')}
+          </Button>
+        )}
       </Card>
+
+      {installing && <InstallForm customer={c} onDone={() => setInstalling(false)} />}
 
       {collecting && (
         <CollectForm

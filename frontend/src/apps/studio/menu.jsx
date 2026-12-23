@@ -101,7 +101,17 @@ export const menuTree = [
       { key: '/studio/accounts/reports', label: 'menu.accountReports', phase: 9 },
     ],
   },
-  { key: '/studio/inventory', label: 'menu.inventory', icon: <InboxOutlined />, phase: 9 },
+  {
+    key: 'inventory', label: 'menu.inventory', icon: <InboxOutlined />,
+    children: [
+      { key: '/studio/inventory/stock', label: 'menu.invStock', phase: 9, perm: 'inventory.view' },
+      { key: '/studio/inventory/products', label: 'menu.invProducts', phase: 9, perm: 'inventory.view' },
+      { key: '/studio/inventory/purchases', label: 'menu.invPurchases', phase: 9, perm: 'inventory.view' },
+      { key: '/studio/inventory/sales', label: 'menu.invSales', phase: 9, perm: 'inventory.view' },
+      { key: '/studio/inventory/devices', label: 'menu.invDevices', phase: 9, perm: 'inventory.view' },
+      { key: '/studio/inventory/reports', label: 'menu.invReports', phase: 9, perm: 'inventory.view' },
+    ],
+  },
   {
     key: 'hrm', label: 'menu.hrm', icon: <IdcardOutlined />,
     children: [

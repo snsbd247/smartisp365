@@ -12,6 +12,7 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Services\ResellerService;
+use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Notification\Services\CustomerNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
@@ -87,7 +88,7 @@ class BillingService
                 ? $this->firstPeriod($service, $start, 'prorated') : [$this->periodEnd($service, $start), $service->fee(), 'monthly'];
             $due = $start->copy()->subDay();
 
-            return $this->createInvoice($customer, [[$this->periodLabel($service, $start, $end), $amount, $type]],
+            return $this->createInvoice($customer, [[$this->periodLabel($service, $start, $end), $amount, $type], ...$this->rentItems($service)],
                 $due->isPast() ? today() : $due, $service, [$start, $end], $this->discountFor($service, $amount), $manual ? 'manual' : 'auto');
         });
     }
@@ -525,6 +526,19 @@ class BillingService
     private function periodLabel(CustomerService $service, CarbonInterface $start, CarbonInterface $end): string
     {
         return "{$service->package->name} ({$start->format('d-m-Y')} থেকে {$end->format('d-m-Y')})";
+    }
+
+    /** ভাড়ায় দেওয়া ডিভাইসের ভাড়া — শুধু মাসিক প্যাকেজের বিলে (ধাপ ৬) */
+    private function rentItems(CustomerService $service): array
+    {
+        if ($service->package?->validity_unit !== 'month') {
+            return [];
+        }
+
+        return CustomerDevice::with('product:id,name')->where('customer_service_id', $service->id)->where('status', 'installed')
+            ->where('ownership', 'rent')->where('monthly_rent', '>', 0)->get()
+            ->map(fn (CustomerDevice $d) => ['ডিভাইস ভাড়া — '.($d->product?->name ?? 'ডিভাইস'), (float) $d->monthly_rent * max(1, (int) $service->package->validity), 'rent'])
+            ->all();
     }
 
     private function number(string $prefix, int $id): string

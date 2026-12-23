@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { DollarOutlined, ScheduleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { DollarOutlined, InboxOutlined, ScheduleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import LoginPage from '@/components/LoginPage'
@@ -8,15 +8,17 @@ import NotificationBell from '@/components/NotificationBell'
 import ProfileCard from '@/components/ProfileCard'
 import Collection from './pages/Collection'
 import CustomerView from './pages/CustomerView'
+import MyStock from './pages/MyStock'
 import Search from './pages/Search'
 import Tasks from './pages/Tasks'
 import TicketView from './pages/TicketView'
 
-// UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · প্রোফাইল
+// UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · আমার মাল · প্রোফাইল
 const tabs = [
   { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks', also: ['/staff/tickets'] },
   { path: '/staff/collection', icon: <DollarOutlined />, label: 'staff.collection' },
   { path: '/staff/search', icon: <SearchOutlined />, label: 'staff.search', also: ['/staff/customers'] },
+  { path: '/staff/stock', icon: <InboxOutlined />, label: 'inv.staffTab' },
   { path: '/staff/profile', icon: <UserOutlined />, label: 'common.profile' },
 ]
 
@@ -67,6 +69,7 @@ export default function StaffApp() {
           <Route path="tickets/:id" element={<TicketView />} />
           <Route path="collection" element={<Collection />} />
           <Route path="search" element={<Search />} />
+          <Route path="stock" element={<MyStock />} />
           <Route path="customers/:id" element={<CustomerView />} />
           <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/staff/home" replace />} />

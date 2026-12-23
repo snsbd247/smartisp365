@@ -5,7 +5,7 @@ import { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 
 // ডান পাশের ড্রয়ারে ছোট ফর্ম (UI.md §৯)। শুধু দরকারের সময় render করুন: {editing && <FormDrawer … />}
 // onSubmit(values) → API কল (axios response ফেরত দেবে); সার্ভারের 422 এরর সংশ্লিষ্ট ঘরের নিচে দেখায়।
-export default function FormDrawer({ title, initialValues, onSubmit, onClose, submitText, children }) {
+export default function FormDrawer({ title, initialValues, onSubmit, onClose, submitText, size = 460, children }) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [form] = Form.useForm()
@@ -31,7 +31,7 @@ export default function FormDrawer({ title, initialValues, onSubmit, onClose, su
       open
       title={title}
       onClose={onClose}
-      size={460}
+      size={size}
       mask={{ closable: false }}
       footer={
         <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
