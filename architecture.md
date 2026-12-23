@@ -145,13 +145,13 @@ smartisp365/
 ### Backend (Laravel) মডিউল কাঠামো
 ```
 backend/app/Modules/
-├── Core/          # Auth (2FA সহ), User, Role, Branch, Zone, Area, Setting, AuditLog, Console, Support/Xlsx; অনুমোদন ব্যবস্থা (`ApprovalService`) ✔; লগিন ইতিহাস (ধাপ ২)
+├── Core/          # Auth (2FA সহ), User, Role, Branch, Zone, Area, Setting, AuditLog, Console, Support/Xlsx; অনুমোদন ব্যবস্থা (`ApprovalService`) ✔; লগিন ইতিহাস (`LoginRecorder`), অনলাইন ইউজার ও জোর করে লগআউট (`SecurityController`), জোন/এলাকা সীমা (`UserScope`) ✔
 ├── Monitoring/    # সার্ভার হেলথ: Probe (মাপ নেয়), HealthMonitor (বিচার করে), DatabaseWatch, ServerMetric
 ├── Backup/        # Models, Services (BackupService, RestoreService), Support (Cipher, Database, Drive, BackupKey), Jobs, Console
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
 ├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড, মওকুফ, স্টেটমেন্ট, স্টাফের কালেকশন API, Support/PaymentRules ✔
-├── Report/        # রিপোর্ট (ধাপ ২)
+├── Report/        # রিপোর্ট: Services/ReportService (৮টা রিপোর্ট), ReportController (JSON ও Excel) ✔
 ├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook, পার্সোনাল bKash/Nagad ইনবক্স (ধাপ ৫)
 ├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
 ├── Olt/           # OLT, PON, ONU, Driver
@@ -184,7 +184,8 @@ frontend/src/
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
 │   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
 ├── components/     # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
-│                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin
+│                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin, PrintModal (সবসময় লাইট থিম),
+│                   # ThemeModeProvider + ThemeToggle (লাইট/ডার্ক; `hooks/useThemeMode`)
 ├── api/client.js   # axios: /api/v1, withCredentials + XSRF, 419 এ CSRF নিয়ে একবার retry, 401 এ auth-expired ইভেন্ট, 403 `two_factor_setup_required` এ auth-refresh ইভেন্ট
 └── i18n/           # bn.js, en.js
 ```
@@ -192,7 +193,8 @@ frontend/src/
 - **সেশন শেষ (401):** `api/client.js` একটা ইভেন্ট পাঠায়, AuthContext বর্তমান URL দেখে সেই প্যানেলের ইউজার মুছে দেয়, তখন `RequireAuth` লগিন পেজে নিয়ে যায়। লগিনের পর আগের পেজে ফেরত আসে।
 - **2FA বাকি (403):** Studio API `code: two_factor_setup_required` দিলে `api/client.js` `smartisp:auth-refresh` ইভেন্ট পাঠায়, AuthContext `me` আবার আনে, আর `apps/studio/TwoFactorGate.jsx` পুরো পেজে 2FA সেটআপ দেখায়। নিয়ম §১১ এ।
 - **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এর `PAGES` ম্যাপে key → lazy component যোগ করুন। `perm` দিলে অনুমতি ছাড়া মেনু লুকানো থাকে আর সরাসরি URL এ 403 দেখায়।
-- **শেয়ার্ড কম্পোনেন্ট:** `DataTable` (সার্ভার পেজিনেশন + ফিল্টার), `FormDrawer` (ফর্ম + সার্ভারের 422 এরর), `PageHeader`, `StatusTag`, `DateText`; `hooks/useCompany` (কোম্পানির নাম/লোগো); `useAuth().can('users.manage')`।
+- **শেয়ার্ড কম্পোনেন্ট:** `DataTable` (সার্ভার পেজিনেশন + ফিল্টার), `FormDrawer` (ফর্ম + সার্ভারের 422 এরর), `PageHeader`, `StatusTag`, `DateText`; `hooks/useCompany` (কোম্পানির নাম/লোগো); `useAuth().can('users.manage')` — array দিলে যেকোনো একটা থাকলেই (`can(['users.view','audit.view'])`)।
+- **লাইট/ডার্ক মোড (ধাপ ২):** `StudioApp` ও `ResellerApp` এর `<Routes>` `ThemeModeProvider` দিয়ে মোড়ানো — ভেতরে আলাদা `ConfigProvider` (ডার্ক হলে `theme.js` এর `darkTheme`) ও `<AntApp>`, যাতে message/modal ও ডার্ক হয়। পছন্দ ব্রাউজারের localStorage এ (`smartisp.theme`), `<html data-theme>` এ বসে (`index.css` এ ডার্কের নিয়ম)। `PrintModal` সবসময় `lightTheme`। নতুন কোডে রঙ হাতে না লিখে antd token (`theme.useToken()`) ব্যবহার করুন।
 - **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে।
 - **বিল্ড:** `cd frontend && npm run build` → `backend/public/app` (Apache থেকে `/smartisp/...` এ দেখা যায়)।
 - **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`, তাই `php artisan serve` চালু রাখতে হবে)।
@@ -237,7 +239,9 @@ frontend/src/
 - তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন)। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
-- **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা বা পাসওয়ার্ড রিসেটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
+- **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা, পাসওয়ার্ড রিসেট বা জোর করে লগআউটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
+- **ইউজারভিত্তিক বাড়তি অনুমতি (ধাপ ২):** শুধু Studio রোলে, spatie direct permission হিসেবে (`users` ফর্মে `permissions`); রোলে যা আছে তা বাদ দিয়ে রাখা হয়; নিজের যা নেই তা দেওয়া যায় না (`UserAccess::canGrant`)। বদলালে audit `permissions_changed`।
+- **জোন/এলাকা সীমা (ধাপ ২):** ইউজার ফর্মে `scope_zone_ids`, `scope_area_ids` → `user_scopes`; ব্রাঞ্চের ভেতরে হতে হবে; সীমিত ইউজার শুধু নিজের সীমার ভেতরে দিতে পারে (`UserAccess::withinScope`)। `User::locationScope()` = জোনের সব এলাকা + সরাসরি এলাকা (+ সাব-এলাকা), রিকোয়েস্টে একবার হিসাব। `BranchScope` তখন `area_id` দিয়ে ফিল্টার করে; কাস্টমার বানানো/বদলে এলাকা সীমার বাইরে হলে 422; Excel ইমপোর্ট 403; `customers/options` এ শুধু নিজের জোন/এলাকা। রিসেলার রোলে প্রযোজ্য নয়। বদলালে audit `scopes_changed`।
 - পাসওয়ার্ড রিসেট করলে ওই ইউজারের সব সেশন শেষ (Sanctum `AuthenticateSession`)।
 
 ### Studio সেটিংস API (`/api/v1/studio/...`)
@@ -247,7 +251,9 @@ frontend/src/
 | `GET/PUT settings/company` · `POST/DELETE settings/company/logo` | `settings.view` · `settings.manage` |
 | `GET users, users/options, roles` · `POST/PUT/DELETE users` · `PUT users/{id}/password` · `DELETE users/{id}/two-factor` | `users.view` · `users.manage` |
 | `PUT roles/{id}/permissions` | শুধু সুপার এডমিন |
-| `GET audit-logs, audit-logs/options` | `audit.view` |
+| `GET audit-logs, audit-logs/options` · `GET login-activities` (ফিল্টার status, panel, search, from/to) | `audit.view` |
+| `GET sessions` (এখন অনলাইন; meta.minutes = সেশনের মেয়াদ) · `DELETE users/{id}/sessions` (জোর করে লগআউট) | `users.view` · `users.manage` |
+| `GET my-logins` (নিজের শেষ ১০টা লগিন) | Studio এর যেকোনো ইউজার |
 | `GET /api/v1/public/company`, `/public/company/logo` | লগিন ছাড়াই (BTRC লাইসেন্স ও BIN দেখায় না) |
 
 ### কাস্টমার, বিলিং ও রিসেলার API (ফেজ ২)
@@ -270,6 +276,16 @@ frontend/src/
 - **ক্ষতিপূরণ (ধাপ ১):** `shiftExpiry()` — মেয়াদ +N দিন, পরের খোলা বিল (মেয়াদের পরে শুরু) সরে; নির্দিষ্ট বিলিং তারিখে বিলের শেষ তারিখ একই থাকে আর বাড়তি দিনের টাকা মওকুফ হয়। `nextInvoice()` এ তারিখ না মিললে বিল prorated হয়ে বিলিং তারিখে ফেরে।
 - **রিসেলারের প্যাকেজ রেট (ধাপ ১):** রেট থাকলে কমিশন = (মাসিক − ডিসকাউন্ট − মওকুফ) − রেট × min(১, মাসিক/প্যাকেজের দাম), আংশিক পেমেন্টে অনুপাতে; মাইনাস হলে রিসেলারের ব্যালেন্স থেকে কাটে।
 - **রিসেলার (`Customer/Services/ResellerService`):** আগে টাকা দিয়ে ব্যালেন্স, `credit_limit` পর্যন্ত মাইনাসে যেতে পারে। রিচার্জ পুরো বিল শোধ করে (method `reseller_balance`), কমিশন শুধু মাসিক অংশে, সাথে সাথে ব্যালেন্সে আসে। Studio থেকে পেমেন্ট বাতিল করলে ব্যালেন্স ফেরত যায় ও কমিশন কেটে নেয়। রিসেলারের বানানো কাস্টমারের প্রথম বিল সেদিনই দিতে হয়। lock এর ক্রম: কাস্টমার → রিসেলার।
+
+### ড্যাশবোর্ড ও রিপোর্ট API (ধাপ ২)
+| API | অনুমতি |
+|---|---|
+| `GET dashboard` → `customers` (by_status, new/left_this_month, expiring_3_days, kyc_pending), `billing` (today, month, due, advance, month_billed, month_billed_paid, invoice_status, by_method, months), `expiring` (৭ দিনে, ৮টা), `recent_payments`, `areas`, `resellers`, `attention` | Studio; প্রতিটা অংশ নিজের অনুমতিতে (`billing.view` না থাকলে `billing`, `recent_payments` ও এলাকার বকেয়া null; রিসেলার অংশে `resellers.view` + `customers.view`; KYC এ `kyc.view`) |
+| `GET reports/{report}` · `GET reports/{report}/export` (Excel, `throttle:sensitive`) — report = dues, collection, areas, packages, resellers, customers, expiry, btrc | `reports.view` |
+
+- **রিপোর্ট (`Report/Services/ReportService::build`):** ফেরত দেয় `{key, title, columns[{key,label,type}], rows, totals, summary[], period}`; কলামের `type` (text/number/money/date/customer/status/method) দেখে frontend সাজায় (customer = প্রোফাইলের লিংক)। প্যারামিটার: `from`, `to` (সর্বোচ্চ ৩৬৬ দিন), `branch_id`, `zone_id`, `area_id` (সাব-এলাকাসহ), `reseller_id`, `package_id`, কালেকশনে `group_by` (day/month/collector/method/detail), `method`, `collector_id`, কাস্টমারে `type` (new/left)। `BranchScope` (ব্রাঞ্চ, রিসেলার, জোন/এলাকা সীমা) সব রিপোর্টে খাটে। স্ক্রিনে ২০০০ সারি (`truncated`, `total_rows`), Excel এ সব; Excel এ audit `report_exported`।
+- বিলের মাস = `COALESCE(period_start, DATE(created_at))`; বকেয়ার বয়স = খোলা বিলের `due_date` থেকে আজ পর্যন্ত।
+- **লগিন ইতিহাস:** `UserAuthController`/`CustomerAuthController` প্রতিটা ফলাফলে `LoginRecorder::record()`; rate limit (429) এ `AppServiceProvider` এর limiter থেকে `throttled`।
 
 - লোগো থাকে `storage/app/private/company` এ, API দিয়ে দেখানো হয় (Windows এ `storage:link` লাগে না)। SVG নেওয়া হয় না।
 - Validation বার্তা বাংলায়: `backend/lang/bn/validation.php`।

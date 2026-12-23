@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v0.8 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v0.9 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -75,13 +75,17 @@ id, type varchar(30) (এখন `bill_waiver`; পরে payment_void / expense 
 index(status, type), index(ref_type, ref_id)
 - কোন ধরনে কোন অনুমতি আর অনুমোদনে কী হবে: `Core/Services/ApprovalService::TYPES`
 
-### login_activities (খসড়া — ধাপ ২)
-id, panel (studio / staff / reseller / portal), user_id null, customer_id null, login (যা লেখা হয়েছিল), ip, user_agent, status (success / failed / two_factor_failed / throttled), created_at
-- অনলাইন ইউজার: Laravel এর `sessions` টেবিল (SESSION_DRIVER=database) থেকে; জোর করে লগআউট = সেই session মুছে ফেলা
+### login_activities ✔
+id, panel varchar(10) (studio / staff / reseller / portal), user_id null (FK, null on delete), customer_id null (FK, null on delete), login varchar(150) null (যা লেখা হয়েছিল), ip varchar(45), user_agent varchar(255), status varchar(20) (success / failed / denied / two_factor_failed / throttled), created_at (updated_at নেই)
+index(user_id, created_at), index(status, created_at), index(created_at)
+- লেখে `Core/Services/LoginRecorder` (লেখা না গেলেও লগিন আটকায় না); `throttled` এ ইউজার জানা থাকে না
+- অনলাইন ইউজার: Laravel এর `sessions` টেবিল (SESSION_DRIVER=database, `last_activity` সেশনের মেয়াদের ভেতরে) থেকে; জোর করে লগআউট = সেই ইউজারের সব session মুছে ফেলা + `remember_token` বদল + Sanctum টোকেন মোছা
 
-### user_scopes (খসড়া — ধাপ ২)
-id, user_id, scope_type (zone / area), scope_id
-- থাকলে ইউজার শুধু এই জোন/এলাকার কাস্টমার দেখে; না থাকলে আগের মতো ব্রাঞ্চ অনুযায়ী
+### user_scopes ✔
+id, user_id (FK, cascade), scope_type varchar(10) (zone / area), scope_id
+unique(user_id, scope_type, scope_id)
+- থাকলে ইউজার শুধু এই জোন/এলাকার (সাব-এলাকাসহ) কাস্টমার, বিল ও পেমেন্ট দেখে (`User::locationScope()`, `BranchScope`); না থাকলে আগের মতো ব্রাঞ্চ অনুযায়ী
+- ইউজারভিত্তিক বাড়তি অনুমতি আলাদা টেবিলে নয়: spatie এর `model_has_permissions`
 
 ---
 
@@ -197,6 +201,7 @@ Index: (reseller_id, id), (reseller_id, type, created_at)
 | status | varchar(20) | active / suspended / left / free / pending |
 | balance | decimal(12,2) default 0, index | + = বকেয়া, − = অগ্রিম; শুধু `BillingService` বদলায় |
 | connection_date | date | |
+| left_at | date null index | কবে বন্ধ (left) হয়েছে; ফিরলে null। পুরোনোদের জন্য শেষ পরিবর্তনের দিন বসানো |
 | referrer | varchar(150) null | |
 | portal_password | varchar(255) null | কাস্টমার পোর্টাল (`/login`), hashed |
 | portal_enabled | bool default true | পোর্টাল লগিন চালু/বন্ধ |
@@ -611,4 +616,5 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-20 | v0.6 | নতুন টেবিল `reseller_transactions`। permission `resellers.view`, `resellers.manage`। |
 | 2026-12-20 | v0.4 | নতুন টেবিল `alerts`, `server_metrics`। খসড়ার `device_alerts` বাদ, সব অ্যালার্ট `alerts` এ। permission `health.view`, `health.manage`। |
 | 2026-12-22 | v0.7 (খসড়া) | ফাইনাল প্ল্যানের নতুন খসড়া টেবিল: `approval_requests`, `login_activities`, `user_scopes`, `reseller_package_rates`, `mfs_devices`, `mfs_inbox_messages`, `sms_batches`, `portal_notices`, `media_servers`, `wallets`, `wallet_transactions`, `settlements`, `vendor_payments`, `product_sales`, `product_sale_items`, `customer_devices`; `customer_services`, `invoices`, `invoice_items`, `tickets`, `notification_logs` এ নতুন কলামের খসড়া। কোনো migration হয়নি। 2FA বাধ্যতামূলক করায় টেবিল বদলায়নি। |
+| 2026-12-23 | v0.9 | ধাপ ২ এর migration: নতুন টেবিল `login_activities`, `user_scopes`; `customers.left_at`। খসড়ার তুলনায়: `login_activities.status` এ `denied` (রোল/প্যানেল মেলেনি বা অ্যাকাউন্ট বন্ধ), `updated_at` নেই; `user_scopes` এ unique। permission `reports.view` (এডমিন, ম্যানেজার, অ্যাকাউন্ট্যান্ট)। রিপোর্টের জন্য আলাদা টেবিল লাগেনি। |
 | 2026-12-23 | v0.8 | ধাপ ১ এর migration: নতুন টেবিল `approval_requests`, `reseller_package_rates`; `invoices.waived`, `customer_services.temp_extend_until`। খসড়ার তুলনায়: `approval_requests.type` এখন শুধু `bill_waiver`, `branch_id` null হতে পারে; লেজারে নতুন টাইপ লাগেনি (`adjustment`)। permission `billing.approve`; settings `billing.waiver_approval_above` (৫০০), `billing.temp_extend_max_days` (৩), `company.form_terms`। |

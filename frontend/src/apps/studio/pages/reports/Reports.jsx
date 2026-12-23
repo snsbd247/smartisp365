@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, App, Button, Card, Col, DatePicker, Result, Row, Segmented, Select, Space, Statistic, Table, Tabs, Typography } from 'antd'
 import { FileExcelOutlined, PrinterOutlined } from '@ant-design/icons'
@@ -66,6 +66,8 @@ export default function Reports() {
   }
 
   const columns = data ? reportColumns(data, t) : []
+  // সারিতে আলাদা id নেই, তাই ক্রমিক নম্বরই key
+  const rows = useMemo(() => data?.rows.map((row, i) => ({ ...row, __key: i })), [data])
 
   return (
     <>
@@ -204,13 +206,13 @@ export default function Reports() {
               <Alert type="info" showIcon style={{ marginBottom: 12 }} title={t('report.truncated', { shown: data.rows.length, total: data.total_rows })} />
             )}
             <Table
-              rowKey={(_, i) => i}
+              rowKey="__key"
               size="small"
               bordered
               scroll={{ x: 'max-content' }}
               loading={isFetching}
               columns={columns}
-              dataSource={data?.rows}
+              dataSource={rows}
               pagination={{ defaultPageSize: 50, showSizeChanger: true, pageSizeOptions: [50, 100, 500], showTotal: (total) => t('common.total', { total }) }}
               summary={() =>
                 data?.totals && data.rows.length > 0 ? (
