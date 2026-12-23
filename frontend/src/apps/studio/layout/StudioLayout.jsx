@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import ThemeToggle from '@/components/ThemeToggle'
 import AlertBell from '../components/AlertBell'
+import { useTicketCounts } from '@/hooks/useTickets'
 
 const { Header, Sider, Content } = Layout
 
@@ -32,6 +33,8 @@ export default function StudioLayout() {
     enabled: can('billing.approve'),
     refetchInterval: 120_000,
   })
+  // কাউকে দেওয়া হয়নি এমন টিকেট — মেনুতে ব্যাজ
+  const { data: tickets } = useTicketCounts(can('tickets.view'))
 
   const userMenu = {
     items: [
@@ -77,7 +80,7 @@ export default function StudioLayout() {
           mode="inline"
           selectedKeys={[selected]}
           defaultOpenKeys={parent ? [parent] : []}
-          items={toAntdItems(menuTree, t, can, { '/studio/billing/approvals': approvals?.pending })}
+          items={toAntdItems(menuTree, t, can, { '/studio/billing/approvals': approvals?.pending, '/studio/support/tickets': tickets?.unassigned })}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>

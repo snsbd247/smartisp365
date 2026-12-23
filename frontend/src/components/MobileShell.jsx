@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from './LanguageSwitch'
 
 // মোবাইল-প্রথম শেল (Customer Portal, Staff App): উপরে হেডার, নিচে ট্যাব বার (UI.md §৫, §৬)
-// tabs = [{ path, icon, label }]
+// tabs = [{ path, icon, label, also }] — also = আরও যেসব পাথে এই ট্যাব সক্রিয় দেখাবে
 export default function MobileShell({ tabs, color = '#1565C0', subtitle }) {
   const { t } = useTranslation()
   const { user, logout, paths } = useAuth()
@@ -14,7 +14,9 @@ export default function MobileShell({ tabs, color = '#1565C0', subtitle }) {
   const { pathname } = useLocation()
 
   // সবচেয়ে লম্বা মিলে যাওয়া ট্যাবটি সক্রিয়
-  const active = [...tabs].sort((a, b) => b.path.length - a.path.length).find((tab) => pathname.startsWith(tab.path))
+  const active =
+    [...tabs].sort((a, b) => b.path.length - a.path.length).find((tab) => pathname.startsWith(tab.path)) ??
+    tabs.find((tab) => tab.also?.some((path) => pathname.startsWith(path)))
 
   async function onLogout() {
     await logout()

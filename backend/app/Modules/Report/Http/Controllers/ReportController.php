@@ -78,7 +78,7 @@ class ReportController extends Controller
             'package_id' => ['nullable', 'integer'],
             'collector_id' => ['nullable', 'integer'],
             'method' => ['nullable', Rule::in(array_keys(ReportService::METHOD_LABELS))],
-            'group_by' => ['nullable', 'in:day,month,collector,method,detail'],
+            'group_by' => ['nullable', 'in:day,month,collector,method,detail,category,assignee,area,source'],
             'type' => ['nullable', 'in:new,left'],
         ]);
         if (isset($p['from'], $p['to'])) {
@@ -105,6 +105,9 @@ class ReportController extends Controller
             'date' => Carbon::parse($value)->format('d-m-Y'),
             'status' => ReportService::STATUS_LABELS[$value] ?? $value,
             'method' => ReportService::METHOD_LABELS[$value] ?? $value,
+            'priority' => ReportService::PRIORITY_LABELS[$value] ?? $value,
+            'source' => ReportService::SOURCE_LABELS[$value] ?? $value,
+            'sla' => ReportService::SLA_LABELS[$value] ?? $value,
             default => $value,
         };
     }

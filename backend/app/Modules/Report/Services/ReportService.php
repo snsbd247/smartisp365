@@ -11,6 +11,7 @@ use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
 use App\Modules\Customer\Models\ResellerTransaction;
 use App\Modules\Package\Models\Package;
+use App\Modules\Support\Models\Ticket;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -24,7 +25,7 @@ use Illuminate\Support\Collection;
  */
 final class ReportService
 {
-    public const KEYS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc'];
+    public const KEYS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc', 'tickets'];
 
     public const TITLES = [
         'dues' => 'বকেয়ার বয়স',
@@ -35,11 +36,19 @@ final class ReportService
         'customers' => 'নতুন ও বন্ধ কাস্টমার',
         'expiry' => 'যাদের মেয়াদ শেষ হবে',
         'btrc' => 'BTRC গ্রাহক তালিকা',
+        'tickets' => 'টিকেট ও সাপোর্ট',
     ];
 
     /** Excel এ বাংলা লেবেল (স্ক্রিনে frontend নিজের ভাষায় দেখায়) */
     public const STATUS_LABELS = ['active' => 'সক্রিয়', 'suspended' => 'স্থগিত', 'pending' => 'অপেক্ষমাণ', 'left' => 'বন্ধ',
-        'free' => 'ফ্রি', 'disabled' => 'বন্ধ', 'inactive' => 'নিষ্ক্রিয়'];
+        'free' => 'ফ্রি', 'disabled' => 'বন্ধ', 'inactive' => 'নিষ্ক্রিয়',
+        'open' => 'খোলা', 'in_progress' => 'কাজ চলছে', 'resolved' => 'সমাধান হয়েছে', 'closed' => 'বন্ধ'];
+
+    public const PRIORITY_LABELS = ['low' => 'কম', 'medium' => 'মাঝারি', 'high' => 'বেশি', 'urgent' => 'জরুরি'];
+
+    public const SOURCE_LABELS = ['phone' => 'ফোন', 'office' => 'অফিসে এসে', 'staff' => 'স্টাফ', 'reseller' => 'রিসেলার', 'portal' => 'পোর্টাল'];
+
+    public const SLA_LABELS = ['met' => 'সময়ের মধ্যে', 'late' => 'সময় পার', 'running' => 'চলছে'];
 
     public const METHOD_LABELS = ['cash' => 'নগদ', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank' => 'ব্যাংক',
         'reseller_balance' => 'রিসেলার ব্যালেন্স', 'sslcommerz' => 'SSLCommerz'];
@@ -58,6 +67,7 @@ final class ReportService
             'customers' => $this->customers($p),
             'expiry' => $this->expiry($p),
             'btrc' => $this->btrc($p),
+            'tickets' => $this->tickets($p),
         };
 
         return ['key' => $key, 'title' => self::TITLES[$key]] + $report + ['period' => null, 'totals' => null, 'summary' => []];
@@ -389,6 +399,80 @@ final class ReportService
     // ── সহায়ক ─────────────────────────────────────────────
 
     /** ব্রাঞ্চ, জোন, এলাকা (সাব-এলাকাসহ), রিসেলার ও প্যাকেজ দিয়ে কাস্টমার ছাঁকা */
+    /** সময়কালে খোলা টিকেট: ধরন, দায়িত্বপ্রাপ্ত, এলাকা বা উৎস ধরে; অথবা প্রতিটা টিকেট। SLA মানা/পার ও রেটিং */
+    private function tickets(array $p): array
+    {
+        [$from, $to] = $this->period($p);
+        $group = in_array($p['group_by'] ?? null, ['category', 'assignee', 'area', 'source', 'detail'], true) ? $p['group_by'] : 'category';
+        $tickets = Ticket::query()
+            ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->when($p['branch_id'] ?? null, fn ($q, $id) => $q->where('branch_id', $id))
+            ->when($p['zone_id'] ?? null, fn ($q, $id) => $q->where('zone_id', $id))
+            ->when($p['area_id'] ?? null, fn ($q, $id) => $q->whereIn('area_id', Area::query()->select('id')->where('id', $id)->orWhere('parent_id', $id)))
+            ->when($p['reseller_id'] ?? null, fn ($q, $id) => $q->where('reseller_id', $id))
+            ->with(['category:id,name', 'assignee:id,name', 'area:id,name', 'zone:id,name', 'customer:id,code,name,mobile,area_id,zone_id',
+                'customer.area:id,name', 'customer.zone:id,name'])
+            ->orderBy('id')->get();
+        $done = fn (Ticket $t) => in_array($t->status, ['resolved', 'closed'], true);
+        $late = fn (Ticket $t) => $t->sla_breached_at !== null || $t->isOverdue();
+        $hours = fn (Ticket $t) => $t->resolved_at ? round($t->created_at->diffInMinutes($t->resolved_at) / 60, 1) : null;
+
+        if ($group === 'detail') {
+            $rows = $tickets->map(fn (Ticket $t) => array_merge([
+                'number' => $t->number, 'created' => $t->created_at->toDateString(),
+            ], $this->customerCells($t->customer, $t->customer_id), [
+                'area' => $t->customer?->area?->name ?? $t->customer?->zone?->name ?? $t->area?->name ?? $t->zone?->name,
+                'category' => $t->category?->name ?? '—', 'subject' => $t->subject, 'priority' => $t->priority, 'status' => $t->status,
+                'assignee' => $t->assignee?->name, 'hours' => $hours($t), 'sla' => $late($t) ? 'late' : ($done($t) ? 'met' : 'running'),
+                'rating' => $t->rating,
+            ]));
+            $columns = [$this->col('number', 'টিকেট'), $this->col('created', 'খোলার তারিখ', 'date'), ...$this->customerColumns(),
+                $this->col('category', 'ধরন'), $this->col('subject', 'বিষয়'), $this->col('priority', 'অগ্রাধিকার', 'priority'),
+                $this->col('status', 'অবস্থা', 'status'), $this->col('assignee', 'দায়িত্বে'), $this->col('hours', 'সমাধানে ঘণ্টা', 'number'),
+                $this->col('sla', 'সময়সীমা', 'sla'), $this->col('rating', 'রেটিং', 'number')];
+            $totals = null;
+        } else {
+            [$key, $label, $type, $name] = match ($group) {
+                'assignee' => ['assignee', 'দায়িত্বে', 'text', fn (Ticket $t) => $t->assignee?->name ?? 'কাউকে দেওয়া হয়নি'],
+                'area' => ['area', 'এলাকা', 'text', fn (Ticket $t) => $t->area?->name ?? $t->zone?->name ?? 'এলাকা ছাড়া'],
+                'source' => ['source', 'কোথা থেকে', 'source', fn (Ticket $t) => $t->source],
+                default => ['category', 'ধরন', 'text', fn (Ticket $t) => $t->category?->name ?? 'ধরন ছাড়া'],
+            };
+            $rows = $tickets->groupBy($name)->map(function (Collection $g, $groupName) use ($key, $done, $late, $hours) {
+                $solved = $g->filter($done);
+                $rated = $g->whereNotNull('rating');
+
+                return [
+                    $key => $groupName, 'tickets' => $g->count(), 'open_count' => $g->filter(fn (Ticket $t) => $t->isActive())->count(),
+                    'solved' => $solved->count(), 'met' => $solved->reject($late)->count(), 'late' => $g->filter($late)->count(),
+                    'avg_hours' => $solved->count() ? round($solved->avg($hours), 1) : null,
+                    'rated' => $rated->count(), 'avg_rating' => $rated->count() ? round($rated->avg('rating'), 1) : null,
+                ];
+            })->sortByDesc('tickets')->values();
+            $columns = [$this->col($key, $label, $type), $this->col('tickets', 'মোট টিকেট', 'number'), $this->col('open_count', 'কাজ বাকি', 'number'),
+                $this->col('solved', 'সমাধান', 'number'), $this->col('met', 'সময়ের মধ্যে', 'number'), $this->col('late', 'সময় পার', 'number'),
+                $this->col('avg_hours', 'গড় ঘণ্টা', 'number'), $this->col('rated', 'রেটিং পেয়েছে', 'number'), $this->col('avg_rating', 'গড় রেটিং', 'number')];
+            $totals = $this->sums($rows, ['tickets', 'open_count', 'solved', 'met', 'late', 'rated']);
+        }
+
+        $solved = $tickets->filter($done);
+        $rated = $tickets->whereNotNull('rating');
+
+        return [
+            'columns' => $columns,
+            'rows' => $rows->values()->all(),
+            'totals' => $totals,
+            'summary' => [
+                $this->stat('tickets', 'মোট টিকেট', $tickets->count(), 'number'),
+                $this->stat('open_tickets', 'কাজ বাকি', $tickets->filter(fn (Ticket $t) => $t->isActive())->count(), 'number'),
+                $this->stat('late', 'সময় পার', $tickets->filter($late)->count(), 'number'),
+                $this->stat('avg_hours', 'গড় সমাধানের সময় (ঘণ্টা)', $solved->count() ? round($solved->avg($hours), 1) : 0, 'number'),
+                $this->stat('avg_rating', 'গড় রেটিং', $rated->count() ? round($rated->avg('rating'), 1) : 0, 'number'),
+            ],
+            'period' => $this->periodOut($from, $to),
+        ];
+    }
+
     private function customerFilter(array $p): Closure
     {
         return function (Builder $q) use ($p) {

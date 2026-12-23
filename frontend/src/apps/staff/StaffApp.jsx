@@ -1,7 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { DollarOutlined, ScheduleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
-import { Alert, Card, Empty, Typography } from 'antd'
-import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import LoginPage from '@/components/LoginPage'
@@ -10,33 +8,20 @@ import ProfileCard from '@/components/ProfileCard'
 import Collection from './pages/Collection'
 import CustomerView from './pages/CustomerView'
 import Search from './pages/Search'
+import Tasks from './pages/Tasks'
+import TicketView from './pages/TicketView'
 
 // UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · প্রোফাইল
 const tabs = [
-  { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks' },
+  { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks', also: ['/staff/tickets'] },
   { path: '/staff/collection', icon: <DollarOutlined />, label: 'staff.collection' },
-  { path: '/staff/search', icon: <SearchOutlined />, label: 'staff.search' },
+  { path: '/staff/search', icon: <SearchOutlined />, label: 'staff.search', also: ['/staff/customers'] },
   { path: '/staff/profile', icon: <UserOutlined />, label: 'common.profile' },
 ]
 
 function Shell() {
   const { user } = useAuth()
   return <MobileShell tabs={tabs} color="#00838F" subtitle={user?.role_labels?.join(', ')} />
-}
-
-function Tasks() {
-  const { t } = useTranslation()
-  return (
-    <>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        {t('staff.tasks')}
-      </Typography.Title>
-      <Card>
-        <Empty description={t('staff.noTasks')} />
-      </Card>
-      <Alert type="info" showIcon title={t('staff.phaseNote')} style={{ marginTop: 16 }} />
-    </>
-  )
 }
 
 function Profile() {
@@ -53,7 +38,7 @@ function Profile() {
   )
 }
 
-// /staff — স্টাফ লগিন, /staff/* — স্টাফ অ্যাপ: কাস্টমার সার্চ, বিল নেওয়া, কালেকশন (কাজের তালিকা টিকেট ধাপে)
+// /staff — স্টাফ লগিন, /staff/* — স্টাফ অ্যাপ: আজকের কাজ (টিকেট), কাস্টমার সার্চ, বিল নেওয়া, কালেকশন
 export default function StaffApp() {
   return (
     <PanelProvider panel="staff">
@@ -78,6 +63,7 @@ export default function StaffApp() {
           }
         >
           <Route path="home" element={<Tasks />} />
+          <Route path="tickets/:id" element={<TicketView />} />
           <Route path="collection" element={<Collection />} />
           <Route path="search" element={<Search />} />
           <Route path="customers/:id" element={<CustomerView />} />

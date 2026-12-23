@@ -18,6 +18,11 @@ const COLORS = {
   rejected: 'error',
   approved: 'success',
   void: 'default',
+  // টিকেট
+  open: 'gold',
+  in_progress: 'processing',
+  resolved: 'success',
+  closed: 'default',
 }
 
 export default function StatusTag({ status, label }) {

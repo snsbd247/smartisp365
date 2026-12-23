@@ -11,6 +11,7 @@ use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Support\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,8 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $money = $user->can('billing.view');
-        $data = ['customers' => null, 'billing' => null, 'areas' => null, 'resellers' => null, 'expiring' => null, 'recent_payments' => null, 'attention' => []];
+        $data = ['customers' => null, 'billing' => null, 'areas' => null, 'resellers' => null, 'expiring' => null, 'recent_payments' => null,
+            'tickets' => null, 'attention' => []];
 
         if ($user->can('customers.view')) {
             $data['customers'] = $this->customers();
@@ -50,6 +52,13 @@ class DashboardController extends Controller
         }
         if ($user->can('resellers.view') && $user->can('customers.view')) {
             $data['resellers'] = $this->resellers($user, $money);
+        }
+        if ($user->can('tickets.view')) {
+            $data['tickets'] = $this->tickets();
+            $data['attention'] = [...$data['attention'], ...array_values(array_filter([
+                ['key' => 'tickets_overdue', 'count' => $data['tickets']['overdue'], 'to' => '/studio/support/tickets?overdue=1'],
+                ['key' => 'tickets_unassigned', 'count' => $data['tickets']['unassigned'], 'to' => '/studio/support/tickets?assigned=none'],
+            ], fn ($i) => $i['count'] > 0))];
         }
 
         return $this->ok($data);
@@ -151,6 +160,19 @@ class DashboardController extends Controller
                 'customers' => (int) ($stats[$r->id]->customers ?? 0), 'active' => (int) ($stats[$r->id]->active ?? 0),
                 'balance' => $money ? (float) $r->balance : null,
             ])->sortByDesc('customers')->take(5)->values(),
+        ];
+    }
+
+    /** টিকেট: কাজ বাকি, কাউকে দেওয়া হয়নি, সময় পার, আজ সমাধান */
+    private function tickets(): array
+    {
+        $active = fn () => Ticket::whereIn('status', Ticket::ACTIVE);
+
+        return [
+            'active' => $active()->count(),
+            'unassigned' => $active()->whereNull('assigned_to')->count(),
+            'overdue' => $active()->where('sla_due_at', '<', now())->count(),
+            'resolved_today' => Ticket::where('resolved_at', '>=', today())->count(),
         ];
     }
 

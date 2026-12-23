@@ -21,6 +21,7 @@ final class Permissions
         'users' => ['users.view', 'users.manage'],
         'audit' => ['audit.view'],
         'reports' => ['reports.view'],
+        'tickets' => ['tickets.view', 'tickets.manage'],
         'backup' => ['backup.view', 'backup.manage'],
         'health' => ['health.view', 'health.manage'],
     ];
@@ -33,9 +34,10 @@ final class Permissions
     public const DEFAULTS = [
         'admin' => ['*'],
         'manager' => ['settings.view', 'branches.view', 'branches.manage', 'users.view', 'customers.view', 'customers.manage', 'kyc.view', 'kyc.manage',
-            'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view'],
+            'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view',
+            'tickets.view', 'tickets.manage'],
         'accountant' => ['branches.view', 'customers.view', 'packages.view', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view'],
-        'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view'],
+        'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view', 'tickets.view', 'tickets.manage'],
     ];
 
     /** @return list<string> */

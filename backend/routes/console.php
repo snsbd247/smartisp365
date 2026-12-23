@@ -18,6 +18,9 @@ Schedule::command('backup:restore-test')->weeklyOn(5, '04:00')->withoutOverlappi
 // মেয়াদ শেষের আগে বিল, মেয়াদ শেষে বন্ধ
 Schedule::command('billing:run')->hourlyAt(5)->withoutOverlapping(120);
 
+// টিকেটের সময় (SLA) পার হলে অ্যালার্ট ও Telegram; পুরোনো "সমাধান হয়েছে" টিকেট বন্ধ
+Schedule::command('tickets:check')->everyFiveMinutes()->withoutOverlapping(10);
+
 // আলাদা queue worker না থাকলে এটাই কাজগুলো চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে
 if (config('queue.default') === 'database') {
     Schedule::command('queue:work --queue=backup,default --stop-when-empty --tries=1 --timeout=7200')->everyMinute()->withoutOverlapping(240);

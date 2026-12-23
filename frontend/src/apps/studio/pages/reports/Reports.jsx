@@ -14,10 +14,14 @@ import { download } from '@/utils/download'
 import { money } from '@/utils/money'
 
 // backend ReportService::KEYS এর সাথে মিল রাখতে হবে
-const REPORTS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc']
+const REPORTS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc', 'tickets']
 // কোন রিপোর্টে সময়কাল বাছাই করা যায়
-const WITH_PERIOD = ['collection', 'areas', 'packages', 'resellers', 'customers', 'expiry']
+const WITH_PERIOD = ['collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'tickets']
 const GROUPS = ['day', 'month', 'collector', 'method', 'detail']
+// টিকেট রিপোর্টের ভাগ (detail = প্রতিটি টিকেট)
+const TICKET_GROUPS = ['category', 'assignee', 'area', 'source', 'detail']
+// যেসব রিপোর্টে প্যাকেজ ফিল্টার খাটে না
+const NO_PACKAGE = ['tickets']
 const METHODS = ['cash', 'bkash', 'nagad', 'bank', 'reseller_balance']
 const NUMERIC = ['money', 'number']
 
@@ -35,7 +39,9 @@ export default function Reports() {
   const params = Object.fromEntries(
     Object.entries({
       ...filters,
-      group_by: report === 'collection' ? (filters.group_by ?? 'day') : undefined,
+      group_by: report === 'collection' ? (filters.group_by ?? 'day') : report === 'tickets' ? (filters.ticket_group ?? 'category') : undefined,
+      ticket_group: undefined,
+      package_id: NO_PACKAGE.includes(report) ? undefined : filters.package_id,
       method: report === 'collection' ? filters.method : undefined,
       type: report === 'customers' ? (filters.type ?? 'new') : undefined,
       from: WITH_PERIOD.includes(report) ? period?.[0]?.format('YYYY-MM-DD') : undefined,
@@ -130,6 +136,14 @@ export default function Reports() {
               />
             </>
           )}
+          {report === 'tickets' && (
+            <Select
+              style={{ width: 170 }}
+              value={filters.ticket_group ?? 'category'}
+              onChange={set('ticket_group')}
+              options={TICKET_GROUPS.map((value) => ({ value, label: t(value === 'detail' ? 'report.groups.ticketDetail' : `report.groups.${value}`) }))}
+            />
+          )}
           {report === 'customers' && (
             <Segmented
               value={filters.type ?? 'new'}
@@ -165,15 +179,17 @@ export default function Reports() {
             onChange={set('area_id')}
             options={areas.map((a) => ({ value: a.id, label: a.name }))}
           />
-          <Select
-            allowClear
-            showSearch={{ optionFilterProp: 'label' }}
-            placeholder={t('cust.package')}
-            style={{ width: 160 }}
-            value={filters.package_id}
-            onChange={set('package_id')}
-            options={(options?.packages ?? []).map((p) => ({ value: p.id, label: p.name }))}
-          />
+          {!NO_PACKAGE.includes(report) && (
+            <Select
+              allowClear
+              showSearch={{ optionFilterProp: 'label' }}
+              placeholder={t('cust.package')}
+              style={{ width: 160 }}
+              value={filters.package_id}
+              onChange={set('package_id')}
+              options={(options?.packages ?? []).map((p) => ({ value: p.id, label: p.name }))}
+            />
+          )}
           {options?.resellers?.length > 0 && (
             <Select
               allowClear
@@ -194,7 +210,7 @@ export default function Reports() {
             {data?.summary?.length > 0 && (
               <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
                 {data.summary.map((s) => (
-                  <Col key={s.key} xs={12} md={6}>
+                  <Col key={s.key} {...(data.summary.length > 4 ? { flex: '1 1 180px' } : { xs: 12, md: 6 })}>
                     <Card size="small">
                       <Statistic title={t(`report.stats.${s.key}`, s.label)} value={s.type === 'money' ? money(s.value) : s.value} />
                     </Card>
@@ -248,6 +264,9 @@ function formatValue(type, value, t) {
   if (type === 'date') return dayjs(value).format('DD-MM-YYYY')
   if (type === 'method') return t(`bill.methods.${value}`, value)
   if (type === 'status') return t(`status.${value}`, value)
+  if (type === 'priority') return t(`ticket.priorities.${value}`, value)
+  if (type === 'source') return t(`ticket.sources.${value}`, value)
+  if (type === 'sla') return t(`ticket.sla.${value}`, value)
   return value
 }
 

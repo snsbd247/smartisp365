@@ -3,6 +3,8 @@ import { Alert, Card, Col, Empty, Progress, Row, Space, Statistic, Table, Tag, T
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
+  CustomerServiceOutlined,
+  FileDoneOutlined,
   DollarOutlined,
   RightOutlined,
   RiseOutlined,
@@ -45,7 +47,7 @@ export default function Dashboard() {
   const { data: backup } = useBackupStatus({ enabled: can('backup.view') })
   const { data: alerts } = useActiveAlerts(can('health.view'))
 
-  const { customers, billing } = stats ?? {}
+  const { customers, billing, tickets } = stats ?? {}
   const byStatus = customers?.by_status ?? {}
   // বন্ধ (left) কাস্টমার মোট সংখ্যায় ধরা হয় না
   const running = Object.entries(byStatus).reduce((sum, [status, n]) => sum + (status === 'left' ? 0 : n), 0)
@@ -63,7 +65,11 @@ export default function Dashboard() {
     billing && { key: 'todayCollection', icon: <DollarOutlined />, value: money(billing.today), to: '/studio/billing/payments' },
     billing && { key: 'monthCollection', icon: <RiseOutlined />, value: money(billing.month), to: '/studio/billing/payments' },
     billing && { key: 'totalDue', icon: <WarningOutlined />, value: money(billing.due), to: '/studio/billing/dues', note: t('dashboard.dueCustomers', { n: billing.due_customers }) },
+    tickets && { key: 'openTickets', icon: <CustomerServiceOutlined />, value: tickets.active, to: '/studio/support/tickets', note: t('dashboard.ticketsOverdue', { n: tickets.overdue }) },
+    tickets && { key: 'resolvedToday', icon: <FileDoneOutlined />, value: tickets.resolved_today, to: '/studio/support/tickets?view=all', note: t('dashboard.ticketsUnassigned', { n: tickets.unassigned }) },
   ].filter(Boolean)
+  // ৭-৮টি কার্ড হলে এক সারিতে ৪টি
+  const kpiSpan = kpis.length > 6 ? 6 : 8
 
   const attention = [
     ...(stats?.attention ?? []),
@@ -84,7 +90,7 @@ export default function Dashboard() {
 
       <Row gutter={[16, 16]}>
         {kpis.map((k) => (
-          <Col key={k.key} xs={24} sm={12} lg={8}>
+          <Col key={k.key} xs={24} sm={12} lg={kpiSpan}>
             <Link to={k.to}>
               <Card hoverable style={{ height: '100%' }}>
                 <Statistic title={t(`dashboard.${k.key}`)} value={k.value} prefix={k.icon} />

@@ -29,10 +29,11 @@ const CustomerNew = lazy(() => import('./pages/CustomerNew'))
 const Customer = lazy(() => import('./pages/Customer'))
 const BalancePage = lazy(() => import('./pages/BalancePage'))
 const Commission = lazy(() => import('./pages/Commission'))
+const Tickets = lazy(() => import('./pages/Tickets'))
 
 const HOME = '/reseller/dashboard'
 
-// UI.md §৬.১ — ছোট মেনু; টিকেট ফেজ ৮ এ
+// UI.md §৬.১ — ছোট মেনু; `phase` থাকলে পেজটি পরে তৈরি হবে (ComingSoon)
 const menu = [
   { key: HOME, icon: <DashboardOutlined />, label: 'menu.dashboard' },
   { key: '/reseller/customers', icon: <TeamOutlined />, label: 'reseller.customers' },
@@ -40,7 +41,7 @@ const menu = [
   { key: '/reseller/recharge', icon: <DollarOutlined />, label: 'reseller.recharge' },
   { key: '/reseller/balance', icon: <WalletOutlined />, label: 'reseller.balanceLedger' },
   { key: '/reseller/commission', icon: <BarChartOutlined />, label: 'reseller.commission' },
-  { key: '/reseller/tickets', icon: <CustomerServiceOutlined />, label: 'menu.tickets', phase: 8 },
+  { key: '/reseller/tickets', icon: <CustomerServiceOutlined />, label: 'menu.tickets' },
   { key: '/reseller/profile', icon: <UserOutlined />, label: 'common.profile' },
 ]
 
@@ -170,6 +171,7 @@ export default function ResellerApp() {
             <Route path="recharge" element={<Customers key="recharge" recharge />} />
             <Route path="balance" element={<BalancePage />} />
             <Route path="commission" element={<Commission />} />
+            <Route path="tickets" element={<Tickets />} />
             <Route path="profile" element={<Profile />} />
             {menu
               .filter((m) => m.phase)

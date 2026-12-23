@@ -76,7 +76,7 @@ export const menuTree = [
   {
     key: 'support', label: 'menu.support', icon: <CustomerServiceOutlined />,
     children: [
-      { key: '/studio/support/tickets', label: 'menu.tickets', phase: 8 },
+      { key: '/studio/support/tickets', label: 'menu.tickets', phase: 8, perm: 'tickets.view' },
       { key: '/studio/support/work-orders', label: 'menu.workOrders', phase: 8 },
     ],
   },
@@ -111,6 +111,7 @@ export const menuTree = [
       { key: '/studio/settings/users', label: 'menu.users', phase: 1, perm: 'users.view' },
       { key: '/studio/settings/security', label: 'menu.security', phase: 2, perm: ['users.view', 'audit.view'] },
       { key: '/studio/settings/billing', label: 'menu.billingSettings', phase: 2, perm: 'billing.view' },
+      { key: '/studio/settings/tickets', label: 'menu.ticketSettings', phase: 8, perm: 'settings.manage' },
       { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5, perm: 'settings.view' },
       { key: '/studio/settings/backup', label: 'menu.backup', phase: 1, perm: 'backup.view' },
       { key: '/studio/settings/health', label: 'menu.health', phase: 1, perm: 'health.view' },
