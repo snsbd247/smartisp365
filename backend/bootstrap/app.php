@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'api/v1', // architecture.md §৫
     )
-    ->withCommands([__DIR__.'/../app/Modules/Core/Console', __DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console', __DIR__.'/../app/Modules/Billing/Console', __DIR__.'/../app/Modules/Support/Console', __DIR__.'/../app/Modules/Notification/Console'])
+    ->withCommands([__DIR__.'/../app/Modules/Core/Console', __DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console', __DIR__.'/../app/Modules/Billing/Console', __DIR__.'/../app/Modules/Support/Console', __DIR__.'/../app/Modules/Notification/Console', __DIR__.'/../app/Modules/Payment/Console'])
     ->withMiddleware(function (Middleware $middleware): void {
         // SPA (একই ডোমেইন) → Sanctum session cookie auth; SANCTUM_STATEFUL_DOMAINS দেখুন
         $middleware->statefulApi();

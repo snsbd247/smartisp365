@@ -27,6 +27,9 @@ Schedule::command('sms:reminders')->dailyAt('10:00')->withoutOverlapping(60);
 // মালিকের জন্য দিনের সারাংশ Telegram এ (সেটিংসের সময় হলে দিনে একবার)
 Schedule::command('telegram:daily-summary')->everyFifteenMinutes()->withoutOverlapping(10);
 
+// callback না আসা অনলাইন পেমেন্ট গেটওয়ের সাথে মেলানো (ধাপ ৫)
+Schedule::command('payments:verify')->everyFiveMinutes()->withoutOverlapping(10);
+
 // আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।
 // SMS এর worker আলাদা, যাতে লম্বা ব্যাকআপ চলার সময়ও SMS আটকে না থাকে।
 if (config('queue.default') === 'database') {

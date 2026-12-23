@@ -34,6 +34,13 @@ export default function StudioLayout() {
     enabled: can('billing.approve'),
     refetchInterval: 120_000,
   })
+  // পার্সোনাল bKash/Nagad এ আসা, এখনো অনুমোদন/বাতিল হয়নি এমন SMS — মেনুতে ব্যাজ
+  const { data: inbox } = useQuery({
+    queryKey: ['studio', 'mfs-summary'],
+    queryFn: async () => (await api.get('/studio/mfs/summary')).data.data,
+    enabled: can('billing.view'),
+    refetchInterval: 120_000,
+  })
   // কাউকে দেওয়া হয়নি এমন টিকেট — মেনুতে ব্যাজ
   const { data: tickets } = useTicketCounts(can('tickets.view'))
 
@@ -81,7 +88,11 @@ export default function StudioLayout() {
           mode="inline"
           selectedKeys={[selected]}
           defaultOpenKeys={parent ? [parent] : []}
-          items={toAntdItems(menuTree, t, can, { '/studio/billing/approvals': approvals?.pending, '/studio/support/tickets': tickets?.unassigned })}
+          items={toAntdItems(menuTree, t, can, {
+            '/studio/billing/approvals': approvals?.pending,
+            '/studio/billing/mfs-inbox': inbox && inbox.new + inbox.matched,
+            '/studio/support/tickets': tickets?.unassigned,
+          })}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>

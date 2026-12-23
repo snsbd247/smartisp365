@@ -13,6 +13,7 @@ use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Package\Models\Package;
+use App\Modules\Payment\Services\GatewaySettings;
 use App\Modules\Portal\Models\MediaServer;
 use App\Modules\Portal\Models\PortalNotice;
 use App\Modules\Support\Models\Ticket;
@@ -50,7 +51,7 @@ class PortalController extends Controller
             ])->values(),
             'media' => MediaServer::where('is_active', true)->orderBy('sort')->orderBy('id')->get(['id', 'name', 'url', 'type', 'note']),
             'company' => ['name' => $company['name'] ?? config('app.name'), 'hotline' => $company['hotline'] ?? null, 'phone' => $company['phone'] ?? null],
-            'online_payment' => false, // ধাপ ৫
+            'online_payment' => GatewaySettings::available() !== [], // চালু কোনো গেটওয়ে থাকলে "এখনই পরিশোধ করুন"
         ]);
     }
 

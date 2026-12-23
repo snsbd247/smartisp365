@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Button, Descriptions, Result, Skeleton } from 'antd'
+import { ClockCircleOutlined, LoadingOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import api, { apiErrorMessage } from '@/api/client'
+import DateText from '@/components/DateText'
+import { money } from '@/utils/money'
+import { GatewayName } from './PayForm'
+
+const WAIT_MS = 180_000 // এতক্ষণ ৪ সেকেন্ড পরপর দেখা; তারপর অফিসের যাচাইয়ের (প্রতি ৫ মিনিটে) উপর ছেড়ে দেওয়া
+
+// গেটওয়ে থেকে ফেরার পর ফলাফল (পোর্টাল ও Quick Pay) — ref দিয়ে লগিন ছাড়াই
+// actions(main) = নিচের বোতাম (হোম, বিল ...); main=false হলে ওগুলোর কোনোটা primary হবে না
+// (ব্যর্থ হলে "আবার চেষ্টা করুন" ই একমাত্র primary); retryTo = আবার দেওয়ার পেজ
+export default function PayResult({ refId, actions, retryTo }) {
+  const { t } = useTranslation()
+  const [gaveUp, setGaveUp] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setGaveUp(true), WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const { data, error, refetch, isFetching } = useQuery({
+    queryKey: ['public', 'pay-status', refId],
+    queryFn: async () => (await api.get(`/public/pay/status/${refId}`, { skipAuthEvent: true })).data.data,
+    enabled: Boolean(refId),
+    retry: (count, e) => e?.response?.status !== 404 && count < 2,
+    refetchInterval: (query) => (query.state.data?.status === 'initiated' && !gaveUp ? 4000 : false),
+  })
+
+  if (!refId || error?.response?.status === 404) return <Result status="404" title={t('pay.notFound')} extra={actions(true)} />
+  if (error) {
+    return (
+      <Result
+        status="warning"
+        title={apiErrorMessage(error)}
+        extra={
+          <Button onClick={() => refetch()} loading={isFetching}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
+  if (!data) return <Skeleton active />
+
+  const details = (
+    <Descriptions
+      size="small"
+      column={1}
+      bordered
+      style={{ maxWidth: 440, margin: '0 auto' }}
+      items={[
+        { key: 'amount', label: t('pay.amount'), children: <b>{money(data.amount)}</b> },
+        { key: 'method', label: t('pay.method'), children: <GatewayName gateway={data.gateway} label={data.gateway_label} sandbox={data.sandbox} /> },
+        data.customer && { key: 'customer', label: t('portal.customerId'), children: `${data.customer.code} · ${data.customer.name}` },
+        data.trx_id && { key: 'trx', label: 'TrxID', children: data.trx_id },
+        data.receipt_no && { key: 'receipt', label: t('pay.receipt'), children: data.receipt_no },
+        { key: 'time', label: t('pay.time'), children: <DateText value={data.paid_at || data.created_at} /> },
+        { key: 'ref', label: t('pay.ref'), children: data.ref },
+        data.due !== null && { key: 'due', label: t('pay.dueNow'), children: money(data.due) },
+      ].filter(Boolean)}
+    />
+  )
+
+  // ফল → বিবরণ → বোতাম (মোবাইলে পুরো চওড়ায়)
+  const view = (result, buttons) => (
+    <>
+      <Result style={{ padding: '24px 8px 16px' }} {...result} />
+      {details}
+      <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, margin: '20px 0 8px' }}>{buttons}</div>
+    </>
+  )
+
+  if (data.status === 'success') {
+    return view({ status: 'success', title: t('pay.success'), subTitle: t('pay.successHelp') }, actions(true))
+  }
+
+  if (data.status === 'initiated') {
+    return view(
+      {
+        icon: gaveUp ? <ClockCircleOutlined style={{ color: '#F57C00' }} /> : <LoadingOutlined />,
+        title: t(gaveUp ? 'pay.pending' : 'pay.checking'),
+        subTitle: t(gaveUp ? 'pay.pendingHelp' : 'pay.checkingHelp'),
+      },
+      <>
+        <Button onClick={() => refetch()} loading={isFetching}>
+          {t('common.refresh')}
+        </Button>
+        {actions(true)}
+      </>,
+    )
+  }
+
+  // failed / cancelled / expired
+  return view(
+    { status: data.status === 'cancelled' ? 'warning' : 'error', title: t(`pay.result.${data.status}`), subTitle: data.error || t('pay.failedHelp') },
+    <>
+      {retryTo && (
+        <Link to={retryTo}>
+          <Button type="primary">{t('pay.tryAgain')}</Button>
+        </Link>
+      )}
+      {actions(!retryTo)}
+    </>,
+  )
+}

@@ -39,6 +39,12 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // পাসওয়ার্ড পরিবর্তন, 2FA ইত্যাদি
+        // লগিন ছাড়া পাবলিক API (Quick Pay, পেমেন্টের ফল) ও SMS forwarder ফোন
+        // ওয়েবসাইটের Quick Pay (একই NAT IP তে অনেক কাস্টমার থাকতে পারে); ফলাফলের পেজ কয়েক সেকেন্ড পরপর অবস্থা দেখে
+        RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by('public|'.$request->ip())->response($tooMany));
+        RateLimiter::for('pay-status', fn (Request $request) => Limit::perMinute(240)->by('pay-status|'.$request->ip())->response($tooMany));
+        RateLimiter::for('device', fn (Request $request) => Limit::perMinute(120)->by('device|'.$request->ip())->response($tooMany));
+
         RateLimiter::for('sensitive', fn (Request $request) => Limit::perMinute(10)
             ->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip())->response($tooMany));
     }

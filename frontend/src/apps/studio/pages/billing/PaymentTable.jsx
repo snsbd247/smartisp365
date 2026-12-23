@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Typography } from 'antd'
+import { Button, Tag, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
@@ -30,8 +30,21 @@ export default function PaymentTable({ customerId, filters, toolbar }) {
     { title: t('bill.paidAt'), dataIndex: 'paid_at', render: (v) => <DateText value={v} /> },
     !customerId && { title: t('menu.customers'), dataIndex: 'customer', render: (c) => <CustomerCell customer={c} /> },
     { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: (v, r) => <Typography.Text delete={r.status === 'void'}>{money(v)}</Typography.Text> },
-    { title: t('bill.method'), key: 'method', render: (_, r) => [t(`bill.methods.${r.method}`, r.method), r.reference].filter(Boolean).join(' · ') },
-    { title: t('bill.collector'), dataIndex: 'collector', render: (v) => v || '—' },
+    {
+      title: t('bill.method'),
+      key: 'method',
+      render: (_, r) => (
+        <>
+          {[t(`bill.methods.${r.method}`, r.method), r.reference].filter(Boolean).join(' · ')}
+          {r.online && (
+            <Tag color="blue" style={{ marginLeft: 6 }}>
+              {t('bill.online')}
+            </Tag>
+          )}
+        </>
+      ),
+    },
+    { title: t('bill.collector'), dataIndex: 'collector', render: (v, r) => v || (r.online ? t('bill.onlineSelf') : '—') },
     { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} label={t(`bill.paymentStatus.${s}`, s)} /> },
     can('billing.manage') && {
       title: '',

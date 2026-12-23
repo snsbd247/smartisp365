@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import PageHeader from '@/components/PageHeader'
-import { PAYMENT_METHODS } from '../customers/constants'
+import { ALL_PAYMENT_METHODS } from '../customers/constants'
 import PaymentTable from './PaymentTable'
 
 const day = (d) => d?.format('YYYY-MM-DD')
@@ -35,7 +35,7 @@ export default function Payments() {
               ]}
               onChange={(r) => set({ from: day(r?.[0]), to: day(r?.[1]) })}
             />
-            <Select allowClear style={{ width: 150 }} placeholder={t('bill.method')} onChange={(method) => set({ method })} options={PAYMENT_METHODS.map((value) => ({ value, label: t(`bill.methods.${value}`) }))} />
+            <Select allowClear style={{ width: 150 }} placeholder={t('bill.method')} onChange={(method) => set({ method })} options={ALL_PAYMENT_METHODS.map((value) => ({ value, label: t(`bill.methods.${value}`) }))} />
             <Select allowClear style={{ width: 180 }} placeholder={t('bill.collector')} onChange={(collected_by) => set({ collected_by })} options={collectors?.map((c) => ({ value: c.id, label: c.name }))} />
           </>
         }

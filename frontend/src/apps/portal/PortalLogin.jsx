@@ -4,7 +4,7 @@ import { PanelProvider } from '@/auth/AuthContext'
 import LoginPage from '@/components/LoginPage'
 
 // /login — কাস্টমার লগিন (কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড, SMS চালু থাকলে মোবাইলে কোড দিয়েও)
-// পাসওয়ার্ড ভুলে গেলে কোড দিয়ে ঢুকে প্রোফাইল থেকে নতুন পাসওয়ার্ড; Quick Pay — ধাপ ৫
+// পাসওয়ার্ড ভুলে গেলে কোড দিয়ে ঢুকে প্রোফাইল থেকে নতুন পাসওয়ার্ড; লগিন ছাড়া বিল দিতে Quick Pay (/pay)
 export default function PortalLogin() {
   const { t } = useTranslation()
   return (
@@ -16,7 +16,13 @@ export default function PortalLogin() {
         large
         otp
         background="linear-gradient(135deg, #1565C0 0%, #00838F 100%)"
-        footer={<Link to="/">{t('login.backToWebsite')}</Link>}
+        footer={
+          <>
+            <Link to="/pay">{t('login.quickPay')}</Link>
+            {' · '}
+            <Link to="/">{t('login.backToWebsite')}</Link>
+          </>
+        }
       />
     </PanelProvider>
   )

@@ -69,5 +69,5 @@ class DailySummary
     }
 
     private const METHODS = ['cash' => 'নগদ', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'rocket' => 'Rocket', 'bank' => 'ব্যাংক',
-        'reseller_balance' => 'রিসেলার', 'online' => 'অনলাইন', 'other' => 'অন্যান্য'];
+        'reseller_balance' => 'রিসেলার', 'sslcommerz' => 'কার্ড', 'upay' => 'Upay', 'test' => 'টেস্ট', 'online' => 'অনলাইন', 'other' => 'অন্যান্য'];
 }

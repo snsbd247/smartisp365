@@ -112,8 +112,15 @@ export default function PortalHome() {
             <StatusTag status={customer.status} />
           </Col>
         </Row>
-        <Button type="primary" size="large" block disabled={!data.online_payment || balance <= 0} style={{ marginTop: 12, height: 52 }}>
-          {t('portal.payNow')}
+        <Button
+          type="primary"
+          size="large"
+          block
+          disabled={!data.online_payment}
+          onClick={() => navigate('/account/pay')}
+          style={{ marginTop: 12, height: 52 }}
+        >
+          {t(balance > 0 ? 'portal.payNow' : 'portal.payAdvance')}
         </Button>
         {!data.online_payment && (
           <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 13 }}>

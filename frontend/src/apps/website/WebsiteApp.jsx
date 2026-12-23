@@ -10,14 +10,16 @@ import {
   MailOutlined,
   PhoneOutlined,
   ThunderboltOutlined,
+  WalletOutlined,
   WifiOutlined,
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import { useCompany } from '@/hooks/useCompany'
+import QuickPay, { QuickPayResult } from './QuickPay'
 
 // domainname.com/ — ওয়েবসাইট (ফেজ ১: প্রাথমিক হোম পেজ, ফেজ ১০: পূর্ণ CMS)
-// নিয়ম: এখানে শুধু কাস্টমার লগিন (/login) এর লিংক থাকবে; /studio, /staff, /reseller এর লিংক থাকবে না।
+// নিয়ম: এখানে শুধু কাস্টমার লগিন (/login) ও Quick Pay (/pay) এর লিংক থাকবে; /studio, /staff, /reseller এর লিংক থাকবে না।
 const YEAR = new Date().getFullYear()
 
 const features = [
@@ -53,6 +55,10 @@ function Header() {
         </nav>
         <div style={{ flex: 1 }} />
         <LanguageSwitch />
+        {/* ছোট স্ক্রিনে লুকানো — সেখানে হিরোতেই বড় বোতাম আছে */}
+        <Link to="/pay" className="site-pay">
+          <Button icon={<WalletOutlined />}>{t('website.payBill')}</Button>
+        </Link>
         <Link to="/login">
           <Button type="primary" icon={<LoginOutlined />}>
             {t('website.customerLogin')}
@@ -137,6 +143,13 @@ function Home() {
             </a>
           </Col>
           <Col>
+            <Link to="/pay">
+              <Button size="large" icon={<WalletOutlined />} style={{ minWidth: 180, background: '#FFC107', borderColor: '#FFC107', color: '#1F2937', fontWeight: 600 }}>
+                {t('website.payOnline')}
+              </Button>
+            </Link>
+          </Col>
+          <Col>
             <Link to="/login">
               <Button size="large" type="primary" ghost style={{ minWidth: 180, color: '#fff', borderColor: '#fff' }}>
                 {t('website.customerLogin')}
@@ -198,6 +211,8 @@ export default function WebsiteApp() {
       <Header />
       <Routes>
         <Route index element={<Home />} />
+        <Route path="pay" element={<QuickPay />} />
+        <Route path="pay/result" element={<QuickPayResult />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </div>

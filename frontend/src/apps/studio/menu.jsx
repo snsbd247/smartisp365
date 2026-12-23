@@ -39,7 +39,8 @@ export const menuTree = [
       { key: '/studio/billing/payments', label: 'menu.payments', phase: 2, perm: 'billing.view' },
       { key: '/studio/billing/dues', label: 'menu.dues', phase: 2, perm: 'billing.view' },
       { key: '/studio/billing/approvals', label: 'menu.approvals', phase: 2, perm: 'billing.view' },
-      { key: '/studio/billing/online', label: 'menu.onlineTransactions', phase: 5 },
+      { key: '/studio/billing/online', label: 'menu.onlineTransactions', phase: 5, perm: 'billing.view' },
+      { key: '/studio/billing/mfs-inbox', label: 'menu.mfsInbox', phase: 5, perm: 'billing.view' },
     ],
   },
   {
@@ -122,7 +123,7 @@ export const menuTree = [
       { key: '/studio/settings/billing', label: 'menu.billingSettings', phase: 2, perm: 'billing.view' },
       { key: '/studio/settings/tickets', label: 'menu.ticketSettings', phase: 8, perm: 'settings.manage' },
       { key: '/studio/settings/sms', label: 'menu.smsSettings', phase: 5, perm: 'settings.manage' },
-      { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5, perm: 'settings.view' },
+      { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5, perm: 'settings.manage' },
       { key: '/studio/settings/backup', label: 'menu.backup', phase: 1, perm: 'backup.view' },
       { key: '/studio/settings/health', label: 'menu.health', phase: 1, perm: 'health.view' },
       { key: '/studio/settings/audit-log', label: 'menu.auditLog', phase: 1, perm: 'audit.view' },
