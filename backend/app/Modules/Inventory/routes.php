@@ -59,6 +59,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::put('devices/{device}', [DeviceController::class, 'update'])->whereNumber('device');
             Route::post('devices/{device}/return', [DeviceController::class, 'returnDevice'])->whereNumber('device');
             Route::post('devices/{device}/lost', [DeviceController::class, 'lost'])->whereNumber('device');
+            Route::post('devices/{device}/deposit', [DeviceController::class, 'refundDeposit'])->whereNumber('device');
         });
         Route::post('customers/{customer}/devices', [DeviceController::class, 'record'])->whereNumber('customer');
     });

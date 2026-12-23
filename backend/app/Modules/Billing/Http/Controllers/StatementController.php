@@ -3,6 +3,7 @@
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Billing\Models\CustomerTransaction;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
@@ -22,7 +23,7 @@ class StatementController extends Controller
 {
     use ApiResponse;
 
-    private const TYPES = ['invoice' => 'বিল', 'payment' => 'পেমেন্ট', 'adjustment' => 'সমন্বয়', 'refund' => 'পেমেন্ট বাতিল'];
+    private const TYPES = ['invoice' => 'বিল', 'payment' => 'পেমেন্ট', 'adjustment' => 'সমন্বয়', 'refund' => 'পেমেন্ট বাতিল', 'cash_refund' => 'টাকা ফেরত'];
 
     public function show(Request $request, Customer $customer): JsonResponse
     {
@@ -62,13 +63,14 @@ class StatementController extends Controller
         // বিল নম্বর / রসিদ নম্বর একবারে
         $invoices = Invoice::withoutGlobalScopes()->whereIn('id', $entries->where('ref_type', 'invoice')->pluck('ref_id'))->pluck('number', 'id');
         $payments = Payment::withoutGlobalScopes()->whereIn('id', $entries->where('ref_type', 'payment')->pluck('ref_id'))->pluck('receipt_no', 'id');
+        $vouchers = Voucher::whereIn('id', $entries->where('ref_type', 'voucher')->pluck('ref_id'))->pluck('voucher_no', 'id');
 
         $rows = $entries->map(fn (CustomerTransaction $t) => [
             'id' => $t->id,
             'date' => Carbon::parse($t->created_at)->toIso8601String(),
             'type' => $t->type,
             'note' => $t->note,
-            'ref' => $t->ref_type === 'invoice' ? ($invoices[$t->ref_id] ?? null) : ($payments[$t->ref_id] ?? null),
+            'ref' => ['invoice' => $invoices, 'payment' => $payments, 'voucher' => $vouchers][$t->ref_type][$t->ref_id] ?? null,
             'ref_type' => $t->ref_type,
             'ref_id' => $t->ref_id,
             'debit' => (float) $t->debit,

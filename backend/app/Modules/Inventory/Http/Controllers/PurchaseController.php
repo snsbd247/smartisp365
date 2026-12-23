@@ -3,6 +3,8 @@
 namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Models\VendorBill;
+use App\Modules\Accounts\Services\MoneyRouter;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Inventory\Models\PurchaseOrder;
 use App\Modules\Inventory\Models\PurchaseOrderItem;
@@ -136,9 +138,13 @@ class PurchaseController extends Controller
     public function ledger(Request $request, Vendor $vendor): JsonResponse
     {
         $page = VendorTransaction::with('creator:id,name')->where('vendor_id', $vendor->id)->latest('id')->paginate($this->perPage($request));
+        // হিসাব → ভেন্ডর পেজে ভুল পেমেন্ট ও বিল বাতিলের বোতাম কোন সারিতে থাকবে
+        $refs = fn (string $type) => $page->getCollection()->where('type', $type)->pluck('ref_id');
+        $open = ['payment' => VendorPayment::whereIn('id', $refs('payment'))->where('status', 'valid')->pluck('id')->flip(),
+            'bill' => VendorBill::whereIn('id', $refs('bill'))->where('status', 'active')->pluck('id')->flip()];
 
         return $this->ok($page->getCollection()->map(fn (VendorTransaction $t) => $t->only(['id', 'type', 'debit', 'credit', 'balance_after', 'note', 'ref_type', 'ref_id'])
-            + ['date' => $t->date->toDateString(), 'by' => $t->creator?->name])->all(), '',
+            + ['date' => $t->date->toDateString(), 'by' => $t->creator?->name, 'can_cancel' => isset($open[$t->type][$t->ref_id])])->all(), '',
             ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'vendor' => $vendor->only(['id', 'name', 'balance', 'mobile'])]);
     }
 
@@ -146,12 +152,21 @@ class PurchaseController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'max:99999999'], 'date' => ['required', 'date', 'before_or_equal:today'],
-            'method' => ['required', Rule::in(VendorPayment::METHODS)], 'reference' => ['nullable', 'string', 'max:100'],
+            'method' => ['required', Rule::in(VendorPayment::METHODS)], 'money_account_id' => ['nullable', 'integer'], 'reference' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'], 'purchase_order_id' => ['nullable', 'integer', Rule::exists('purchase_orders', 'id')->where('vendor_id', $vendor->id)],
         ]);
+        $data['money_account_id'] = MoneyRouter::check($data['money_account_id'] ?? null, $request->user())?->id;
         $this->purchases->pay($vendor, $data);
 
         return $this->ok(['balance' => $vendor->refresh()->balance], 'সাপ্লায়ারকে পেমেন্ট লেখা হয়েছে', [], 201);
+    }
+
+    /** ভুল পেমেন্ট বাতিল (হিসাব → ভেন্ডর) */
+    public function voidPayment(Request $request, VendorPayment $payment): JsonResponse
+    {
+        $this->purchases->voidPayment($payment, $request->validate(['reason' => ['required', 'string', 'max:300']])['reason']);
+
+        return $this->ok(['balance' => $payment->vendor->refresh()->balance], 'পেমেন্ট বাতিল হয়েছে, পাওনা আবার যোগ হয়েছে');
     }
 
     // ────────────────────────────────

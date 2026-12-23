@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DateField from '@/components/DateField'
 import FormDrawer from '@/components/FormDrawer'
+import MoneyAccountField from '@/components/MoneyAccountField'
 import { PAYMENT_METHODS } from '../customers/constants'
 import ReceiptModal from './ReceiptModal'
 
@@ -66,6 +67,7 @@ export default function CollectButton({ customer, ...button }) {
               )
             }
           </Form.Item>
+          <MoneyAccountField label={t('acc.toAccount')} />
           <DateField name="paid_at" label={t('bill.paidAt')} allowClear={false} disabledDate={(d) => d.isAfter(dayjs())} />
           <Form.Item name="note" label={t('cust.notes')}>
             <Input maxLength={500} />

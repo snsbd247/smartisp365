@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Services\MoneyRouter;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Inventory\Models\ProductSale;
 use App\Modules\Inventory\Models\ProductSaleItem;
@@ -54,7 +55,7 @@ class SaleController extends Controller
             'buyer_name' => ['nullable', 'string', 'max:100'], 'buyer_mobile' => ['nullable', 'string', 'max:20'],
             'warehouse_id' => ['required', 'integer'], 'date' => ['required', 'date', 'before_or_equal:today'],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'paid' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'method' => ['nullable', Rule::in(VendorPayment::METHODS)], 'note' => ['nullable', 'string', 'max:500'],
+            'method' => ['nullable', Rule::in(VendorPayment::METHODS)], 'money_account_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:50'], 'items.*.product_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:9999999'], 'items.*.unit_price' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'items.*.serial_ids' => ['nullable', 'array', 'max:100'], 'items.*.serial_ids.*' => ['integer'],
@@ -63,6 +64,7 @@ class SaleController extends Controller
         if (! $w || ! $w->is_active) {
             throw ValidationException::withMessages(['warehouse_id' => 'গুদাম পাওয়া যায়নি']);
         }
+        $data['money_account_id'] = MoneyRouter::check($data['money_account_id'] ?? null, $request->user())?->id;
         $sale = $this->sales->sell($data);
 
         return $this->ok(['id' => $sale->id, 'sale_no' => $sale->sale_no], $sale->due > 0 ? "বিক্রি হয়েছে; ৳{$sale->due} কাস্টমারের বিলে যোগ হয়েছে" : 'বিক্রি হয়েছে', [], 201);

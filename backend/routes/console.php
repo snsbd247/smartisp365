@@ -30,6 +30,10 @@ Schedule::command('telegram:daily-summary')->everyFifteenMinutes()->withoutOverl
 // callback না আসা অনলাইন পেমেন্ট গেটওয়ের সাথে মেলানো (ধাপ ৫)
 Schedule::command('payments:verify')->everyFiveMinutes()->withoutOverlapping(10);
 
+// কোনো লেনদেনের জার্নাল বাদ পড়লে ধরা; গত মাসের ডেডিকেটেড ও Upstream বিল (ধাপ ৭)
+Schedule::command('accounts:sync')->everyTenMinutes()->withoutOverlapping(30);
+Schedule::command('accounts:monthly')->dailyAt('01:30')->withoutOverlapping(60);
+
 // আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।
 // SMS এর worker আলাদা, যাতে লম্বা ব্যাকআপ চলার সময়ও SMS আটকে না থাকে।
 if (config('queue.default') === 'database') {

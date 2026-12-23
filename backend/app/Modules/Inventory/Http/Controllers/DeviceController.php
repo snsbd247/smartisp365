@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Services\MoneyRouter;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\CustomerDevice;
@@ -54,7 +55,7 @@ class DeviceController extends Controller
             'sales' => $sales->map(fn (ProductSale $s) => SaleController::row($s)),
             'usage' => $used->map(fn (StockMovement $m) => StockController::movement($m)),
             'pending_return' => $customer->status === 'left' ? $devices->where('status', 'installed')->where('ownership', '!=', 'sold')->count() : 0,
-            'deposit_held' => round((float) $devices->where('deposit_refunded', false)->where('status', 'installed')->sum('deposit'), 2),
+            'deposit_held' => round((float) $devices->where('deposit_refunded', false)->sum('deposit'), 2), // ফেরত আসা ডিভাইসের না-দেওয়া জামানতও
         ]);
     }
 
@@ -75,12 +76,23 @@ class DeviceController extends Controller
     {
         $this->visible($device);
         $data = $request->validate(['ownership' => ['required', 'in:free,rent'], 'monthly_rent' => ['nullable', 'numeric', 'min:0', 'max:999999'],
-            'deposit' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'customer_service_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:500']]);
+            'deposit' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'deposit_source' => ['nullable', 'in:cash,old'],
+            'customer_service_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:500']]);
         if ($device->ownership === 'sold' || $device->status !== 'installed') {
             return $this->fail('বিক্রি করা বা ফেরত হওয়া ডিভাইস বদলানো যায় না', 409);
         }
         if (! empty($data['customer_service_id']) && ! $device->customer->services()->whereKey($data['customer_service_id'])->exists()) {
             throw ValidationException::withMessages(['customer_service_id' => 'কানেকশনটি এই কাস্টমারের নয়']);
+        }
+        // জামানত একবার হিসাবে উঠলে আর বদলানো যায় না; ফেরত দিয়ে শেষ করতে হয়
+        if ($device->deposit > 0) {
+            if (isset($data['deposit']) && round((float) $data['deposit'], 2) !== $device->deposit) {
+                return $this->fail('জামানত হিসাবে উঠে গেছে, তাই বদলানো যায় না', 409);
+            }
+            unset($data['deposit'], $data['deposit_source']);
+        } else {
+            $data['deposit'] ??= 0;
+            $data['deposit_source'] = $data['deposit'] > 0 ? ($data['deposit_source'] ?? 'cash') : null;
         }
         $data['monthly_rent'] = $data['ownership'] === 'rent' ? ($data['monthly_rent'] ?? 0) : 0;
         $device->update($data);
@@ -92,12 +104,13 @@ class DeviceController extends Controller
     {
         $this->visible($device);
         $data = $request->validate(['warehouse_id' => ['required', 'integer'], 'damaged' => ['required', 'boolean'],
-            'refund_deposit' => ['nullable', 'boolean'], 'note' => ['nullable', 'string', 'max:500']]);
+            'refund_to' => ['nullable', 'in:cash,balance,forfeit'], 'refund_account_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:500']]);
         $warehouse = Warehouse::find($data['warehouse_id']);
         if (! $warehouse || ! $warehouse->is_active) {
             throw ValidationException::withMessages(['warehouse_id' => 'গুদাম পাওয়া যায়নি']);
         }
-        $this->devices->returnDevice($device, $warehouse, $data['damaged'], (bool) ($data['refund_deposit'] ?? false), $data['note'] ?? null);
+        $account = MoneyRouter::check($data['refund_account_id'] ?? null, $request->user(), 'refund_account_id');
+        $this->devices->returnDevice($device, $warehouse, $data['damaged'], $data['refund_to'] ?? null, $data['note'] ?? null, $account?->id);
 
         return $this->ok(null, $data['damaged'] ? 'ডিভাইস ফেরত নেওয়া হয়েছে (নষ্ট)' : "ডিভাইস ফেরত নেওয়া হয়েছে, {$warehouse->name} এ আছে");
     }
@@ -105,15 +118,28 @@ class DeviceController extends Controller
     public function lost(Request $request, CustomerDevice $device): JsonResponse
     {
         $this->visible($device);
-        $this->devices->lost($device, $request->validate(['note' => ['required', 'string', 'max:500']])['note']);
+        $data = $request->validate(['note' => ['required', 'string', 'max:500'], 'keep_deposit' => ['nullable', 'boolean']]);
+        $this->devices->lost($device, $data['note'], (bool) ($data['keep_deposit'] ?? false));
 
         return $this->ok(null, 'ডিভাইস হারানো হিসেবে লেখা হয়েছে');
+    }
+
+    /** ডিভাইস আগেই ফেরত এসেছে, জামানতের হিসাব পরে শেষ করা */
+    public function refundDeposit(Request $request, CustomerDevice $device): JsonResponse
+    {
+        $this->visible($device);
+        $data = $request->validate(['refund_to' => ['required', 'in:cash,balance,forfeit'], 'refund_account_id' => ['nullable', 'integer']]);
+        $account = MoneyRouter::check($data['refund_account_id'] ?? null, $request->user(), 'refund_account_id');
+        $this->devices->refundDeposit($device, $data['refund_to'], $account?->id);
+
+        return $this->ok(null, ['cash' => 'জামানত ফেরত দেওয়া হয়েছে', 'balance' => 'জামানত কাস্টমারের হিসাবে সমন্বয় হয়েছে', 'forfeit' => 'জামানত কেটে রাখা হয়েছে'][$data['refund_to']]);
     }
 
     public static function device(CustomerDevice $d): array
     {
         return [
-            'id' => $d->id, 'status' => $d->status, 'ownership' => $d->ownership, 'deposit' => $d->deposit, 'deposit_refunded' => $d->deposit_refunded,
+            'id' => $d->id, 'status' => $d->status, 'ownership' => $d->ownership, 'deposit' => $d->deposit, 'deposit_source' => $d->deposit_source,
+            'deposit_refunded' => $d->deposit_refunded, 'refund_to' => $d->refund_to,
             'monthly_rent' => $d->monthly_rent, 'installed_at' => $d->installed_at?->toIso8601String(), 'returned_at' => $d->returned_at?->toIso8601String(),
             'note' => $d->note, 'customer_service_id' => $d->customer_service_id, 'service' => $d->relationLoaded('service') ? $d->service?->only(['id', 'username']) : null,
             'product' => $d->product?->only(['id', 'name', 'device_type']), 'serial' => $d->serial?->only(['id', 'serial', 'mac']),

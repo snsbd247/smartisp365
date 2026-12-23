@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext'
 import CustomerSearchSelect from '@/components/CustomerSearchSelect'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
+import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
@@ -113,6 +114,7 @@ function SaleFields({ customer }) {
           <Select options={PAY_METHODS.map((m) => ({ value: m, label: t(`inv.methods.${m}`) }))} />
         </Form.Item>
       </Space.Compact>
+      {paid > 0 && <MoneyAccountField label={t('acc.toAccount')} />}
       <LinesTotal products={options?.products} serialMode="pick" discount={discount} />
       {due > 0 && (
         <Alert

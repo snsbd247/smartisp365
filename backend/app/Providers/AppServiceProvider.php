@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Accounts\Services\AutoPoster;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\LoginRecorder;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // সুপার এডমিন সব অনুমতি পাবে
         Gate::before(fn ($user) => $user instanceof User && $user->hasRole('super_admin') ? true : null);
+
+        AutoPoster::listen(); // টাকা ও মালের লেনদেন থেকে জার্নাল (architecture.md §৭ ট)
 
         $tooMany = fn () => response()->json([
             'success' => false,

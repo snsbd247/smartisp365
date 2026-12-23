@@ -9,8 +9,9 @@ import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
 import ReceiptModal from '@/apps/studio/pages/billing/ReceiptModal'
 import RowList from '../components/RowList'
+import WalletCard from '../components/WalletCard'
 
-// স্টাফ → কালেকশন: নিজের নেওয়া পেমেন্ট, দিন অনুযায়ী (ডিফল্ট আজ)
+// স্টাফ → কালেকশন: নিজের নেওয়া পেমেন্ট, দিন অনুযায়ী (ডিফল্ট আজ), আর হাতের নগদ ও অফিসে জমা
 export default function Collection() {
   const { t } = useTranslation()
   const [date, setDate] = useState(() => dayjs())
@@ -42,6 +43,7 @@ export default function Collection() {
           </Space>
         )}
       </Card>
+      <WalletCard />
       <Card style={{ marginTop: 16 }} styles={{ body: { padding: 0 } }}>
         <RowList
           loading={isFetching && !data}

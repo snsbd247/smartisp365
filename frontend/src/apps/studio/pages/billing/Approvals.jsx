@@ -63,7 +63,8 @@ export default function Approvals() {
             render: (type, r) => (
               <>
                 {typeLabel(type)}
-                {r.payload?.invoice_number && <div style={{ fontSize: 12 }}>{r.payload.invoice_number}</div>}
+                {(r.payload?.invoice_number || r.payload?.voucher_no) && <div style={{ fontSize: 12 }}>{r.payload.invoice_number || r.payload.voucher_no}</div>}
+                {r.payload?.title && <div style={{ fontSize: 12, color: '#607D8B' }}>{r.payload.title}</div>}
               </>
             ),
           },

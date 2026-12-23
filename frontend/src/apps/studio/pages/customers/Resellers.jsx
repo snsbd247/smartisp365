@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import FormDrawer from '@/components/FormDrawer'
+import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
 import ResellerLedger from '@/components/ResellerLedger'
 import StatusTag from '@/components/StatusTag'
@@ -143,6 +144,7 @@ function TopUpDrawer({ reseller, onClose }) {
           )
         }
       </Form.Item>
+      <MoneyAccountField label={t('acc.toAccount')} />
       <Form.Item name="note" label={t('cust.notes')}>
         <Input maxLength={200} />
       </Form.Item>
@@ -159,8 +161,8 @@ function AdjustDrawer({ reseller, onClose }) {
       title={`${t('reseller.adjust')} — ${reseller.name}`}
       initialValues={{ direction: 1 }}
       onClose={onClose}
-      onSubmit={async ({ direction, amount, reason }) => {
-        const res = await api.post(`/studio/resellers/${reseller.id}/adjust`, { amount: direction * amount, reason })
+      onSubmit={async ({ direction, amount, reason, money_account_id }) => {
+        const res = await api.post(`/studio/resellers/${reseller.id}/adjust`, { amount: direction * amount, reason, money_account_id })
         queryClient.invalidateQueries()
         return res
       }}
@@ -172,6 +174,7 @@ function AdjustDrawer({ reseller, onClose }) {
       <Form.Item name="amount" label={t('bill.amount')} rules={required}>
         <InputNumber min={0.01} precision={2} prefix="৳" style={{ width: '100%' }} />
       </Form.Item>
+      <MoneyAccountField label={t('reseller.adjustAccount')} placeholder={t('reseller.adjustNoMoney')} extra={t('reseller.adjustAccountHelp')} />
       <Form.Item name="reason" label={t('bill.reason')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
         <Input.TextArea rows={2} maxLength={200} />
       </Form.Item>

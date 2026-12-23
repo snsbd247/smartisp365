@@ -93,12 +93,14 @@ export const menuTree = [
   {
     key: 'accounts', label: 'menu.accounts', icon: <AccountBookOutlined />,
     children: [
-      { key: '/studio/accounts/chart', label: 'menu.chartOfAccounts', phase: 9 },
-      { key: '/studio/accounts/journal', label: 'menu.journal', phase: 9 },
-      { key: '/studio/accounts/expenses', label: 'menu.expenses', phase: 9 },
-      { key: '/studio/accounts/cash-bank', label: 'menu.cashBank', phase: 9 },
-      { key: '/studio/accounts/vendors', label: 'menu.vendors', phase: 9 },
-      { key: '/studio/accounts/reports', label: 'menu.accountReports', phase: 9 },
+      { key: '/studio/accounts/cash-bank', label: 'menu.cashBank', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/expenses', label: 'menu.expenses', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/wallets', label: 'menu.wallets', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/vendors', label: 'menu.vendors', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/dedicated', label: 'menu.dedicated', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/reports', label: 'menu.accountReports', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/journal', label: 'menu.journal', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/chart', label: 'menu.chartOfAccounts', phase: 9, perm: 'accounts.view' },
     ],
   },
   {

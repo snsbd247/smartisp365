@@ -7,7 +7,7 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import DateText from '@/components/DateText'
 import { money } from '@/utils/money'
-import { DeviceActions, DeviceCell, DeviceStatus, OwnershipTag, RecordDeviceDrawer } from './Devices'
+import { DepositCell, DeviceActions, DeviceCell, DeviceStatus, OwnershipTag, RecordDeviceDrawer } from './Devices'
 import { SaleDrawer } from './Sales'
 import { InstallDrawer } from './StockDrawers'
 import { Qty, WarehouseName } from './shared'
@@ -57,7 +57,7 @@ export default function CustomerInventory({ customer }) {
           columns={[
             { title: t('inv.device'), key: 'd', render: (_, d) => <DeviceCell device={d} /> },
             { title: t('inv.terms'), key: 'o', render: (_, d) => <OwnershipTag device={d} /> },
-            { title: t('inv.deposit'), dataIndex: 'deposit', align: 'right', render: (v, d) => (v > 0 ? <>{money(v)}{d.deposit_refunded && <div style={{ fontSize: 12 }}>{t('inv.refunded')}</div>}</> : '—') },
+            { title: t('inv.deposit'), key: 'dp', align: 'right', render: (_, d) => <DepositCell device={d} /> },
             { title: t('common.status'), key: 's', render: (_, d) => <DeviceStatus device={d} /> },
             { title: t('inv.installedAt'), dataIndex: 'installed_at', render: (v, d) => <><DateText value={v} withTime={false} />{d.installed_by && <div style={{ fontSize: 12, color: '#607D8B' }}>{d.installed_by}</div>}</> },
             { title: '', key: 'a', align: 'right', render: (_, d) => <DeviceActions device={d} services={customer.services} /> },

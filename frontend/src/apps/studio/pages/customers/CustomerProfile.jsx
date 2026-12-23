@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
+import { Alert, Button, Card, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
 import { DownOutlined, EditOutlined, LinkOutlined, MessageOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +26,7 @@ import { SmsLogTable } from '../sms/SmsLogs'
 import CustomerFields from './CustomerFields'
 import CustomerFormModal from './CustomerFormModal'
 import { MobileVerify, SendSmsModal } from './CustomerSms'
+import FinalSettlement from './FinalSettlement'
 import KycCard from './KycCard'
 import ServicesTab from './ServicesTab'
 
@@ -79,6 +80,7 @@ export default function CustomerProfile() {
 
   const printItems = [
     seesBills && { key: 'statement', label: t('bill.statement'), onClick: () => setDrawer('statement') },
+    seesBills && { key: 'settlement', label: t('cust.finalSettlement'), onClick: () => setDrawer('settlement') },
     { key: 'form', label: t('cust.form'), onClick: () => setDrawer('form') },
   ].filter(Boolean)
 
@@ -141,11 +143,25 @@ export default function CustomerProfile() {
           </Space>
         </div>
       </Card>
+      {seesBills && customer.status === 'left' && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={t('cust.leftNotice')}
+          action={
+            <Button size="small" type="primary" onClick={() => setDrawer('settlement')}>
+              {t('cust.finalSettlement')}
+            </Button>
+          }
+        />
+      )}
       <Tabs activeKey={tab} items={items} destroyOnHidden onChange={(key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })} />
       {drawer === 'edit' && <EditDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'portal' && <PortalDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'invoice' && <ManualInvoiceDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'statement' && <StatementModal customer={customer} onClose={() => setDrawer(null)} />}
+      {drawer === 'settlement' && <FinalSettlement customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'form' && <CustomerFormModal customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'sms' && <SendSmsModal customer={customer} onClose={() => setDrawer(null)} />}
     </>

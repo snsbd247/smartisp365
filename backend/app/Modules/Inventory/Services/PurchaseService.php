@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventory\Services;
 
+use App\Modules\Accounts\Models\VendorBill;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\PurchaseOrder;
@@ -18,7 +19,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * পারচেজ: অর্ডার → মাল গ্রহণ (একবারে বা ভাগে) → সাপ্লায়ারের পাওনা বাড়ে → পেমেন্টে কমে।
- * পাওনা হিসাব হয় যতটুকু মাল এসেছে তার দামে (অর্ডারের পুরো দামে নয়)। জার্নাল ধাপ ৭ এ।
+ * পাওনা হিসাব হয় যতটুকু মাল এসেছে তার দামে (অর্ডারের পুরো দামে নয়)। মাল ছাড়া বিলও (Upstream ব্যান্ডউইথ) এখানে।
+ * লেজারের প্রতিটা সারি থেকে জার্নাল হয় (Accounts/AutoPoster)।
  */
 class PurchaseService
 {
@@ -123,12 +125,51 @@ class PurchaseService
         return DB::transaction(function () use ($vendor, $data) {
             $payment = VendorPayment::create([
                 'vendor_id' => $vendor->id, 'purchase_order_id' => $data['purchase_order_id'] ?? null, 'date' => $data['date'], 'amount' => round((float) $data['amount'], 2),
-                'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'note' => $data['note'] ?? null, 'created_by' => Auth::guard('web')->id(),
+                'method' => $data['method'], 'money_account_id' => $data['money_account_id'] ?? null, 'reference' => $data['reference'] ?? null, 'note' => $data['note'] ?? null, 'created_by' => Auth::guard('web')->id(),
             ]);
             $this->post($vendor, 'payment', $payment->amount, 0, Date::parse($data['date']), 'vendor_payment', $payment->id,
                 'পেমেন্ট'.($payment->reference ? " ({$payment->reference})" : ''));
 
             return $payment;
+        });
+    }
+
+    /** ভুল পেমেন্ট বাতিল: পাওনা আবার বাড়ে */
+    public function voidPayment(VendorPayment $payment, string $reason): void
+    {
+        DB::transaction(function () use ($payment, $reason) {
+            $payment = VendorPayment::lockForUpdate()->findOrFail($payment->id);
+            if ($payment->status === 'void') {
+                throw new ConflictHttpException('পেমেন্টটি আগেই বাতিল');
+            }
+            $payment->update(['status' => 'void', 'void_reason' => $reason]);
+            $this->post($payment->vendor, 'payment_void', 0, $payment->amount, Date::today(), 'vendor_payment', $payment->id, "পেমেন্ট বাতিল: {$reason}");
+        });
+    }
+
+    /** মাল ছাড়া বিল (ব্যান্ডউইথ, ভাড়া, সার্ভিস): পাওনা বাড়ে, খরচের খাতে ওঠে */
+    public function bill(Vendor $vendor, array $data, bool $auto = false): VendorBill
+    {
+        return DB::transaction(function () use ($vendor, $data, $auto) {
+            $bill = VendorBill::create(['vendor_id' => $vendor->id, 'account_id' => $data['account_id'], 'bill_no' => $data['bill_no'] ?? null, 'date' => $data['date'],
+                'month' => $data['month'] ?? null, 'amount' => round((float) $data['amount'], 2), 'note' => $data['note'] ?? null, 'is_auto' => $auto,
+                'created_by' => Auth::guard('web')->id()]);
+            $this->post($vendor, 'bill', 0, $bill->amount, Date::parse($data['date']), 'vendor_bill', $bill->id,
+                'বিল'.($bill->bill_no ? " {$bill->bill_no}" : '').($bill->month ? " ({$bill->month->format('m-Y')})" : '').($bill->note ? ": {$bill->note}" : ''));
+
+            return $bill;
+        });
+    }
+
+    public function cancelBill(VendorBill $bill, string $reason): void
+    {
+        DB::transaction(function () use ($bill, $reason) {
+            $bill = VendorBill::lockForUpdate()->findOrFail($bill->id);
+            if ($bill->status !== 'active') {
+                throw new ConflictHttpException('বিলটি আগেই বাতিল');
+            }
+            $bill->update(['status' => 'cancelled', 'cancel_reason' => $reason]);
+            $this->post($bill->vendor, 'bill_cancel', $bill->amount, 0, Date::today(), 'vendor_bill', $bill->id, "বিল বাতিল: {$reason}");
         });
     }
 

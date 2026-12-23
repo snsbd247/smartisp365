@@ -2,6 +2,14 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Models\DedicatedClient;
+use App\Modules\Accounts\Models\DedicatedInvoice;
+use App\Modules\Accounts\Models\DedicatedPayment;
+use App\Modules\Accounts\Models\MoneyAccount;
+use App\Modules\Accounts\Models\Settlement;
+use App\Modules\Accounts\Models\VendorBill;
+use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Backup\Models\Backup;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
@@ -53,6 +61,14 @@ class AuditLog extends Model
         'purchase' => PurchaseOrder::class,
         'product_sale' => ProductSale::class,
         'device' => CustomerDevice::class,
+        'account' => Account::class,
+        'money_account' => MoneyAccount::class,
+        'voucher' => Voucher::class,
+        'settlement' => Settlement::class,
+        'vendor_bill' => VendorBill::class,
+        'dedicated_client' => DedicatedClient::class,
+        'dedicated_invoice' => DedicatedInvoice::class,
+        'dedicated_payment' => DedicatedPayment::class,
     ];
 
     protected $guarded = [];

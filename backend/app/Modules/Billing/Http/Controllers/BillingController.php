@@ -3,6 +3,7 @@
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Services\MoneyRouter;
 use App\Modules\Billing\Http\Resources\InvoiceResource;
 use App\Modules\Billing\Http\Resources\PaymentResource;
 use App\Modules\Billing\Models\CustomerTransaction;
@@ -152,9 +153,10 @@ class BillingController extends Controller
     public function storePayment(Request $request, Customer $customer): JsonResponse
     {
         $data = PaymentRules::validate($request);
+        $account = MoneyRouter::check($request->integer('money_account_id') ?: null, $request->user());
 
         $paidAt = empty($data['paid_at']) || $data['paid_at'] === today()->toDateString() ? now() : Carbon::parse($data['paid_at'])->setTimeFrom(now());
-        $payment = $this->billing->pay($customer, (float) $data['amount'], $data['method'], $request->user()->id, $paidAt, $data['reference'] ?? null, $data['note'] ?? null);
+        $payment = $this->billing->pay($customer, (float) $data['amount'], $data['method'], $request->user()->id, $paidAt, $data['reference'] ?? null, $data['note'] ?? null, $account?->id);
 
         return $this->ok(new PaymentResource($payment), "পেমেন্ট নেওয়া হয়েছে, রসিদ {$payment->receipt_no}", [], 201);
     }

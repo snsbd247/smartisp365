@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * কাস্টমার বা বাইরের কারও কাছে প্রোডাক্ট বিক্রি (ফাইবার ক্যাবল, রাউটার, CAT-6 ...)।
- * paid = এখনই নগদ (অ্যাকাউন্টসের জার্নাল ধাপ ৭ এ); বাকিটা (due) কাস্টমারের আলাদা বিল হয় (item_type product),
+ * paid = এখনই নগদ (কোন হিসাবে: money_account_id, না দিলে মাধ্যম অনুযায়ী; জার্নাল AutoPoster এ); বাকিটা (due) কাস্টমারের আলাদা বিল হয় (item_type product),
  * তাই কাস্টমার লেজারে ওঠে আর পরের পেমেন্টে শোধ হয়। ডিভাইস (ONU/রাউটার) বিক্রি হলে কাস্টমারের ডিভাইস তালিকায় "বিক্রি" হিসেবে যায়।
  */
 class SaleService
@@ -54,7 +54,8 @@ class SaleService
             $sale = ProductSale::create([
                 'customer_id' => $customer?->id, 'buyer_name' => $customer ? null : ($data['buyer_name'] ?? null), 'buyer_mobile' => $customer ? null : ($data['buyer_mobile'] ?? null),
                 'warehouse_id' => $warehouse->id, 'date' => $data['date'], 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total,
-                'paid' => $paid, 'due' => $due, 'method' => $paid > 0 ? ($data['method'] ?? 'cash') : null, 'note' => $data['note'] ?? null,
+                'paid' => $paid, 'due' => $due, 'method' => $paid > 0 ? ($data['method'] ?? 'cash') : null,
+                'money_account_id' => $paid > 0 ? ($data['money_account_id'] ?? null) : null, 'note' => $data['note'] ?? null,
                 'status' => 'completed', 'created_by' => Auth::guard('web')->id(),
             ]);
             $sale->update(['sale_no' => sprintf('SL-%s-%06d', now()->format('ym'), $sale->id)]);
@@ -117,7 +118,7 @@ class SaleService
                 $this->stock->add($sale->warehouse, $item->product, $item->quantity, 'sale_cancel', $ctx, $item->cost_price, $item->serial ? [$item->serial] : []);
             }
             CustomerDevice::where('product_sale_id', $sale->id)->where('status', 'installed')->update(['status' => 'returned', 'returned_at' => now(), 'note' => 'বিক্রি বাতিল']);
-            $sale->update(['status' => 'cancelled', 'cancel_reason' => $reason]);
+            $sale->update(['status' => 'cancelled', 'cancel_reason' => $reason, 'cancelled_at' => now()]); // নগদ নেওয়া থাকলে জার্নালে উল্টো এন্ট্রি (AutoPoster)
             AuditLogger::log('product_sale_cancelled', $sale, [], ['sale_no' => $sale->sale_no, 'reason' => $reason]);
 
             return $sale;

@@ -22,6 +22,7 @@ use App\Modules\Inventory\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -134,9 +135,10 @@ class StockController extends Controller
             'items.*.serials.*.mac' => ['nullable', 'string', 'max:20'],
         ]);
         $warehouse = $this->ownWarehouse($data['warehouse_id']);
-        DB::transaction(function () use ($data, $warehouse) {
+        $batch = (string) Str::uuid(); // জার্নালে এক এন্ট্রি
+        DB::transaction(function () use ($data, $warehouse, $batch) {
             foreach ($data['items'] as $row) {
-                $this->stock->add($warehouse, Product::findOrFail($row['product_id']), (float) $row['quantity'], 'opening', ['note' => 'শুরুর স্টক'],
+                $this->stock->add($warehouse, Product::findOrFail($row['product_id']), (float) $row['quantity'], 'opening', ['note' => 'শুরুর স্টক', 'batch' => $batch],
                     (float) $row['unit_cost'], $row['serials'] ?? []);
             }
         });
@@ -179,9 +181,10 @@ class StockController extends Controller
     {
         $data = $request->validate(['warehouse_id' => ['required', 'integer'], 'note' => ['required', 'string', 'max:500'], ...$this->itemRules()]);
         $warehouse = $this->ownWarehouse($data['warehouse_id']);
-        DB::transaction(function () use ($data, $warehouse) {
+        $batch = (string) Str::uuid();
+        DB::transaction(function () use ($data, $warehouse, $batch) {
             foreach ($data['items'] as $row) {
-                $this->stock->remove($warehouse, Product::findOrFail($row['product_id']), (float) $row['quantity'], 'damage', ['note' => $data['note']],
+                $this->stock->remove($warehouse, Product::findOrFail($row['product_id']), (float) $row['quantity'], 'damage', ['note' => $data['note'], 'batch' => $batch],
                     $row['serial_ids'] ?? [], 'damaged');
             }
         });

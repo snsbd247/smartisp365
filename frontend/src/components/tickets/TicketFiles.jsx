@@ -1,32 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button, Image, Modal, Result, Skeleton, theme } from 'antd'
 import { DownloadOutlined, FilePdfOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import api from '@/api/client'
+import { useBlobUrl } from '@/hooks/useBlobUrl'
 
 const isImage = (file) => file.mime?.startsWith('image/')
-
-// লগিন লাগে বলে ফাইল axios দিয়ে blob হিসেবে আনা হয়; ফাইল বদলায় না, তাই একবারই আনা
-function useBlobUrl(url) {
-  const [src, setSrc] = useState(null)
-  useEffect(() => {
-    let alive = true
-    let made = null
-    api
-      .get(url, { responseType: 'blob' })
-      .then((res) => {
-        made = URL.createObjectURL(res.data)
-        if (alive) setSrc(made)
-        else URL.revokeObjectURL(made)
-      })
-      .catch(() => alive && setSrc(false))
-    return () => {
-      alive = false
-      if (made) URL.revokeObjectURL(made)
-    }
-  }, [url])
-  return src
-}
 
 function Thumb({ file, base }) {
   const { token } = theme.useToken()

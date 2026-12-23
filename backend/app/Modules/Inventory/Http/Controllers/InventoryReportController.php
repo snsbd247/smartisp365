@@ -120,7 +120,7 @@ class InventoryReportController extends Controller
         $items = PurchaseOrderItem::whereHas('order', fn ($q) => $q->whereIn('status', ['ordered', 'partial', 'received'])
             ->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())->whereIn('warehouse_id', Warehouse::select('id')))
             ->with('order:id,vendor_id')->get();
-        $paid = VendorPayment::whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())->groupBy('vendor_id')->selectRaw('vendor_id, sum(amount) as amount')->pluck('amount', 'vendor_id');
+        $paid = VendorPayment::where('status', 'valid')->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())->groupBy('vendor_id')->selectRaw('vendor_id, sum(amount) as amount')->pluck('amount', 'vendor_id');
         $vendors = Vendor::orderBy('name')->get();
         $rows = $vendors->map(function (Vendor $v) use ($items, $paid) {
             $own = $items->filter(fn ($i) => $i->order->vendor_id === $v->id);

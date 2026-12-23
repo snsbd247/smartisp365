@@ -3,6 +3,7 @@
 namespace App\Modules\Customer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Services\MoneyRouter;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
@@ -11,9 +12,9 @@ use App\Modules\Customer\Models\Reseller;
 use App\Modules\Customer\Models\ResellerPackageRate;
 use App\Modules\Customer\Services\ResellerService;
 use App\Modules\Package\Models\Package;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Studio → রিসেলার: ব্যালেন্স ও লেনদেন (অ্যাকাউন্ট তৈরি ও কমিশন ঠিক করা "ইউজার ও রোল" পেজে) */
@@ -52,8 +53,10 @@ class ResellerController extends Controller
             'reference' => ['nullable', 'string', 'max:100', Rule::requiredIf(in_array($request->input('method'), ['bkash', 'nagad'], true)),
                 Rule::unique('reseller_transactions')->where('method', $request->input('method')), Rule::unique('payments')->where('method', $request->input('method'))->where('status', 'verified')],
             'note' => ['nullable', 'string', 'max:200'],
+            'money_account_id' => ['nullable', 'integer'],
         ], ['reference.unique' => 'এই TrxID দিয়ে আগেই টাকা জমা হয়েছে']);
-        $this->service->topUp($reseller, round((float) $data['amount'], 2), $data['method'], $data['reference'] ?? null, $data['note'] ?? null);
+        $account = MoneyRouter::check($data['money_account_id'] ?? null, $request->user());
+        $this->service->topUp($reseller, round((float) $data['amount'], 2), $data['method'], $data['reference'] ?? null, $data['note'] ?? null, $account?->id);
 
         return $this->ok(null, 'ব্যালেন্স যোগ হয়েছে');
     }
@@ -64,8 +67,10 @@ class ResellerController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'between:-99999999,99999999', 'not_in:0'],
             'reason' => ['required', 'string', 'max:200'],
+            'money_account_id' => ['nullable', 'integer'], // টাকা হাতবদল হলে (যেমন রিসেলারকে ফেরত)
         ]);
-        $this->service->adjust($reseller, round((float) $data['amount'], 2), $data['reason']);
+        $account = MoneyRouter::check($data['money_account_id'] ?? null, $request->user());
+        $this->service->adjust($reseller, round((float) $data['amount'], 2), $data['reason'], $account?->id);
 
         return $this->ok(null, 'ব্যালেন্স ঠিক করা হয়েছে');
     }

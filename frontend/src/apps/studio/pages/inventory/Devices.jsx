@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Button, Checkbox, Dropdown, Form, Input, InputNumber, Radio, Select, Space, Switch, Tag } from 'antd'
-import { EditOutlined, MoreOutlined, RollbackOutlined, WarningOutlined } from '@ant-design/icons'
+import { Alert, Button, Checkbox, Dropdown, Form, Input, InputNumber, Radio, Select, Space, Switch, Tag, Typography } from 'antd'
+import { DollarOutlined, EditOutlined, MoreOutlined, RollbackOutlined, WarningOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
+import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
 import { money } from '@/utils/money'
 import CustomerCell from '../billing/CustomerCell'
@@ -31,15 +32,49 @@ export function OwnershipTag({ device }) {
   )
 }
 
+// জামানতের টাকা: নগদ ফেরত, বকেয়ার সাথে সমন্বয়, নাকি কেটে রাখা। later = এখন না, পরে ঠিক করা হবে
+function DepositFields({ device, later }) {
+  const { t } = useTranslation()
+  const form = Form.useFormInstance()
+  const to = Form.useWatch('refund_to', form)
+  return (
+    <>
+      <Alert type="info" showIcon style={{ marginBottom: 16 }} title={t('inv.depositHeldAmount', { amount: money(device.deposit) })} />
+      <Form.Item name="refund_to" label={t('inv.depositWhat')} rules={later ? [] : [{ required: true, message: t('login.required') }]} extra={to && to !== 'later' && t(`inv.refundToHelp.${to}`)}>
+        <Radio.Group
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+          options={['cash', 'balance', 'forfeit', later && 'later'].filter(Boolean).map((value) => ({ value, label: t(`inv.refundTo.${value}`) }))}
+        />
+      </Form.Item>
+      {to === 'cash' && <MoneyAccountField required name="refund_account_id" label={t('acc.fromAccount')} />}
+    </>
+  )
+}
+
+// ডিভাইস আগেই ফেরত বা হারানো, জামানতের হিসাব পরে শেষ করা
+function DepositDrawer({ device, onClose }) {
+  const { t } = useTranslation()
+  return (
+    <InvDrawer title={t('inv.settleDeposit')} onClose={onClose} onSubmit={(v) => api.post(`/studio/inventory/devices/${device.id}/deposit`, v)}>
+      <div style={{ marginBottom: 16 }}>
+        <DeviceCell device={device} />
+      </div>
+      <DepositFields device={device} />
+    </InvDrawer>
+  )
+}
+
+const depositHeld = (device) => device.deposit > 0 && !device.deposit_refunded
+
 function ReturnDrawer({ device, onClose }) {
   const { t } = useTranslation()
   return (
     <InvDrawer
       title={t('inv.returnDevice')}
       submitText={t('inv.returnSubmit')}
-      initialValues={{ damaged: false, refund_deposit: device.deposit > 0 }}
+      initialValues={{ damaged: false, refund_to: depositHeld(device) ? 'balance' : undefined }}
       onClose={onClose}
-      onSubmit={(v) => api.post(`/studio/inventory/devices/${device.id}/return`, v)}
+      onSubmit={(v) => api.post(`/studio/inventory/devices/${device.id}/return`, { ...v, refund_to: v.refund_to === 'later' ? null : v.refund_to })}
     >
       <div style={{ marginBottom: 16 }}>
         <DeviceCell device={device} />
@@ -54,11 +89,7 @@ function ReturnDrawer({ device, onClose }) {
           ]}
         />
       </Form.Item>
-      {device.deposit > 0 && !device.deposit_refunded && (
-        <Form.Item name="refund_deposit" valuePropName="checked" extra={t('inv.refundHelp')}>
-          <Checkbox>{t('inv.refundDeposit', { amount: money(device.deposit) })}</Checkbox>
-        </Form.Item>
-      )}
+      {depositHeld(device) && <DepositFields device={device} later />}
       <Form.Item name="note" label={t('inv.note')}>
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
@@ -71,11 +102,11 @@ function EditDrawer({ device, services = [], onClose }) {
   return (
     <InvDrawer
       title={t('inv.editDevice')}
-      initialValues={{ ...device, ownership: device.ownership }}
+      initialValues={{ ...device, deposit: device.deposit || undefined, deposit_source: 'cash' }}
       onClose={onClose}
       onSubmit={(v) => api.put(`/studio/inventory/devices/${device.id}`, v)}
     >
-      <OwnershipFields services={services} />
+      <OwnershipFields services={services} held={device.deposit} />
       <Form.Item name="note" label={t('inv.note')}>
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
@@ -83,10 +114,12 @@ function EditDrawer({ device, services = [], onClose }) {
   )
 }
 
-function OwnershipFields({ services }) {
+// held = আগে থেকে হিসাবে ওঠা জামানত (আর বদলানো যায় না); askSource = টাকা এখন নেওয়া হলো নাকি আগে থেকে জমা
+function OwnershipFields({ services, held = 0, askSource = true }) {
   const { t } = useTranslation()
   const form = Form.useFormInstance()
   const ownership = Form.useWatch('ownership', form)
+  const deposit = Form.useWatch('deposit', form)
   return (
     <>
       <Form.Item name="ownership" label={t('inv.deviceOwnership')}>
@@ -97,9 +130,20 @@ function OwnershipFields({ services }) {
           <InputNumber min={0} prefix="৳" style={{ width: '100%' }} />
         </Form.Item>
       )}
-      <Form.Item name="deposit" label={t('inv.deposit')}>
-        <InputNumber min={0} prefix="৳" style={{ width: '100%' }} />
-      </Form.Item>
+      {held > 0 ? (
+        <Form.Item label={t('inv.deposit')} extra={t('inv.depositLocked')}>
+          <Typography.Text strong>{money(held)}</Typography.Text>
+        </Form.Item>
+      ) : (
+        <Form.Item name="deposit" label={t('inv.deposit')}>
+          <InputNumber min={0} prefix="৳" style={{ width: '100%' }} />
+        </Form.Item>
+      )}
+      {!held && askSource && deposit > 0 && (
+        <Form.Item name="deposit_source" label={t('inv.depositSource')} extra={t('inv.depositSourceHelp')}>
+          <Radio.Group optionType="button" options={['cash', 'old'].map((value) => ({ value, label: t(`inv.depositSources.${value}`) }))} />
+        </Form.Item>
+      )}
       <ServiceField services={services} />
     </>
   )
@@ -131,7 +175,7 @@ export function RecordDeviceDrawer({ customer, onClose }) {
           <Input maxLength={20} placeholder="AA:BB:CC:DD:EE:FF" />
         </Form.Item>
       </Space.Compact>
-      <OwnershipFields services={customer.services ?? []} />
+      <OwnershipFields services={customer.services ?? []} askSource={false} />
       <Form.Item name="note" label={t('inv.note')}>
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
@@ -144,7 +188,18 @@ export function DeviceActions({ device, services }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [action, setAction] = useState(null)
-  if (!can('inventory.manage') || device.status !== 'installed' || device.ownership === 'sold') return null
+  if (!can('inventory.manage') || device.ownership === 'sold') return null
+  if (device.status !== 'installed') {
+    if (!depositHeld(device)) return null
+    return (
+      <>
+        <Button type="text" icon={<DollarOutlined />} onClick={() => setAction('deposit')}>
+          {t('inv.settleDeposit')}
+        </Button>
+        {action === 'deposit' && <DepositDrawer device={device} onClose={() => setAction(null)} />}
+      </>
+    )
+  }
   return (
     <>
       <Space size={0}>
@@ -169,6 +224,7 @@ export function DeviceActions({ device, services }) {
         <InvDrawer
           title={t('inv.markLost')}
           submitText={t('inv.markLost')}
+          initialValues={{ keep_deposit: true }}
           onClose={() => setAction(null)}
           onSubmit={(v) => api.post(`/studio/inventory/devices/${device.id}/lost`, v)}
         >
@@ -176,8 +232,25 @@ export function DeviceActions({ device, services }) {
           <Form.Item name="note" label={t('inv.reason')} rules={[{ required: true }]}>
             <Input.TextArea rows={2} maxLength={500} />
           </Form.Item>
+          {depositHeld(device) && (
+            <Form.Item name="keep_deposit" valuePropName="checked" extra={t('inv.keepDepositHelp')}>
+              <Checkbox>{t('inv.keepDeposit', { amount: money(device.deposit) })}</Checkbox>
+            </Form.Item>
+          )}
         </InvDrawer>
       )}
+    </>
+  )
+}
+
+// জামানতের ঘর: কত, আর শেষ হয়ে গেলে কীভাবে
+export function DepositCell({ device }) {
+  const { t } = useTranslation()
+  if (!device.deposit) return '—'
+  return (
+    <>
+      {money(device.deposit)}
+      {device.deposit_refunded && <div style={{ fontSize: 12, color: '#607D8B' }}>{t(device.refund_to ? `inv.refundDone.${device.refund_to}` : 'inv.refunded')}</div>}
     </>
   )
 }
@@ -204,7 +277,7 @@ export default function Devices() {
           { title: t('menu.customers'), dataIndex: 'customer', render: (c) => <><CustomerCell customer={c} />{c?.status === 'left' && <Tag color="red">{t('status.left')}</Tag>}</> },
           { title: t('inv.device'), key: 'device', render: (_, d) => <DeviceCell device={d} /> },
           { title: t('inv.terms'), key: 'own', render: (_, d) => <OwnershipTag device={d} /> },
-          { title: t('inv.deposit'), dataIndex: 'deposit', align: 'right', render: (v, d) => (v > 0 ? <>{money(v)}{d.deposit_refunded && <div style={{ fontSize: 12 }}>{t('inv.refunded')}</div>}</> : '—') },
+          { title: t('inv.deposit'), key: 'deposit', align: 'right', render: (_, d) => <DepositCell device={d} /> },
           { title: t('common.status'), key: 'status', render: (_, d) => <DeviceStatus device={d} /> },
           { title: t('inv.installedAt'), dataIndex: 'installed_at', render: (v, d) => <><DateText value={v} withTime={false} />{d.installed_by && <div style={{ fontSize: 12, color: '#607D8B' }}>{d.installed_by}</div>}</> },
           { title: '', key: 'a', align: 'right', render: (_, d) => <DeviceActions device={d} /> },

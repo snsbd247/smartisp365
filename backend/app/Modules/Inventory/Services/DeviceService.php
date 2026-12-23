@@ -47,7 +47,7 @@ class DeviceService
             }
             // জামানত একবারই (প্রথম ডিভাইসে), চাইলে বিলে যোগ
             if ($devices && ($data['deposit'] ?? 0) > 0) {
-                $devices[0]->update(['deposit' => round((float) $data['deposit'], 2)]);
+                $devices[0]->update(['deposit' => round((float) $data['deposit'], 2), 'deposit_source' => ($data['deposit_to_bill'] ?? false) ? 'bill' : 'cash']);
                 if ($data['deposit_to_bill'] ?? false) {
                     $this->billing->manualInvoice($customer, [['ডিভাইসের জামানত — '.$devices[0]->product->name, round((float) $data['deposit'], 2), 'deposit']], Date::today(), 0, 'ডিভাইসের জামানত');
                 }
@@ -74,17 +74,21 @@ class DeviceService
                 'unit_cost' => 0, 'note' => 'আগে থেকে কাস্টমারের কাছে']);
             $device = $this->device($customer, $product, $serial, $data);
             if (($data['deposit'] ?? 0) > 0) {
-                $device->update(['deposit' => round((float) $data['deposit'], 2)]);
+                $device->update(['deposit' => round((float) $data['deposit'], 2), 'deposit_source' => 'old']); // আগে থেকেই জমা ছিল
             }
 
             return $device;
         });
     }
 
-    /** ফেরত: ভালো হলে গুদামে (আবার ব্যবহার করা যায়), নষ্ট হলে গুদামে এসে নষ্টের হিসাবে */
-    public function returnDevice(CustomerDevice $device, Warehouse $warehouse, bool $damaged, bool $refundDeposit, ?string $note): CustomerDevice
+    /**
+     * ফেরত: ভালো হলে গুদামে (আবার ব্যবহার করা যায়), নষ্ট হলে গুদামে এসে নষ্টের হিসাবে।
+     *
+     * @param  ?string  $refundTo  জামানত: cash = টাকা ফেরত, balance = কাস্টমারের বকেয়া/অগ্রিমে, forfeit = কেটে রাখা; null = এখনো ফেরত হয়নি
+     */
+    public function returnDevice(CustomerDevice $device, Warehouse $warehouse, bool $damaged, ?string $refundTo, ?string $note, ?int $refundAccountId = null): CustomerDevice
     {
-        return DB::transaction(function () use ($device, $warehouse, $damaged, $refundDeposit, $note) {
+        return DB::transaction(function () use ($device, $warehouse, $damaged, $refundTo, $note, $refundAccountId) {
             $device = CustomerDevice::with(['product', 'serial'])->lockForUpdate()->findOrFail($device->id);
             if ($device->status !== 'installed') {
                 throw new ConflictHttpException('ডিভাইসটি আগেই ফেরত বা হারানো');
@@ -101,16 +105,18 @@ class DeviceService
                     $device->serial->update(['warehouse_id' => $warehouse->id]);
                 }
             }
-            $device->update(['status' => 'returned', 'returned_at' => now(), 'deposit_refunded' => $refundDeposit && $device->deposit > 0,
+            $device->update(['status' => 'returned', 'returned_at' => now(),
                 'note' => trim(($device->note ? $device->note.' · ' : '').($damaged ? 'নষ্ট অবস্থায় ফেরত' : 'ফেরত').($note ? ": {$note}" : ''))]);
+            $this->settleDeposit($device, $refundTo, $refundAccountId);
 
             return $device;
         });
     }
 
-    public function lost(CustomerDevice $device, string $note): CustomerDevice
+    /** $keepDeposit = হারানো ডিভাইসের জামানত কেটে রাখা (অন্যান্য আয়) */
+    public function lost(CustomerDevice $device, string $note, bool $keepDeposit = false): CustomerDevice
     {
-        return DB::transaction(function () use ($device, $note) {
+        return DB::transaction(function () use ($device, $note, $keepDeposit) {
             $device = CustomerDevice::with('serial')->lockForUpdate()->findOrFail($device->id);
             if ($device->status !== 'installed') {
                 throw new ConflictHttpException('ডিভাইসটি আগেই ফেরত বা হারানো');
@@ -120,9 +126,36 @@ class DeviceService
             }
             $device->serial?->update(['status' => 'lost']);
             $device->update(['status' => 'lost', 'returned_at' => now(), 'note' => trim(($device->note ? $device->note.' · ' : '')."হারানো: {$note}")]);
+            $this->settleDeposit($device, $keepDeposit ? 'forfeit' : null);
 
             return $device;
         });
+    }
+
+    /** ফেরত আসা বা হারানো ডিভাইসের জামানতের হিসাব শেষ করা (আগে না হয়ে থাকলে পরে আলাদা করেও) */
+    public function refundDeposit(CustomerDevice $device, string $to, ?int $accountId): CustomerDevice
+    {
+        return DB::transaction(function () use ($device, $to, $accountId) {
+            $device = CustomerDevice::lockForUpdate()->findOrFail($device->id);
+            if ($device->status === 'installed' || $device->deposit <= 0 || $device->deposit_refunded) {
+                throw new ConflictHttpException('এই ডিভাইসে ফেরত দেওয়ার মতো জামানত নেই');
+            }
+            $this->settleDeposit($device, $to, $accountId);
+
+            return $device;
+        });
+    }
+
+    private function settleDeposit(CustomerDevice $device, ?string $to, ?int $accountId = null): void
+    {
+        if (! $to || $device->deposit <= 0 || $device->deposit_refunded) {
+            return;
+        }
+        if ($to === 'balance') {
+            $this->billing->pay(Customer::withoutGlobalScopes()->findOrFail($device->customer_id), $device->deposit, 'deposit', Auth::guard('web')->id(),
+                note: 'ডিভাইসের জামানত সমন্বয়');
+        }
+        $device->update(['deposit_refunded' => true, 'refund_to' => $to, 'refund_account_id' => $to === 'cash' ? $accountId : null]);
     }
 
     private function device(Customer $customer, Product $product, InventorySerial $serial, array $data): CustomerDevice

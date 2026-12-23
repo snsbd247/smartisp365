@@ -336,7 +336,7 @@ class InventoryTest extends TestCase
         $this->assertSame(500.0, CustomerDevice::find($id)->deposit);
 
         // নষ্ট অবস্থায় ফেরত → গুদামে এসে নষ্টের হিসাবে, স্টক বাড়ে না
-        $this->postJson(self::API."/inventory/devices/{$id}/return", ['warehouse_id' => $store->id, 'damaged' => true, 'refund_deposit' => true])->assertOk();
+        $this->postJson(self::API."/inventory/devices/{$id}/return", ['warehouse_id' => $store->id, 'damaged' => true, 'refund_to' => 'cash'])->assertOk();
         $this->assertSame(1.0, $this->qty($store, $onu));
         $this->assertSame('damaged', InventorySerial::where('serial', 'HOME-99')->value('status'));
         $this->assertTrue(CustomerDevice::find($id)->deposit_refunded);

@@ -13,11 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ProductSale extends Model
 {
     protected $fillable = ['sale_no', 'customer_id', 'buyer_name', 'buyer_mobile', 'warehouse_id', 'date', 'subtotal', 'discount', 'total',
-        'paid', 'due', 'method', 'invoice_id', 'cost_total', 'status', 'note', 'cancel_reason', 'created_by'];
+        'paid', 'due', 'method', 'money_account_id', 'invoice_id', 'cost_total', 'status', 'note', 'cancel_reason', 'cancelled_at', 'created_by'];
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'subtotal' => 'float', 'discount' => 'float', 'total' => 'float', 'paid' => 'float', 'due' => 'float', 'cost_total' => 'float'];
+        return ['date' => 'date', 'subtotal' => 'float', 'discount' => 'float', 'total' => 'float', 'paid' => 'float', 'due' => 'float', 'cost_total' => 'float', 'cancelled_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

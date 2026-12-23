@@ -16,8 +16,8 @@ class CustomerDevice extends Model
 
     public const OWNERSHIPS = ['free', 'rent', 'sold'];
 
-    protected $fillable = ['customer_id', 'customer_service_id', 'product_id', 'inventory_serial_id', 'ownership', 'deposit', 'monthly_rent', 'status',
-        'installed_at', 'installed_by', 'returned_at', 'deposit_refunded', 'product_sale_id', 'note'];
+    protected $fillable = ['customer_id', 'customer_service_id', 'product_id', 'inventory_serial_id', 'ownership', 'deposit', 'deposit_source', 'monthly_rent', 'status',
+        'installed_at', 'installed_by', 'returned_at', 'deposit_refunded', 'refund_to', 'refund_account_id', 'product_sale_id', 'note'];
 
     protected function casts(): array
     {

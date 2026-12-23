@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Services;
 
+use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Billing\Models\CustomerTransaction;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
@@ -268,20 +269,24 @@ class BillingService
 
     // ── পেমেন্ট ────────────────────────────────────────────
 
-    public function pay(Customer $customer, float $amount, string $method, ?int $collectedBy, ?CarbonInterface $paidAt = null, ?string $reference = null, ?string $note = null): Payment
+    /** @param  ?int  $moneyAccountId  টাকা কোন হিসাবে গেল; null = মাধ্যম ও সংগ্রাহক দেখে নিজে (Accounts/MoneyRouter) */
+    public function pay(Customer $customer, float $amount, string $method, ?int $collectedBy, ?CarbonInterface $paidAt = null, ?string $reference = null, ?string $note = null, ?int $moneyAccountId = null): Payment
     {
-        return $this->locked($customer->id, function (Customer $customer) use ($amount, $method, $collectedBy, $paidAt, $reference, $note) {
+        return $this->locked($customer->id, function (Customer $customer) use ($amount, $method, $collectedBy, $paidAt, $reference, $note, $moneyAccountId) {
             $amount = round($amount, 2);
             $payment = Payment::create([
                 'receipt_no' => Str::uuid(), 'customer_id' => $customer->id, 'amount' => $amount, 'unallocated' => $amount, 'method' => $method,
                 'collected_by' => $collectedBy, 'paid_at' => $paidAt ?? now(), 'reference' => $reference, 'note' => $note, 'status' => 'verified',
+                'money_account_id' => $moneyAccountId,
             ]);
             $payment->receipt_no = $this->number('RCP', $payment->id);
             $payment->saveQuietly();
             $this->ledger($customer, 'payment', $payment, 0, $amount, "পেমেন্ট {$payment->receipt_no}");
             $this->applyCredit($customer);
             $payment->refresh();
-            app(CustomerNotifier::class)->paymentReceived($payment, $customer); // পেমেন্টের SMS (মেয়াদ বাড়ার পরে)
+            if ($method !== 'deposit') {
+                app(CustomerNotifier::class)->paymentReceived($payment, $customer); // পেমেন্টের SMS (মেয়াদ বাড়ার পরে)
+            }
 
             return $payment;
         });
@@ -295,6 +300,9 @@ class BillingService
             if ($payment->status !== 'verified') {
                 throw new ConflictHttpException('পেমেন্টটি আগেই বাতিল');
             }
+            if ($payment->method === 'deposit') {
+                throw new ConflictHttpException('জামানত সমন্বয়ের পেমেন্ট বাতিল করা যায় না');
+            }
             $invoices = $payment->allocations()->with('invoice')->get()->map->invoice;
             $payment->allocations()->delete();
             $payment->update(['status' => 'void', 'unallocated' => 0, 'voided_by' => $userId, 'voided_at' => now(), 'void_reason' => $reason]);
@@ -306,6 +314,25 @@ class BillingService
                 app(ResellerService::class)->refund($payment);
             }
             $this->applyCredit($customer); // অন্য কোনো অগ্রিম থাকলে সেটা বসবে
+        });
+    }
+
+    /** কাস্টমারের জমা থাকা (অগ্রিম) টাকা ফেরত: লেজারে ওঠে, পেমেন্টের না-বসা অংশ কমে */
+    public function refundAdvance(Customer $customer, Voucher $voucher): void
+    {
+        $this->locked($customer->id, function (Customer $customer) use ($voucher) {
+            $payments = Payment::where('customer_id', $customer->id)->where('status', 'verified')->where('unallocated', '>', 0)->orderByDesc('id')->get();
+            $free = round(min(-$customer->balance, $payments->sum('unallocated')), 2);
+            if ($voucher->amount > $free) {
+                throw new ConflictHttpException($free > 0 ? 'কাস্টমারের জমা আছে ৳'.number_format($free, 2).', এর বেশি ফেরত দেওয়া যায় না' : 'কাস্টমারের কোনো টাকা জমা নেই');
+            }
+            $left = $voucher->amount;
+            foreach ($payments as $payment) {
+                $part = round(min($left, $payment->unallocated), 2);
+                $payment->forceFill(['unallocated' => round($payment->unallocated - $part, 2)])->saveQuietly();
+                $left = round($left - $part, 2);
+            }
+            $this->ledger($customer, 'cash_refund', $voucher, $voucher->amount, 0, "জমা টাকা ফেরত {$voucher->voucher_no}".($voucher->note ? ": {$voucher->note}" : ''));
         });
     }
 
@@ -465,12 +492,12 @@ class BillingService
         $invoice->items()->whereIn('item_type', ['monthly', 'prorated'])->update(['description' => $this->periodLabel($service, today(), $end)]);
     }
 
-    private function ledger(Customer $customer, string $type, Invoice|Payment $ref, float $debit, float $credit, string $note): void
+    private function ledger(Customer $customer, string $type, Invoice|Payment|Voucher $ref, float $debit, float $credit, string $note): void
     {
         $customer->balance = round($customer->balance + $debit - $credit, 2);
         $customer->saveQuietly();
         CustomerTransaction::create([
-            'customer_id' => $customer->id, 'type' => $type, 'ref_type' => $ref instanceof Invoice ? 'invoice' : 'payment', 'ref_id' => $ref->id,
+            'customer_id' => $customer->id, 'type' => $type, 'ref_type' => strtolower(class_basename($ref)), 'ref_id' => $ref->id,
             'debit' => $debit, 'credit' => $credit, 'balance_after' => $customer->balance, 'note' => mb_substr($note, 0, 255),
             'created_by' => Auth::guard('web')->id(), 'created_at' => now(),
         ]);

@@ -35,7 +35,7 @@ class PurchaseOrder extends Model
 
     public function payments(): HasMany
     {
-        return $this->hasMany(VendorPayment::class);
+        return $this->hasMany(VendorPayment::class)->where('status', 'valid');
     }
 
     public function creator(): BelongsTo

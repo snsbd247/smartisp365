@@ -27,19 +27,19 @@ class ResellerService
 {
     public function __construct(private BillingService $billing) {}
 
-    public function topUp(Reseller $reseller, float $amount, string $method, ?string $reference, ?string $note): void
+    public function topUp(Reseller $reseller, float $amount, string $method, ?string $reference, ?string $note, ?int $moneyAccountId = null): void
     {
-        DB::transaction(function () use ($reseller, $amount, $method, $reference, $note) {
-            $this->entry($this->lock($reseller->id), 'topup', 0, $amount, compact('method', 'reference', 'note'));
+        DB::transaction(function () use ($reseller, $amount, $method, $reference, $note, $moneyAccountId) {
+            $this->entry($this->lock($reseller->id), 'topup', 0, $amount, compact('method', 'reference', 'note') + ['money_account_id' => $moneyAccountId]);
         });
         AuditLogger::log('reseller_topup', $reseller, [], ['amount' => $amount, 'method' => $method, 'reference' => $reference]);
     }
 
-    /** ভুল ঠিক করা বা টাকা ফেরত: + বাড়ে, - কমে */
-    public function adjust(Reseller $reseller, float $amount, string $reason): void
+    /** ভুল ঠিক করা বা টাকা ফেরত: + বাড়ে, - কমে। টাকা হাতবদল হলে কোন হিসাব থেকে/এ সেটা $moneyAccountId */
+    public function adjust(Reseller $reseller, float $amount, string $reason, ?int $moneyAccountId = null): void
     {
-        DB::transaction(function () use ($reseller, $amount, $reason) {
-            $this->entry($this->lock($reseller->id), 'adjustment', max(0, -$amount), max(0, $amount), ['note' => $reason]);
+        DB::transaction(function () use ($reseller, $amount, $reason, $moneyAccountId) {
+            $this->entry($this->lock($reseller->id), 'adjustment', max(0, -$amount), max(0, $amount), ['note' => $reason, 'money_account_id' => $moneyAccountId]);
         });
         AuditLogger::log('reseller_adjusted', $reseller, [], ['amount' => $amount, 'reason' => $reason]);
     }

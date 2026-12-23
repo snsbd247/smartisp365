@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Services;
 
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Billing\Services\BillingService;
 use App\Modules\Core\Models\ApprovalRequest;
 use App\Modules\Core\Models\User;
@@ -18,16 +19,17 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class ApprovalService
 {
-    /** type => [কে সিদ্ধান্ত দিতে পারে, অনুমোদন হলে কী চলবে] */
+    /** type => [কে সিদ্ধান্ত দিতে পারে, অনুমোদন হলে কী চলবে, বাতিল বা ফিরিয়ে নিলে কী চলবে (থাকলে)] */
     public const TYPES = [
         'bill_waiver' => ['permission' => 'billing.approve', 'handler' => [BillingService::class, 'approveWaiver']],
+        'voucher' => ['permission' => 'accounts.approve', 'handler' => [VoucherService::class, 'approveRequest'], 'closed' => [VoucherService::class, 'closeRequest']],
     ];
 
-    public function request(string $type, float $amount, string $reason, array $payload, ?Model $ref = null, ?Customer $customer = null): ApprovalRequest
+    public function request(string $type, float $amount, string $reason, array $payload, ?Model $ref = null, ?Customer $customer = null, ?int $branchId = null): ApprovalRequest
     {
         $approval = ApprovalRequest::create([
             'type' => $type, 'ref_type' => $ref ? strtolower(class_basename($ref)) : null, 'ref_id' => $ref?->getKey(),
-            'customer_id' => $customer?->id, 'branch_id' => $customer?->branch_id, 'amount' => round($amount, 2),
+            'customer_id' => $customer?->id, 'branch_id' => $customer?->branch_id ?? $branchId, 'amount' => round($amount, 2),
             'payload' => $payload, 'reason' => $reason, 'status' => 'pending', 'requested_by' => auth('web')->id(),
         ]);
         AuditLogger::log('approval_requested', $approval, [], ['type' => $type, 'amount' => $approval->amount, 'reason' => $reason]);
@@ -38,7 +40,7 @@ class ApprovalService
     }
 
     /** নোটিফিকেশনের লেখায় ধরনের নাম */
-    private const LABELS = ['bill_waiver' => 'বিল মওকুফ'];
+    private const LABELS = ['bill_waiver' => 'বিল মওকুফ', 'voucher' => 'খরচ/জার্নাল'];
 
     /** যারা এই অনুরোধে সিদ্ধান্ত দিতে পারেন (সুপার এডমিনসহ) */
     private function deciders(ApprovalRequest $approval)
@@ -100,6 +102,8 @@ class ApprovalService
             }
             if ($work) {
                 $work($approval);
+            } elseif ($closed = self::TYPES[$approval->type]['closed'] ?? null) {
+                app($closed[0])->{$closed[1]}($approval, $status, $user, $note);
             }
             $approval->update(['status' => $status, 'decided_by' => $user->id, 'decided_at' => now(), 'decision_note' => $note]);
             AuditLogger::log("approval_{$status}", $approval, ['status' => 'pending'], ['status' => $status, 'note' => $note]);

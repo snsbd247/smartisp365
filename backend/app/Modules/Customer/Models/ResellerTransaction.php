@@ -19,6 +19,11 @@ class ResellerTransaction extends Model
         return ['debit' => 'float', 'credit' => 'float', 'balance_after' => 'float', 'created_at' => 'datetime'];
     }
 
+    public function reseller(): BelongsTo
+    {
+        return $this->belongsTo(Reseller::class);
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class)->withoutGlobalScopes();
