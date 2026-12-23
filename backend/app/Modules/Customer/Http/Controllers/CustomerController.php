@@ -20,9 +20,9 @@ use App\Modules\Customer\Support\CustomerForm;
 use App\Modules\Package\Models\Package;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 /** Studio → কাস্টমার */
 class CustomerController extends Controller
@@ -85,6 +85,9 @@ class CustomerController extends Controller
             $this->registrar->fill($customer, $data);
             if ($customer->nid_hash !== $nidBefore && $customer->kyc_status === 'verified') {
                 $customer->kyc_status = 'pending'; // NID বদলালে আবার যাচাই লাগবে
+            }
+            if ($customer->isDirty('mobile')) {
+                $customer->mobile_verified_at = null; // নতুন নম্বর আবার যাচাই করতে হবে
             }
             $customer->save();
         });

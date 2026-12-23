@@ -12,6 +12,7 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Services\ResellerService;
+use App\Modules\Notification\Services\CustomerNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -94,8 +95,12 @@ class BillingService
     public function setServiceStatus(CustomerService $service, string $status, ?string $reason = null): void
     {
         // ফেজ ৩: রাউটারে enable/disable এখান থেকেই queue হবে
+        $from = $service->status;
         $service->update(['status' => $status, 'suspend_reason' => $reason]);
         $this->syncCustomerStatus($service->customer()->withoutGlobalScopes()->first());
+        if ($from !== $status) {
+            app(CustomerNotifier::class)->serviceStatus($service, $from, $status, $reason); // বকেয়ায় বন্ধ / আবার চালুর SMS
+        }
     }
 
     /**
@@ -274,8 +279,10 @@ class BillingService
             $payment->saveQuietly();
             $this->ledger($customer, 'payment', $payment, 0, $amount, "পেমেন্ট {$payment->receipt_no}");
             $this->applyCredit($customer);
+            $payment->refresh();
+            app(CustomerNotifier::class)->paymentReceived($payment, $customer); // পেমেন্টের SMS (মেয়াদ বাড়ার পরে)
 
-            return $payment->refresh();
+            return $payment;
         });
     }
 
@@ -364,8 +371,12 @@ class BillingService
         }
         $this->ledger($customer, 'invoice', $invoice, $total, 0, "বিল {$invoice->number}");
         $total > 0 ? $this->applyCredit($customer) : $this->refreshInvoice($invoice);
+        $invoice->refresh();
+        if ($by === 'auto' && $invoice->due > 0) {
+            app(CustomerNotifier::class)->billCreated($invoice, $customer); // মাসিক অটো বিলের SMS (অগ্রিম থেকে শোধ হয়ে গেলে নয়)
+        }
 
-        return $invoice->refresh();
+        return $invoice;
     }
 
     /** জমা থাকা টাকা পুরোনো বিল থেকে শুরু করে বসায় */

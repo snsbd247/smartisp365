@@ -6,8 +6,8 @@ import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from './LanguageSwitch'
 
 // মোবাইল-প্রথম শেল (Customer Portal, Staff App): উপরে হেডার, নিচে ট্যাব বার (UI.md §৫, §৬)
-// tabs = [{ path, icon, label, also }] — also = আরও যেসব পাথে এই ট্যাব সক্রিয় দেখাবে
-export default function MobileShell({ tabs, color = '#1565C0', subtitle }) {
+// tabs = [{ path, icon, label, also }] — also = আরও যেসব পাথে এই ট্যাব সক্রিয় দেখাবে; extra = হেডারের বাড়তি বাটন (নোটিফিকেশন)
+export default function MobileShell({ tabs, color = '#1565C0', subtitle, extra }) {
   const { t } = useTranslation()
   const { user, logout, paths } = useAuth()
   const navigate = useNavigate()
@@ -44,6 +44,7 @@ export default function MobileShell({ tabs, color = '#1565C0', subtitle }) {
           </Typography.Text>
           <Typography.Text style={{ color: 'rgba(255,255,255,.8)', fontSize: 12 }}>{subtitle}</Typography.Text>
         </div>
+        {extra}
         <LanguageSwitch />
         <Button
           type="text"

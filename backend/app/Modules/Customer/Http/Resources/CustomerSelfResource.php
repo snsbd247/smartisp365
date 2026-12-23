@@ -19,6 +19,8 @@ class CustomerSelfResource extends JsonResource
             'address' => $this->address,
             'status' => $this->status,
             'panel' => 'customer',
+            'has_password' => $this->portal_password !== null,
+            'mobile_verified_at' => $this->mobile_verified_at?->toIso8601String(),
             'last_login_at' => $this->portal_last_login_at?->toIso8601String(),
         ];
     }

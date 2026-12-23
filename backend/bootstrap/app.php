@@ -6,6 +6,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'api/v1', // architecture.md §৫
     )
-    ->withCommands([__DIR__.'/../app/Modules/Core/Console', __DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console', __DIR__.'/../app/Modules/Billing/Console', __DIR__.'/../app/Modules/Support/Console'])
+    ->withCommands([__DIR__.'/../app/Modules/Core/Console', __DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console', __DIR__.'/../app/Modules/Billing/Console', __DIR__.'/../app/Modules/Support/Console', __DIR__.'/../app/Modules/Notification/Console'])
     ->withMiddleware(function (Middleware $middleware): void {
         // SPA (একই ডোমেইন) → Sanctum session cookie auth; SANCTUM_STATEFUL_DOMAINS দেখুন
         $middleware->statefulApi();
@@ -71,7 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (Throwable $e, Request $request) use ($isApi) {
             // HttpResponseException (যেমন rate limit এর 429) নিজের response নিয়ে আসে — সেটা বদলাবো না
-            if ($e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+            if ($e instanceof HttpResponseException) {
                 return $e->getResponse();
             }
             if ($isApi($request) && ! config('app.debug')) {

@@ -1,14 +1,60 @@
 import { useState } from 'react'
-import { App, Button, Card, Form, Input, Skeleton, Space, Tag, Typography } from 'antd'
+import { App, Button, Card, Divider, Form, Input, Skeleton, Space, Switch, Tag, TimePicker, Typography } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
+import { useAuth } from '@/auth/AuthContext'
 
 const KEY = ['studio', 'telegram']
+
+// রাতের দৈনিক সারাংশ (আজকের কালেকশন, নতুন/বন্ধ কাস্টমার, বকেয়া, টিকেট, SMS) — চালু/বন্ধ, সময়, এখনই পাঠানো
+function DailySummary({ summary, configured }) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const [busy, setBusy] = useState(null)
+  const [on, setOn] = useState(!!summary.daily_summary)
+  const [time, setTime] = useState(summary.daily_summary_time || '21:00')
+
+  async function save(sendNow) {
+    setBusy(sendNow ? 'send' : 'save')
+    try {
+      const res = await api.put('/studio/telegram/summary', { daily_summary: on, daily_summary_time: time, send_now: sendNow })
+      message.success(res.data.message)
+      queryClient.invalidateQueries({ queryKey: KEY })
+    } catch (e) {
+      message.error(apiErrorMessage(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <>
+      <Divider style={{ margin: '16px 0 12px' }} />
+      <Typography.Text strong>{t('telegram.summaryTitle')}</Typography.Text>
+      <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
+        {t('telegram.summaryHelp')}
+      </Typography.Paragraph>
+      <Space wrap>
+        <Switch checked={on} onChange={setOn} aria-label={t('telegram.summaryTitle')} />
+        <TimePicker format="HH:mm" minuteStep={15} allowClear={false} value={dayjs(time, 'HH:mm')} onChange={(v) => v && setTime(v.format('HH:mm'))} />
+        <Button onClick={() => save(false)} loading={busy === 'save'}>
+          {t('common.save')}
+        </Button>
+        <Button disabled={!configured} onClick={() => save(true)} loading={busy === 'send'}>
+          {t('telegram.summaryNow')}
+        </Button>
+      </Space>
+    </>
+  )
+}
 
 export default function TelegramCard() {
   const { t } = useTranslation()
   const { message } = App.useApp()
+  const { can } = useAuth()
   const queryClient = useQueryClient()
   const [form] = Form.useForm()
   const [busy, setBusy] = useState(null)
@@ -59,6 +105,7 @@ export default function TelegramCard() {
           </Space>
         </Form>
       )}
+      {data?.summary && can('health.manage') && <DailySummary summary={data.summary} configured={data.configured} />}
     </Card>
   )
 }

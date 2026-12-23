@@ -115,9 +115,12 @@ class Customer extends Authenticatable
         return $this->belongsTo(Reseller::class);
     }
 
-    /** পোর্টালে লগিন করা যাবে কি না (ছেড়ে যাওয়া কাস্টমার বা বন্ধ করা পোর্টাল নয়) */
+    /**
+     * পোর্টালে থাকা যাবে কি না (ছেড়ে যাওয়া কাস্টমার বা বন্ধ করা পোর্টাল নয়)।
+     * পাসওয়ার্ড লাগে শুধু পাসওয়ার্ড দিয়ে লগিনে; মোবাইলের কোড (OTP) দিয়েও ঢোকা যায় (ধাপ ৪)।
+     */
     public function canUsePortal(): bool
     {
-        return $this->portal_enabled && $this->status !== 'left' && $this->portal_password !== null;
+        return $this->portal_enabled && $this->status !== 'left';
     }
 }

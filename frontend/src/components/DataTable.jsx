@@ -8,7 +8,8 @@ import api, { apiErrorMessage } from '@/api/client'
 // url      = তালিকার API; রেসপন্স { data: [], meta: { page, per_page, total } }
 // queryKey = invalidate করার জন্য; filters = { name: value } → ?filter[name]=value (খালি মান বাদ)
 // toolbar  = টেবিলের উপরের ফিল্টার বার; sort = ?sort= এর মান; summaryFor(meta) = টেবিলের উপরে সারাংশ
-export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, summaryFor, columns, ...tableProps }) {
+// refetchInterval = চলমান কাজের অগ্রগতি (যেমন বাল্ক SMS) নিজে থেকে নতুন করে আনা
+export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, summaryFor, columns, refetchInterval, ...tableProps }) {
   const { t } = useTranslation()
   const [paging, setPaging] = useState({ page: 1, perPage: 25 })
 
@@ -26,6 +27,7 @@ export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, 
     queryKey: [...queryKey, filterKey, sort, paging],
     queryFn: async () => (await api.get(url, { params: { page: paging.page, per_page: paging.perPage, filter: active, sort } })).data,
     placeholderData: keepPreviousData,
+    refetchInterval,
   })
 
   return (

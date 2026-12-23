@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
-import { DownOutlined, EditOutlined, LinkOutlined, PrinterOutlined } from '@ant-design/icons'
+import { DownOutlined, EditOutlined, LinkOutlined, MessageOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -21,8 +21,10 @@ import ManualInvoiceDrawer from '../billing/ManualInvoiceDrawer'
 import PaymentTable from '../billing/PaymentTable'
 import StatementModal from '../billing/StatementModal'
 import CustomerTickets from '../support/CustomerTickets'
+import { SmsLogTable } from '../sms/SmsLogs'
 import CustomerFields from './CustomerFields'
 import CustomerFormModal from './CustomerFormModal'
+import { MobileVerify, SendSmsModal } from './CustomerSms'
 import KycCard from './KycCard'
 import ServicesTab from './ServicesTab'
 
@@ -34,7 +36,7 @@ export default function CustomerProfile() {
   const navigate = useNavigate()
   const { confirm } = useAction()
   const [params, setParams] = useSearchParams()
-  const [drawer, setDrawer] = useState(null) // edit / portal / invoice / statement / form
+  const [drawer, setDrawer] = useState(null) // edit / portal / invoice / statement / form / sms
   const { data: customer, error } = useQuery({
     queryKey: ['studio', 'customer', id],
     queryFn: async () => (await api.get(`/studio/customers/${id}`)).data.data,
@@ -90,6 +92,7 @@ export default function CustomerProfile() {
     seesBills && { key: 'payments', label: t('bill.payments'), children: <PaymentTable customerId={customer.id} /> },
     seesBills && { key: 'ledger', label: t('bill.ledger'), children: <Ledger customerId={customer.id} /> },
     can('tickets.view') && { key: 'tickets', label: t('menu.tickets'), children: <CustomerTickets customer={customer} /> },
+    can('sms.view') && { key: 'sms', label: 'SMS', children: <SmsLogTable customerId={customer.id} /> },
   ].filter(Boolean)
 
   return (
@@ -104,13 +107,18 @@ export default function CustomerProfile() {
               <StatusTag status={customer.status} />
             </Space>
             <div>
-              {customer.code} · <a href={`tel:${customer.mobile}`}>{customer.mobile}</a>
+              {customer.code} · <a href={`tel:${customer.mobile}`}>{customer.mobile}</a> <MobileVerify customer={customer} />
             </div>
           </div>
           <Statistic title={t(customer.balance < 0 ? 'bill.advance' : 'bill.due')} valueRender={() => <Balance value={customer.balance} strong />} />
           <Space wrap>
             <CollectButton customer={customer} type="primary" />
             {can('billing.manage') && <Button onClick={() => setDrawer('invoice')}>{t('bill.manualInvoice')}</Button>}
+            {can('sms.send') && (
+              <Button icon={<MessageOutlined />} onClick={() => setDrawer('sms')}>
+                SMS
+              </Button>
+            )}
             <Dropdown menu={{ items: printItems }} trigger={['click']}>
               <Button icon={<PrinterOutlined />}>
                 {t('common.print_pdf')} <DownOutlined />
@@ -137,6 +145,7 @@ export default function CustomerProfile() {
       {drawer === 'invoice' && <ManualInvoiceDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'statement' && <StatementModal customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'form' && <CustomerFormModal customer={customer} onClose={() => setDrawer(null)} />}
+      {drawer === 'sms' && <SendSmsModal customer={customer} onClose={() => setDrawer(null)} />}
     </>
   )
 }

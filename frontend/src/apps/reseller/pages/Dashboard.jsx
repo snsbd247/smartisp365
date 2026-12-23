@@ -3,11 +3,14 @@ import { Card, Col, Result, Row, Skeleton, Statistic, Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
+import NoticeBoard, { Marquee } from '@/components/NoticeBoard'
 import { money } from '@/utils/money'
 
 export default function Dashboard() {
   const { t } = useTranslation()
   const { data, error } = useQuery({ queryKey: ['reseller', 'dashboard'], queryFn: async () => (await api.get('/reseller/dashboard')).data.data, refetchInterval: 60_000 })
+  // অফিসের নোটিশ (রিসেলারদের জন্য বা সবার জন্য)
+  const { data: notices } = useQuery({ queryKey: ['reseller', 'notices'], queryFn: async () => (await api.get('/reseller/notices')).data.data, refetchInterval: 300_000 })
   if (error) return <Result status="warning" title={apiErrorMessage(error)} />
   if (!data) return <Skeleton active />
 
@@ -22,6 +25,7 @@ export default function Dashboard() {
   ]
   return (
     <>
+      <Marquee items={notices?.marquee} />
       <Typography.Title level={4} style={{ marginTop: 0 }}>
         {t('menu.dashboard')}
       </Typography.Title>
@@ -37,6 +41,7 @@ export default function Dashboard() {
           </Col>
         ))}
       </Row>
+      <NoticeBoard notices={notices?.notices} style={{ marginTop: 16 }} />
     </>
   )
 }

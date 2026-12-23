@@ -3,10 +3,12 @@ import { CreditCardOutlined, CustomerServiceOutlined, HomeOutlined, UserOutlined
 import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
-import ComingSoon from '@/components/ComingSoon'
 import MobileShell from '@/components/MobileShell'
-import ProfileCard from '@/components/ProfileCard'
+import PortalBills from './PortalBills'
 import PortalHome from './PortalHome'
+import PortalProfile from './PortalProfile'
+import PortalSupport from './PortalSupport'
+import PortalTicket from './PortalTicket'
 
 const tabs = [
   { path: '/account', icon: <HomeOutlined />, label: 'portal.home' },
@@ -21,23 +23,7 @@ function Shell() {
   return <MobileShell tabs={tabs} subtitle={`${t('portal.customerId')}: ${user?.code}`} />
 }
 
-function Profile() {
-  const { user } = useAuth()
-  return (
-    <ProfileCard
-      strong={false}
-      items={[
-        ['portal.customerId', user.code],
-        ['profile.name', user.name],
-        ['login.mobile', user.mobile],
-        ['profile.email', user.email],
-        ['portal.address', user.address],
-      ]}
-    />
-  )
-}
-
-// /account/* — কাস্টমার পোর্টাল (লগিন /login এ, PortalLogin)। পূর্ণ পোর্টাল ফেজ ৫ এ।
+// /account/* — কাস্টমার পোর্টাল (লগিন /login এ, PortalLogin): হোম, বিল ও পেমেন্ট, অভিযোগ, প্রোফাইল
 export default function PortalApp() {
   return (
     <PanelProvider panel="customer">
@@ -50,9 +36,10 @@ export default function PortalApp() {
           }
         >
           <Route index element={<PortalHome />} />
-          <Route path="bills" element={<ComingSoon title="portal.bills" phase={5} home="/account" />} />
-          <Route path="support" element={<ComingSoon title="portal.support" phase={8} home="/account" />} />
-          <Route path="profile" element={<Profile />} />
+          <Route path="bills" element={<PortalBills />} />
+          <Route path="support" element={<PortalSupport />} />
+          <Route path="support/:id" element={<PortalTicket />} />
+          <Route path="profile" element={<PortalProfile />} />
           <Route path="*" element={<Navigate to="/account" replace />} />
         </Route>
       </Routes>

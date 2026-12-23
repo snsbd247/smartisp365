@@ -4,6 +4,7 @@ import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import LoginPage from '@/components/LoginPage'
 import MobileShell from '@/components/MobileShell'
+import NotificationBell from '@/components/NotificationBell'
 import ProfileCard from '@/components/ProfileCard'
 import Collection from './pages/Collection'
 import CustomerView from './pages/CustomerView'
@@ -21,7 +22,7 @@ const tabs = [
 
 function Shell() {
   const { user } = useAuth()
-  return <MobileShell tabs={tabs} color="#00838F" subtitle={user?.role_labels?.join(', ')} />
+  return <MobileShell tabs={tabs} color="#00838F" subtitle={user?.role_labels?.join(', ')} extra={<NotificationBell light />} />
 }
 
 function Profile() {

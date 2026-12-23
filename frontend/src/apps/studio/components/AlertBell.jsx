@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Button, Popover } from 'antd'
-import { BellOutlined } from '@ant-design/icons'
+import { AlertOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useActiveAlerts } from '@/hooks/useAlerts'
 import AlertList from './AlertList'
@@ -30,7 +30,7 @@ export default function AlertBell() {
       }
     >
       <Badge count={data?.open_count} size="small" offset={[-6, 6]}>
-        <Button type="text" icon={<BellOutlined style={{ fontSize: 18 }} />} aria-label={t('dashboard.alerts')} />
+        <Button type="text" icon={<AlertOutlined style={{ fontSize: 18 }} />} aria-label={t('dashboard.alerts')} title={t('dashboard.alerts')} />
       </Badge>
     </Popover>
   )

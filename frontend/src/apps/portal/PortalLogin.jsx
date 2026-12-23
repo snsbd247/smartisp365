@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { PanelProvider } from '@/auth/AuthContext'
 import LoginPage from '@/components/LoginPage'
 
-// /login — কাস্টমার লগিন (কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড)
-// OTP লগিন, পাসওয়ার্ড ভুলে গেছি, Quick Pay — ফেজ ৫
+// /login — কাস্টমার লগিন (কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড, SMS চালু থাকলে মোবাইলে কোড দিয়েও)
+// পাসওয়ার্ড ভুলে গেলে কোড দিয়ে ঢুকে প্রোফাইল থেকে নতুন পাসওয়ার্ড; Quick Pay — ধাপ ৫
 export default function PortalLogin() {
   const { t } = useTranslation()
   return (
@@ -14,6 +14,7 @@ export default function PortalLogin() {
         loginLabel="login.customerIdOrMobile"
         loginPlaceholder="01XXXXXXXXX"
         large
+        otp
         background="linear-gradient(135deg, #1565C0 0%, #00838F 100%)"
         footer={<Link to="/">{t('login.backToWebsite')}</Link>}
       />

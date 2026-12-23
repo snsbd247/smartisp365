@@ -91,6 +91,19 @@ export function useAuth() {
     return { user: res.data.data }
   }
 
+  // মোবাইলে কোড দিয়ে লগিন (কাস্টমার পোর্টাল; SMS চালু থাকলে)
+  async function sendOtp(login) {
+    await csrf()
+    const res = await api.post(`${cfg.api}/otp`, { login })
+    return res.data
+  }
+
+  async function otpLogin(login, code) {
+    const res = await api.post(`${cfg.api}/otp/login`, { login, code })
+    setUser(panel, res.data.data)
+    return { user: res.data.data }
+  }
+
   async function verifyTwoFactor(code) {
     const res = await api.post(`${cfg.api}/two-factor`, { code })
     setUser(panel, res.data.data)
@@ -114,6 +127,8 @@ export function useAuth() {
     user: session?.user ?? null,
     loading: !session,
     login,
+    sendOtp,
+    otpLogin,
     verifyTwoFactor,
     logout,
     changePassword,

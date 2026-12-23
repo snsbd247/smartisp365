@@ -5,10 +5,11 @@ import { useAuth } from '@/auth/AuthContext'
 import { apiErrorMessage, formErrors } from '@/api/client'
 
 // strong = স্টাফ প্যানেল (কমপক্ষে ৮ অক্ষর, অক্ষর + সংখ্যা); কাস্টমার: কমপক্ষে ৬ অক্ষর
-export default function ChangePasswordForm({ strong = true }) {
+// needCurrent = false: কাস্টমার শুধু কোড দিয়ে ঢুকেছে, আগের পাসওয়ার্ড নেই
+export default function ChangePasswordForm({ strong = true, needCurrent = true }) {
   const { t } = useTranslation()
   const { message } = App.useApp()
-  const { changePassword } = useAuth()
+  const { changePassword, refresh } = useAuth()
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const min = strong ? 8 : 6
@@ -18,6 +19,7 @@ export default function ChangePasswordForm({ strong = true }) {
     try {
       message.success(await changePassword(values))
       form.resetFields()
+      if (!needCurrent) refresh()
     } catch (e) {
       form.setFields(formErrors(e))
       message.error(apiErrorMessage(e))
@@ -36,9 +38,11 @@ export default function ChangePasswordForm({ strong = true }) {
 
   return (
     <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false} style={{ maxWidth: 400 }}>
-      <Form.Item name="current_password" label={t('profile.currentPassword')} rules={[{ required: true, message: t('login.required') }]}>
-        <Input.Password autoComplete="current-password" />
-      </Form.Item>
+      {needCurrent && (
+        <Form.Item name="current_password" label={t('profile.currentPassword')} rules={[{ required: true, message: t('login.required') }]}>
+          <Input.Password autoComplete="current-password" />
+        </Form.Item>
+      )}
       <Form.Item name="password" label={t('profile.newPassword')} rules={rules} hasFeedback>
         <Input.Password autoComplete="new-password" />
       </Form.Item>

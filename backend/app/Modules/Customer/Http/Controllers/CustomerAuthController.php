@@ -8,13 +8,16 @@ use App\Modules\Core\Services\LoginRecorder;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Http\Resources\CustomerSelfResource;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Notification\Services\OtpService;
+use App\Modules\Notification\Services\SmsService;
+use App\Modules\Notification\Services\SmsSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
-/** কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড। OTP লগিন ফেজ ৫ এ (SMS gateway লাগবে)। */
+/** কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড, অথবা মোবাইলে আসা কোড (OTP; SMS প্রোভাইডার বসানো থাকলে)। */
 class CustomerAuthController extends Controller
 {
     use ApiResponse;
@@ -58,7 +61,74 @@ class CustomerAuthController extends Controller
             return $this->fail('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ। অফিসে যোগাযোগ করুন।', 403);
         }
 
-        Auth::guard('customer')->login($customer, (bool) ($data['remember'] ?? false));
+        return $this->complete($request, $customer, (bool) ($data['remember'] ?? false));
+    }
+
+    /** লগিন পেজ জানতে চায় OTP দেখাবে কি না */
+    public function options(): JsonResponse
+    {
+        return $this->ok(['otp' => SmsSettings::live()]);
+    }
+
+    /** কোড পাঠানো: আইডি বা মোবাইল (মোবাইলে একাধিক অ্যাকাউন্ট থাকলে আইডি লাগে) */
+    public function sendOtp(Request $request, OtpService $otp): JsonResponse
+    {
+        $data = $request->validate(['login' => ['required', 'string', 'max:50']], ['login.required' => 'কাস্টমার আইডি বা মোবাইল নম্বর দিন']);
+        if (! SmsSettings::live()) {
+            return $this->fail('এখন কোড দিয়ে লগিন চালু নেই, পাসওয়ার্ড দিয়ে ঢুকুন', 409);
+        }
+        $customer = $this->otpCustomer($data['login']);
+        if ($customer instanceof JsonResponse) {
+            return $customer;
+        }
+        $otp->send($customer->mobile, 'login', $customer, $request->ip());
+
+        return $this->ok(['to' => OtpService::mask($customer->mobile)], 'কোড পাঠানো হয়েছে: '.OtpService::mask($customer->mobile));
+    }
+
+    public function otpLogin(Request $request, OtpService $otp): JsonResponse
+    {
+        $data = $request->validate([
+            'login' => ['required', 'string', 'max:50'],
+            'code' => ['required', 'digits:6'],
+            'remember' => ['sometimes', 'boolean'],
+        ], ['code.required' => 'কোড দিন', 'code.digits' => '৬ অঙ্কের কোড দিন']);
+        $customer = $this->otpCustomer($data['login']);
+        if ($customer instanceof JsonResponse) {
+            return $customer;
+        }
+        if (! $otp->verify($customer->mobile, 'login', $data['code'])) {
+            LoginRecorder::record($request, 'portal', 'failed', null, $customer);
+
+            return $this->fail('কোড সঠিক নয় বা মেয়াদ শেষ', 422, ['code' => ['কোড সঠিক নয় বা মেয়াদ শেষ']]);
+        }
+
+        return $this->complete($request, $customer, (bool) ($data['remember'] ?? false));
+    }
+
+    /** OTP এর জন্য কাস্টমার খোঁজা; না মিললে এরর রেসপন্স */
+    private function otpCustomer(string $login): Customer|JsonResponse
+    {
+        $login = trim($login);
+        $customer = Customer::where('code', $login)->first();
+        if (! $customer && ($mobile = SmsService::normalize($login))) {
+            $local = substr($mobile, 2);
+            $matches = Customer::whereIn('mobile', [$local, $mobile, '+'.$mobile])->limit(2)->get();
+            if ($matches->count() > 1) {
+                return $this->fail('এই মোবাইলে একাধিক অ্যাকাউন্ট আছে। কাস্টমার আইডি দিন।', 422, ['login' => ['এই মোবাইলে একাধিক অ্যাকাউন্ট আছে। কাস্টমার আইডি দিন।']]);
+            }
+            $customer = $matches->first();
+        }
+        if (! $customer || ! $customer->canUsePortal() || ! $customer->mobile) {
+            return $this->fail('এই আইডি/মোবাইলে পোর্টাল অ্যাকাউন্ট পাওয়া যায়নি', 422, ['login' => ['এই আইডি/মোবাইলে পোর্টাল অ্যাকাউন্ট পাওয়া যায়নি']]);
+        }
+
+        return $customer;
+    }
+
+    private function complete(Request $request, Customer $customer, bool $remember): JsonResponse
+    {
+        Auth::guard('customer')->login($customer, $remember);
         $request->session()->regenerate();
 
         $customer->forceFill(['portal_last_login_at' => now()])->saveQuietly();
@@ -86,8 +156,10 @@ class CustomerAuthController extends Controller
 
     public function changePassword(Request $request): JsonResponse
     {
+        $customer = Auth::guard('customer')->user();
         $data = $request->validate([
-            'current_password' => ['required', 'string'],
+            // কোড (OTP) দিয়ে ঢোকা কাস্টমারের আগে পাসওয়ার্ড না থাকলে বর্তমান পাসওয়ার্ড লাগে না
+            'current_password' => [$customer->portal_password === null ? 'nullable' : 'required', 'string'],
             'password' => ['required', 'confirmed', Password::min(6)],
         ], [
             'current_password.required' => 'বর্তমান পাসওয়ার্ড দিন',
@@ -96,8 +168,7 @@ class CustomerAuthController extends Controller
             'password.min' => 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে',
         ]);
 
-        $customer = Auth::guard('customer')->user();
-        if (! Hash::check($data['current_password'], $customer->portal_password)) {
+        if ($customer->portal_password !== null && ! Hash::check((string) $data['current_password'], $customer->portal_password)) {
             return $this->fail('বর্তমান পাসওয়ার্ড সঠিক নয়', 422, ['current_password' => ['বর্তমান পাসওয়ার্ড সঠিক নয়']]);
         }
 

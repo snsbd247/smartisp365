@@ -136,7 +136,7 @@ class TicketTest extends TestCase
         $this->getJson(self::API.'/tickets?filter[assigned]=none')->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson(self::API."/tickets?filter[customer_id]={$karim->id}&filter[status]=all")->assertOk()->assertJsonPath('meta.total', 1);
         $this->getJson(self::API.'/tickets/counts')->assertOk()->assertJson(['data' => ['active' => 1, 'unassigned' => 0, 'overdue' => 0, 'mine' => 0]]);
-        $this->getJson(self::API.'/tickets/options')->assertOk()->assertJsonCount(7, 'data.categories')
+        $this->getJson(self::API.'/tickets/options')->assertOk()->assertJsonCount(8, 'data.categories')
             ->assertJsonFragment(['name' => 'Tech Tarek', 'panel' => 'staff']);
     }
 
@@ -276,7 +276,7 @@ class TicketTest extends TestCase
 
         $this->actingAs($user, 'web');
         $panel = '/api/v1/reseller';
-        $this->getJson($panel.'/tickets/options')->assertOk()->assertJsonCount(7, 'data.categories');
+        $this->getJson($panel.'/tickets/options')->assertOk()->assertJsonCount(8, 'data.categories');
         $this->postJson($panel.'/tickets', ['customer_id' => $direct->id, 'subject' => 'x'])->assertNotFound();
         $res = $this->post($panel.'/tickets', ['customer_id' => $own->id, 'category_id' => $this->category('স্পিড কম')->id,
             'files' => [UploadedFile::fake()->image('speed.png', 20, 20)], 'assigned_to' => $this->admin->id], ['Accept' => 'application/json'])

@@ -6,6 +6,7 @@ use App\Modules\Billing\Services\BillingService;
 use App\Modules\Core\Models\ApprovalRequest;
 use App\Modules\Core\Models\User;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Notification\Services\Notify;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -30,8 +31,24 @@ class ApprovalService
             'payload' => $payload, 'reason' => $reason, 'status' => 'pending', 'requested_by' => auth('web')->id(),
         ]);
         AuditLogger::log('approval_requested', $approval, [], ['type' => $type, 'amount' => $approval->amount, 'reason' => $reason]);
+        Notify::users($this->deciders($approval), 'approval_requested', self::LABELS[$type].' — অনুমোদনের অনুরোধ (৳'.$approval->amount.')',
+            $reason, '/studio/billing/approvals');
 
         return $approval;
+    }
+
+    /** নোটিফিকেশনের লেখায় ধরনের নাম */
+    private const LABELS = ['bill_waiver' => 'বিল মওকুফ'];
+
+    /** যারা এই অনুরোধে সিদ্ধান্ত দিতে পারেন (সুপার এডমিনসহ) */
+    private function deciders(ApprovalRequest $approval)
+    {
+        $permission = self::TYPES[$approval->type]['permission'];
+
+        return User::query()->where(fn ($q) => $q->whereHas('roles', fn ($r) => $r->where('name', 'super_admin'))
+            ->orWhereHas('roles.permissions', fn ($p) => $p->where('name', $permission))
+            ->orWhereHas('permissions', fn ($p) => $p->where('name', $permission)))
+            ->get()->filter(fn (User $user) => $this->canDecide($user, $approval));
     }
 
     public function hasPending(string $type, Model $ref): bool
@@ -86,6 +103,9 @@ class ApprovalService
             }
             $approval->update(['status' => $status, 'decided_by' => $user->id, 'decided_at' => now(), 'decision_note' => $note]);
             AuditLogger::log("approval_{$status}", $approval, ['status' => 'pending'], ['status' => $status, 'note' => $note]);
+            Notify::user(User::find($approval->requested_by), "approval_{$status}",
+                (self::LABELS[$approval->type] ?? $approval->type).' — '.($status === 'approved' ? 'অনুমোদন হয়েছে' : 'বাতিল হয়েছে')." (৳{$approval->amount})",
+                $note, '/studio/billing/approvals');
         });
     }
 }

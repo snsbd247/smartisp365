@@ -22,6 +22,8 @@ final class Permissions
         'audit' => ['audit.view'],
         'reports' => ['reports.view'],
         'tickets' => ['tickets.view', 'tickets.manage'],
+        'sms' => ['sms.view', 'sms.send'],
+        'portal' => ['portal.manage'],
         'backup' => ['backup.view', 'backup.manage'],
         'health' => ['health.view', 'health.manage'],
     ];
@@ -35,9 +37,9 @@ final class Permissions
         'admin' => ['*'],
         'manager' => ['settings.view', 'branches.view', 'branches.manage', 'users.view', 'customers.view', 'customers.manage', 'kyc.view', 'kyc.manage',
             'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view',
-            'tickets.view', 'tickets.manage'],
+            'tickets.view', 'tickets.manage', 'sms.view', 'sms.send', 'portal.manage'],
         'accountant' => ['branches.view', 'customers.view', 'packages.view', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view'],
-        'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view', 'tickets.view', 'tickets.manage'],
+        'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view', 'tickets.view', 'tickets.manage', 'sms.view'],
     ];
 
     /** @return list<string> */
@@ -53,7 +55,7 @@ final class Permissions
     public static function normalize(array $names): array
     {
         foreach ($names as $name) {
-            $view = preg_replace('/\.(manage|collect|approve)$/', '.view', $name);
+            $view = preg_replace('/\.(manage|collect|approve|send)$/', '.view', $name);
             if ($view !== $name && in_array($view, self::all(), true)) {
                 $names[] = $view;
             }

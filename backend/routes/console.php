@@ -21,7 +21,15 @@ Schedule::command('billing:run')->hourlyAt(5)->withoutOverlapping(120);
 // টিকেটের সময় (SLA) পার হলে অ্যালার্ট ও Telegram; পুরোনো "সমাধান হয়েছে" টিকেট বন্ধ
 Schedule::command('tickets:check')->everyFiveMinutes()->withoutOverlapping(10);
 
-// আলাদা queue worker না থাকলে এটাই কাজগুলো চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে
+// মেয়াদ শেষের আগে কাস্টমারকে রিমাইন্ডার SMS
+Schedule::command('sms:reminders')->dailyAt('10:00')->withoutOverlapping(60);
+
+// মালিকের জন্য দিনের সারাংশ Telegram এ (সেটিংসের সময় হলে দিনে একবার)
+Schedule::command('telegram:daily-summary')->everyFifteenMinutes()->withoutOverlapping(10);
+
+// আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।
+// SMS এর worker আলাদা, যাতে লম্বা ব্যাকআপ চলার সময়ও SMS আটকে না থাকে।
 if (config('queue.default') === 'database') {
+    Schedule::command('queue:work --queue=notifications --stop-when-empty --tries=3 --timeout=3550')->everyMinute()->withoutOverlapping(60);
     Schedule::command('queue:work --queue=backup,default --stop-when-empty --tries=1 --timeout=7200')->everyMinute()->withoutOverlapping(240);
 }

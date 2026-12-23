@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Route;
 // /api/v1/customer/auth/... — কাস্টমার পোর্টাল (/login → /account)
 Route::prefix('customer/auth')->group(function () {
     Route::post('login', [CustomerAuthController::class, 'login'])->middleware('throttle:login');
+    Route::get('options', [CustomerAuthController::class, 'options']);
+    Route::post('otp', [CustomerAuthController::class, 'sendOtp'])->middleware('throttle:login');
+    Route::post('otp/login', [CustomerAuthController::class, 'otpLogin'])->middleware('throttle:login');
 
     Route::middleware('panel:customer')->group(function () {
         Route::get('me', [CustomerAuthController::class, 'me']);

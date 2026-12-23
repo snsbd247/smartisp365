@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
+use App\Modules\Notification\Services\DailySummary;
 use App\Modules\Notification\Services\Telegram;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class TelegramController extends Controller
         return $this->ok([
             'configured' => $telegram->configured(),
             'chat_id' => Setting::get(Telegram::GROUP, 'telegram_chat_id'),
+            'summary' => DailySummary::settings(), // রাতের দৈনিক সারাংশ
         ]);
     }
 

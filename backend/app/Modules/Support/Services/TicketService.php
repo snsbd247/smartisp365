@@ -7,8 +7,11 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Models\Zone;
 use App\Modules\Core\Support\Panel;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Models\Reseller;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Services\AlertCenter;
+use App\Modules\Notification\Services\CustomerNotifier;
+use App\Modules\Notification\Services\Notify;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketCategory;
 use App\Modules\Support\Models\TicketComment;
@@ -78,11 +81,14 @@ final class TicketService
                 'sla_due_at' => now()->addHours($this->slaHours($priority, $category)),
             ]);
             $ticket->update(['number' => 'TK'.str_pad((string) $ticket->id, 6, '0', STR_PAD_LEFT)]);
-            $this->event($ticket, 'created', $by, null, $source);
+            $this->event($ticket, 'created', $by, null, $source, null, $source === 'portal' ? $customer : null);
             if ($assignee) {
                 $this->assign($ticket, $assignee, $by);
             }
             $this->storeFiles($ticket, null, $files, $by);
+            if ($customer) {
+                app(CustomerNotifier::class)->ticket($ticket, 'ticket_created'); // টেমপ্লেট চালু থাকলে কাস্টমারকে SMS
+            }
 
             return $ticket;
         });
@@ -135,6 +141,35 @@ final class TicketService
         $old = $ticket->assignee?->name;
         $ticket->update(['assigned_to' => $assignee?->id, 'assigned_at' => $assignee ? now() : null]);
         $this->event($ticket, 'assigned', $by, $old, $assignee?->name, $note);
+        if ($assignee) {
+            Notify::user($assignee, 'ticket_assigned', "টিকেট {$ticket->number} আপনাকে দেওয়া হয়েছে", $ticket->subject, self::link($ticket, $assignee));
+        }
+    }
+
+    /** নোটিফিকেশনে টিকেট খোলার লিংক, যার কাছে যাচ্ছে তার প্যানেলে */
+    public static function link(Ticket $ticket, User $user): string
+    {
+        return match ($user->panel()) {
+            Panel::STAFF => "/staff/tickets/{$ticket->id}",
+            Panel::RESELLER => "/reseller/tickets?id={$ticket->id}",
+            default => "/studio/support/tickets?id={$ticket->id}",
+        };
+    }
+
+    /** কাস্টমার বা রিসেলারের কাজের খবর দায়িত্বে থাকা জনকে; অফিসের কাজের খবর রিসেলারকে */
+    private function tell(Ticket $ticket, ?User $by, ?Customer $customer, string $kind, string $title, ?string $body = null): void
+    {
+        $outside = $customer !== null || $by?->panel() === Panel::RESELLER;
+        if ($outside) {
+            if ($assignee = $ticket->assignee) {
+                Notify::user($assignee, $kind, $title, $body, self::link($ticket, $assignee));
+            }
+
+            return;
+        }
+        if ($ticket->reseller_id && ($reseller = Reseller::withoutGlobalScopes()->find($ticket->reseller_id)) && $reseller->user) {
+            Notify::user($reseller->user, $kind, $title, $body, self::link($ticket, $reseller->user));
+        }
     }
 
     public function changeStatus(Ticket $ticket, string $to, ?User $by, ?string $note = null, ?Customer $customer = null): void
@@ -165,6 +200,12 @@ final class TicketService
         DB::transaction(function () use ($ticket, $fields, $by, $from, $to, $note, $customer) {
             $ticket->update($fields);
             $this->event($ticket, 'status', $by, $from, $to, $note, $customer);
+            if ($to === 'resolved') {
+                app(CustomerNotifier::class)->ticket($ticket, 'ticket_resolved');
+                $this->tell($ticket, $by, $customer, 'ticket_resolved', "টিকেট {$ticket->number} সমাধান হয়েছে", $note);
+            } elseif ($to === 'open' && in_array($from, ['resolved', 'closed'], true)) {
+                $this->tell($ticket, $by, $customer, 'ticket_reopened', "টিকেট {$ticket->number} আবার খোলা হয়েছে", $note);
+            }
         });
         if (! $ticket->isActive()) {
             $this->alerts->resolve($this->alertKey($ticket));
@@ -185,6 +226,9 @@ final class TicketService
             ]);
             $this->storeFiles($ticket, $comment, $files, $by);
             $ticket->touch();
+            if (! $internal) {
+                $this->tell($ticket, $by, $customer, 'ticket_reply', "টিকেট {$ticket->number} এ নতুন উত্তর", $body ?: 'ছবি দেওয়া হয়েছে');
+            }
 
             return $comment;
         });

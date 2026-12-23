@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button, Card, Drawer, Form, Input, Radio, Result, Select, Skeleton, Space, Typography } from 'antd'
 import { PlusOutlined, RedoOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -24,8 +25,11 @@ const FILES = '/reseller/ticket-files'
 export default function Tickets() {
   const { t } = useTranslation()
   const [filters, setFilters] = useState({ status: 'active' })
-  const [openId, setOpenId] = useState(null)
+  const [params, setParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
+  // ?id= = খোলা টিকেট (নোটিফিকেশন থেকে সরাসরি)
+  const openId = Number(params.get('id')) || null
+  const setOpenId = (id) => setParams(id ? { id } : {}, { replace: !id })
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
 
   return (

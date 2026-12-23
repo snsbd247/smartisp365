@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Modules\Notification\Services;
+
+use App\Modules\Core\Models\Setting;
+use App\Modules\Notification\Services\Sms\BulkSmsBdGateway;
+use App\Modules\Notification\Services\Sms\CustomGateway;
+use App\Modules\Notification\Services\Sms\LogGateway;
+use App\Modules\Notification\Services\Sms\SmsGateway;
+use App\Modules\Notification\Services\Sms\SmsNetBdGateway;
+
+/** SMS প্রোভাইডার ও অটো SMS এর সেটিং (settings group `sms`; api_key এনক্রিপ্টেড) */
+final class SmsSettings
+{
+    public const GROUP = 'sms';
+
+    /** log = টেস্ট মোড: কিছু পাঠায় না, শুধু লগে "টেস্ট" হিসেবে থাকে */
+    public const DRIVERS = ['log', 'bulksmsbd', 'smsnetbd', 'custom'];
+
+    public const DEFAULTS = [
+        'driver' => 'log',
+        'sender_id' => '',
+        'custom_url' => '',       // custom: {api_key} {sender} {to} {message} বসানো URL
+        'custom_method' => 'GET', // GET / POST (POST এ URL এর query অংশ form হিসেবে যায়)
+        'custom_success' => '',   // উত্তরে এই লেখা থাকলে সফল (খালি = HTTP 200 হলেই)
+        'expiry_reminder_days' => 3, // মেয়াদ শেষের কত দিন আগে রিমাইন্ডার; 0 = বন্ধ
+    ];
+
+    public static function all(): array
+    {
+        return array_replace(self::DEFAULTS, array_intersect_key(Setting::group(self::GROUP), self::DEFAULTS));
+    }
+
+    public static function get(string $key): mixed
+    {
+        return self::all()[$key];
+    }
+
+    public static function apiKey(): ?string
+    {
+        return Setting::get(self::GROUP, 'api_key');
+    }
+
+    /** আসল প্রোভাইডার বসানো আছে কি না (টেস্ট মোডে false) */
+    public static function live(): bool
+    {
+        return self::get('driver') !== 'log';
+    }
+
+    public static function gateway(): SmsGateway
+    {
+        $settings = self::all();
+        $key = (string) self::apiKey();
+
+        return match ($settings['driver']) {
+            'bulksmsbd' => new BulkSmsBdGateway($key, $settings['sender_id']),
+            'smsnetbd' => new SmsNetBdGateway($key, $settings['sender_id']),
+            'custom' => new CustomGateway($key, $settings['sender_id'], $settings['custom_url'], $settings['custom_method'], $settings['custom_success']),
+            default => new LogGateway,
+        };
+    }
+}

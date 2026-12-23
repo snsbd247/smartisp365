@@ -18,6 +18,7 @@ import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import LoginPage from '@/components/LoginPage'
+import NotificationBell from '@/components/NotificationBell'
 import ThemeModeProvider from '@/components/ThemeModeProvider'
 import ThemeToggle from '@/components/ThemeToggle'
 import ProfileCard from '@/components/ProfileCard'
@@ -107,6 +108,7 @@ function ResellerLayout() {
           <div style={{ flex: 1 }} />
           <LanguageSwitch />
           <ThemeToggle />
+          <NotificationBell />
           <Dropdown menu={userMenu} trigger={['click']}>
             <Space style={{ cursor: 'pointer' }}>
               <UserOutlined />

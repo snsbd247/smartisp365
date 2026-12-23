@@ -11,18 +11,19 @@ import { money } from '@/utils/money'
 import PrintRows from './PrintRows'
 import ReasonDrawer from './ReasonDrawer'
 
-// বিলের বিস্তারিত: প্রিন্ট, মওকুফ (বড় অঙ্কে অনুমোদন), বাতিল
-export default function InvoiceModal({ id, onClose }) {
+// বিলের বিস্তারিত: প্রিন্ট, মওকুফ (বড় অঙ্কে অনুমোদন), বাতিল। url দিলে সেখান থেকে (কাস্টমার পোর্টাল — শুধু দেখা ও প্রিন্ট)
+export default function InvoiceModal({ id, url, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [action, setAction] = useState(null) // waive / cancel
-  const { data: inv, error } = useQuery({ queryKey: ['studio', 'invoice', id], queryFn: async () => (await api.get(`/studio/billing/invoices/${id}`)).data.data })
+  const endpoint = url || `/studio/billing/invoices/${id}`
+  const { data: inv, error } = useQuery({ queryKey: [endpoint, 'invoice'], queryFn: async () => (await api.get(endpoint)).data.data })
   const { data: settings } = useQuery({
     queryKey: ['studio', 'billing-settings'],
     queryFn: async () => (await api.get('/studio/billing/settings')).data.data,
     enabled: action === 'waive',
   })
-  const open = inv && (inv.status === 'unpaid' || inv.status === 'partial') && can('billing.manage')
+  const open = !url && inv && (inv.status === 'unpaid' || inv.status === 'partial') && can('billing.manage')
 
   if (action) {
     const help =

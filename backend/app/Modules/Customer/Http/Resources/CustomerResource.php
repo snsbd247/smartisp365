@@ -26,6 +26,7 @@ class CustomerResource extends JsonResource
             'reseller' => $this->reseller?->name,
             'has_portal_password' => $this->portal_password !== null,
             'portal_last_login_at' => $this->portal_last_login_at?->toIso8601String(),
+            'mobile_verified_at' => $this->mobile_verified_at?->toIso8601String(),
             // পুরো নম্বর আলাদা API তে (audit log সহ)
             'nid_masked' => $this->nid_hash ? str_repeat('•', 6).substr((string) $this->nid_number, -4) : null,
             'nid_used_by' => $kyc && $this->nid_hash

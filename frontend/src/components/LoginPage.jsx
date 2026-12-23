@@ -1,24 +1,83 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
-import { LockOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons'
+import { LockOutlined, MessageOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthContext'
-import { apiErrorMessage } from '@/api/client'
+import api, { apiErrorMessage } from '@/api/client'
 import { useCompany } from '@/hooks/useCompany'
 import FullPageSpin from './FullPageSpin'
 import LanguageSwitch from './LanguageSwitch'
 
+// কোড দিয়ে লগিন (কাস্টমার পোর্টাল): আইডি/মোবাইল → মোবাইলে ৬ অঙ্কের কোড → লগিন
+function OtpForm({ run, submitting, loginLabel, loginPlaceholder, onBack }) {
+  const { t } = useTranslation()
+  const { sendOtp, otpLogin } = useAuth()
+  const [sent, setSent] = useState(null) // { login, to }
+
+  const send = (id) =>
+    run(async () => {
+      const res = await sendOtp(id.trim())
+      setSent({ login: id.trim(), to: res.data?.to })
+    })
+
+  return sent ? (
+    <Form key="otp-code" layout="vertical" onFinish={({ code }) => run(() => otpLogin(sent.login, code))} requiredMark={false}>
+      <Alert type="success" showIcon title={t('login.otpSent', { to: sent.to })} style={{ marginBottom: 16 }} />
+      <Form.Item
+        name="code"
+        label={t('login.otpCode')}
+        rules={[
+          { required: true, message: t('login.required') },
+          { pattern: /^\d{6}$/, message: t('login.codeSixDigits') },
+        ]}
+      >
+        <Input prefix={<SafetyOutlined />} size="large" maxLength={6} inputMode="numeric" autoComplete="one-time-code" autoFocus />
+      </Form.Item>
+      <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
+        {t('login.submit')}
+      </Button>
+      <Button type="link" block onClick={() => send(sent.login)} disabled={submitting} style={{ marginTop: 8 }}>
+        {t('login.otpResend')}
+      </Button>
+      <Button type="link" block onClick={() => setSent(null)}>
+        {t('login.back')}
+      </Button>
+    </Form>
+  ) : (
+    <Form key="otp-login" layout="vertical" onFinish={({ login: id }) => send(id)} requiredMark={false} size="large">
+      <Form.Item name="login" label={t(loginLabel)} extra={t('login.otpHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
+        <Input prefix={<UserOutlined />} placeholder={loginPlaceholder} autoComplete="username" autoFocus />
+      </Form.Item>
+      <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
+        {t('login.otpSend')}
+      </Button>
+      <Button type="link" block onClick={onBack} style={{ marginTop: 8 }}>
+        {t('login.withPassword')}
+      </Button>
+    </Form>
+  )
+}
+
 // চারটি লগিন পেজ একই ডিজাইনের (UI.md "লগিন পেজের নিয়ম")।
 // কোনো লগিন পেজে অন্য প্যানেলের লিংক থাকবে না।
-export default function LoginPage({ title, loginLabel, loginPlaceholder, background, footer, large }) {
+// otp = কাস্টমার পোর্টাল: SMS চালু থাকলে "মোবাইলে কোড দিয়ে লগিন"
+export default function LoginPage({ title, loginLabel, loginPlaceholder, background, footer, large, otp = false }) {
   const { t } = useTranslation()
   const { user, loading, paths, login, verifyTwoFactor } = useAuth()
   const location = useLocation()
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [twoFactor, setTwoFactor] = useState(false)
+  const [withOtp, setWithOtp] = useState(false)
   const company = useCompany()
+  const { data: options } = useQuery({
+    queryKey: ['auth-options', paths.api],
+    queryFn: async () => (await api.get(`${paths.api}/options`)).data.data,
+    enabled: otp,
+    staleTime: 300_000,
+  })
 
   if (loading) return <FullPageSpin />
   // লগিন সফল হলে user সেট হয়ে এখান থেকেই যায়: আগে যে পেজে যেতে চেয়েছিল সেখানে, না হলে হোমে
@@ -78,7 +137,18 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
 
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {twoFactor ? (
+        {withOtp && !twoFactor ? (
+          <OtpForm
+            run={run}
+            submitting={submitting}
+            loginLabel={loginLabel}
+            loginPlaceholder={loginPlaceholder}
+            onBack={() => {
+              setError(null)
+              setWithOtp(false)
+            }}
+          />
+        ) : twoFactor ? (
           <Form key="2fa" layout="vertical" onFinish={onCode} requiredMark={false}>
             <Form.Item
               name="code"
@@ -120,6 +190,20 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
             <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
               {t('login.submit')}
             </Button>
+            {options?.otp && (
+              <Button
+                block
+                size="large"
+                icon={<MessageOutlined />}
+                onClick={() => {
+                  setError(null)
+                  setWithOtp(true)
+                }}
+                style={{ marginTop: 12 }}
+              >
+                {t('login.withOtp')}
+              </Button>
+            )}
           </Form>
         )}
         {footer && !twoFactor && <div style={{ marginTop: 16, textAlign: 'center' }}>{footer}</div>}

@@ -1,45 +1,168 @@
-import { Alert, Button, Card, Col, Row, Statistic, Tag, Typography } from 'antd'
+import { useNavigate } from 'react-router-dom'
+import { Alert, Button, Card, Col, Result, Row, Skeleton, Space, Statistic, Typography, theme } from 'antd'
+import {
+  CloudServerOutlined,
+  CustomerServiceOutlined,
+  DesktopOutlined,
+  FileTextOutlined,
+  LinkOutlined,
+  PhoneOutlined,
+  PlayCircleOutlined,
+} from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '@/auth/AuthContext'
+import api, { apiErrorMessage } from '@/api/client'
+import DateText from '@/components/DateText'
+import NoticeBoard, { Marquee } from '@/components/NoticeBoard'
+import StatusTag from '@/components/StatusTag'
+import { money, speed } from '@/utils/money'
 
-const statusColor = { active: 'success', suspended: 'warning', left: 'error', free: 'processing', pending: 'default' }
+const MEDIA_ICONS = { movie: <PlayCircleOutlined />, ftp: <CloudServerOutlined />, live_tv: <DesktopOutlined />, other: <LinkOutlined /> }
 
-// পোর্টাল হোম (UI.md §৫): প্যাকেজ, মেয়াদ, বকেয়া, [এখনই পরিশোধ করুন]
+// মেয়াদ: কত দিন বাকি / শেষ
+function Expiry({ service }) {
+  const { t } = useTranslation()
+  const { token } = theme.useToken()
+  const until = service.temp_extend_until || service.expiry_at
+  if (!until) return '—'
+  const days = dayjs(until).startOf('day').diff(dayjs().startOf('day'), 'day')
+  const color = days < 0 ? token.colorError : days <= 3 ? token.colorWarning : undefined
+  return (
+    <span>
+      <DateText value={until} withTime={false} />{' '}
+      <Typography.Text style={{ color, fontSize: 13 }}>
+        ({days < 0 ? t('portal.expired') : days === 0 ? t('portal.expiresToday') : t('portal.daysLeft', { n: days })})
+      </Typography.Text>
+    </span>
+  )
+}
+
+function ServiceCard({ service }) {
+  const { t } = useTranslation()
+  const p = service.package
+  return (
+    <Card size="small" style={{ marginBottom: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+        <div style={{ minWidth: 0 }}>
+          <Typography.Text strong style={{ fontSize: 16 }}>
+            {p?.name || '—'}
+          </Typography.Text>
+          {p && (
+            <div style={{ color: '#607D8B', fontSize: 13 }}>
+              {speed(p.download_kbps)} · {money(service.monthly_fee)}/{t('portal.month')}
+            </div>
+          )}
+        </div>
+        <StatusTag status={service.status} />
+      </div>
+      <div style={{ marginTop: 8 }}>
+        {t('portal.expiry')}: <Expiry service={service} />
+      </div>
+      {service.temp_extend_until && (
+        <Typography.Text type="warning" style={{ fontSize: 13 }}>
+          {t('portal.tempExtended')}
+        </Typography.Text>
+      )}
+      {service.status === 'suspended' && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginTop: 8 }}
+          title={service.suspend_reason === 'due' ? t('portal.suspendedDue') : t('portal.suspended')}
+        />
+      )}
+    </Card>
+  )
+}
+
+// পোর্টাল হোম (UI.md §৫): স্ক্রল নোটিশ, কানেকশন ও মেয়াদ, বকেয়া, [এখনই পরিশোধ করুন], নোটিশ, মিডিয়া সার্ভার, হটলাইন
 export default function PortalHome() {
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const navigate = useNavigate()
+  const { data, error } = useQuery({
+    queryKey: ['customer', 'home'],
+    queryFn: async () => (await api.get('/customer/home')).data.data,
+    refetchInterval: 300_000,
+  })
+
+  if (error) return <Result status="warning" title={apiErrorMessage(error)} />
+  if (!data) return <Skeleton active />
+
+  const { customer, balance, services, company } = data
+  const hotline = company.hotline || company.phone
 
   return (
     <>
+      <Marquee items={data.marquee} />
       <Typography.Title level={4} style={{ marginTop: 0 }}>
-        {t('portal.greeting', { name: user.name })}
+        {t('portal.greeting', { name: customer.name })}
       </Typography.Title>
-      <Card style={{ marginBottom: 16 }}>
+
+      <Card style={{ marginBottom: 12 }}>
         <Row gutter={[16, 16]} align="middle">
-          <Col span={12}>
-            <Statistic title={t('portal.customerId')} value={user.code} />
+          <Col span={14}>
+            <Statistic
+              title={t(balance < 0 ? 'bill.advance' : 'portal.due')}
+              value={money(Math.abs(balance))}
+              styles={{ content: { color: balance > 0 ? '#C62828' : balance < 0 ? '#2E7D32' : undefined } }}
+            />
           </Col>
-          <Col span={12} style={{ textAlign: 'right' }}>
-            <Tag color={statusColor[user.status] || 'default'}>{t(`portal.status.${user.status}`, user.status)}</Tag>
+          <Col span={10} style={{ textAlign: 'right' }}>
+            <StatusTag status={customer.status} />
           </Col>
         </Row>
+        <Button type="primary" size="large" block disabled={!data.online_payment || balance <= 0} style={{ marginTop: 12, height: 52 }}>
+          {t('portal.payNow')}
+        </Button>
+        {!data.online_payment && (
+          <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 13 }}>
+            {t('portal.payOffline')}
+          </Typography.Paragraph>
+        )}
       </Card>
-      <Row gutter={[16, 16]}>
+
+      {services.map((s) => (
+        <ServiceCard key={s.id} service={s} />
+      ))}
+
+      <Row gutter={12} style={{ marginBottom: 12 }}>
         <Col span={12}>
-          <Card>
-            <Statistic title={t('portal.package')} value="—" />
-          </Card>
+          <Button block size="large" icon={<FileTextOutlined />} onClick={() => navigate('/account/bills')}>
+            {t('portal.bills')}
+            {data.open_invoices > 0 && ` (${data.open_invoices})`}
+          </Button>
         </Col>
         <Col span={12}>
-          <Card>
-            <Statistic title={t('portal.due')} value="—" prefix="৳" />
-          </Card>
+          <Button block size="large" icon={<CustomerServiceOutlined />} onClick={() => navigate('/account/support')}>
+            {t('portal.support')}
+            {data.open_tickets > 0 && ` (${data.open_tickets})`}
+          </Button>
         </Col>
       </Row>
-      <Button type="primary" size="large" block disabled style={{ marginTop: 16, height: 52 }}>
-        {t('portal.payNow')}
-      </Button>
-      <Alert type="info" showIcon title={t('portal.phaseNote')} style={{ marginTop: 16 }} />
+
+      <NoticeBoard notices={data.notices} style={{ marginBottom: 12 }} />
+
+      {data.media.length > 0 && (
+        <Card title={t('portal.media')} style={{ marginBottom: 12 }} styles={{ body: { padding: 12 } }}>
+          <Space wrap>
+            {data.media.map((m) => (
+              <Button key={m.id} icon={MEDIA_ICONS[m.type] || MEDIA_ICONS.other} href={m.url} target="_blank" rel="noopener noreferrer" title={m.note || undefined}>
+                {m.name}
+              </Button>
+            ))}
+          </Space>
+          <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 12 }}>
+            {t('portal.mediaHelp')}
+          </Typography.Paragraph>
+        </Card>
+      )}
+
+      {hotline && (
+        <Button block size="large" icon={<PhoneOutlined />} href={`tel:${hotline}`}>
+          {t('portal.hotline')}: {hotline}
+        </Button>
+      )}
     </>
   )
 }

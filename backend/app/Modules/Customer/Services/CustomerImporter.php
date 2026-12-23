@@ -10,6 +10,7 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Support\Rules;
+use App\Modules\Notification\Services\CustomerNotifier;
 use App\Modules\Package\Models\Package;
 use Carbon\Carbon;
 use DateTimeInterface;
@@ -57,7 +58,8 @@ class CustomerImporter
             $work = function () use ($rows, $commit, $branchId, &$result) {
                 $this->batch($rows, $commit, $branchId, $result);
             };
-            $commit ? DB::transaction($work) : $work();
+            // ইমপোর্টে কাস্টমারদের SMS যায় না (বিল, লাইন বন্ধ ইত্যাদি)
+            CustomerNotifier::muted(fn () => $commit ? DB::transaction($work) : $work());
         }
         if ($commit) {
             AuditLogger::log('customers_imported', null, [], ['imported' => $result['imported'], 'failed' => $result['failed']]);

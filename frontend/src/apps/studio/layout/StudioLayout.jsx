@@ -8,6 +8,7 @@ import api from '@/api/client'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import NotificationBell from '@/components/NotificationBell'
 import ThemeToggle from '@/components/ThemeToggle'
 import AlertBell from '../components/AlertBell'
 import { useTicketCounts } from '@/hooks/useTickets'
@@ -118,6 +119,7 @@ export default function StudioLayout() {
             <LanguageSwitch />
             <ThemeToggle />
             {can('health.view') && <AlertBell />}
+            <NotificationBell />
             <Dropdown menu={userMenu} trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>
                 <Avatar size="small" icon={<UserOutlined />} />
