@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.4 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.5 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -248,6 +248,10 @@ id, customer_id, type (invoice / payment / adjustment / refund), ref_type, ref_i
 id, reseller_id (cascade), package_id (cascade), rate decimal(12,2), timestamps, unique(reseller_id, package_id)
 - রেট থাকলে কমিশন % এর বদলে রিসেলার প্রতি মেয়াদে এই দাম দেয় (কাস্টমারের মাসিক বিল প্যাকেজের দামের চেয়ে কম হলে একই অনুপাতে কম); না থাকলে আগের মতো কমিশন
 
+### customer_services এ নেটওয়ার্কের কলাম ✔ (ধাপ ৮)
+- `sync_status` (pending / synced / failed / skipped, null = রাউটার নেই), `sync_error`, `router_state` json (আমরা রাউটারে কোন নামে কী লিখেছি: type, key, ip, mac, profile, router_id)
+- `is_online`, `last_online_at`, `last_ip`, `last_mac`
+
 ### customer_services এ নতুন কলাম (খসড়া)
 - ধাপ ৭ (ডেডিকেটেড ক্লায়েন্ট): `billing_mode` (prepaid / postpaid), `bandwidth_mbps`, `rate_per_mbps`, `vat_percent`, `ait_percent`
 
@@ -298,8 +302,8 @@ id, payment_id, invoice_id, amount
 | ref | varchar(30) unique — আমাদের নম্বর (OP + yymmdd + ৬ অক্ষর); bKash merchantInvoiceNumber, Nagad orderId, SSLCommerz tran_id |
 | gateway | varchar(20) — bkash / nagad / sslcommerz / test |
 | sandbox | bool — স্যান্ডবক্সের টাকা আসল নয় |
-| purpose | varchar(20) — bill (পরে hotspot ভাউচার) |
-| source | varchar(20) — portal / quick_pay |
+| purpose | varchar(20) — bill / hotspot (ভাউচার, কাস্টমার ছাড়া; তথ্য `meta.hotspot` এ) |
+| source | varchar(20) — portal / quick_pay / hotspot |
 | customer_id | FK null (null on delete) |
 | amount | decimal(12,2) |
 | status | initiated / success / failed / cancelled / expired |
@@ -332,26 +336,38 @@ id, mfs_device_id (null on delete), wallet varchar(10) null (bkash / nagad / roc
 
 ---
 
-## ৫. Hotspot
+## ৫. Hotspot ✔ (ধাপ ৮)
 
-### hotspot_vouchers
-id, code (unique), package_id, router_id null, batch_id null, status (unused / sold / active / expired / disabled), payment_gateway_transaction_id null, buyer_mobile null, sold_at, activated_at, expires_at, mac_address null
+### hotspot_vouchers ✔
+id, code (unique), package_id, router_id, batch_id null (null = অনলাইনে কেনা), sale_id null, price, status (unused / sold / active / expired / disabled), activated_at (প্রথম লগিন), expires_at, mac_address, sync_status, sync_error
+index(status, expires_at), (sync_status, router_id)
 
-### hotspot_voucher_batches
-id, package_id, quantity, prefix, created_by
+### hotspot_voucher_batches ✔
+id, package_id, router_id, quantity, prefix, price, note, created_by
+
+### hotspot_voucher_sales ✔
+id, sale_no (HV-YYMM-0001), branch_id, quantity, amount, method, money_account_id, buyer_name, buyer_mobile, gateway_transaction_id (unique, অনলাইনে কেনা), date, note, created_by
 
 ---
 
 ## ৬. Network
 
-### routers [SD]
-id, branch_id, name, host, api_port, use_ssl, username, password [ENC], ros_version, model, serial, is_radius_enabled, status (online / offline), last_seen_at, cpu_load, memory_used, uptime
+### routers [SD] ✔ (ধাপ ৮)
+id, branch_id null (null = সব ব্রাঞ্চ), name, host, api_port, use_ssl, username, password [ENC], mode (monitor / control), is_active, ppp_base_profile, hotspot_server, dhcp_server, notes
+অবস্থা: status (unknown / online / offline), identity, model, ros_version, serial, cpu_load, memory_free, memory_total, uptime, online_count, fail_count, last_error, last_seen_at, last_checked_at, usage_at
 
-### ip_pools
-id, router_id, name, cidr, type (pppoe / dhcp / static / public / nat), gateway
+### network_sessions ✔
+id, router_id, customer_service_id null, hotspot_voucher_id null, type, name, ip, mac, session_key, started_at, last_seen_at, ended_at (null = এখন অনলাইন), bytes_up, bytes_down, counter_up, counter_down
+index(router_id, ended_at), (customer_service_id, started_at), (ip, started_at), (name)
 
-### ip_assignments (হিস্টোরি — BTRC এর জন্যও)
-id, customer_service_id, ip_address, mac_address, source (static / dhcp_binding / pppoe_static), assigned_from, assigned_to (null = চলমান)
+### service_usage_daily ✔
+id, customer_service_id, date, bytes_up, bytes_down — unique(customer_service_id, date)
+
+### ip_pools ✔
+id, router_id null, name, cidr, type (pppoe / dhcp / static / public / nat), gateway, notes
+
+### ip_assignments ✔ (হিস্টোরি — BTRC এর জন্যও)
+id, customer_service_id, ip_address, mac_address, source (static / dhcp / pppoe / hotspot), assigned_from, assigned_to (null = চলমান)
 index(ip_address, assigned_from)
 
 ### nat_port_blocks (Deterministic NAT)
@@ -719,3 +735,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.0 | ধাপ ৩ এর migration: নতুন টেবিল `ticket_categories` (৭টা শুরুর ধরনসহ), `tickets`, `ticket_comments`, `ticket_attachments`, `ticket_events`। খসড়ার তুলনায়: status এ `assigned` নেই (`assigned_to` থেকেই বোঝা যায়); `tickets` এ branch/zone/area/reseller (কাস্টমার থেকে কপি), `assigned_at`, `created_by`, `sla_breached_at`, `closed_at`, `rating`, `rating_note`, `rated_at`; source এখন phone / office / staff / reseller / portal (`auto` পরে NOC এর সাথে); ধরনে `priority`, `is_active`, `sort`; ফাইল এনক্রিপ্টেড। permission `tickets.view`, `tickets.manage` (ম্যানেজার, সাপোর্ট); settings গ্রুপ `tickets`। |
 | 2026-12-23 | v1.3 | ধাপ ৬ এর migration `2026_12_24_000000`: ১৪টা নতুন টেবিল — `product_categories`, `products`, `warehouses`, `stock_balances`, `inventory_serials`, `stock_movements`, `vendors`, `purchase_orders`, `purchase_order_items`, `vendor_payments`, `vendor_transactions`, `product_sales`, `product_sale_items`, `customer_devices`। খসড়ার তুলনায়: টেকনিশিয়ানের মাল `holder_type` দিয়ে নয়, `warehouses.type = technician` দিয়ে; `products` এ `avg_cost`, `device_type`; `purchase_orders.received_total`; সাপ্লায়ার লেজার `vendor_transactions`; `product_sales.payment_mode` নেই (`paid` + `due`)। `invoice_items.type` এ নতুন মান product, rent, deposit। permission `inventory.view`, `inventory.manage`। |
 | 2026-12-23 | v1.4 | ধাপ ৭ এর migration `2026_12_24_100000`: ১৩টা নতুন টেবিল — `accounts`, `money_accounts`, `journal_entries`, `journal_lines`, `vouchers`, `settlements`, `cash_counts`, `vendor_bills`, `dedicated_clients`, `dedicated_links`, `dedicated_invoices`, `dedicated_invoice_items`, `dedicated_payments`; ৬টা পুরোনো টেবিলে কলাম (§১১)। খসড়ার তুলনায়: `chart_of_accounts` → `accounts`, `bank_accounts` → `money_accounts`, `expenses` → `vouchers`; `fiscal_years` (বদলে হিসাব বন্ধের তারিখ, সেটিংসে) ও `wallets`/`wallet_transactions` (বদলে জার্নাল) লাগেনি |
+| 2026-12-23 | v1.5 | ধাপ ৮ এর migration `2026_12_24_200000`: ৮টা নতুন টেবিল — `routers`, `network_sessions`, `service_usage_daily`, `ip_pools`, `ip_assignments`, `hotspot_vouchers`, `hotspot_voucher_batches`, `hotspot_voucher_sales`; `customer_services` এ ৭টা কলাম। খসড়ার তুলনায়: রাউটারে `mode` যোগ, `is_radius_enabled` নেই (RADIUS ধাপ ১০ এ), ভাউচারের বিক্রি আলাদা টেবিলে |

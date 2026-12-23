@@ -106,7 +106,7 @@ http://<host>/smartisp/...
 | Map | Google Maps JS API (বিকল্প: Leaflet + OSM) |
 | Backend | Laravel 12 (PHP 8.2+), Sanctum, spatie/laravel-permission, Reverb, Horizon, laravel-excel, dompdf |
 | Database | MySQL 8, ClickHouse, Redis |
-| MikroTik | RouterOS API (`evilfreelancer/routeros-api-php`), v6/v7 |
+| MikroTik | RouterOS API — নিজেদের ছোট client (`Network/Services/RouterOs/ApiClient`, plain ও SSL, v6/v7) |
 | RADIUS | FreeRADIUS 3 + MySQL (আলাদা `radius` ডাটাবেস) |
 | OLT/Switch | SNMP (`freedsx/snmp` বা php-snmp), Telnet/SSH (`phpseclib`) |
 | লগ | rsyslog, goflow2 (NetFlow/IPFIX → ClickHouse), chrony (NTP) |
@@ -153,7 +153,7 @@ backend/app/Modules/
 ├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড, মওকুফ, স্টেটমেন্ট, স্টাফের কালেকশন API, Support/PaymentRules ✔
 ├── Report/        # রিপোর্ট: Services/ReportService (৯টা রিপোর্ট, টিকেটসহ), ReportController (JSON ও Excel) ✔
 ├── Payment/       # অনলাইন পেমেন্ট ✔ (ধাপ ৫): Services/Gateways (bKash, Nagad, SSLCommerz, Test), GatewaySettings, OnlinePaymentService, MfsInbox (পার্সোনাল bKash/Nagad ইনবক্স); Console/VerifyOnlinePayments
-├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
+├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts; Jobs (`network` কিউ); পরে Radius
 ├── Olt/           # OLT, PON, ONU, Driver
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
@@ -540,6 +540,18 @@ telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + 
 মাস শেষে: accounts:monthly (১ তারিখ) → ডেডিকেটেড ক্লায়েন্টের ও মাসিক ভেন্ডরের আগের মাসের বিল
 ```
 
+### ঠ) MikroTik (ধাপ ৮)
+```
+লেখা: কানেকশন/প্যাকেজ/স্ট্যাটাস বদল → RouterSync::listen → sync_status = pending → SyncRouter জব (network কিউ)
+      → MikrotikDriver শুধু আলাদা ঘর বদলায় → synced / failed (কারণসহ)। "শুধু দেখা" রাউটারে লেখা হয় না (skipped)
+প্রথমবার নেওয়া: রাউটারের পুরোনো ইউজারের লাইন কাটে না, হাতে দেওয়া ফিক্সড IP/MAC মোছে না (router_state এ আমাদের লেখা আলাদা রাখা হয়)
+পড়া: network:poll → PollRouter → RouterPoller → network_sessions, service_usage_daily, is_online; ২ বার না পেলে অ্যালার্ট
+সরাসরি (কিউ ছাড়া) শুধু ছোট পড়া: সংযোগ পরীক্ষা, interface, লাইভ গতি, অডিট
+রাউটারে আমাদের জিনিসের চিহ্ন: profile `sisp-<package>`, comment `sisp:<service id> <code>`, তালিকা `sisp-unpaid` / `sisp-blocked`
+Firewall rule নিজে থেকে বসে না; স্ক্রিপ্ট দেখানো হয়, এডমিন চালান
+টেস্ট: FakeRouter (মেমোরিতে), router-simulator.php (TCP: `php tests/Support/router-simulator.php 18728 data.json`)
+```
+
 ---
 
 ## ৮. BTRC লগ সিস্টেম
@@ -573,7 +585,8 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | অনলাইন পেমেন্ট যাচাই ও ২৪ ঘণ্টা পর মেয়াদ শেষ (`payments:verify`) ✔ | প্রতি ৫ মিনিট |
 | বাদ পড়া জার্নাল তোলা (`accounts:sync`) ✔ | প্রতি ১০ মিনিট |
 | ডেডিকেটেড ও মাসিক ভেন্ডর বিল (`accounts:monthly`) ✔ | দৈনিক 01:30 (মাসের বিল একবারই হয়) |
-| Router health / online sync | প্রতি ১–৫ মিনিট |
+| রাউটার: অনলাইন তালিকা, স্বাস্থ্য, ব্যবহার, ভাউচারের মেয়াদ (`network:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ২ ও ৫ মিনিট পরপর পড়ে |
+| রাউটারের queue worker (`network`) ✔ | প্রতি মিনিট |
 | OLT/ONU signal poll | প্রতি ১৫ মিনিট |
 | Log ingestion watchdog | প্রতি ৫ মিনিট |
 | Daily log archive + hash | দৈনিক 01:00 |
@@ -583,7 +596,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | SMS এর queue worker (`queue:work --queue=notifications --stop-when-empty`) ✔ | প্রতি মিনিট |
 
 ## ১০. Queue তালিকা
-`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup` (এখন চালু: `notifications` — SMS ✔, `backup`, `default`)
+`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup` (এখন চালু: `network` — রাউটার ✔, `notifications` — SMS ✔, `backup`, `default`)
 
 ---
 
