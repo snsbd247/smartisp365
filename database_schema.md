@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.5 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.6 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -388,17 +388,23 @@ id, branch_id, type (switch / server / ap / other), name, host, snmp_version, sn
 
 ## ৭. OLT / ONU
 
-### olts [SD]
-id, branch_id, name, vendor (vsol / bdcom / cdata / huawei / zte), model, host, snmp_port, snmp_community [ENC], telnet_port, ssh_port, username, password [ENC], pon_port_count, status, last_seen_at, map_node_id null
+### network_devices [SD] ✔ (ধাপ ৯)
+OLT, switch ও অন্য SNMP ডিভাইস এক টেবিলে।
+id, type (olt / switch / other), branch_id null, name, host, snmp_port, snmp_version (1 / 2c), community [ENC], write_community [ENC] null (শুধু ONU রিবুটে), profile null (OLT এর ব্র্যান্ড, `OnuProfiles`), profile_custom json null (নিজে বসানো OID), is_active, notes, status (unknown / online / offline), sys_name, sys_descr, uptime_seconds, onu_total, onu_online, fail_count, last_error, onu_error, last_seen_at, last_checked_at, ports_at, onu_at
 
-### olt_pon_ports
-id, olt_id, port_name (যেমন `0/1`), port_index, max_onu, status
+### network_ports ✔ (ধাপ ৯)
+id, network_device_id, if_index, name, alias, admin_up, oper_up, speed_mbps, watch (বন্ধ হলে অ্যালার্ট), in_octets, out_octets, in_bps, out_bps, counted_at, changed_at
+unique(network_device_id, if_index)
 
-### onus
-id, olt_id, pon_port_id, onu_index, serial_number, mac_address, model, customer_service_id null, status (online / offline / los / dying_gasp), rx_power, tx_power, temperature, distance_m, last_seen_at, inventory_serial_id null
-unique(olt_id, pon_port_id, onu_index)
+### onus ✔ (ধাপ ৯)
+id, network_device_id, ident (সিরিয়াল বা MAC; না থাকলে SNMP index), snmp_index, port, onu_no, serial, mac, name (OLT এ লেখা), model, customer_service_id null, inventory_serial_id null, link_source (inventory / name / manual / none), status (online / offline / los / dying_gasp / unknown), status_since, rx_power, olt_rx_power, tx_power, temperature, distance_m, signal_at, last_online_at, logged_at, logged_rx, removed_at (OLT এ আর নেই; ৩০ দিন পর মোছে)
+unique(network_device_id, ident)
+- `link_source = none`: হাতে সরানো, নিজে থেকে আর মেলানো হয় না
 
-### onu_signal_history → ClickHouse `onu_signal` (ts, onu_id, rx, tx, temp)
+### onu_signals ✔ (ধাপ ৯)
+id, onu_id, at, status, rx_power, olt_rx_power
+- ঘণ্টায় একবার, অবস্থা বদলালে, বা সিগন্যাল ১ dB বদলালে লেখা হয়; `olt.history_days` (৯০) দিন পর মোছে
+- MySQL এ রাখা হয়েছে; ClickHouse এলে (ধাপ ১০) দরকার হলে সরানো যাবে
 
 ---
 
@@ -418,7 +424,7 @@ unique(fiber_cable_id, core_no)
 id, map_node_id, core_a_id, core_b_id, loss_db null, spliced_at
 
 ### splitters
-id, map_node_id, ratio (1:2 / 1:4 / 1:8 / 1:16 / 1:32), input_core_id null, olt_pon_port_id null, parent_splitter_port_id null (cascade), level
+id, map_node_id, ratio (1:2 / 1:4 / 1:8 / 1:16 / 1:32), input_core_id null, olt_port (network_device_id + `onus.port`) null, parent_splitter_port_id null (cascade), level
 
 ### splitter_ports
 id, splitter_id, port_no, output_core_id null, customer_service_id null, onu_id null, status
@@ -621,7 +627,7 @@ id, product_sale_id, product_id, inventory_serial_id null, quantity, unit_price,
 ### customer_devices ✔
 id, customer_id, customer_service_id null, product_id, inventory_serial_id null, ownership (free / rent / sold), deposit, monthly_rent, status (installed / returned / lost), installed_at, installed_by, returned_at, deposit_refunded, product_sale_id null, note
 - `ownership = rent` হলে `BillingService` প্রতি মাসের বিলে ভাড়া যোগ করে (`invoice_items.type = rent`); জামানত চাইলে বিলে (`type = deposit`)
-- ধাপ ৯ এ `onus` এর সাথে সিরিয়াল মিলিয়ে লাইভ সিগন্যাল
+- `onus` এর সাথে সিরিয়াল বা MAC মিলিয়ে লাইভ সিগন্যাল ✔ (ধাপ ৯, `onus.inventory_serial_id`)
 
 ---
 
@@ -705,11 +711,6 @@ CREATE TABLE syslog (
   ts DateTime64(3), host IPv4, facility LowCardinality(String),
   severity LowCardinality(String), program String, message String
 ) ENGINE = MergeTree PARTITION BY toYYYYMMDD(ts) ORDER BY (host, ts);
-
--- ONU signal history
-CREATE TABLE onu_signal (
-  ts DateTime, onu_id UInt64, rx Float32, tx Float32, temp Float32
-) ENGINE = MergeTree PARTITION BY toYYYYMM(ts) ORDER BY (onu_id, ts);
 ```
 Retention: TTL Settings অনুযায়ী (BTRC নির্দেশনা নিশ্চিত হলে সেট করা হবে)।
 
@@ -736,3 +737,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.3 | ধাপ ৬ এর migration `2026_12_24_000000`: ১৪টা নতুন টেবিল — `product_categories`, `products`, `warehouses`, `stock_balances`, `inventory_serials`, `stock_movements`, `vendors`, `purchase_orders`, `purchase_order_items`, `vendor_payments`, `vendor_transactions`, `product_sales`, `product_sale_items`, `customer_devices`। খসড়ার তুলনায়: টেকনিশিয়ানের মাল `holder_type` দিয়ে নয়, `warehouses.type = technician` দিয়ে; `products` এ `avg_cost`, `device_type`; `purchase_orders.received_total`; সাপ্লায়ার লেজার `vendor_transactions`; `product_sales.payment_mode` নেই (`paid` + `due`)। `invoice_items.type` এ নতুন মান product, rent, deposit। permission `inventory.view`, `inventory.manage`। |
 | 2026-12-23 | v1.4 | ধাপ ৭ এর migration `2026_12_24_100000`: ১৩টা নতুন টেবিল — `accounts`, `money_accounts`, `journal_entries`, `journal_lines`, `vouchers`, `settlements`, `cash_counts`, `vendor_bills`, `dedicated_clients`, `dedicated_links`, `dedicated_invoices`, `dedicated_invoice_items`, `dedicated_payments`; ৬টা পুরোনো টেবিলে কলাম (§১১)। খসড়ার তুলনায়: `chart_of_accounts` → `accounts`, `bank_accounts` → `money_accounts`, `expenses` → `vouchers`; `fiscal_years` (বদলে হিসাব বন্ধের তারিখ, সেটিংসে) ও `wallets`/`wallet_transactions` (বদলে জার্নাল) লাগেনি |
 | 2026-12-23 | v1.5 | ধাপ ৮ এর migration `2026_12_24_200000`: ৮টা নতুন টেবিল — `routers`, `network_sessions`, `service_usage_daily`, `ip_pools`, `ip_assignments`, `hotspot_vouchers`, `hotspot_voucher_batches`, `hotspot_voucher_sales`; `customer_services` এ ৭টা কলাম। খসড়ার তুলনায়: রাউটারে `mode` যোগ, `is_radius_enabled` নেই (RADIUS ধাপ ১০ এ), ভাউচারের বিক্রি আলাদা টেবিলে |
+| 2026-12-23 | v1.6 | ধাপ ৯ এর migration `2026_12_24_300000`: ৪টা নতুন টেবিল — `network_devices`, `network_ports`, `onus`, `onu_signals`। খসড়ার তুলনায়: `olts` এর বদলে OLT ও switch এক টেবিলে; `olt_pon_ports` নেই (`onus.port` থেকে গোনা হয়); ইতিহাস ClickHouse এর বদলে MySQL এ; Telnet/SSH এর ঘর নেই |

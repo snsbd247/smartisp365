@@ -108,7 +108,7 @@ http://<host>/smartisp/...
 | Database | MySQL 8, ClickHouse, Redis |
 | MikroTik | RouterOS API — নিজেদের ছোট client (`Network/Services/RouterOs/ApiClient`, plain ও SSL, v6/v7) |
 | RADIUS | FreeRADIUS 3 + MySQL (আলাদা `radius` ডাটাবেস) |
-| OLT/Switch | SNMP (`freedsx/snmp` বা php-snmp), Telnet/SSH (`phpseclib`) |
+| OLT/Switch | SNMP v1/v2c — নিজেদের ছোট client (`Olt/Services/Snmp/UdpSnmpClient`, PHP এক্সটেনশন লাগে না); পরে Telnet/SSH (`phpseclib`) |
 | লগ | rsyslog, goflow2 (NetFlow/IPFIX → ClickHouse), chrony (NTP) |
 | Payment | bKash, Nagad, SSLCommerz/aamarPay |
 | Notify | BD SMS Gateway, Email (SMTP), Telegram Bot |
@@ -154,7 +154,7 @@ backend/app/Modules/
 ├── Report/        # রিপোর্ট: Services/ReportService (৯টা রিপোর্ট, টিকেটসহ), ReportController (JSON ও Excel) ✔
 ├── Payment/       # অনলাইন পেমেন্ট ✔ (ধাপ ৫): Services/Gateways (bKash, Nagad, SSLCommerz, Test), GatewaySettings, OnlinePaymentService, MfsInbox (পার্সোনাল bKash/Nagad ইনবক্স); Console/VerifyOnlinePayments
 ├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts; Jobs (`network` কিউ); পরে Radius
-├── Olt/           # OLT, PON, ONU, Driver
+├── Olt/           # OLT, ONU ও switch ✔ (ধাপ ৯): Support/OnuProfiles (ব্র্যান্ড অনুযায়ী SNMP ঘর), Services/Snmp, DevicePoller, OnuPoller, OnuReader, OnuLinker, MacTable; Jobs (`network` কিউ)
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets); ConnectionRequest, WorkOrder (ধাপ ১১)
@@ -552,6 +552,16 @@ Firewall rule নিজে থেকে বসে না; স্ক্রিপ�
 টেস্ট: FakeRouter (মেমোরিতে), router-simulator.php (TCP: `php tests/Support/router-simulator.php 18728 data.json`)
 ```
 
+### ড) OLT, ONU ও switch (ধাপ ৯)
+```
+devices:poll → PollDevice জব (network কিউ) → DevicePoller (সংযোগ, পোর্ট) → OnuPoller → OnuReader (প্রোফাইল অনুযায়ী পড়ে) → OnuLinker
+নতুন ব্র্যান্ড: OnuProfiles এ এক এন্ট্রি (index এর ধরন, প্রতি তথ্যের OID, গুণ/যোগ, নম্বরের মানে); কোডের আর কোথাও বদল লাগে না
+সরাসরি (কিউ ছাড়া) শুধু ছোট পড়া: পরীক্ষা, এক ONU মাপা, পোর্টের লাইভ গতি, MAC, probe, walk, ping
+লেখা একটাই: ONU রিবুট (RebootOnu জব, write_community লাগে)
+অ্যালার্ট: device:offline (২ বার না পেলে) · pon:down · onu:signal (প্রতি OLT এ একটা) · port:down (নজরে রাখা) · onu:reboot
+টেস্ট: FakeSnmp (মেমোরিতে), snmp-simulator.php (UDP: `php tests/Support/snmp-simulator.php 16101 data.json live`)
+```
+
 ---
 
 ## ৮. BTRC লগ সিস্টেম
@@ -587,7 +597,8 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | ডেডিকেটেড ও মাসিক ভেন্ডর বিল (`accounts:monthly`) ✔ | দৈনিক 01:30 (মাসের বিল একবারই হয়) |
 | রাউটার: অনলাইন তালিকা, স্বাস্থ্য, ব্যবহার, ভাউচারের মেয়াদ (`network:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ২ ও ৫ মিনিট পরপর পড়ে |
 | রাউটারের queue worker (`network`) ✔ | প্রতি মিনিট |
-| OLT/ONU signal poll | প্রতি ১৫ মিনিট |
+| OLT ও switch: সংযোগ, পোর্ট, ONU ও সিগন্যাল (`devices:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ৫ ও ১৫ মিনিট পরপর পড়ে |
+| পুরোনো সিগন্যাল ও সরানো ONU মোছা (`devices:prune`) ✔ | দৈনিক 02:40 |
 | Log ingestion watchdog | প্রতি ৫ মিনিট |
 | Daily log archive + hash | দৈনিক 01:00 |
 | Server health check | প্রতি ৫ মিনিট |
