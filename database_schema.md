@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.2 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.3 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -524,8 +524,7 @@ id, account_id (→ chart_of_accounts), type (cash / bank / mobile_wallet), name
 ### expenses [SD]
 id, expense_no, date, account_id, paid_from_account_id, vendor_id null, amount, description, attachment, journal_entry_id
 
-### vendors (suppliers)
-id, name, mobile, address, type (bandwidth / equipment / service / other), opening_balance
+### vendors ✔ (ধাপ ৬ এ তৈরি, §১২ দেখুন)
 
 ### vendor_bills
 id, vendor_id, bill_no, date, amount, paid, due, status, journal_entry_id
@@ -541,45 +540,57 @@ id, user_id, amount, to_account_id (→ bank_accounts), status (pending / approv
 
 ---
 
-## ১২. Inventory
+## ১২. Inventory ✔ (ধাপ ৬)
 
-### product_categories
-id, parent_id, name
+### product_categories ✔
+id, name (unique), timestamps
 
-### products [SD]
-id, category_id, name, sku, unit (pcs / meter / box), track_serial (bool), purchase_price, sale_price, min_stock
+### products [SD] ✔
+id, category_id null, name, sku (unique, null), unit (pcs / meter / box / roll), track_serial, device_type (onu / router / other, null), purchase_price (শেষ কেনা দাম), avg_cost (গড় খরচ), sale_price, min_stock (০ = অ্যালার্ট বন্ধ), is_active, note
+- `avg_cost`: মাল এলে ওজনযুক্ত গড় — (আগের পরিমাণ × আগের গড় + নতুন পরিমাণ × নতুন দাম) ÷ মোট; বিক্রির লাভ এখান থেকে
+- স্টকে মাল থাকলে মোছা যায় না; স্টক বা সিরিয়াল থাকলে `track_serial` বদলানো যায় না; সিরিয়ালের প্রোডাক্টের একক শুধু পিস
 
-### warehouses
-id, branch_id, name, address
+### warehouses ✔
+id, name, type (store / technician), branch_id null, user_id (unique, null), address, is_active
+- টেকনিশিয়ানের হাতের মালও একটা গুদাম (`type = technician`, `user_id`); প্রথমবার মাল দিলে নিজে তৈরি হয়
 
-### stock_balances
-id, product_id, warehouse_id, quantity
-unique(product_id, warehouse_id)
+### stock_balances ✔
+id, product_id, warehouse_id, quantity (decimal 12,2) · unique(product_id, warehouse_id)
 
-### stock_movements
-id, product_id, warehouse_id, type (purchase / issue / return / transfer_in / transfer_out / damage / adjustment), quantity, ref_type, ref_id, holder_type (customer / employee / null), holder_id, note, created_by
+### inventory_serials ✔
+id, product_id, serial, mac null, status (in_stock / installed / sold / damaged), warehouse_id null (এখন কোথায়), customer_id null, purchase_order_id null, unit_cost, note · unique(product_id, serial)
 
-### inventory_serials
-id, product_id, serial_number, mac_address, status (in_stock / with_technician / installed / returned / damaged), warehouse_id null, holder_type, holder_id, purchase_order_id null
+### stock_movements ✔
+id, product_id, warehouse_id, type, quantity (+ এলো, − গেল), balance_after, unit_cost, ref_type, ref_id, batch (একসাথে করা কাজের চিহ্ন), counterpart_warehouse_id null, customer_id null, inventory_serial_id null, ticket_id null, note, created_by
+- type: opening / purchase / sale / sale_cancel / issue (টেকনিশিয়ানকে) / return (টেকনিশিয়ানের থেকে) / transfer / install / customer_return / damage / adjustment
+- সিরিয়ালের প্রোডাক্টে প্রতিটা সিরিয়ালের আলাদা সারি
 
-### purchase_orders
-id, po_no, vendor_id, date, status (draft / ordered / received / cancelled), total, journal_entry_id
+### vendors ✔
+id, name, mobile, address, type (equipment / bandwidth / service / other), opening_balance, balance (+ = আমরা দেব), is_active, note
 
-### purchase_order_items
-id, purchase_order_id, product_id, quantity, unit_price, received_qty
+### purchase_orders ✔
+id, po_no (PO-2612-000001), vendor_id, warehouse_id, date, status (ordered / partial / received / cancelled), total, received_total (যতটুকু এসেছে তার দাম = সাপ্লায়ারের পাওনা), vendor_bill_no, note, created_by
 
-### vendor_payments (খসড়া — ধাপ ৬)
-id, vendor_id, purchase_order_id null, date, amount, method, reference, note, created_by
+### purchase_order_items ✔
+id, purchase_order_id, product_id, quantity, unit_price, received_qty, amount
 
-### product_sales (খসড়া — ধাপ ৬)
-id, sale_no, customer_id null, warehouse_id, date, subtotal, discount, total, paid, due, payment_mode (cash / add_to_bill), invoice_id null, payment_id null, note, created_by
+### vendor_payments ✔
+id, vendor_id, purchase_order_id null, date, amount, method (cash / bank / bkash / nagad), reference, note, created_by
 
-### product_sale_items (খসড়া — ধাপ ৬)
+### vendor_transactions ✔ (সাপ্লায়ার লেজার)
+id, vendor_id, date, type (opening / purchase / payment / adjustment), ref_type, ref_id, debit (আমরা দিলাম), credit (মাল এলো), balance_after, note, created_by
+
+### product_sales ✔
+id, sale_no (SL-2612-000001), customer_id null, buyer_name, buyer_mobile (কাস্টমার না হলে), warehouse_id, date, subtotal, discount, total, paid (নগদ), due (কাস্টমারের বিলে), method, invoice_id null, cost_total, status (completed / cancelled), note, cancel_reason, created_by
+- বাকি টাকা `invoices` এ আলাদা বিল হয় (`invoice_items.type = product`); নগদ অংশ শুধু এখানে, কাস্টমারের পেমেন্টে নয়
+
+### product_sale_items ✔
 id, product_sale_id, product_id, inventory_serial_id null, quantity, unit_price, cost_price, amount
 
-### customer_devices (খসড়া — ধাপ ৬)
-id, customer_id, customer_service_id null, product_id, inventory_serial_id null, type (onu / router / other), ownership (free / rent / sold), deposit, monthly_rent, installed_at, installed_by, returned_at, status (installed / replaced / returned / lost), note
-- প্রোফাইলের "ডিভাইস ও ONU" ট্যাব ও ONU এর ইতিহাস এখান থেকে; ধাপ ৯ এ `onus` এর সাথে সিরিয়াল মিলিয়ে লাইভ সিগন্যাল
+### customer_devices ✔
+id, customer_id, customer_service_id null, product_id, inventory_serial_id null, ownership (free / rent / sold), deposit, monthly_rent, status (installed / returned / lost), installed_at, installed_by, returned_at, deposit_refunded, product_sale_id null, note
+- `ownership = rent` হলে `BillingService` প্রতি মাসের বিলে ভাড়া যোগ করে (`invoice_items.type = rent`); জামানত চাইলে বিলে (`type = deposit`)
+- ধাপ ৯ এ `onus` এর সাথে সিরিয়াল মিলিয়ে লাইভ সিগন্যাল
 
 ---
 
@@ -691,3 +702,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.1 | ধাপ ৪ এর migration: নতুন টেবিল `sms_templates` (৮টা অটো টেমপ্লেটসহ), `sms_batches`, `notification_logs`, `otp_codes`, `portal_notices`, `media_servers`, `notifications`; `customer_services.expiry_reminded_for`, `ticket_categories.system_key` (+ "প্যাকেজ পরিবর্তন" ধরন)। খসড়ার তুলনায়: টেমপ্লেটে `body_bn`/`body_en` এর বদলে একটা `body` আর `name`, key null হলে নিজের টেমপ্লেট; `sms_batches` এ `template_key`/`name` নেই, `finished_at` আছে; `notification_logs` এ খসড়ার সব নতুন কলাম, `cost` নেই, status এ `test`; `portal_notices` এ audience এর বদলে `panel` + branch/zone/area; `media_servers.note`। পরে `230100`: `otp_codes.expires_at` timestamp → datetime (MariaDB এর ON UPDATE এর কারণে ভুল কোডের পর ঠিক কোড চলত না)। permission `sms.view`, `sms.send`, `portal.manage`; settings গ্রুপ `sms`, `telegram` এ `daily_summary`, `daily_summary_time`। |
 | 2026-12-23 | v1.2 | ধাপ ৫ এর migration `2026_12_23_235000`: নতুন টেবিল `payment_gateway_transactions`, `mfs_devices`, `mfs_inbox_messages` (খসড়ার তুলনায় বদল প্রতিটা টেবিলের নিচে)। সময়ের কলাম সব `dateTime` (MariaDB এর ON UPDATE এড়াতে)। `payments.gateway_transaction_id` এখন ব্যবহার হয়; `payments.method` এ নতুন মান sslcommerz, rocket, upay, test (কলাম আগের মতো string 20)। settings গ্রুপ `payment`: min_amount, max_amount, mfs_auto_approve, প্রতিটা গেটওয়ের `<gw>_enabled`, `<gw>_sandbox` ও তথ্য (password/secret/private key/store password এনক্রিপ্টেড)। নতুন অনুমতি নেই (billing.view, billing.collect, settings.manage দিয়েই)। |
 | 2026-12-23 | v1.0 | ধাপ ৩ এর migration: নতুন টেবিল `ticket_categories` (৭টা শুরুর ধরনসহ), `tickets`, `ticket_comments`, `ticket_attachments`, `ticket_events`। খসড়ার তুলনায়: status এ `assigned` নেই (`assigned_to` থেকেই বোঝা যায়); `tickets` এ branch/zone/area/reseller (কাস্টমার থেকে কপি), `assigned_at`, `created_by`, `sla_breached_at`, `closed_at`, `rating`, `rating_note`, `rated_at`; source এখন phone / office / staff / reseller / portal (`auto` পরে NOC এর সাথে); ধরনে `priority`, `is_active`, `sort`; ফাইল এনক্রিপ্টেড। permission `tickets.view`, `tickets.manage` (ম্যানেজার, সাপোর্ট); settings গ্রুপ `tickets`। |
+| 2026-12-23 | v1.3 | ধাপ ৬ এর migration `2026_12_24_000000`: ১৪টা নতুন টেবিল — `product_categories`, `products`, `warehouses`, `stock_balances`, `inventory_serials`, `stock_movements`, `vendors`, `purchase_orders`, `purchase_order_items`, `vendor_payments`, `vendor_transactions`, `product_sales`, `product_sale_items`, `customer_devices`। খসড়ার তুলনায়: টেকনিশিয়ানের মাল `holder_type` দিয়ে নয়, `warehouses.type = technician` দিয়ে; `products` এ `avg_cost`, `device_type`; `purchase_orders.received_total`; সাপ্লায়ার লেজার `vendor_transactions`; `product_sales.payment_mode` নেই (`paid` + `due`)। `invoice_items.type` এ নতুন মান product, rent, deposit। permission `inventory.view`, `inventory.manage`। |

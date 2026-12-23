@@ -158,7 +158,7 @@ backend/app/Modules/
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets); ConnectionRequest, WorkOrder (ধাপ ১১)
-├── Inventory/     # প্রোডাক্ট, পারচেজ, স্টক, সিরিয়াল, কাস্টমারের কাছে বিক্রি ও ডিভাইস (ধাপ ৬)
+├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
 ├── Accounts/      # জার্নাল, হিসাব, আয়-খরচ, ওয়ালেট ও settlement, upstream ও ডেডিকেটেড বিল (ধাপ ৭)
 ├── Hrm/
 ├── Cms/           # Website
@@ -180,7 +180,7 @@ frontend/src/
 ├── apps/
 │   ├── studio/     # এডমিন প্যানেল → /studio (StudioApp, menu.jsx, layout/, pages/ — Login, Dashboard, Profile; TwoFactorGate)
 │   ├── portal/     # কাস্টমার পোর্টাল → লগিন /login (PortalLogin), পোর্টাল /account (PortalApp)
-│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp; pages/ Tasks (আজকের কাজ), TicketView, Search, CustomerView, Collection; components/RowList)
+│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp; pages/ Tasks (আজকের কাজ), TicketView, Search, CustomerView, Collection, MyStock (আমার মাল); components/RowList)
 │   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
 │   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
@@ -238,7 +238,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪), `inventory` × `view`/`manage` (ধাপ ৬))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা, পাসওয়ার্ড রিসেট বা জোর করে লগআউটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -353,6 +353,18 @@ frontend/src/
 - **ফেরার ঠিকানা (`base`):** শুধু অ্যাপের নিজের host বা `SANCTUM_STATEFUL_DOMAINS` এর host; না হলে `APP_URL`। dev এ Vite (`:5173`) থেকেও কাজ করে
 - **`MfsInbox`:** `parse()` (bKash/Nagad/Rocket/Upay এর ইংরেজি ও বাংলা SMS) → `match()` (Ref এ ৬ অঙ্কের কাস্টমার আইডি, তারপর প্রেরকের মোবাইল) → `receive()` (একই wallet+TrxID হলে duplicate; অফিসিয়াল প্রেরক না হলে note এ সন্দেহ; `mfs_auto_approve` চালু, Ref মিলেছে ও অফিসিয়াল প্রেরক হলে নিজে জমা) → `approve()` / `reject()`
 - **টেস্ট গেটওয়ে:** শুধু `config('services.payment.test_gateway')` (`.env` এ `PAYMENT_TEST_GATEWAY`) true হলে তালিকায় আসে; আসল সার্ভারে false রাখতে হবে
+
+### ইনভেন্টরি API (ধাপ ৬)
+| API | অনুমতি |
+|---|---|
+| `GET studio/inventory/options` (প্রোডাক্ট, গুদাম, সাপ্লায়ার, টেকনিশিয়ান) · `summary` · `categories` · `products` · `warehouses` · `stock` · `movements` · `serials` · `purchases`, `purchases/{id}` · `vendors`, `vendors/{id}/ledger` · `sales`, `sales/{id}` · `devices` · `reports/{stock,purchases,sales,technicians}` (+ `/export` Excel) · `GET studio/customers/{id}/inventory` (প্রোফাইলের ট্যাব) | `inventory.view` |
+| `POST/PUT/DELETE studio/inventory/categories, products` · `POST/PUT warehouses, vendors` · `POST vendors/{id}/payments` | `inventory.manage` |
+| `POST studio/inventory/stock/{opening, transfer, damage, adjust, install}` · `POST purchases`, `PUT purchases/{id}`, `POST purchases/{id}/{receive, cancel}` · `POST sales`, `POST sales/{id}/cancel` · `PUT devices/{id}`, `POST devices/{id}/{return, lost}` · `POST studio/customers/{id}/devices` (আগের ডিভাইস, স্টক ছোঁয় না) | `inventory.manage` |
+| `GET staff/inventory` (নিজের হাতের মাল ও সাম্প্রতিক) · `POST staff/inventory/install` | স্টাফ, শুধু নিজের গুদাম |
+
+- **লাইন (`items`):** {product_id, quantity, unit_price/unit_cost} বা সিরিয়ালের প্রোডাক্টে `serial_ids` (গুদাম থেকে বের করতে) / `serials` [{serial, mac}] (নতুন ঢোকাতে); সিরিয়াল দিলে পরিমাণ = সিরিয়ালের সংখ্যা
+- **`StockService`:** `add()` / `remove()` / `transfer()` ছাড়া কোথাও `stock_balances` বদলানো যাবে না — এখানেই lock, গড় খরচ, সিরিয়ালের অবস্থা, মুভমেন্ট ও কম স্টকের অ্যালার্ট (`stock:low:{product}`) হয়। স্টকের চেয়ে বেশি বের করলে 422
+- **`WarehouseScope`:** ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চের গুদাম (ও সেই ব্রাঞ্চের টেকনিশিয়ানের হাতের মাল) দেখে ও ব্যবহার করে
 
 ---
 
@@ -492,6 +504,17 @@ sms:reminders (রোজ 10:00): মেয়াদ শেষ হবে expiry_r
 বাল্ক: preview (কতজন, নমুনা) → send → sms_batches + সব লগ queued → SendSmsBatch → প্রতিটা SendSms → done → পাঠানো ইউজারের বেল
 OTP: পোর্টাল/প্রোফাইল → OtpService::send (মিনিটে ১টা, দিনে ১০টা) → hash রাখা, কোড সাথে সাথে SMS (লগে ঢাকা) → verify (৫ মিনিট, ৫ বার)
 telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + Telegram সেট + সময় পার + আজ যায়নি → সারাংশ পাঠায় → daily_summary_sent = আজ
+```
+
+### ঞ) ইনভেন্টরি (ধাপ ৬)
+```
+কেনা: PO (ordered) → মাল গ্রহণ (পুরো বা কিছু; সিরিয়াল/MAC) → StockService::add (গড় খরচ) + সাপ্লায়ার লেজারে পাওনা → পেমেন্ট → পাওনা কমে
+      "বাকি মাল আসবে না" → যতটুকু এসেছে ততটুকুই পাওনা; কিছুই না এলে cancelled
+টেকনিশিয়ান: অফিস → মাল দেওয়া (issue) → টেকনিশিয়ানের গুদাম → কাস্টমারের লাইনে খরচ (install; Studio বা স্টাফ অ্যাপ) → ডিভাইস হলে customer_devices
+বিক্রি: স্টক থেকে বের → নগদ (paid) + বাকি (due) → বাকি থাকলে BillingService::manualInvoice (product) → কাস্টমার লেজার; ডিভাইস হলে customer_devices (sold)
+       বাতিল: স্টক ফেরত + বিল বাতিল (বিলে টাকা জমা থাকলে বাতিল করা যায় না)
+ভাড়া: customer_devices.ownership = rent → BillingService প্রতি মাসের বিলে rent লাইন
+ফেরত: ডিভাইস → গুদামে (নষ্ট হলে ঢুকে সাথে সাথে damage) → জামানত ফেরতের চিহ্ন; হারালে lost
 ```
 
 ---
