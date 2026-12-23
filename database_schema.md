@@ -465,14 +465,23 @@ id, ticket_id (cascade), user_id null, customer_id null, type (created / status 
 index: (ticket_id, id)
 - স্ট্যাটাস বদলের নোট এখানে থাকে (সমাধান ও আবার খোলায় বাধ্যতামূলক)
 
-### connection_requests
-id, name, mobile, address, area_id, lat, lng, package_id, source (website / staff / portal), status (new / survey / approved / installing / completed / rejected), assigned_to, customer_id null (চালু হলে)
+### connection_requests ✔ (ধাপ ১১)
+number (CR000123), branch/zone/area/reseller_id, name, mobile, alt_mobile, address, lat, lng, package_id, source (website / phone / office / staff), status (new / survey / approved / installing / completed / rejected), note, survey json (feasible, cable_m, point, note, by, at), reject_reason, customer_id (অনুমোদনের পর), created_by, ip, approved_at, closed_at
 
-### work_orders
-id, type (installation / repair / shifting / collection / survey), ticket_id null, connection_request_id null, customer_id null, assigned_to, status, scheduled_at, checkin_at, checkin_lat, checkin_lng, completed_at, completion_otp_verified, notes
+### work_orders ✔ (ধাপ ১১)
+number (WO000123), branch/zone/area/reseller_id, type (survey / installation / repair / shifting / pickup / other), title, description, is_urgent, status (open / in_progress / completed / cancelled), connection_request_id, ticket_id, customer_id, contact_name, contact_mobile, address, lat, lng, assigned_to, scheduled_at, checkin_at/lat/lng/accuracy/distance (মিটার), failed_visits, result json, completion_note, completed_at/by, otp_verified_at, otp_skip (OTP ছাড়া শেষ হলে কারণ), created_by
 
-### work_order_photos
-id, work_order_id, path, caption
+### work_order_photos ✔ (ধাপ ১১)
+work_order_id, name, path (এনক্রিপ্টেড ফাইল), mime, size, uploaded_by, created_at
+
+### field_events ✔ (ধাপ ১১)
+subject_type (request / order), subject_id, type (created / status / assigned / scheduled / checkin / failed / surveyed / photo / note), user_id, old_value, new_value, note, created_at
+
+### outages ✔ / outage_customers ✔ (ধাপ ১১)
+branch_id, kind (fault / planned), title, message, scope_type (branch / zone / area / router / device / pon / map), scope json, scope_label, starts_at, expected_at, resolved_at, resolution, affected, created_by, resolved_by · কাস্টমারের তালিকা খোলার সময়ই `outage_customers` এ লেখা হয়
+
+### noc_samples ✔ (ধাপ ১১)
+branch_id (null = সব মিলিয়ে), at, online, offline, in_bps, out_bps — ৫ মিনিট পরপর, ৩০ দিন থাকে
 
 ---
 
@@ -738,3 +747,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.4 | ধাপ ৭ এর migration `2026_12_24_100000`: ১৩টা নতুন টেবিল — `accounts`, `money_accounts`, `journal_entries`, `journal_lines`, `vouchers`, `settlements`, `cash_counts`, `vendor_bills`, `dedicated_clients`, `dedicated_links`, `dedicated_invoices`, `dedicated_invoice_items`, `dedicated_payments`; ৬টা পুরোনো টেবিলে কলাম (§১১)। খসড়ার তুলনায়: `chart_of_accounts` → `accounts`, `bank_accounts` → `money_accounts`, `expenses` → `vouchers`; `fiscal_years` (বদলে হিসাব বন্ধের তারিখ, সেটিংসে) ও `wallets`/`wallet_transactions` (বদলে জার্নাল) লাগেনি |
 | 2026-12-23 | v1.5 | ধাপ ৮ এর migration `2026_12_24_200000`: ৮টা নতুন টেবিল — `routers`, `network_sessions`, `service_usage_daily`, `ip_pools`, `ip_assignments`, `hotspot_vouchers`, `hotspot_voucher_batches`, `hotspot_voucher_sales`; `customer_services` এ ৭টা কলাম। খসড়ার তুলনায়: রাউটারে `mode` যোগ, `is_radius_enabled` নেই (RADIUS ধাপ ১০ এ), ভাউচারের বিক্রি আলাদা টেবিলে |
 | 2026-12-23 | v1.6 | ধাপ ৯ এর migration `2026_12_24_300000`: ৪টা নতুন টেবিল — `network_devices`, `network_ports`, `onus`, `onu_signals`। খসড়ার তুলনায়: `olts` এর বদলে OLT ও switch এক টেবিলে; `olt_pon_ports` নেই (`onus.port` থেকে গোনা হয়); ইতিহাস ClickHouse এর বদলে MySQL এ; Telnet/SSH এর ঘর নেই |
+| 2026-12-23 | v1.7 | ধাপ ১১ এর migration `2026_12_24_400000`: ৭টা নতুন টেবিল — `connection_requests`, `work_orders`, `work_order_photos`, `field_events`, `outages`, `outage_customers`, `noc_samples` ও `stock_movements.work_order_id` কলাম; SMS টেমপ্লেট `request_received` (চালু), `visit_scheduled` (বন্ধ)। permission `field.view/manage`, `outages.view/manage`। |

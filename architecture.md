@@ -146,7 +146,7 @@ smartisp365/
 ```
 backend/app/Modules/
 ├── Core/          # Auth (2FA সহ), User, Role, Branch, Zone, Area, Setting, AuditLog, Console, Support/Xlsx; অনুমোদন ব্যবস্থা (`ApprovalService`) ✔; লগিন ইতিহাস (`LoginRecorder`), অনলাইন ইউজার ও জোর করে লগআউট (`SecurityController`), জোন/এলাকা সীমা (`UserScope`) ✔
-├── Monitoring/    # সার্ভার হেলথ: Probe (মাপ নেয়), HealthMonitor (বিচার করে), DatabaseWatch, ServerMetric
+├── Monitoring/    # সার্ভার হেলথ: Probe (মাপ নেয়), HealthMonitor (বিচার করে), DatabaseWatch, ServerMetric; NOC (`NocController`, `noc:sample`) ✔
 ├── Backup/        # Models, Services (BackupService, RestoreService), Support (Cipher, Database, Drive, BackupKey), Jobs, Console
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
@@ -156,8 +156,9 @@ backend/app/Modules/
 ├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts; Jobs (`network` কিউ); পরে Radius
 ├── Olt/           # OLT, ONU ও switch ✔ (ধাপ ৯): Support/OnuProfiles (ব্র্যান্ড অনুযায়ী SNMP ঘর), Services/Snmp, DevicePoller, OnuPoller, OnuReader, OnuLinker, MacTable; Jobs (`network` কিউ)
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
+├── Field/         # মাঠের কাজ ✔ (ধাপ ১১): Services/RequestService (আবেদন), WorkOrderService (কাজের একমাত্র পথ), OutageService, FieldView, FieldSettings; Studio, স্টাফ ও ওয়েবসাইটের কন্ট্রোলার
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
-├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets); ConnectionRequest, WorkOrder (ধাপ ১১)
+├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets)
 ├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
 ├── Accounts/      # অ্যাকাউন্টস ✔ (ধাপ ৭): Services/Journal (জার্নালের একমাত্র পথ), AutoPoster (বিল, পেমেন্ট, স্টক ইত্যাদির অটো জার্নাল), MoneyRouter (মাধ্যম → হিসাব), VoucherService, Wallets, DedicatedBilling, AccountReports
 ├── Hrm/
@@ -380,6 +381,19 @@ frontend/src/
 
 ---
 
+### মাঠের কাজ, সমস্যার খবর ও NOC API (ধাপ ১১)
+| API | অনুমতি |
+|---|---|
+| `GET studio/field/counts` · `field/settings` · `connection-requests` · `work-orders` (`options`, `report`) · `work-order-photos/{id}` | `field.view` |
+| `POST/PUT studio/connection-requests`, `/{id}/schedule·approve·reject·reopen·finish`; `studio/work-orders`, `/{id}/assign·note·photos·complete·cancel·reopen` | `field.manage` (approve এ `customers.manage` ও) |
+| `PUT studio/field/settings` | `settings.manage` |
+| `GET studio/outages` · `POST outages/preview`, `outages`, `/{id}/resolve` | `outages.view` · `outages.manage` (SMS এ `sms.send` ও) |
+| `GET studio/noc` | `network.view`; যেটার অনুমতি নেই সেটা null |
+| `staff/work-orders`, `/{id}/checkin·otp·failed·photos·note·materials·complete` · `staff/connection-requests` | নিজের নামে দেওয়া কাজ, নিজের জমা দেওয়া আবেদন |
+| `GET public/connection-options` · `POST public/connection-requests` | লগিন ছাড়া; rate limit, বট ফাঁদ, একই নম্বরে একটাই খোলা আবেদন |
+
+---
+
 ## ৬. ডিভাইস ইন্টিগ্রেশন লেয়ার
 
 ```
@@ -562,6 +576,17 @@ devices:poll → PollDevice জব (network কিউ) → DevicePoller (সং�
 টেস্ট: FakeSnmp (মেমোরিতে), snmp-simulator.php (UDP: `php tests/Support/snmp-simulator.php 16101 data.json live`)
 ```
 
+### ঢ) মাঠের কাজ (ধাপ ১১)
+```
+আবেদন: new → survey → approved (কাস্টমার তৈরি) → installing → completed | rejected
+কাজ:   open → in_progress ("পৌঁছেছি") → completed | cancelled; "করা যায়নি" হলে আবার open, failed_visits +1
+সার্ভে শেষ → আবেদনে ফল; লাইন বসানো শেষ → আবেদন completed; মেরামত শেষ → টিকেট resolved (সেটিংস)
+মালামাল: DeviceService::install (কর্মীর হাতের গুদাম → কাস্টমার), work_order_id সহ
+OTP: আসল SMS চালু ও সেটিংসে থাকলেই লাগে; কারণ লিখে বাদ দেওয়া যায় (অফিস দেখে)
+সমস্যার খবর: কাস্টমারের তালিকা খোলার সময় জমা হয় → পোর্টাল হোমে দেখায় → BulkSms (ইচ্ছা হলে)
+জায়গা: Core/Support/Location (এলাকা→জোন→ব্রাঞ্চ মেলানো, ব্রাঞ্চ একটাই হলে সেটাই, দূরত্ব)
+```
+
 ---
 
 ## ৮. BTRC লগ সিস্টেম
@@ -603,6 +628,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Daily log archive + hash | দৈনিক 01:00 |
 | Server health check | প্রতি ৫ মিনিট |
 | টিকেটের SLA অ্যালার্ট + সমাধান হওয়া টিকেট নিজে বন্ধ (`tickets:check`) ✔ | প্রতি ৫ মিনিট |
+| NOC গ্রাফের মাপ (`noc:sample`) ✔ | প্রতি ৫ মিনিট; ৩০ দিন থাকে |
 | মালিকের দৈনিক সারাংশ Telegram এ (`telegram:daily-summary`; সেটিংসের সময় পার হলে দিনে একবার, ডিফল্ট 21:00) ✔ | প্রতি ১৫ মিনিট |
 | SMS এর queue worker (`queue:work --queue=notifications --stop-when-empty`) ✔ | প্রতি মিনিট |
 
