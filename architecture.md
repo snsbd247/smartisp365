@@ -151,13 +151,13 @@ backend/app/Modules/
 ├── Customer/      # Customer, KYC, CustomerService, Reseller
 ├── Package/
 ├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড, মওকুফ, স্টেটমেন্ট, স্টাফের কালেকশন API, Support/PaymentRules ✔
-├── Report/        # রিপোর্ট: Services/ReportService (৮টা রিপোর্ট), ReportController (JSON ও Excel) ✔
+├── Report/        # রিপোর্ট: Services/ReportService (৯টা রিপোর্ট, টিকেটসহ), ReportController (JSON ও Excel) ✔
 ├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook, পার্সোনাল bKash/Nagad ইনবক্স (ধাপ ৫)
 ├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
 ├── Olt/           # OLT, PON, ONU, Driver
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
-├── Support/       # Ticket, ConnectionRequest, WorkOrder
+├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets); ConnectionRequest, WorkOrder (ধাপ ১১)
 ├── Inventory/     # প্রোডাক্ট, পারচেজ, স্টক, সিরিয়াল, কাস্টমারের কাছে বিক্রি ও ডিভাইস (ধাপ ৬)
 ├── Accounts/      # জার্নাল, হিসাব, আয়-খরচ, ওয়ালেট ও settlement, upstream ও ডেডিকেটেড বিল (ধাপ ৭)
 ├── Hrm/
@@ -179,13 +179,14 @@ frontend/src/
 ├── apps/
 │   ├── studio/     # এডমিন প্যানেল → /studio (StudioApp, menu.jsx, layout/, pages/ — Login, Dashboard, Profile; TwoFactorGate)
 │   ├── portal/     # কাস্টমার পোর্টাল → লগিন /login (PortalLogin), পোর্টাল /account (PortalApp)
-│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp; pages/ Search, CustomerView, Collection; components/RowList)
+│   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp; pages/ Tasks (আজকের কাজ), TicketView, Search, CustomerView, Collection; components/RowList)
 │   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
 │   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
 ├── components/     # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
 │                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin, PrintModal (সবসময় লাইট থিম),
-│                   # ThemeModeProvider + ThemeToggle (লাইট/ডার্ক; `hooks/useThemeMode`)
+│                   # ThemeModeProvider + ThemeToggle (লাইট/ডার্ক; `hooks/useThemeMode`),
+│                   # CustomerSearchSelect, tickets/ (টিকেটের শেয়ার্ড অংশ, তিন প্যানেলে একই; `utils/compressImage` আপলোডের আগে ছবি ছোট করে)
 ├── api/client.js   # axios: /api/v1, withCredentials + XSRF, 419 এ CSRF নিয়ে একবার retry, 401 এ auth-expired ইভেন্ট, 403 `two_factor_setup_required` এ auth-refresh ইভেন্ট
 └── i18n/           # bn.js, en.js
 ```
@@ -236,7 +237,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন)। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা, পাসওয়ার্ড রিসেট বা জোর করে লগআউটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -280,12 +281,34 @@ frontend/src/
 ### ড্যাশবোর্ড ও রিপোর্ট API (ধাপ ২)
 | API | অনুমতি |
 |---|---|
-| `GET dashboard` → `customers` (by_status, new/left_this_month, expiring_3_days, kyc_pending), `billing` (today, month, due, advance, month_billed, month_billed_paid, invoice_status, by_method, months), `expiring` (৭ দিনে, ৮টা), `recent_payments`, `areas`, `resellers`, `attention` | Studio; প্রতিটা অংশ নিজের অনুমতিতে (`billing.view` না থাকলে `billing`, `recent_payments` ও এলাকার বকেয়া null; রিসেলার অংশে `resellers.view` + `customers.view`; KYC এ `kyc.view`) |
-| `GET reports/{report}` · `GET reports/{report}/export` (Excel, `throttle:sensitive`) — report = dues, collection, areas, packages, resellers, customers, expiry, btrc | `reports.view` |
+| `GET dashboard` → `customers` (by_status, new/left_this_month, expiring_3_days, kyc_pending), `billing` (today, month, due, advance, month_billed, month_billed_paid, invoice_status, by_method, months), `expiring` (৭ দিনে, ৮টা), `recent_payments`, `areas`, `resellers`, `tickets` (active, unassigned, overdue, resolved_today — ধাপ ৩), `attention` | Studio; প্রতিটা অংশ নিজের অনুমতিতে (`billing.view` না থাকলে `billing`, `recent_payments` ও এলাকার বকেয়া null; রিসেলার অংশে `resellers.view` + `customers.view`; KYC এ `kyc.view`; টিকেটে `tickets.view`) |
+| `GET reports/{report}` · `GET reports/{report}/export` (Excel, `throttle:sensitive`) — report = dues, collection, areas, packages, resellers, customers, expiry, btrc, tickets (ধাপ ৩) | `reports.view` |
 
-- **রিপোর্ট (`Report/Services/ReportService::build`):** ফেরত দেয় `{key, title, columns[{key,label,type}], rows, totals, summary[], period}`; কলামের `type` (text/number/money/date/customer/status/method) দেখে frontend সাজায় (customer = প্রোফাইলের লিংক)। প্যারামিটার: `from`, `to` (সর্বোচ্চ ৩৬৬ দিন), `branch_id`, `zone_id`, `area_id` (সাব-এলাকাসহ), `reseller_id`, `package_id`, কালেকশনে `group_by` (day/month/collector/method/detail), `method`, `collector_id`, কাস্টমারে `type` (new/left)। `BranchScope` (ব্রাঞ্চ, রিসেলার, জোন/এলাকা সীমা) সব রিপোর্টে খাটে। স্ক্রিনে ২০০০ সারি (`truncated`, `total_rows`), Excel এ সব; Excel এ audit `report_exported`।
+- **রিপোর্ট (`Report/Services/ReportService::build`):** ফেরত দেয় `{key, title, columns[{key,label,type}], rows, totals, summary[], period}`; কলামের `type` (text/number/money/date/customer/status/method; টিকেটে priority/source/sla) দেখে frontend সাজায় (customer = প্রোফাইলের লিংক)। প্যারামিটার: `from`, `to` (সর্বোচ্চ ৩৬৬ দিন), `branch_id`, `zone_id`, `area_id` (সাব-এলাকাসহ), `reseller_id`, `package_id`, কালেকশনে `group_by` (day/month/collector/method/detail), `method`, `collector_id`, কাস্টমারে `type` (new/left), টিকেটে `group_by` (category/assignee/area/source/detail)। `BranchScope` (ব্রাঞ্চ, রিসেলার, জোন/এলাকা সীমা) সব রিপোর্টে খাটে। স্ক্রিনে ২০০০ সারি (`truncated`, `total_rows`), Excel এ সব; Excel এ audit `report_exported`।
 - বিলের মাস = `COALESCE(period_start, DATE(created_at))`; বকেয়ার বয়স = খোলা বিলের `due_date` থেকে আজ পর্যন্ত।
 - **লগিন ইতিহাস:** `UserAuthController`/`CustomerAuthController` প্রতিটা ফলাফলে `LoginRecorder::record()`; rate limit (429) এ `AppServiceProvider` এর limiter থেকে `throttled`।
+
+### টিকেট API (ধাপ ৩)
+| API | অনুমতি |
+|---|---|
+| `GET studio/tickets` (ফিল্টার: `status` = active/all/নির্দিষ্ট, `priority`, `category_id`, `customer_id`, `zone_id`, `area_id`, `assigned` = me/none/id, `overdue`, `source`, `search`, `from`, `to`) · `GET studio/tickets/counts` → {active, unassigned, overdue, mine} · `GET studio/tickets/options` → {categories, assignees, moves, sla} · `GET studio/tickets/{id}` · `GET studio/ticket-files/{id}` · `GET studio/ticket-settings` | `tickets.view` |
+| `POST studio/tickets` (multipart, `files[]`) · `PUT studio/tickets/{id}` · `POST studio/tickets/{id}/assign` · `/status` {status, note} · `/comments` {body, internal, files[]} · `/rating` {rating, note} | `tickets.manage` |
+| `PUT studio/ticket-settings` · `POST/PUT/DELETE studio/ticket-categories` | `settings.manage` |
+| `GET staff/tickets` (`?done=1` = শেষ ৭ দিনে শেষ করা) · `GET staff/tickets/{id}` · `POST staff/tickets/{id}/status` (শুধু in_progress/resolved) · `/comments` · `GET staff/ticket-files/{id}` | স্টাফ প্যানেল; শুধু নিজের নামে দেওয়া টিকেট |
+| `GET reseller/tickets` · `/options` · `POST reseller/tickets` (customer_id বাধ্যতামূলক) · `GET /{id}` · `POST /{id}/comments` (সবসময় পাবলিক) · `POST /{id}/reopen` {note} · `GET reseller/ticket-files/{id}` | রিসেলার; শুধু নিজের কাস্টমার |
+
+- **`Support/Services/TicketService`:**
+  - `create()` কাস্টমার থেকে branch/zone/area/reseller কপি করে। নম্বর = `TK` + ৬ অঙ্কের id। `sla_due_at` = এখন + ধরনের `sla_hours`, না থাকলে অগ্রাধিকারের সময় (`TicketSettings`)
+  - `changeStatus()` শুধু `MOVES` এ থাকা ধাপ মানে। সমাধান ও আবার খোলায় নোট বাধ্যতামূলক। আবার খুললে রেটিং মুছে যায় আর SLA নতুন করে শুরু হয়। সমাধান বা বন্ধ হলে অ্যালার্ট মিটে যায়
+  - `update()` অগ্রাধিকার বা ধরন বদলালে SLA আবার হিসাব করে, শুরু ধরে `slaStart()` থেকে (খোলার সময়, বা শেষবার আবার খোলার সময়)
+  - প্রতিটা বদল `ticket_events` এ লেখা হয়
+  - `canAssign()`: চালু স্টাফ (ব্রাঞ্চ মিলতে হবে), বা `tickets.view` থাকা Studio ইউজার যিনি টিকেটটা দেখতে পান
+- **দেখার সীমা:**
+  - Studio: `BranchScope` (ব্রাঞ্চ, জোন/এলাকা সীমা)
+  - স্টাফ: শুধু `assigned_to` = নিজে
+  - রিসেলার: শুধু `reseller_id` = নিজে
+  - `TicketView::detail($ticket, $office)`: `$office` false হলে (রিসেলার, পরে পোর্টাল) ভেতরের নোট আর কাকে দেওয়ার নোট বাদ যায়
+- **ফাইল:** `Crypt::encryptString` করে `storage/app/private/tickets/{id}/{uuid}.bin` এ রাখা হয়। `ServesTicketFiles` খুলে পাঠায়, প্রতিটা প্যানেল নিজের সীমায়। frontend আপলোডের আগে ছবি ছোট করে (`utils/compressImage`, বড় দিক ১৬০০px)
 
 - লোগো থাকে `storage/app/private/company` এ, API দিয়ে দেখানো হয় (Windows এ `storage:link` লাগে না)। SVG নেওয়া হয় না।
 - Validation বার্তা বাংলায়: `backend/lang/bn/validation.php`।
@@ -405,6 +428,17 @@ health:check (প্রতি ৫ মিনিট) → Probe মাপে → He
 ```
 - নতুন ধরন যোগ: `ApprovalService::TYPES` এ `['permission' => ..., 'handler' => [Class, 'method']]`, i18n এ `approval.types.<type>`। ব্রাঞ্চ ইউজার শুধু নিজের ব্রাঞ্চের অনুরোধ দেখে।
 
+### জ) টিকেট (ধাপ ৩)
+```
+টিকেট তৈরি (Studio / রিসেলার; পরে পোর্টাল) → sla_due_at = এখন + সময় (ধরন বা অগ্রাধিকার) → event created
+   → অ্যাসাইন (মাঠের স্টাফ / অফিস) → স্টাফ অ্যাপ "আজকের কাজ" → কাজ শুরু (in_progress) → কাজ শেষ (resolved, নোট বাধ্যতামূলক)
+   → অফিস রেটিং বসায় → auto_close_days পরে tickets:check নিজে বন্ধ করে (closed)
+tickets:check (প্রতি ৫ মিনিট): চলমান টিকেটের sla_due_at পার → sla_breached_at + event
+   → AlertCenter::raise("ticket.sla.{id}", বেশি/জরুরি = CRITICAL, বাকি WARNING) → বেল + Telegram
+   → সমাধান/বন্ধ হলে, বা নতুন সময় এখনো বাকি থাকলে resolve
+আবার খোলা (Studio / রিসেলার, নোট বাধ্যতামূলক) → রেটিং মুছে যায়, SLA সেই মুহূর্ত থেকে নতুন করে
+```
+
 ---
 
 ## ৮. BTRC লগ সিস্টেম
@@ -441,6 +475,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Log ingestion watchdog | প্রতি ৫ মিনিট |
 | Daily log archive + hash | দৈনিক 01:00 |
 | Server health check | প্রতি ৫ মিনিট |
+| টিকেটের SLA অ্যালার্ট + সমাধান হওয়া টিকেট নিজে বন্ধ (`tickets:check`) ✔ | প্রতি ৫ মিনিট |
 
 ## ১০. Queue তালিকা
 `default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup`

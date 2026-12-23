@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v0.9 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.0 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -65,6 +65,7 @@ id, group (company/billing/sms/payment/backup/btrc/...), key, value (json), is_e
 unique(group, key)
 `company` গ্রুপের key: name, tagline, phone, hotline, email, address, website_url, facebook_url, btrc_license, bin, logo_path, form_terms (কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা; পাবলিক API তে যায় না)
 `billing` গ্রুপের key: `Billing/Support/BillingSettings::DEFAULTS` এ (auto_invoice, invoice_days_before, auto_suspend, new_connection_days, first_bill, renew_from, vat_percent, waiver_approval_above, temp_extend_max_days)
+`tickets` গ্রুপের key (ধাপ ৩): `Support/Services/TicketSettings::DEFAULTS` এ — sla_urgent ২, sla_high ৬, sla_medium ২৪, sla_low ৭২ (ঘণ্টা), auto_close_days ৩ (০ = নিজে বন্ধ হবে না)
 
 ### audit_logs
 id, user_id, action (created/updated/deleted/login/restore/log_search...), auditable_type, auditable_id, old_values (json), new_values (json), ip, user_agent, created_at
@@ -388,15 +389,35 @@ id, splitter_id, port_no, output_core_id null, customer_service_id null, onu_id 
 
 ## ৯. Support / Field
 
-### ticket_categories
-id, name, sla_hours
+### ticket_categories ✔
+id, name, priority (এই ধরনের নতুন টিকেটের অগ্রাধিকার), sla_hours null (null = অগ্রাধিকারের সময়, সেটিংস থেকে), is_active, sort, timestamps
+- শুরুর ৭টা ধরন migration এ আসে:
+  - high: ইন্টারনেট নেই
+  - medium: স্পিড কম, বারবার লাইন কেটে যায়, রাউটার / ONU সমস্যা, অন্যান্য
+  - low: বিল ও পেমেন্ট, শিফটিং / নতুন সংযোগ
+- যে ধরনের টিকেট আছে তা মোছা যায় না, শুধু বন্ধ করা যায়
 
-### tickets [SD]
-id, number, customer_id null, customer_service_id null, category_id, subject, description, priority (low / medium / high / urgent), status (open / assigned / in_progress / resolved / closed), source (portal / phone / staff / auto), assigned_to, sla_due_at, resolved_at
-- ধাপ ৩ এ যোগ হবে (খসড়া): `rating` (১–৫), `rating_note`, `closed_at`, `reseller_id` null; source এ `reseller`
+### tickets ✔ [SD]
+id, number unique (TK000123, তৈরির পর id থেকে), branch_id, zone_id, area_id, reseller_id, customer_id null, customer_service_id null, category_id null, subject, description null, priority (low / medium / high / urgent), status (open / in_progress / resolved / closed), source (phone / office / staff / reseller / portal), assigned_to null (users), assigned_at, created_by null (users), sla_due_at, sla_breached_at, resolved_at, closed_at, rating null (১–৫), rating_note, rated_at, timestamps
+index: (status, sla_due_at), (assigned_to, status), (customer_id, created_at), created_at
+- branch_id, zone_id, area_id ও reseller_id কাস্টমার থাকলে তার থেকে কপি হয়; `BranchScope` এগুলো দিয়েই ফিল্টার করে
+- sla_breached_at = সময় পার হয়েছে আর অ্যালার্ট গেছে
+- আবার খুললে resolved_at, closed_at ও rating মুছে যায় (ইতিহাসে থাকে); sla_due_at খোলার মুহূর্ত থেকে নতুন করে বসে, sla_breached_at null হয়
+- টিকেট মোছা হয় না; closed শেষ অবস্থা
 
-### ticket_comments
-id, ticket_id, user_id null, customer_id null, body, is_internal
+### ticket_comments ✔
+id, ticket_id (cascade), user_id null, customer_id null, body null (শুধু ছবি দিলে খালি), is_internal (default true = শুধু অফিস; false = রিসেলার/কাস্টমারও দেখে), timestamps
+index: (ticket_id, id)
+
+### ticket_attachments ✔
+id, ticket_id (cascade), comment_id null (null = টিকেট খোলার সময়ের ফাইল), name, path, mime, size, uploaded_by null (users), created_at
+- ফাইল এনক্রিপ্ট করে রাখা হয় `storage/app/private/tickets/{ticket_id}/{uuid}.bin` এ; দেখানো হয় API দিয়ে
+- jpg/png/webp/pdf, একটায় সর্বোচ্চ ৮ MB, একবারে ৫টা
+
+### ticket_events ✔
+id, ticket_id (cascade), user_id null, customer_id null, type (created / status / assigned / priority / category / rated / sla_breached), old_value, new_value, note (≤১০০০), created_at
+index: (ticket_id, id)
+- স্ট্যাটাস বদলের নোট এখানে থাকে (সমাধান ও আবার খোলায় বাধ্যতামূলক)
 
 ### connection_requests
 id, name, mobile, address, area_id, lat, lng, package_id, source (website / staff / portal), status (new / survey / approved / installing / completed / rejected), assigned_to, customer_id null (চালু হলে)
@@ -618,3 +639,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-22 | v0.7 (খসড়া) | ফাইনাল প্ল্যানের নতুন খসড়া টেবিল: `approval_requests`, `login_activities`, `user_scopes`, `reseller_package_rates`, `mfs_devices`, `mfs_inbox_messages`, `sms_batches`, `portal_notices`, `media_servers`, `wallets`, `wallet_transactions`, `settlements`, `vendor_payments`, `product_sales`, `product_sale_items`, `customer_devices`; `customer_services`, `invoices`, `invoice_items`, `tickets`, `notification_logs` এ নতুন কলামের খসড়া। কোনো migration হয়নি। 2FA বাধ্যতামূলক করায় টেবিল বদলায়নি। |
 | 2026-12-23 | v0.9 | ধাপ ২ এর migration: নতুন টেবিল `login_activities`, `user_scopes`; `customers.left_at`। খসড়ার তুলনায়: `login_activities.status` এ `denied` (রোল/প্যানেল মেলেনি বা অ্যাকাউন্ট বন্ধ), `updated_at` নেই; `user_scopes` এ unique। permission `reports.view` (এডমিন, ম্যানেজার, অ্যাকাউন্ট্যান্ট)। রিপোর্টের জন্য আলাদা টেবিল লাগেনি। |
 | 2026-12-23 | v0.8 | ধাপ ১ এর migration: নতুন টেবিল `approval_requests`, `reseller_package_rates`; `invoices.waived`, `customer_services.temp_extend_until`। খসড়ার তুলনায়: `approval_requests.type` এখন শুধু `bill_waiver`, `branch_id` null হতে পারে; লেজারে নতুন টাইপ লাগেনি (`adjustment`)। permission `billing.approve`; settings `billing.waiver_approval_above` (৫০০), `billing.temp_extend_max_days` (৩), `company.form_terms`। |
+| 2026-12-23 | v1.0 | ধাপ ৩ এর migration: নতুন টেবিল `ticket_categories` (৭টা শুরুর ধরনসহ), `tickets`, `ticket_comments`, `ticket_attachments`, `ticket_events`। খসড়ার তুলনায়: status এ `assigned` নেই (`assigned_to` থেকেই বোঝা যায়); `tickets` এ branch/zone/area/reseller (কাস্টমার থেকে কপি), `assigned_at`, `created_by`, `sla_breached_at`, `closed_at`, `rating`, `rating_note`, `rated_at`; source এখন phone / office / staff / reseller / portal (`auto` পরে NOC এর সাথে); ধরনে `priority`, `is_active`, `sort`; ফাইল এনক্রিপ্টেড। permission `tickets.view`, `tickets.manage` (ম্যানেজার, সাপোর্ট); settings গ্রুপ `tickets`। |
