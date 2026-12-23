@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.1 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.2 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -280,9 +280,9 @@ id, invoice_id, description, qty, unit_price, amount, item_type (monthly / otc /
 | customer_id | |
 | amount | decimal |
 | unallocated | decimal — কোনো বিলে বসেনি (অগ্রিম) |
-| method | cash / bkash / nagad / sslcommerz / bank / reseller_balance |
+| method | cash / bkash / nagad / bank (হাতে); অনলাইনে bkash / nagad / sslcommerz / test; ইনবক্স থেকে bkash / nagad / rocket / upay (string 20) |
 | reference | varchar(100) null — TrxID, চেক নম্বর |
-| gateway_transaction_id | bigint null |
+| gateway_transaction_id | bigint null — অনলাইন পেমেন্ট হলে (ধাপ ৫); API তে `online` |
 | collected_by | bigint null (user) |
 | status | verified / void (gateway: pending / failed) |
 | paid_at | datetime |
@@ -292,20 +292,43 @@ id, invoice_id, description, qty, unit_price, amount, item_type (monthly / otc /
 ### payment_allocations ✔
 id, payment_id, invoice_id, amount
 
-### payment_gateway_transactions
-id, gateway, purpose (bill / voucher), merchant_invoice_no (unique), gateway_trx_id, amount, customer_id null, mobile null, status (initiated / success / failed / cancelled), request_payload (json), response_payload (json), verified_at
+### payment_gateway_transactions ✔ (ধাপ ৫)
+| কলাম | বিবরণ |
+|---|---|
+| ref | varchar(30) unique — আমাদের নম্বর (OP + yymmdd + ৬ অক্ষর); bKash merchantInvoiceNumber, Nagad orderId, SSLCommerz tran_id |
+| gateway | varchar(20) — bkash / nagad / sslcommerz / test |
+| sandbox | bool — স্যান্ডবক্সের টাকা আসল নয় |
+| purpose | varchar(20) — bill (পরে hotspot ভাউচার) |
+| source | varchar(20) — portal / quick_pay |
+| customer_id | FK null (null on delete) |
+| amount | decimal(12,2) |
+| status | initiated / success / failed / cancelled / expired |
+| gateway_payment_id | varchar(100) null, index — bKash paymentID, Nagad paymentRefId, SSLCommerz sessionkey |
+| gateway_trx_id | varchar(100) null — আসল TrxID / bank_tran_id; unique (gateway, gateway_trx_id) |
+| payer | varchar(40) null — কোন নম্বর/কার্ড থেকে |
+| payment_id | FK null — সফল হলে তৈরি হওয়া পেমেন্ট |
+| error | varchar(500) null |
+| meta | json null — গেটওয়ের শেষ উত্তরের দরকারি অংশ (গোপন কিছু নয়) |
+| ip | varchar(45) null |
+| checks, checked_at | কতবার গেটওয়েতে যাচাই হলো, শেষ কখন |
+| completed_at | datetime null |
+- index (status, created_at), (customer_id, id)
+- `payments:verify` প্রতি ৫ মিনিটে initiated গুলো যাচাই করে; ২৪ ঘণ্টা পর expired
+- খসড়ার তুলনায়: `merchant_invoice_no` → `ref`; `mobile` → `payer`; request/response payload এর বদলে `meta` (গোপন কিছু রাখা হয় না); `verified_at` → `completed_at`; `sandbox`, `source`, `gateway_payment_id`, `payment_id`, `error`, `ip`, `checks`, `checked_at` নতুন; status এ `expired`
 
 ### বিল মওকুফ ✔ (ধাপ ১)
 - `invoices.waived` এ জমা হয়, `total` ও `due` কমে; লেজারে `adjustment` এন্ট্রি (credit); সীমার বেশি হলে `approval_requests` দিয়ে
 - "সমন্বয়" আলাদা কিছু নয়: বাড়াতে আলাদা বিল, কমাতে মওকুফ
 - খসড়া (ধাপ ৬): `invoice_items.item_type` এ `product` (পরের বিলে যোগ করা প্রোডাক্ট)
 
-### mfs_devices (খসড়া — ধাপ ৫)
-id, name, wallet (bkash / nagad / rocket), number, api_token (hashed), last_seen_at, is_active
-- পার্সোনাল নম্বরের SMS যে Android ফোন থেকে আসে
+### mfs_devices ✔ (ধাপ ৫)
+id, name varchar(100), number varchar(20) null (এই ফোনের পার্সোনাল নম্বর, দেখানোর জন্য), token_hash char(64) unique (sha256; টোকেন শুধু তৈরির সময় একবার দেখায়), token_hint varchar(8), last_seen_at datetime null, is_active bool, created_by (users, null on delete), timestamps
+- পার্সোনাল নম্বরের SMS যে Android ফোন থেকে আসে; একটা ফোনে একাধিক wallet থাকতে পারে, তাই wallet কলাম নেই (SMS থেকেই বোঝা যায়)
 
-### mfs_inbox_messages (খসড়া — ধাপ ৫)
-id, mfs_device_id, wallet, sender, raw_text, received_at, trx_id (unique), amount, from_number, reference, customer_id null, payment_id null, status (new / matched / approved / rejected / duplicate), handled_by, handled_at
+### mfs_inbox_messages ✔ (ধাপ ৫)
+id, mfs_device_id (null on delete), wallet varchar(10) null (bkash / nagad / rocket / upay), sender varchar(50) null, raw_text text, received_at datetime, kind varchar(12) null (received / cash_in), trx_id varchar(40) null, amount decimal null, from_number varchar(20) null, reference varchar(100) null, customer_id null, match_by varchar(12) null (reference / mobile / manual), payment_id null, status (new / matched / approved / rejected / duplicate / ignored), note varchar(500) null (বাতিলের কারণ বা সন্দেহের কথা), handled_by (users), handled_at, timestamps
+- unique (wallet, trx_id) — একই SMS দুবার এলে একটাই থাকে; index (status, id)
+- খসড়ার তুলনায়: `kind`, `match_by`, `note` নতুন; status এ `ignored` (টাকা আসার SMS নয়); trx_id একা unique নয়, wallet সহ
 
 ---
 
@@ -666,4 +689,5 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v0.9 | ধাপ ২ এর migration: নতুন টেবিল `login_activities`, `user_scopes`; `customers.left_at`। খসড়ার তুলনায়: `login_activities.status` এ `denied` (রোল/প্যানেল মেলেনি বা অ্যাকাউন্ট বন্ধ), `updated_at` নেই; `user_scopes` এ unique। permission `reports.view` (এডমিন, ম্যানেজার, অ্যাকাউন্ট্যান্ট)। রিপোর্টের জন্য আলাদা টেবিল লাগেনি। |
 | 2026-12-23 | v0.8 | ধাপ ১ এর migration: নতুন টেবিল `approval_requests`, `reseller_package_rates`; `invoices.waived`, `customer_services.temp_extend_until`। খসড়ার তুলনায়: `approval_requests.type` এখন শুধু `bill_waiver`, `branch_id` null হতে পারে; লেজারে নতুন টাইপ লাগেনি (`adjustment`)। permission `billing.approve`; settings `billing.waiver_approval_above` (৫০০), `billing.temp_extend_max_days` (৩), `company.form_terms`। |
 | 2026-12-23 | v1.1 | ধাপ ৪ এর migration: নতুন টেবিল `sms_templates` (৮টা অটো টেমপ্লেটসহ), `sms_batches`, `notification_logs`, `otp_codes`, `portal_notices`, `media_servers`, `notifications`; `customer_services.expiry_reminded_for`, `ticket_categories.system_key` (+ "প্যাকেজ পরিবর্তন" ধরন)। খসড়ার তুলনায়: টেমপ্লেটে `body_bn`/`body_en` এর বদলে একটা `body` আর `name`, key null হলে নিজের টেমপ্লেট; `sms_batches` এ `template_key`/`name` নেই, `finished_at` আছে; `notification_logs` এ খসড়ার সব নতুন কলাম, `cost` নেই, status এ `test`; `portal_notices` এ audience এর বদলে `panel` + branch/zone/area; `media_servers.note`। পরে `230100`: `otp_codes.expires_at` timestamp → datetime (MariaDB এর ON UPDATE এর কারণে ভুল কোডের পর ঠিক কোড চলত না)। permission `sms.view`, `sms.send`, `portal.manage`; settings গ্রুপ `sms`, `telegram` এ `daily_summary`, `daily_summary_time`। |
+| 2026-12-23 | v1.2 | ধাপ ৫ এর migration `2026_12_23_235000`: নতুন টেবিল `payment_gateway_transactions`, `mfs_devices`, `mfs_inbox_messages` (খসড়ার তুলনায় বদল প্রতিটা টেবিলের নিচে)। সময়ের কলাম সব `dateTime` (MariaDB এর ON UPDATE এড়াতে)। `payments.gateway_transaction_id` এখন ব্যবহার হয়; `payments.method` এ নতুন মান sslcommerz, rocket, upay, test (কলাম আগের মতো string 20)। settings গ্রুপ `payment`: min_amount, max_amount, mfs_auto_approve, প্রতিটা গেটওয়ের `<gw>_enabled`, `<gw>_sandbox` ও তথ্য (password/secret/private key/store password এনক্রিপ্টেড)। নতুন অনুমতি নেই (billing.view, billing.collect, settings.manage দিয়েই)। |
 | 2026-12-23 | v1.0 | ধাপ ৩ এর migration: নতুন টেবিল `ticket_categories` (৭টা শুরুর ধরনসহ), `tickets`, `ticket_comments`, `ticket_attachments`, `ticket_events`। খসড়ার তুলনায়: status এ `assigned` নেই (`assigned_to` থেকেই বোঝা যায়); `tickets` এ branch/zone/area/reseller (কাস্টমার থেকে কপি), `assigned_at`, `created_by`, `sla_breached_at`, `closed_at`, `rating`, `rating_note`, `rated_at`; source এখন phone / office / staff / reseller / portal (`auto` পরে NOC এর সাথে); ধরনে `priority`, `is_active`, `sort`; ফাইল এনক্রিপ্টেড। permission `tickets.view`, `tickets.manage` (ম্যানেজার, সাপোর্ট); settings গ্রুপ `tickets`। |

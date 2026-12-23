@@ -15,6 +15,52 @@
 
 ---
 
+## 2026-12-23 — ধাপ ৫: অনলাইন পেমেন্ট ও পার্সোনাল bKash/Nagad ইনবক্স (ফেজ ৫খ) · দফা ২ সম্পন্ন
+- **ফেজ:** ৫খ (দফা ২ এর দ্বিতীয় ও শেষ ধাপ)
+- **কী করা হয়েছে:**
+  - **গেটওয়ে (`Payment/Services/Gateways`):**
+    - `PaymentGateway` interface → `BkashGateway` (Tokenized Checkout: grant token ক্যাশে, create, execute, query), `NagadGateway` (RSA দিয়ে এনক্রিপ্ট ও sign করা checkout, verify), `SslCommerzGateway` (session, validation API, IPN, risk_level), `TestGateway` (শুধু `.env` এ `PAYMENT_TEST_GATEWAY=true`)
+    - সব গেটওয়ে শুরুতে বন্ধ, sandbox চালু; গোপন তথ্য (password, secret, private key) এনক্রিপ্টেড, সেটিংসে শুধু "সংরক্ষিত আছে" দেখায়; bKash এর "সংযোগ পরীক্ষা"
+    - sandbox এ নেওয়া টাকার পেমেন্টে নোট থাকে "স্যান্ডবক্স — আসল টাকা নয়"
+  - **পেমেন্টের পথ (`OnlinePaymentService`):**
+    - শুরু → `payment_gateway_transactions` (initiated, নিজের ref যেমন OP261223WNQAPR) → গেটওয়ের পেজে → ফেরা (callback) বা IPN → গেটওয়েতে যাচাই → সফল হলে `BillingService::pay` (বিল শোধ, মেয়াদ বাড়ে, রসিদ SMS) → ফলাফলের পেজ
+    - নিরাপত্তা: ফেরার ঠিকানা শুধু নিজের host বা sanctum stateful domain; অঙ্ক না মিললে, TrxID না দিলে বা TrxID আগেই জমা থাকলে ব্যর্থ + সতর্কতা অ্যালার্ট; SSLCommerz risk_level 1 হলে ব্যর্থ (হাতে দেখার জন্য)
+    - `payments:verify` (প্রতি ৫ মিনিট): callback না এলেও গেটওয়েতে জিজ্ঞেস করে; ২৪ ঘণ্টা পরে মেয়াদ শেষ
+    - সীমা ৳১০–৳৫০,০০০ (সেটিংস থেকে বদলানো যায়); কাস্টমারের কাছ থেকে বাড়তি চার্জ নেই
+  - **কাস্টমার পোর্টাল:** হোমের বোতাম এখন চালু ("বিল পরিশোধ করুন", বকেয়া না থাকলে "অগ্রিম পরিশোধ করুন"); `/account/pay` (বকেয়া, টাকার পরিমাণ (ডিফল্ট বকেয়া, না থাকলে মাসিক ফি), গেটওয়ে বাছাই) → `/account/pay/result`
+  - **ওয়েবসাইট Quick Pay (`/pay`):** কাস্টমার আইডি দিলে নাম ঢেকে (ক***ম) ও বকেয়া দেখায় → টাকা ও গেটওয়ে → `/pay/result`; হেডারে ও হিরোতে "অনলাইনে বিল দিন"; পোর্টালের লগিন পেজে লিংক
+  - **ফলাফলের পেজ (`PayResult`):** ৩ মিনিট পর্যন্ত ৪ সেকেন্ড পরপর অবস্থা দেখে; সফল (রসিদ নং, এখনকার বকেয়া), যাচাই চলছে, ব্যর্থ/বাতিল/মেয়াদ শেষ ("আবার চেষ্টা করুন")
+  - **পার্সোনাল bKash/Nagad ইনবক্স (`MfsInbox`):**
+    - Android ফোনের SMS forwarder অ্যাপ → `POST /api/v1/mfs/inbox` (হেডার `X-Device-Token`); ফোন যোগ করলে টোকেন একবারই দেখায় (ডাটাবেসে sha256)
+    - bKash, Nagad, Rocket, Upay এর "টাকা এসেছে"/Cash In SMS থেকে TrxID, অঙ্ক, নম্বর, Ref বের করে; Ref এ কাস্টমার আইডি বা প্রেরকের মোবাইল দিয়ে কাস্টমার মেলায়
+    - অফিসিয়াল প্রেরক (bKash, NAGAD, 16216, upay) ছাড়া অন্য নম্বর থেকে এলে "সন্দেহজনক"; একই wallet + TrxID দুবার আসে না
+    - অনুমোদন (কাস্টমার বদলানো যায়, তখন "হাতে বাছা") → পেমেন্ট (তারিখ = SMS আসার সময়); বাতিল কারণসহ; চাইলে Ref মিললে ও অফিসিয়াল প্রেরক হলে নিজে জমা (শুরুতে বন্ধ)
+  - **Studio:**
+    - বিলিং → অনলাইন ট্রানজেকশন: আজ, এই মাস, অপেক্ষায়, আজ ব্যর্থ; স্যান্ডবক্স/গেটওয়ে নেই এর সতর্কতা; ফিল্টার (সার্চ, অবস্থা, গেটওয়ে, কোথা থেকে, তারিখ); অপেক্ষায় থাকলে "যাচাই করুন"
+    - বিলিং → পার্সোনাল bKash/Nagad: সারাংশ ও ফোনের অবস্থা, অপেক্ষায়/সব SMS, অনুমোদন ও বাতিলের ড্রয়ার, SMS টেস্টার; মেনুতে অপেক্ষার সংখ্যা
+    - সেটিংস → পেমেন্ট গেটওয়ে: সাধারণ (সীমা, ইনবক্সে নিজে অনুমোদন), তিন গেটওয়ের কার্ড, ফোনের তালিকা (যোগ, নতুন টোকেন, চালু/বন্ধ, মোছা) ও সেটআপের ধাপ, গেটওয়ের প্যানেলে বসানোর ঠিকানা
+    - পেমেন্টের তালিকায় "অনলাইন" ট্যাগ ও সংগ্রাহকের জায়গায় "অনলাইনে নিজে"; পদ্ধতির ফিল্টারে SSLCommerz, Rocket, Upay
+  - **রিপোর্ট ও সারাংশ:** কালেকশন রিপোর্ট ও Telegram সারাংশে নতুন পদ্ধতির নাম
+  - **Rate limit:** `public` এখন মিনিটে ৬০ (একই NAT এর পেছনে অনেক কাস্টমার), ফলাফলের অবস্থা `pay-status` মিনিটে ২৪০, ফোন `device` মিনিটে ১২০
+- **পরিবর্তিত ফাইল:**
+  - নতুন backend: `Payment/` মডিউল (Models: GatewayTransaction, MfsDevice, MfsMessage · Services: Gateways/*, GatewaySettings, OnlinePaymentService, MfsInbox · Controllers: PayController, OnlineTransactionController, GatewaySettingsController, MfsController, MfsReceiveController · Console/VerifyOnlinePayments · `routes.php`); migration `2026_12_23_235000_create_online_payment_tables`; `tests/Feature/OnlinePaymentTest.php`
+  - নতুন frontend: `components/payment/` (PayForm, PayResult, payApi), `portal/PortalPay.jsx`, `website/QuickPay.jsx`, `studio/pages/billing/OnlinePayments.jsx`, `studio/pages/billing/MfsInbox.jsx`, `studio/pages/settings/Gateways.jsx`
+  - বদল backend: `PaymentResource` (`online`), `PortalController` (`online_payment`), `AuditLogger` (token_hash ঢাকা), `ReportService`, `DailySummary`, `AppServiceProvider` (limiter), `config/services.php`, `bootstrap/app.php`, `routes/api.php`, `routes/console.php`
+  - বদল frontend: `PortalApp`, `PortalHome`, `PortalLogin`, `WebsiteApp`, `index.css`, `StudioApp`, `StudioLayout` (ইনবক্সের সংখ্যা), `menu.jsx`, `Payments`, `PaymentTable`, `customers/constants.js`, `i18n/bn.js`, `i18n/en.js`
+- **ডাটাবেস:** migration আসল ডাটাবেসে চালানো (৩টা নতুন টেবিল); সেটিংস গ্রুপ `payment` প্রথম সেভে তৈরি হয়; আসল সার্ভারে কোনো গেটওয়ে চালু নেই, টেস্ট গেটওয়েও বন্ধ
+- **টেস্ট:**
+  - `php artisan test`: ১৩৯ passed (৩৮৯৬ assertion)
+  - নতুন `OnlinePaymentTest`: ১৮টা টেস্ট, ৪০২ assertion — পোর্টাল ও Quick Pay (টেস্ট গেটওয়ে), ভুল/বাতিল, ফেরার ঠিকানা ও নাম ঢাকা, bKash (Http::fake), SSLCommerz (validation, IPN, risk), Nagad (আসল RSA key দিয়ে এনক্রিপ্ট/ডিক্রিপ্ট), যাচাই ও মেয়াদ শেষ, ৮ ধরনের SMS পড়া, ইনবক্সে ফোন, মেলানো, অনুমোদন ও বাতিল, ব্রাঞ্চ ও অনুমতি, সেটিংসের গোপন তথ্য
+  - আসল গেটওয়ের sandbox এ কোনো রিকোয়েস্ট পাঠানো হয়নি (merchant তথ্য নেই); শুধু Http::fake দিয়ে
+  - lint পরিষ্কার, pint পরিষ্কার, i18n ১৪৭৪/১৪৭৪, build ঠিক
+  - সাময়িক ডাটাবেস ও টেস্ট গেটওয়ে দিয়ে ব্রাউজারে দেখা (মোবাইল ও ডেস্কটপ): ওয়েবসাইট (হেডার, হিরো, Quick Pay → সফল), পোর্টাল (অগ্রিম বোতাম, পেমেন্ট পেজ, বাতিল → "আবার চেষ্টা করুন"), Studio (অনলাইন ট্রানজেকশন, ইনবক্সে অনুমোদন/হাতে বেছে অনুমোদন/কারণসহ বাতিল, SMS টেস্টার, মেনুর সংখ্যা, গেটওয়ে সেটিংস, ফোন যোগ ও টোকেন, অসম্পূর্ণ তথ্যে চালু করতে না দেওয়া)
+  - ব্রাউজারে পাওয়া ও ঠিক করা: মোবাইলে হেডারের বোতাম কেটে যাওয়া, হিরোর বোতামের রং, ফলাফলের পেজের সাজানো ও দুটো নীল বোতাম, বাতিলের ড্রয়ারে দুই "বাতিল" বোতাম, ফোনের টেবিলের কেটে যাওয়া কলাম
+  - সাময়িক ডাটাবেস, ফাইল ও সার্ভার মুছে ফেলা হয়েছে; আসল ডাটাবেস: ০ কাস্টমার, ১ ইউজার
+- **পরবর্তী কাজ:** দফা ৩ — ধাপ ৬ (ফেজ ৯ক: ইনভেন্টরি ও প্রোডাক্ট বিক্রি), তারপর ধাপ ৭ (ফেজ ৯খ: অ্যাকাউন্টস)
+- **সমস্যা/নোট:**
+  - এখন ওয়েবসাইট HTTP তে public IP দিয়ে চলে, তাই ফোনের টোকেন ও পেমেন্টের তথ্য এনক্রিপ্ট না হয়ে যায়; আসল পেমেন্ট চালুর আগে ডোমেইন ও HTTPS দরকার (bKash/SSLCommerz লাইভে HTTPS চায়)
+  - Hotspot ভাউচার ও রাউটারে reconnect ধাপ ৮ এর পর; অনলাইন পেমেন্টের জার্নাল ধাপ ৭ এ
+
 ## 2026-12-23 — ধাপ ৪: কাস্টমার পোর্টাল, SMS ও নোটিফিকেশন (ফেজ ৫ক)
 - **ফেজ:** ৫ক (দফা ২ এর প্রথম ধাপ)
 - **কী করা হয়েছে:**

@@ -152,7 +152,7 @@ backend/app/Modules/
 ├── Package/
 ├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড, মওকুফ, স্টেটমেন্ট, স্টাফের কালেকশন API, Support/PaymentRules ✔
 ├── Report/        # রিপোর্ট: Services/ReportService (৯টা রিপোর্ট, টিকেটসহ), ReportController (JSON ও Excel) ✔
-├── Payment/       # Gateway (bKash, Nagad, SSLCommerz), Webhook, পার্সোনাল bKash/Nagad ইনবক্স (ধাপ ৫)
+├── Payment/       # অনলাইন পেমেন্ট ✔ (ধাপ ৫): Services/Gateways (bKash, Nagad, SSLCommerz, Test), GatewaySettings, OnlinePaymentService, MfsInbox (পার্সোনাল bKash/Nagad ইনবক্স); Console/VerifyOnlinePayments
 ├── Network/       # Router, Radius, Hotspot, IP, ডিভাইস মনিটরিং
 ├── Olt/           # OLT, PON, ONU, Driver
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
@@ -336,6 +336,24 @@ frontend/src/
 - **পোর্টাল:** `panel:customer` গ্রুপে; সব কোয়েরি লগিন করা কাস্টমারের id দিয়ে (BranchScope নয়)। ইনভয়েস/রসিদ Studio এর একই `InvoiceModal`/`ReceiptModal` (`url` prop)। অভিযোগ `TicketService` দিয়েই (source `portal`), `TicketView::detail($ticket, false)` তাই ভেতরের নোট দেখায় না
 - **টেস্টে `Http::fake`:** প্রতিটা fake callback সব রিকোয়েস্টে চলে, শেষ non-null উত্তর জেতে — তাই নিজের URL না হলে `null` ফেরত দিতে হয়
 
+### অনলাইন পেমেন্ট ও পার্সোনাল ইনবক্স API (ধাপ ৫)
+| API | অনুমতি |
+|---|---|
+| `GET public/pay/options` → {gateways [{gateway, label, sandbox}], min, max} · `GET public/quick-pay?code=` → কাস্টমার (নাম ঢাকা), বকেয়া · `POST public/quick-pay` {code, amount, gateway, base} → {url, ref} | লগিন ছাড়া (`throttle:public`, মিনিটে ৬০/IP) |
+| `GET public/pay/status/{ref}` → status, amount, gateway, customer (ঢাকা), trx_id, receipt_no, due, error | লগিন ছাড়া (`throttle:pay-status`, মিনিটে ২৪০/IP) |
+| `GET/POST pay/callback/{bkash,nagad,sslcommerz,test}/{ref}` (ব্রাউজার ফেরে → যাচাই → `{base}/…/pay/result?ref=` এ redirect) · `POST pay/ipn/sslcommerz` · `GET pay/test/{ref}` (টেস্ট গেটওয়ের পেজ) | গেটওয়ে; CSRF নেই (cross-site POST) |
+| `POST mfs/inbox` {from, text, receivedStamp} + হেডার `X-Device-Token` | ফোনের টোকেন (`throttle:device`, মিনিটে ১২০) |
+| `POST customer/pay` {amount, gateway, base} → {url, ref} | কাস্টমার (`throttle:sensitive`) |
+| `GET studio/online-payments` (filter: search, status, gateway, source, from, to) · `GET studio/online-payments/summary` · `GET studio/mfs/messages` (open, status, wallet, search, from, to) · `GET studio/mfs/summary` · `POST studio/mfs/parse` {text, sender} | `billing.view` |
+| `POST studio/online-payments/{id}/verify` · `POST studio/mfs/messages/{id}/approve` {customer_id} · `POST studio/mfs/messages/{id}/reject` {note} | `billing.collect` |
+| `GET/PUT studio/payment-settings` (`?base=` দিলে গেটওয়ের প্যানেলে বসানোর ঠিকানা) · `POST studio/payment-settings/test/bkash` · `GET/POST studio/mfs/devices` · `PUT/DELETE studio/mfs/devices/{id}` · `POST studio/mfs/devices/{id}/token` | `settings.manage` |
+
+- **গেটওয়ে:** `PaymentGateway` interface (`start`, `callback`, `verify`) → `StartResult` (redirect URL) / `GatewayResult` (status success/failed/cancelled/pending, amount, trxId, payer, meta)। নতুন গেটওয়ে = নতুন ক্লাস + `GatewaySettings::GATEWAYS/REQUIRED`। গোপন ঘর `GatewaySettings::SECRETS` এনক্রিপ্টেড, API তে কখনো ফেরত যায় না (`secrets_set` এ শুধু কোনগুলো দেওয়া আছে)
+- **`OnlinePaymentService::complete()`:** lock করে একবারই জমা; সফল হলে `BillingService::pay(…, method = gateway, reference = TrxID)` আর `payments.gateway_transaction_id`। অঙ্ক না মিললে / TrxID নেই / আগেই আছে → failed + `AlertCenter` সতর্কতা (`payment:review:{ref}`)
+- **ফেরার ঠিকানা (`base`):** শুধু অ্যাপের নিজের host বা `SANCTUM_STATEFUL_DOMAINS` এর host; না হলে `APP_URL`। dev এ Vite (`:5173`) থেকেও কাজ করে
+- **`MfsInbox`:** `parse()` (bKash/Nagad/Rocket/Upay এর ইংরেজি ও বাংলা SMS) → `match()` (Ref এ ৬ অঙ্কের কাস্টমার আইডি, তারপর প্রেরকের মোবাইল) → `receive()` (একই wallet+TrxID হলে duplicate; অফিসিয়াল প্রেরক না হলে note এ সন্দেহ; `mfs_auto_approve` চালু, Ref মিলেছে ও অফিসিয়াল প্রেরক হলে নিজে জমা) → `approve()` / `reject()`
+- **টেস্ট গেটওয়ে:** শুধু `config('services.payment.test_gateway')` (`.env` এ `PAYMENT_TEST_GATEWAY`) true হলে তালিকায় আসে; আসল সার্ভারে false রাখতে হবে
+
 ---
 
 ## ৬. ডিভাইস ইন্টিগ্রেশন লেয়ার
@@ -371,13 +389,16 @@ billing:run (প্রতি ঘণ্টার ৫ মিনিটে) ✔
 পেমেন্টে বিল শোধ হলে → মেয়াদ বাড়ে, বকেয়ার কারণে বন্ধ থাকলে আবার active
 ```
 
-### খ) অনলাইন পেমেন্ট → রিকানেক্ট
+### খ) অনলাইন পেমেন্ট → রিকানেক্ট (ধাপ ৫ ✔; রাউটার ধাপ ৮, জার্নাল ধাপ ৭)
 ```
-কাস্টমার → bKash/Nagad → Callback/Webhook → payments (verified)
-   → InvoiceAllocation → নতুন expiry
-   → ReconnectServiceJob → MikroTik/RADIUS enable
-   → SMS কনফার্মেশন → Journal entry (Accounts)
-ব্যাকআপ পথ: callback না এলে প্রতি ৫ মিনিটে VerifyPendingPaymentsJob
+পোর্টাল /account/pay বা Quick Pay /pay → POST customer/pay | public/quick-pay
+   → payment_gateway_transactions (initiated, ref) → গেটওয়ের পেজ (bKash/Nagad/SSLCommerz)
+   → pay/callback/{gw}/{ref} (ব্রাউজার) বা pay/ipn/sslcommerz → গেটওয়েতে যাচাই (execute / verify / validation)
+   → OnlinePaymentService::complete → BillingService::pay → payments (verified) → বিলে বসে → নতুন expiry
+   → পেমেন্টের SMS (CustomerNotifier) → redirect /…/pay/result?ref= (৩ মিনিট পর্যন্ত অবস্থা দেখে)
+   → (ধাপ ৮) ReconnectServiceJob → MikroTik/RADIUS enable · (ধাপ ৭) Journal entry
+ব্যাকআপ পথ: payments:verify প্রতি ৫ মিনিটে initiated গুলো গেটওয়েতে যাচাই; ২৪ ঘণ্টা পর expired
+পার্সোনাল নম্বর: Android ফোন (SMS forwarder) → POST mfs/inbox → MfsInbox (পড়া, মেলানো) → অফিসের অনুমোদন → BillingService::pay
 ```
 
 ### গ) Hotspot ভাউচার কেনা
@@ -503,7 +524,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Backup restore test | সাপ্তাহিক (শুক্রবার 04:00) |
 | Generate invoices + check expiry / suspend (`billing:run`) ✔ | প্রতি ঘণ্টার ৫ মিনিটে |
 | মেয়াদ শেষের রিমাইন্ডার SMS (`sms:reminders`) ✔ | দৈনিক 10:00 |
-| Verify pending payments | প্রতি ৫ মিনিট |
+| অনলাইন পেমেন্ট যাচাই ও ২৪ ঘণ্টা পর মেয়াদ শেষ (`payments:verify`) ✔ | প্রতি ৫ মিনিট |
 | Router health / online sync | প্রতি ১–৫ মিনিট |
 | OLT/ONU signal poll | প্রতি ১৫ মিনিট |
 | Log ingestion watchdog | প্রতি ৫ মিনিট |
@@ -525,11 +546,13 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
   - `User::requiresTwoFactor()` / `needsTwoFactorSetup()`; 2FA চালু না থাকলে `EnsurePanel` Studio এর `api/v1/studio/auth/*` ছাড়া সব রিকোয়েস্টে 403 `code: two_factor_setup_required` দেয়
   - এই রোল 2FA বন্ধ করতে পারে না (409); `UserResource` এ `two_factor_mandatory`
   - রিকভারি: অন্য এডমিন ইউজার পেজ থেকে রিসেট, অথবা সার্ভারে `php artisan user:reset-two-factor <মোবাইল/ইমেইল>` (নিশ্চিত করতে হয়, audit log এ `two_factor_reset`)
-- Rate limiting (login, OTP, payment, public API)
+- Rate limiting (login, OTP, payment, public API) — `public` মিনিটে ৬০/IP (একই NAT এর পেছনে অনেক কাস্টমার), `pay-status` ২৪০, `device` ১২০, `sensitive` ১০
 - OTP (ধাপ ৪): ৬ অঙ্ক, ডাটাবেসে শুধু HMAC hash, ৫ মিনিট, ৫ বার ভুল হলে বাতিল, নতুন কোড চাইলে আগেরটা বাতিল; SMS লগে কোড ঢাকা (******); পোর্টালে নম্বর ঢেকে দেখায়
 - SMS প্রোভাইডারের API key এনক্রিপ্টেড; নিজের URL শুধু http/https
 - ডিভাইস ক্রেডেনশিয়াল, NID, ব্যাকআপ — encrypted
 - Audit log — সব write অপারেশন, লগ সার্চ, রিস্টোর
 - Role-based + branch-based অ্যাক্সেস
-- Payment webhook signature যাচাই
+- অনলাইন পেমেন্ট (ধাপ ৫): callback/IPN এর কথা বিশ্বাস না করে সবসময় গেটওয়ের API তে আবার যাচাই (bKash execute/query, Nagad verify, SSLCommerz validation API); অঙ্ক ও TrxID মেলানো, একই TrxID দুবার নয়; গেটওয়ের গোপন তথ্য এনক্রিপ্টেড; ফেরার ঠিকানা শুধু নিজের host
+- পার্সোনাল ইনবক্সের ফোন: আলাদা টোকেন (sha256 রাখা, একবারই দেখায়, audit log এ ঢাকা); অফিসিয়াল প্রেরক ছাড়া SMS "সন্দেহজনক"; শুরুতে সব হাতে অনুমোদন
+- ⚠ এখন HTTP তে public IP দিয়ে চলে — টোকেন ও পেমেন্টের তথ্য এনক্রিপ্ট না হয়ে যায়; আসল পেমেন্টের আগে ডোমেইন ও HTTPS (ধাপ ১৪ এর আগেই দরকার হলে আগে)
 - ব্যাকআপ encryption key সার্ভারের বাইরে নিরাপদে সংরক্ষণ
