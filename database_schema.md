@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.0 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.1 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -198,7 +198,7 @@ Index: (reseller_id, id), (reseller_id, type, created_at)
 | address | text | |
 | lat, lng | decimal(10,7) null | GPS |
 | kyc_status | varchar(20) | pending / verified / rejected |
-| mobile_verified_at | datetime null | OTP |
+| mobile_verified_at | datetime null | OTP দিয়ে যাচাই (ধাপ ৪); Studio তে মোবাইল বদলালে null হয় |
 | status | varchar(20) | active / suspended / left / free / pending |
 | balance | decimal(12,2) default 0, index | + = বকেয়া, − = অগ্রিম; শুধু `BillingService` বদলায় |
 | connection_date | date | |
@@ -237,6 +237,7 @@ id, customer_id, type (nid_front / nid_back / photo / agreement / other), name, 
 | status | varchar(20) | active / suspended / disabled |
 | suspend_reason | varchar(50) null | due / manual / ... |
 | temp_extend_until | datetime null | অস্থায়ী মেয়াদ (ধাপ ১): এর আগে বকেয়ায় বন্ধ হয় না; বিল দিলে null, না দিলে আবার বন্ধ |
+| expiry_reminded_for | date null | কোন মেয়াদের রিমাইন্ডার SMS গেছে (ধাপ ৪); মেয়াদ বদলালে আবার যায় |
 | last_synced_at | datetime null | রাউটারের সাথে সিঙ্ক |
 
 ### customer_transactions (ledger) ✔
@@ -390,7 +391,7 @@ id, splitter_id, port_no, output_core_id null, customer_service_id null, onu_id 
 ## ৯. Support / Field
 
 ### ticket_categories ✔
-id, name, priority (এই ধরনের নতুন টিকেটের অগ্রাধিকার), sla_hours null (null = অগ্রাধিকারের সময়, সেটিংস থেকে), is_active, sort, timestamps
+id, system_key null unique (ধাপ ৪: `package_change` = পোর্টালের প্যাকেজ বদলের অনুরোধ; এমন ধরন মোছা যায় না), name, priority (এই ধরনের নতুন টিকেটের অগ্রাধিকার), sla_hours null (null = অগ্রাধিকারের সময়, সেটিংস থেকে), is_active, sort, timestamps
 - শুরুর ৭টা ধরন migration এ আসে:
   - high: ইন্টারনেট নেই
   - medium: স্পিড কম, বারবার লাইন কেটে যায়, রাউটার / ONU সমস্যা, অন্যান্য
@@ -430,27 +431,52 @@ id, work_order_id, path, caption
 
 ---
 
-## ১০. Notification
+## ১০. Notification ও পোর্টাল (ধাপ ৪)
 
-### sms_templates
-id, key (bill_reminder / payment_received / expiry_notice / voucher / otp ...), body_bn, body_en, is_active
+### sms_templates ✔
+id, key null unique, name, body, is_active, timestamps
+- key থাকলে অটো SMS: `bill_created`, `payment_received`, `expiry_reminder`, `service_suspended`, `service_reactivated`, `ticket_created`, `ticket_resolved`, `otp` (migration এ আসে; টিকেটের দুটো শুরুতে বন্ধ); key null = নিজের বানানো, বাল্কে ব্যবহারের জন্য
+- লেখায় চলক: {name} {code} {due} {expiry} {package} {amount} {invoice} {receipt} {due_date} {days} {ticket} {otp} {company} {hotline}
+- অটো টেমপ্লেট মোছা যায় না; `otp` বন্ধ করা যায় না
 
-### notification_logs
-id, channel (sms / email / telegram), to, template_key, body, status, provider_response (json), cost, sent_at
+### sms_batches ✔
+id, filters (json — কাস্টমার তালিকার ফিল্টার, বা নম্বরের তালিকা), body, total, sent, failed, status (queued / sending / done / cancelled), created_by null, finished_at, timestamps
 
-### sms_batches (খসড়া — ধাপ ৪)
-id, name, filter (json — এলাকা/প্যাকেজ/বকেয়া), template_key null, body, total, sent, failed, status, created_by
-- `notification_logs` এ যোগ হবে (খসড়া): `batch_id`, `customer_id`, `provider_message_id`, `parts`, `delivered_at`; status: queued / sent / delivered / failed
-- SMS প্রোভাইডারের তথ্য `settings` এ (group `sms`, এনক্রিপ্টেড)
+### notification_logs ✔
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint | |
+| channel | varchar(10) | sms (পরে email) |
+| customer_id | bigint null | nullOnDelete |
+| batch_id | bigint null | → sms_batches |
+| to | varchar(20) | 8801XXXXXXXXX |
+| template_key | varchar(40) null | |
+| body | text | OTP এর কোড `******` দিয়ে ঢাকা |
+| parts | tinyint | কয় ভাগ (বাংলা ৭০/৬৭, ইংরেজি ১৬০/১৫৩) |
+| status | varchar(10) | queued / sent / failed / test (টেস্ট মোড, আসলে যায়নি) |
+| provider, provider_message_id | varchar null | |
+| error | varchar(500) null | |
+| created_by | bigint null | |
+| sent_at, delivered_at | timestamp null | delivered_at প্রোভাইডারের রিপোর্ট পেলে (পরে) |
+index: (status, id), (customer_id, id), (batch_id, status), created_at
+- SMS প্রোভাইডারের তথ্য `settings` এ (group `sms`: driver, sender_id, custom_url, custom_method, custom_success, expiry_reminder_days; `api_key` এনক্রিপ্টেড)
 
-### portal_notices (খসড়া — ধাপ ৪)
-id, title, body, type (notice / marquee), audience (all / branch / area / reseller), audience_id null, starts_at, ends_at, is_active
+### otp_codes ✔
+id, mobile (8801...), purpose (login / verify), customer_id null (cascade), code_hash (HMAC-SHA256, APP_KEY দিয়ে), attempts, expires_at **datetime**, used_at, ip, created_at
+index: (mobile, purpose, id)
+- ৫ মিনিট চলে, ৫ বার ভুল হলে বাতিল; নতুন কোড চাইলে আগেরগুলো used হয়ে যায়
+- `expires_at` ইচ্ছা করে `timestamp` নয়: MariaDB (explicit_defaults_for_timestamp=0) প্রথম NOT NULL timestamp কলামে ON UPDATE বসিয়ে দেয় (migration `230100` এ ঠিক করা)
 
-### media_servers (খসড়া — ধাপ ৪)
-id, name, url, type (movie / ftp / live_tv / other), sort, is_active
+### portal_notices ✔
+id, title, body null, type (notice / marquee), panel (portal / reseller / both), branch_id null, zone_id null, area_id null (সব null = সবাই; জোন/এলাকা দিলে ব্রাঞ্চ নিজে বসে), starts_at null, ends_at null, is_active, created_by null, timestamps
 
-### notifications (Laravel স্ট্যান্ডার্ড — ধাপ ৪)
-প্রতিটা ইউজারের নিজের নোটিফিকেশন আর্কাইভ
+### media_servers ✔
+id, name, url, type (movie / ftp / live_tv / other), note null, sort, is_active, timestamps
+- পুরো কোম্পানির জন্য একটাই তালিকা (ব্রাঞ্চ নেই), তাই শুধু হেড অফিসের ইউজার বদলাতে পারেন
+
+### notifications ✔ (Laravel স্ট্যান্ডার্ড)
+id uuid, type, notifiable (morph — users), data (json: kind, title, body, link), read_at, timestamps
+- প্রতিটা ইউজারের নিজের নোটিফিকেশন (বেল); তৈরি হয় `Notify::user()` দিয়ে, যিনি কাজটা করেছেন তাকে বাদ দিয়ে
 
 ---
 
@@ -639,4 +665,5 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-22 | v0.7 (খসড়া) | ফাইনাল প্ল্যানের নতুন খসড়া টেবিল: `approval_requests`, `login_activities`, `user_scopes`, `reseller_package_rates`, `mfs_devices`, `mfs_inbox_messages`, `sms_batches`, `portal_notices`, `media_servers`, `wallets`, `wallet_transactions`, `settlements`, `vendor_payments`, `product_sales`, `product_sale_items`, `customer_devices`; `customer_services`, `invoices`, `invoice_items`, `tickets`, `notification_logs` এ নতুন কলামের খসড়া। কোনো migration হয়নি। 2FA বাধ্যতামূলক করায় টেবিল বদলায়নি। |
 | 2026-12-23 | v0.9 | ধাপ ২ এর migration: নতুন টেবিল `login_activities`, `user_scopes`; `customers.left_at`। খসড়ার তুলনায়: `login_activities.status` এ `denied` (রোল/প্যানেল মেলেনি বা অ্যাকাউন্ট বন্ধ), `updated_at` নেই; `user_scopes` এ unique। permission `reports.view` (এডমিন, ম্যানেজার, অ্যাকাউন্ট্যান্ট)। রিপোর্টের জন্য আলাদা টেবিল লাগেনি। |
 | 2026-12-23 | v0.8 | ধাপ ১ এর migration: নতুন টেবিল `approval_requests`, `reseller_package_rates`; `invoices.waived`, `customer_services.temp_extend_until`। খসড়ার তুলনায়: `approval_requests.type` এখন শুধু `bill_waiver`, `branch_id` null হতে পারে; লেজারে নতুন টাইপ লাগেনি (`adjustment`)। permission `billing.approve`; settings `billing.waiver_approval_above` (৫০০), `billing.temp_extend_max_days` (৩), `company.form_terms`। |
+| 2026-12-23 | v1.1 | ধাপ ৪ এর migration: নতুন টেবিল `sms_templates` (৮টা অটো টেমপ্লেটসহ), `sms_batches`, `notification_logs`, `otp_codes`, `portal_notices`, `media_servers`, `notifications`; `customer_services.expiry_reminded_for`, `ticket_categories.system_key` (+ "প্যাকেজ পরিবর্তন" ধরন)। খসড়ার তুলনায়: টেমপ্লেটে `body_bn`/`body_en` এর বদলে একটা `body` আর `name`, key null হলে নিজের টেমপ্লেট; `sms_batches` এ `template_key`/`name` নেই, `finished_at` আছে; `notification_logs` এ খসড়ার সব নতুন কলাম, `cost` নেই, status এ `test`; `portal_notices` এ audience এর বদলে `panel` + branch/zone/area; `media_servers.note`। পরে `230100`: `otp_codes.expires_at` timestamp → datetime (MariaDB এর ON UPDATE এর কারণে ভুল কোডের পর ঠিক কোড চলত না)। permission `sms.view`, `sms.send`, `portal.manage`; settings গ্রুপ `sms`, `telegram` এ `daily_summary`, `daily_summary_time`। |
 | 2026-12-23 | v1.0 | ধাপ ৩ এর migration: নতুন টেবিল `ticket_categories` (৭টা শুরুর ধরনসহ), `tickets`, `ticket_comments`, `ticket_attachments`, `ticket_events`। খসড়ার তুলনায়: status এ `assigned` নেই (`assigned_to` থেকেই বোঝা যায়); `tickets` এ branch/zone/area/reseller (কাস্টমার থেকে কপি), `assigned_at`, `created_by`, `sla_breached_at`, `closed_at`, `rating`, `rating_note`, `rated_at`; source এখন phone / office / staff / reseller / portal (`auto` পরে NOC এর সাথে); ধরনে `priority`, `is_active`, `sort`; ফাইল এনক্রিপ্টেড। permission `tickets.view`, `tickets.manage` (ম্যানেজার, সাপোর্ট); settings গ্রুপ `tickets`। |

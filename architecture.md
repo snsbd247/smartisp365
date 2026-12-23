@@ -162,7 +162,8 @@ backend/app/Modules/
 ├── Accounts/      # জার্নাল, হিসাব, আয়-খরচ, ওয়ালেট ও settlement, upstream ও ডেডিকেটেড বিল (ধাপ ৭)
 ├── Hrm/
 ├── Cms/           # Website
-└── Notification/  # Alert, AlertCenter, Telegram (তৈরি); SMS, টেমপ্লেট, পোর্টালের নোটিশ (ধাপ ৪); Email (ধাপ ১৪)
+├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদলের অনুরোধ), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
+└── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); Email (ধাপ ১৪)
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -221,7 +222,7 @@ frontend/src/
 - প্যানেলের ডাটা API: `/api/v1/studio/...`, `/api/v1/staff/...`, `/api/v1/reseller/...`, `/api/v1/customer/...`। প্রতিটি গ্রুপে middleware `panel:<name>` থাকবে, যা লগিন করা ইউজারের রোলের `panel` মিলিয়ে দেখবে। অন্য প্যানেলের ইউজার এলে 403।
 - রোল → প্যানেল ম্যাপ: `roles.panel` কলাম (database_schema.md §১)
 - একজন ইউজার একসাথে একটাই প্যানেলের রোল পাবে, যাতে অ্যাক্সেস পরিষ্কার থাকে।
-- লগিন rate limit: প্রতি IP + ইউজারনেমে ১ মিনিটে ৫ বার। কাস্টমার OTP: ১ মিনিটে ১টি, দিনে সর্বোচ্চ ১০টি।
+- লগিন rate limit: প্রতি IP + ইউজারনেমে ১ মিনিটে ৫ বার। কাস্টমার OTP: একই নম্বরে ১ মিনিটে ১টা, দিনে সর্বোচ্চ ১০টা; কোড ৫ মিনিট চলে, ৫ বার ভুল হলে বাতিল (ধাপ ৪)।
 - লগিন, লগআউট আর ব্যর্থ লগিন সব audit log এ যাবে।
 - Studio তে 2FA চালু থাকলে লগিন দুই ধাপে: `login` → `{two_factor_required: true}` → `POST /api/v1/studio/auth/two-factor {code}` (৫ মিনিটের মধ্যে)। 2FA চালু/বন্ধ: `POST studio/auth/two-factor/setup`, `POST .../confirm`, `DELETE studio/auth/two-factor` (পাসওয়ার্ড লাগে)।
 - পাসওয়ার্ড পরিবর্তন: `PUT /api/v1/{panel}/auth/password` (`current_password`, `password`, `password_confirmation`)। স্টাফ প্যানেলে কমপক্ষে ৮ অক্ষর (অক্ষর + সংখ্যা), কাস্টমারে কমপক্ষে ৬।
@@ -237,7 +238,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা, পাসওয়ার্ড রিসেট বা জোর করে লগআউটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -312,6 +313,28 @@ frontend/src/
 
 - লোগো থাকে `storage/app/private/company` এ, API দিয়ে দেখানো হয় (Windows এ `storage:link` লাগে না)। SVG নেওয়া হয় না।
 - Validation বার্তা বাংলায়: `backend/lang/bn/validation.php`।
+
+### SMS, পোর্টাল ও নোটিফিকেশন API (ধাপ ৪)
+| API | অনুমতি |
+|---|---|
+| `GET studio/sms/logs` (filter: status, template_key, batch_id, customer_id, search, from, to) · `GET studio/sms/summary` (আজ ও এই মাস, অবস্থা ধরে সংখ্যা ও ভাগ; live, driver) · `GET studio/sms/batches` · `GET studio/sms/templates` | `sms.view` |
+| `POST studio/sms/preview` ও `POST studio/sms/send` {mode = customers/numbers/customer, body, filter (কাস্টমার তালিকার ফিল্টার + `due`), numbers, customer_id} · `POST studio/sms/batches/{id}/cancel` | `sms.send` |
+| `GET/PUT studio/sms-settings` · `POST studio/sms-settings/test` · `GET studio/sms-settings/balance` · `POST/PUT/DELETE studio/sms-templates` | `settings.manage` |
+| `PUT studio/telegram/summary` {daily_summary, daily_summary_time, send_now} | `health.manage` |
+| `POST studio/customers/{id}/mobile-otp` · `POST studio/customers/{id}/mobile-verify` {code} | `customers.manage` |
+| `GET/POST/PUT/DELETE studio/portal-notices` · `POST/PUT/DELETE studio/media-servers` | `portal.manage` (সার্ভার শুধু হেড অফিসের ইউজার) |
+| `GET {studio,staff,reseller}/notifications` (meta.unread) · `POST {studio,staff,reseller}/notifications/read` {id?} | নিজের |
+| `GET reseller/notices` | রিসেলার |
+| `GET customer/auth/options` → {otp} · `POST customer/auth/otp` {login} · `POST customer/auth/otp/login` {login, code} | লগিন ছাড়া (`throttle:login`) |
+| `GET customer/home` · `invoices`, `invoices/{id}` · `payments`, `payments/{id}` · `ledger` · `packages` · `POST customer/package-request` · `GET/POST customer/tickets` · `GET customer/tickets/options`, `tickets/{id}` · `POST customer/tickets/{id}/comments`, `/reopen`, `/rating` · `GET customer/ticket-files/{id}` | কাস্টমার, শুধু নিজের |
+
+- **`SmsService::send($to, $body, $meta, now: false)`:** নম্বর ঠিক করে (8801XXXXXXXXX) লগ বানায় → `SendSms` job (`notifications` কিউ)। `now: true` (OTP) সাথে সাথে পাঠায়। টেস্ট মোডে (`log` ড্রাইভার) status `test`। `meta.log_body` দিলে লগে সেই লেখা থাকে (OTP ঢাকতে)
+- **গেটওয়ে:** `Services/Sms/SmsGateway` interface → `LogGateway`, `BulkSmsBdGateway`, `SmsNetBdGateway`, `CustomGateway` (সবাই `HttpGateway` থেকে)। নতুন প্রোভাইডার = নতুন ক্লাস + `SmsSettings::DRIVERS`
+- **`CustomerNotifier`:** অটো SMS এক জায়গায়। `BillingService` (অটো বিল, পেমেন্ট, লাইন বন্ধ/চালু) ও `TicketService` (অভিযোগ গ্রহণ/সমাধান) ডাকে। টেমপ্লেট বন্ধ, মোবাইল নেই, বা কাস্টমার ছেড়ে গেছে হলে কিছু করে না। `CustomerNotifier::muted(fn)` এর ভেতরে SMS যায় না (Excel ইমপোর্ট)
+- **`Notify::user($user, $kind, $title, $body, $link)`:** বেলের নোটিফিকেশন (`PanelNotice`, database channel); যিনি কাজটা করেছেন তাকে পাঠায় না। লিংক প্যানেল অনুযায়ী (Studio/স্টাফ/রিসেলারের টিকেটের পাতা)
+- **বাল্ক:** `SendSmsBatch` সব প্রাপকের লগ আগেই বানিয়ে রাখে, তারপর প্রতিটার জন্য `SendSms`; শেষ হলে বাল্কের সংখ্যা ঠিক করে আর পাঠানো ইউজারকে বেল। বাতিল করলে বাকি `queued` গুলো failed
+- **পোর্টাল:** `panel:customer` গ্রুপে; সব কোয়েরি লগিন করা কাস্টমারের id দিয়ে (BranchScope নয়)। ইনভয়েস/রসিদ Studio এর একই `InvoiceModal`/`ReceiptModal` (`url` prop)। অভিযোগ `TicketService` দিয়েই (source `portal`), `TicketView::detail($ticket, false)` তাই ভেতরের নোট দেখায় না
+- **টেস্টে `Http::fake`:** প্রতিটা fake callback সব রিকোয়েস্টে চলে, শেষ non-null উত্তর জেতে — তাই নিজের URL না হলে `null` ফেরত দিতে হয়
 
 ---
 
@@ -430,13 +453,24 @@ health:check (প্রতি ৫ মিনিট) → Probe মাপে → He
 
 ### জ) টিকেট (ধাপ ৩)
 ```
-টিকেট তৈরি (Studio / রিসেলার; পরে পোর্টাল) → sla_due_at = এখন + সময় (ধরন বা অগ্রাধিকার) → event created
+টিকেট তৈরি (Studio / রিসেলার / পোর্টাল) → sla_due_at = এখন + সময় (ধরন বা অগ্রাধিকার) → event created
    → অ্যাসাইন (মাঠের স্টাফ / অফিস) → স্টাফ অ্যাপ "আজকের কাজ" → কাজ শুরু (in_progress) → কাজ শেষ (resolved, নোট বাধ্যতামূলক)
-   → অফিস রেটিং বসায় → auto_close_days পরে tickets:check নিজে বন্ধ করে (closed)
+   → রেটিং (অফিস বসায়, বা পোর্টালে কাস্টমার নিজে) → auto_close_days পরে tickets:check নিজে বন্ধ করে (closed)
 tickets:check (প্রতি ৫ মিনিট): চলমান টিকেটের sla_due_at পার → sla_breached_at + event
    → AlertCenter::raise("ticket.sla.{id}", বেশি/জরুরি = CRITICAL, বাকি WARNING) → বেল + Telegram
    → সমাধান/বন্ধ হলে, বা নতুন সময় এখনো বাকি থাকলে resolve
-আবার খোলা (Studio / রিসেলার, নোট বাধ্যতামূলক) → রেটিং মুছে যায়, SLA সেই মুহূর্ত থেকে নতুন করে
+আবার খোলা (Studio / রিসেলার / পোর্টাল, নোট বাধ্যতামূলক) → রেটিং মুছে যায়, SLA সেই মুহূর্ত থেকে নতুন করে
+খবর: কাস্টমার/রিসেলার কিছু করলে → যাকে দেওয়া তার বেল; অফিস কিছু করলে → রিসেলারের বেল; কাস্টমারকে SMS (টেমপ্লেট চালু থাকলে)
+```
+
+### ঝ) SMS ও নোটিফিকেশন (ধাপ ৪)
+```
+অটো বিল / পেমেন্ট / লাইন বন্ধ-চালু / টিকেট → CustomerNotifier → টেমপ্লেট + চলক → SmsService::send
+   → notification_logs (queued) → SendSms (notifications কিউ) → গেটওয়ে → sent / failed (টেস্ট মোডে test)
+sms:reminders (রোজ 10:00): মেয়াদ শেষ হবে expiry_reminder_days (৩) দিনের মধ্যে, আর এই মেয়াদের রিমাইন্ডার যায়নি → SMS → expiry_reminded_for = মেয়াদের দিন
+বাল্ক: preview (কতজন, নমুনা) → send → sms_batches + সব লগ queued → SendSmsBatch → প্রতিটা SendSms → done → পাঠানো ইউজারের বেল
+OTP: পোর্টাল/প্রোফাইল → OtpService::send (মিনিটে ১টা, দিনে ১০টা) → hash রাখা, কোড সাথে সাথে SMS (লগে ঢাকা) → verify (৫ মিনিট, ৫ বার)
+telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + Telegram সেট + সময় পার + আজ যায়নি → সারাংশ পাঠায় → daily_summary_sent = আজ
 ```
 
 ---
@@ -460,7 +494,7 @@ tickets:check (প্রতি ৫ মিনিট): চলমান টিক�
 
 ## ৯. Scheduler তালিকা
 
-OS থেকে প্রতি মিনিটে `php artisan schedule:run` চলে (Windows: `deploy/windows/install-scheduler.ps1`, Linux: cron)। তালিকা `backend/routes/console.php` এ। Queue ও এখান থেকেই চলে (`queue:work --stop-when-empty`), তাই কাজ শুরু হতে ১ মিনিট পর্যন্ত লাগতে পারে; ফেজ ৩ এর আগে আলাদা worker লাগবে। `DB_QUEUE_RETRY_AFTER` ৩ ঘণ্টা, যাতে লম্বা কাজ দুবার না চলে।
+OS থেকে প্রতি মিনিটে `php artisan schedule:run` চলে (Windows: `deploy/windows/install-scheduler.ps1`, Linux: cron)। তালিকা `backend/routes/console.php` এ। Queue ও এখান থেকেই চলে (`queue:work --stop-when-empty`), তাই কাজ শুরু হতে ১ মিনিট পর্যন্ত লাগতে পারে; ফেজ ৩ এর আগে আলাদা worker লাগবে। SMS এর worker আলাদা (`--queue=notifications`), যাতে লম্বা ব্যাকআপের পেছনে SMS আটকে না থাকে। `DB_QUEUE_RETRY_AFTER` ৩ ঘণ্টা, যাতে লম্বা কাজ দুবার না চলে।
 
 | কাজ | সময় |
 |---|---|
@@ -468,7 +502,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Backup retention cleanup | প্রতি ব্যাকআপের পর |
 | Backup restore test | সাপ্তাহিক (শুক্রবার 04:00) |
 | Generate invoices + check expiry / suspend (`billing:run`) ✔ | প্রতি ঘণ্টার ৫ মিনিটে |
-| Expiry reminder SMS | দৈনিক 10:00 |
+| মেয়াদ শেষের রিমাইন্ডার SMS (`sms:reminders`) ✔ | দৈনিক 10:00 |
 | Verify pending payments | প্রতি ৫ মিনিট |
 | Router health / online sync | প্রতি ১–৫ মিনিট |
 | OLT/ONU signal poll | প্রতি ১৫ মিনিট |
@@ -476,9 +510,11 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Daily log archive + hash | দৈনিক 01:00 |
 | Server health check | প্রতি ৫ মিনিট |
 | টিকেটের SLA অ্যালার্ট + সমাধান হওয়া টিকেট নিজে বন্ধ (`tickets:check`) ✔ | প্রতি ৫ মিনিট |
+| মালিকের দৈনিক সারাংশ Telegram এ (`telegram:daily-summary`; সেটিংসের সময় পার হলে দিনে একবার, ডিফল্ট 21:00) ✔ | প্রতি ১৫ মিনিট |
+| SMS এর queue worker (`queue:work --queue=notifications --stop-when-empty`) ✔ | প্রতি মিনিট |
 
 ## ১০. Queue তালিকা
-`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup`
+`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup` (এখন চালু: `notifications` — SMS ✔, `backup`, `default`)
 
 ---
 
@@ -490,6 +526,8 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
   - এই রোল 2FA বন্ধ করতে পারে না (409); `UserResource` এ `two_factor_mandatory`
   - রিকভারি: অন্য এডমিন ইউজার পেজ থেকে রিসেট, অথবা সার্ভারে `php artisan user:reset-two-factor <মোবাইল/ইমেইল>` (নিশ্চিত করতে হয়, audit log এ `two_factor_reset`)
 - Rate limiting (login, OTP, payment, public API)
+- OTP (ধাপ ৪): ৬ অঙ্ক, ডাটাবেসে শুধু HMAC hash, ৫ মিনিট, ৫ বার ভুল হলে বাতিল, নতুন কোড চাইলে আগেরটা বাতিল; SMS লগে কোড ঢাকা (******); পোর্টালে নম্বর ঢেকে দেখায়
+- SMS প্রোভাইডারের API key এনক্রিপ্টেড; নিজের URL শুধু http/https
 - ডিভাইস ক্রেডেনশিয়াল, NID, ব্যাকআপ — encrypted
 - Audit log — সব write অপারেশন, লগ সার্চ, রিস্টোর
 - Role-based + branch-based অ্যাক্সেস
