@@ -105,6 +105,7 @@ function RouterCard({ router: r, manage, onOpen }) {
           {r.name}
           <Tag color={r.is_active ? STATUS[r.status] : 'default'}>{t(r.is_active ? `net.status.${r.status}` : 'status.inactive')}</Tag>
           <Tag color={control ? 'blue' : 'gold'}>{t(`net.mode.${r.mode}`)}</Tag>
+          {r.auth === 'radius' && <Tag color="purple">RADIUS</Tag>}
         </Space>
       }
       extra={
@@ -169,13 +170,15 @@ function RouterDrawer({ router, onClose }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { data: options } = useCustomerOptions()
+  const { data: settings } = useQuery({ queryKey: ['studio', 'network-settings'], queryFn: async () => (await api.get('/studio/network/settings')).data.data })
   const isNew = !router.id
+  const noRadius = settings?.radius_installed === false && router.auth !== 'radius'
   const required = [{ required: true, whitespace: true, message: t('login.required') }]
   return (
     <FormDrawer
       size={520}
       title={isNew ? t('net.addRouter') : `${t('common.edit')} — ${router.name}`}
-      initialValues={isNew ? { api_port: 8728, use_ssl: false, ppp_base_profile: 'default', username: 'smartisp' } : router}
+      initialValues={isNew ? { api_port: 8728, use_ssl: false, auth: 'local', ppp_base_profile: 'default', username: 'smartisp' } : router}
       onClose={onClose}
       onSubmit={async (values) => {
         const body = withNulls(values)
@@ -221,6 +224,12 @@ function RouterDrawer({ router, onClose }) {
           <Select allowClear placeholder={t('net.allBranches')} options={options.branches.map((b) => ({ value: b.id, label: b.name }))} />
         </Form.Item>
       )}
+      <Form.Item name="auth" label={t('net.auth')} rules={[{ required: true, message: t('login.required') }]} extra={noRadius && t('net.authNoServer')}>
+        <Select options={['local', 'radius'].map((value) => ({ value, label: t(`net.auths.${value}`), disabled: value === 'radius' && noRadius }))} />
+      </Form.Item>
+      <Form.Item noStyle dependencies={['auth']}>
+        {({ getFieldValue }) => (getFieldValue('auth') ?? 'local') !== (router.auth ?? 'local') && <Alert type="warning" showIcon style={{ marginBottom: 24 }} title={t(`net.authSwitch.${getFieldValue('auth')}`)} />}
+      </Form.Item>
       <Form.Item name="ppp_base_profile" label={t('net.baseProfile')} extra={t('net.baseProfileHelp')}>
         <Input maxLength={100} />
       </Form.Item>
@@ -236,6 +245,9 @@ function RouterDrawer({ router, onClose }) {
           </Form.Item>
         </Col>
       </Row>
+      <Form.Item name="lan_interface" label={t('net.lanInterface')} extra={t('net.lanInterfaceHelp')}>
+        <Input maxLength={100} placeholder="bridge1" />
+      </Form.Item>
       <Form.Item name="notes" label={t('cust.notes')}>
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
@@ -393,6 +405,9 @@ function SettingsDrawer({ onClose }) {
         {({ getFieldValue }) => <Typography.Paragraph type="secondary">{t(`net.suspendHelp.${getFieldValue('suspend_mode') || 'disable'}`)}</Typography.Paragraph>}
       </Form.Item>
       <Form.Item name="mac_lock" label={t('net.macLock')} valuePropName="checked" extra={t('net.macLockHelp')}>
+        <Switch />
+      </Form.Item>
+      <Form.Item name="arp_lock" label={t('net.arpLock')} valuePropName="checked" extra={t('net.arpLockHelp')}>
         <Switch />
       </Form.Item>
       <Form.Item name="default_router_id" label={t('net.defaultRouter')} extra={t('net.defaultRouterHelp')}>

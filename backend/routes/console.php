@@ -36,6 +36,7 @@ Schedule::command('accounts:monthly')->dailyAt('01:30')->withoutOverlapping(60);
 
 // রাউটারের অবস্থা, অনলাইন তালিকা ও ব্যবহার (ধাপ ৮); কত মিনিট পরপর তা সেটিংসে
 Schedule::command('network:poll')->everyMinute()->withoutOverlapping(10);
+Schedule::command('radius:sync')->everyMinute()->withoutOverlapping(10); // RADIUS রাউটার না থাকলে কিছু করে না
 
 // OLT, ONU ও switch (ধাপ ৯); কত মিনিট পরপর তা সেটিংসে
 Schedule::command('devices:poll')->everyMinute()->withoutOverlapping(10);

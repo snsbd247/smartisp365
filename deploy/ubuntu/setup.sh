@@ -5,6 +5,7 @@
 #   CLICKHOUSE=1        বড় নেটওয়ার্কের NAT লগ
 #   TUNNEL_TOKEN=...    Cloudflare Tunnel (Public IP ছাড়াই ডোমেইনে চলবে)
 #   LE_EMAIL=...        Public IP থাকলে Let's Encrypt SSL
+# FreeRADIUS লাগলে প্রথম deploy এর পর: LAN="..." bash deploy/ubuntu/radius.sh
 # শেষে অফিসের পিসি থেকে: DEPLOY_HOST=root@সার্ভার bash deploy/ubuntu/deploy.sh
 set -euo pipefail
 : "${DOMAIN:?DOMAIN দিন}" "${LAN:?LAN দিন}"

@@ -11,6 +11,7 @@ use App\Modules\Network\Jobs\PollRouter;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
+use App\Modules\Network\Services\RadiusServer;
 use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterException;
 use App\Modules\Network\Services\RouterScripts;
@@ -67,7 +68,12 @@ class RouterController extends Controller
         if ($router->isDirty(['host', 'api_port'])) {
             $router->forceFill(['serial' => null, 'status' => 'unknown', 'fail_count' => 0]);
         }
+        $moved = $router->isDirty('auth');
         $router->save();
+        if ($moved && $router->controls()) { // লগিন কোথায় দেখা হবে বদলেছে: সব ইউজার নতুন জায়গায়
+            RouterSync::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->where('router_id', $router->id)->whereIn('connection_type', ['pppoe', 'hotspot']));
+            HotspotVoucher::where('router_id', $router->id)->whereIn('status', HotspotVoucher::USABLE)->update(['sync_status' => 'pending']);
+        }
         if (! $router->is_active) {
             $this->closeSessions($router);
         } elseif ($router->wasChanged()) {
@@ -101,6 +107,9 @@ class RouterController extends Controller
         }
         DB::transaction(function () use ($router) {
             $this->closeSessions($router);
+            foreach (['radcheck', 'radreply', 'radusergroup'] as $table) {
+                DB::table($table)->whereIn('username', DB::table('customer_services')->where('router_id', $router->id)->whereNotNull('username')->select('username'))->delete();
+            }
             DB::table('customer_services')->where('router_id', $router->id)->update(['router_id' => null, 'router_state' => null, 'sync_status' => null, 'sync_error' => null]);
             $router->delete();
         });
@@ -191,7 +200,7 @@ class RouterController extends Controller
 
     public function settings(): JsonResponse
     {
-        return $this->ok(NetworkSettings::all());
+        return $this->ok(NetworkSettings::all() + ['radius_installed' => app(RadiusServer::class)->installed()]);
     }
 
     public function updateSettings(Request $request): JsonResponse
@@ -199,7 +208,7 @@ class RouterController extends Controller
         $router = ['nullable', 'integer', Rule::exists('routers', 'id')->whereNull('deleted_at')];
         $data = $request->validate([
             'poll_minutes' => ['required', 'integer', 'between:1,15'], 'usage_minutes' => ['required', 'integer', 'between:1,60'],
-            'suspend_mode' => ['required', 'in:disable,redirect'], 'mac_lock' => ['required', 'boolean'],
+            'suspend_mode' => ['required', 'in:disable,redirect'], 'mac_lock' => ['required', 'boolean'], 'arp_lock' => ['sometimes', 'boolean'],
             'default_router_id' => $router, 'voucher_online' => ['required', 'boolean'], 'voucher_router_id' => [...$router, 'required_if:voucher_online,true'],
             'server_address' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9.:-]+$/'],
         ], ['voucher_router_id.required_if' => 'কোন রাউটারের Hotspot এ ভাউচার চলবে বাছুন']);
@@ -215,6 +224,9 @@ class RouterController extends Controller
         }
         if (isset($changed['suspend_mode'])) { // এখন যারা বন্ধ তাদের নতুন নিয়মে
             RouterSync::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->where('status', 'suspended'));
+        }
+        if (array_key_exists('arp_lock', $changed)) {
+            RouterSync::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->whereNotNull('mac_address')->where('connection_type', 'static'));
         }
         if (array_key_exists('mac_lock', $changed)) {
             RouterSync::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->whereNotNull('mac_address')->whereIn('connection_type', ['pppoe', 'hotspot']));
@@ -258,6 +270,7 @@ class RouterController extends Controller
             'host' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9.:-]+$/'], 'api_port' => ['required', 'integer', 'between:1,65535'], 'use_ssl' => ['required', 'boolean'],
             'username' => ['required', 'string', 'max:100'], 'password' => [$router ? 'nullable' : 'required', 'string', 'max:200'],
             'ppp_base_profile' => ['nullable', 'string', 'max:100'], 'hotspot_server' => ['nullable', 'string', 'max:100'], 'dhcp_server' => ['nullable', 'string', 'max:100'],
+            'lan_interface' => ['nullable', 'string', 'max:100', 'regex:/^[^"\r\n]+$/'], 'auth' => ['sometimes', 'in:local,radius', fn ($attribute, $value, $fail) => $value === 'radius' && $router?->auth !== 'radius' && ! app(RadiusServer::class)->installed() ? $fail('এই সার্ভারে FreeRADIUS বসানো নেই') : null],
             'is_active' => ['sometimes', 'boolean'], 'notes' => ['nullable', 'string', 'max:500'],
         ], ['host.regex' => 'IP বা হোস্টের নাম দিন']);
         $data['ppp_base_profile'] = ($data['ppp_base_profile'] ?? null) ?: 'default';
@@ -270,7 +283,7 @@ class RouterController extends Controller
 
     public static function row(Router $r): array
     {
-        return $r->only(['id', 'name', 'host', 'api_port', 'use_ssl', 'username', 'mode', 'is_active', 'branch_id', 'ppp_base_profile', 'hotspot_server', 'dhcp_server', 'notes',
+        return $r->only(['id', 'name', 'host', 'api_port', 'use_ssl', 'username', 'mode', 'is_active', 'branch_id', 'auth', 'ppp_base_profile', 'hotspot_server', 'dhcp_server', 'lan_interface', 'notes',
             'status', 'identity', 'model', 'ros_version', 'serial', 'cpu_load', 'uptime', 'online_count', 'last_error']) + [
                 'branch' => $r->branch?->name,
                 'memory_percent' => $r->memory_total ? (int) round(100 * (1 - $r->memory_free / $r->memory_total)) : null,

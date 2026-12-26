@@ -20,8 +20,9 @@ final class RouterScripts
         $service = $router->use_ssl ? 'api-ssl' : 'api';
         $unpaid = NetworkSettings::UNPAID;
         $blocked = NetworkSettings::BLOCKED;
+        $lan = $router->lan_interface ?: 'LAN-INTERFACE';
 
-        return [
+        return array_values(array_filter([
             ['key' => 'user', 'text' => <<<RSC
                 /user group add name=smartisp policy=read,write,api,test,sensitive,!local,!telnet,!ssh,!ftp,!reboot,!policy,!winbox,!password,!web,!sniff,!romon
                 /user add name={$user} group=smartisp address={$server}/32 password="এখানে-পাসওয়ার্ড-দিন"
@@ -46,7 +47,30 @@ final class RouterScripts
             ['key' => 'hotspot', 'text' => <<<RSC
                 /ip hotspot walled-garden ip add action=accept dst-address={$server} comment="sisp: voucher shop"
                 RSC],
-        ];
+            $router->radius() ? ['key' => 'radius', 'text' => self::radius($router, $server)] : null,
+            NetworkSettings::get('arp_lock') ? ['key' => 'arp', 'text' => <<<RSC
+                /ip dhcp-server set [find] add-arp=yes
+                # যে ধরনের interface, শুধু সেটাতেই বসবে
+                /interface ethernet set [find name="{$lan}"] arp=reply-only
+                /interface bridge set [find name="{$lan}"] arp=reply-only
+                /interface vlan set [find name="{$lan}"] arp=reply-only
+                RSC] : null,
+        ]));
+    }
+
+    /** PPPoE তে CHAP বন্ধ: পাসওয়ার্ড NT hash এ রাখা, CHAP এ খোলা পাসওয়ার্ড লাগে */
+    private static function radius(Router $router, string $server): string
+    {
+        $source = filter_var($router->host, FILTER_VALIDATE_IP) ? " src-address={$router->host}" : '';
+
+        return <<<RSC
+            /radius remove [find comment="sisp"]
+            /radius add service=ppp,hotspot address={$server} secret="{$router->radius_secret}"{$source} timeout=3s comment="sisp"
+            /ppp aaa set use-radius=yes accounting=yes interim-update=5m
+            /ppp profile set [find name="{$router->ppp_base_profile}"] only-one=yes
+            /interface pppoe-server server set [find] authentication=mschap2,mschap1,pap
+            /ip hotspot profile set [find] use-radius=yes radius-accounting=yes radius-interim-update=5m
+            RSC;
     }
 
     /** রাউটারের Files → hotspot/login.html এর জায়গায় */

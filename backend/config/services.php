@@ -40,4 +40,11 @@ return [
         'test_gateway' => (bool) env('PAYMENT_TEST_GATEWAY', false),
     ],
 
+    // ফেজ ৩: এই সার্ভারের FreeRADIUS। deploy/ubuntu/radius.sh বসায়; খালি থাকলে RADIUS নেই
+    'radius' => [
+        'host' => env('RADIUS_HOST', '127.0.0.1'),
+        'port' => (int) env('RADIUS_PORT', 1812),
+        'secret' => env('RADIUS_STATUS_SECRET'),
+    ],
+
 ];

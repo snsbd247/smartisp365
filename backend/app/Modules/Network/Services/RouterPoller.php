@@ -14,6 +14,7 @@ use App\Modules\Network\Support\NetworkSettings;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Services\AlertCenter;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -138,14 +139,55 @@ class RouterPoller
                 }
             }
             if (in_array('static', $types, true)) { // ARP তে সাড়া দিচ্ছে = চালু (একই L2 তে থাকলে)
-                foreach ($client->run('/ip/arp/print', ['.proplist' => 'address,mac-address,complete'], ['complete' => 'true']) as $r) {
+                $arp = $client->run('/ip/arp/print', ['.proplist' => 'address,mac-address,complete,dynamic,comment'], ['complete' => 'true']);
+                $locked = array_filter($arp, self::locked(...));
+                $moving = $locked ? $this->moving($router, $client, array_column($locked, 'address')) : [];
+                foreach ($arp as $r) {
                     $ip = $r['address'] ?? '';
+                    if (self::locked($r) && ! isset($moving[$ip])) {
+                        continue;
+                    }
                     $add('static', $ip, 'arp', ['ip' => $ip, 'mac' => $r['mac-address'] ?? null, 'up' => $queues[$ip][0] ?? null, 'down' => $queues[$ip][1] ?? null]);
                 }
             }
         }
 
         return $rows;
+    }
+
+    /** আমাদের বাঁধা ARP সারি ডিভাইস বন্ধ থাকলেও "complete" দেখায় */
+    private static function locked(array $arp): bool
+    {
+        return ($arp['dynamic'] ?? '') !== 'true' && str_starts_with($arp['comment'] ?? '', 'sisp:');
+    }
+
+    /**
+     * বাঁধা IP গুলোর কোনটায় শেষ কয়েক মিনিটে ডাটা চলেছে (queue এর কাউন্টার বেড়েছে)।
+     *
+     * @return array<string, true>
+     */
+    private function moving(Router $router, RouterClient $client, array $ips): array
+    {
+        $wanted = array_flip($ips);
+        $seen = Cache::get($cache = "network.moving:{$router->id}", []);
+        $next = $moving = [];
+        $now = now()->timestamp;
+        $since = $now - max(300, 150 * (int) NetworkSettings::get('poll_minutes'));
+        foreach ($client->run('/queue/simple/print', ['.proplist' => 'target,bytes']) as $q) {
+            $ip = explode('/', $q['target'] ?? '')[0];
+            if (! isset($wanted[$ip])) {
+                continue;
+            }
+            $bytes = array_sum(array_map(intval(...), explode('/', $q['bytes'] ?? '0/0')));
+            [$old, $at] = $seen[$ip] ?? [0, 0];
+            $next[$ip] = [$bytes, $at = $bytes !== $old ? $now : $at];
+            if ($at >= $since) {
+                $moving[$ip] = true;
+            }
+        }
+        Cache::put($cache, $next, 86400);
+
+        return $moving;
     }
 
     /** রাউটারের তালিকা আর ডাটাবেসের খোলা সেশন মেলানো */

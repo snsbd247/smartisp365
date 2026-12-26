@@ -51,7 +51,7 @@ class RouterAudit
             }
         }
         foreach ($services as $key => $s) {
-            if (! isset($secrets[$key]) && $s->router_id === $router->id && $s->status !== 'disabled') {
+            if (! isset($secrets[$key]) && $s->router_id === $router->id && $s->status !== 'disabled' && ! ($s->router_state['radius'] ?? false)) {
                 $rows[] = $this->row('software_only', null, $s);
             }
         }

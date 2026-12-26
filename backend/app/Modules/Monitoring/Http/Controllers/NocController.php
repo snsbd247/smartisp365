@@ -30,7 +30,7 @@ class NocController extends Controller
     use ApiResponse;
 
     /** যে অ্যালার্ট নেটওয়ার্কের — সার্ভারের অ্যালার্ট দেখতে health.view লাগে */
-    private const NETWORK_ALERTS = ['router_offline', 'device_offline', 'port_down', 'pon_down', 'onu_low_signal', 'onu_reboot_failed'];
+    private const NETWORK_ALERTS = ['router_offline', 'radius_down', 'device_offline', 'port_down', 'pon_down', 'onu_low_signal', 'onu_reboot_failed'];
 
     public function __invoke(Request $request, BackupService $backups): JsonResponse
     {

@@ -49,7 +49,7 @@ class RouterSync
             }
         });
         Package::updated(function (Package $p) {
-            if ($p->wasChanged(['download_kbps', 'upload_kbps', 'mikrotik_profile', 'data_limit_mb'])) {
+            if ($p->wasChanged(['download_kbps', 'upload_kbps', 'mikrotik_profile', 'data_limit_mb', 'radius_group'])) {
                 self::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->where('package_id', $p->id));
             }
         });
@@ -137,6 +137,9 @@ class RouterSync
 
     private function removeFrom(Router $router, array $state, int $serviceId): void
     {
+        if ($state['radius'] ?? false) { // রাউটার বন্ধ বা "শুধু দেখা" হলেও আর লগিন করতে পারবে না
+            RadiusStore::forget($state['key']);
+        }
         if (! $router->controls()) {
             return;
         }

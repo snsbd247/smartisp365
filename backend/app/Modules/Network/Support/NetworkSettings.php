@@ -14,6 +14,7 @@ final class NetworkSettings
         'usage_minutes' => 5,         // কত মিনিট পরপর ডাটা ব্যবহারের কাউন্টার
         'suspend_mode' => 'disable',  // disable = লাইন বন্ধ; redirect = কানেক্ট হবে, শুধু "বিল বকেয়া" পেজ
         'mac_lock' => false,          // কানেকশনে MAC দেওয়া থাকলে শুধু ওই ডিভাইস থেকে লগিন
+        'arp_lock' => false,          // Static কানেকশনে IP ও MAC রাউটারের ARP তালিকায় বেঁধে রাখা
         'default_router_id' => null,  // নতুন কানেকশনে রাউটার না বাছলে
         'voucher_online' => false,    // ওয়েবসাইটে Hotspot ভাউচার বিক্রি
         'voucher_router_id' => null,  // লিংকে রাউটার না থাকলে ভাউচার কোন রাউটারের

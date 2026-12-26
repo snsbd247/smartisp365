@@ -47,6 +47,9 @@ export default function ServiceNetwork({ service }) {
           action={manage && <Button size="small" onClick={() => run(() => api.post(`/studio/services/${service.id}/resync`))}>{t('common.retry')}</Button>}
         />
       )}
+      {data.rejected_at && !data.is_online && (
+        <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={<>{t('net.rejected')}: <DateText value={data.rejected_at} /></>} description={t('net.rejectedHelp')} />
+      )}
       <Descriptions
         size="small"
         column={{ xs: 1, md: 2, xl: 3 }}

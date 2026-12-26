@@ -23,11 +23,19 @@ final class MikrotikDriver
 
     private bool $macLock;
 
+    private bool $arpLock;
+
+    /** রাউটারে RADIUS চালু দেখা হয়েছে: ppp / hotspot */
+    private array $radiusReady = [];
+
+    private bool $serverAlive = false;
+
     public function __construct(private Router $router, private RouterClient $client)
     {
         $settings = NetworkSettings::all();
         $this->redirect = $settings['suspend_mode'] === 'redirect';
         $this->macLock = (bool) $settings['mac_lock'];
+        $this->arpLock = (bool) $settings['arp_lock'];
     }
 
     /** @return array{type: string, key: string, ip: ?string} রাউটারে এখন কোন নামে আছে */
@@ -35,6 +43,14 @@ final class MikrotikDriver
     {
         $service->loadMissing('package');
         $on = $service->status === 'active';
+        if (in_array($service->connection_type, ['pppoe', 'hotspot'], true)) {
+            if ($this->router->radius()) {
+                return $this->radius($service, $on);
+            }
+            if ($this->mine($service)['radius'] ?? false) { // RADIUS থেকে রাউটারের নিজের তালিকায় ফেরা
+                RadiusStore::forget($service->router_state['key']);
+            }
+        }
 
         return match ($service->connection_type) {
             'pppoe' => $this->pppoe($service, $on),
@@ -49,6 +65,9 @@ final class MikrotikDriver
     public function remove(array $state, int $serviceId): void
     {
         $key = $state['key'];
+        if ($state['radius'] ?? false) {
+            RadiusStore::forget($key);
+        }
         match ($state['type']) {
             'pppoe' => [$this->delete('/ppp/secret', ['name' => $key]), $this->kick('pppoe', $key)],
             'hotspot' => [$this->delete('/ip/hotspot/user', ['name' => $key]), $this->kick('hotspot', $key)],
@@ -57,6 +76,9 @@ final class MikrotikDriver
         };
         $this->delete('/queue/simple', ['name' => "sisp-{$serviceId}"]);
         $this->addressList($serviceId, null, null);
+        if ($state['arp'] ?? false) {
+            $this->arp($serviceId, null, null);
+        }
     }
 
     /** লাইন কেটে দেওয়া (চালু থাকলে ডিভাইস নিজেই আবার কানেক্ট হয়) */
@@ -83,11 +105,20 @@ final class MikrotikDriver
     {
         $voucher->loadMissing('package');
         if (! in_array($voucher->status, HotspotVoucher::USABLE, true)) {
+            RadiusStore::forget($voucher->code);
             $this->delete('/ip/hotspot/user', ['name' => $voucher->code]);
             $this->kick('hotspot', $voucher->code);
 
             return;
         }
+        if ($this->router->radius()) {
+            $this->requireRadius('hotspot');
+            RadiusStore::voucher($voucher);
+            $this->dropLocal('/ip/hotspot/user', $voucher->code);
+
+            return;
+        }
+        RadiusStore::forget($voucher->code);
         $package = $voucher->package;
         $this->write('/ip/hotspot/user', ['name' => $voucher->code], array_filter([
             'password' => $voucher->code,
@@ -98,6 +129,53 @@ final class MikrotikDriver
             'server' => $this->router->hotspot_server,
             'comment' => "sisp-voucher:{$voucher->id}",
         ], fn ($v) => $v !== null));
+    }
+
+    // ── RADIUS ───────────────────────────────────────────
+
+    /** ইউজার FreeRADIUS এর টেবিলে; রাউটারে একই নামের ইউজার থাকলে RouterOS সেটাই আগে দেখে, তাই সেটা মোছা হয় */
+    private function radius(CustomerService $service, bool $on): array
+    {
+        $type = $service->connection_type;
+        $name = $service->username ?: throw new RouterException('ইউজারনেম নেই');
+        $this->requireRadius($type);
+        if ($profile = trim((string) $service->package->mikrotik_profile)) {
+            $this->profile($type === 'pppoe' ? '/ppp/profile' : '/ip/hotspot/user/profile', $service->package, fn () => []);
+        }
+        $result = RadiusStore::put($service);
+        $this->dropLocal($type === 'pppoe' ? '/ppp/secret' : '/ip/hotspot/user', $name);
+        // প্রথমবার RADIUS এ নেওয়ার সময় চালু লাইন কাটা হয় না; বন্ধ গ্রাহকের লাইন কাটা হয়
+        if ($result['reconnect'] || (! $result['existed'] && ! $on)) {
+            $this->kick($type, $name);
+        }
+
+        return ['type' => $type, 'key' => $name, 'ip' => $service->ip_address, 'profile' => $profile ?: null, 'radius' => true];
+    }
+
+    /** সেটআপ স্ক্রিপ্ট না চালিয়ে RADIUS বাছলে কেউ লগিন করতে পারত না, তাই আগে দেখা */
+    private function requireRadius(string $type): void
+    {
+        $service = $type === 'pppoe' ? 'ppp' : 'hotspot';
+        $this->radiusReady[$service] ??= collect($this->client->run('/radius/print'))->contains(fn ($r) => in_array($service, explode(',', $r['service'] ?? ''), true) && ($r['disabled'] ?? 'false') !== 'true')
+            && ($service === 'ppp'
+                ? (($this->client->run('/ppp/aaa/print')[0]['use-radius'] ?? 'false') === 'true')
+                : (bool) $this->client->run('/ip/hotspot/profile/print', ['.proplist' => '.id'], ['use-radius' => 'true']));
+        if (! $this->radiusReady[$service]) {
+            throw new RouterException('রাউটারে RADIUS চালু নয়। আগে রাউটারের "সেটআপ স্ক্রিপ্ট" থেকে RADIUS অংশটি চালান।');
+        }
+    }
+
+    /** RADIUS সার্ভার সাড়া না দিলে রাউটারের ইউজার মোছা হয় না, না হলে কেউ ঢুকতে পারত না */
+    private function dropLocal(string $path, string $name): void
+    {
+        if (! $this->client->run("{$path}/print", ['.proplist' => '.id'], ['name' => $name])) {
+            return;
+        }
+        $this->serverAlive = $this->serverAlive || app(RadiusServer::class)->alive();
+        if (! $this->serverAlive) {
+            throw new RouterException('RADIUS সার্ভার সাড়া দিচ্ছে না, তাই রাউটারের ইউজার রেখে দেওয়া হলো');
+        }
+        $this->delete($path, ['name' => $name]);
     }
 
     // ── কানেকশনের ধরন ─────────────────────────────────────
@@ -178,8 +256,35 @@ final class MikrotikDriver
             'comment' => $this->comment($service),
         ]);
         $this->addressList($service->id, $ip, $on ? null : ($this->redirect ? NetworkSettings::UNPAID : NetworkSettings::BLOCKED));
+        $mac = $this->arpLock && $service->mac_address ? strtoupper($service->mac_address) : null;
+        if ($mac || ($this->mine($service)['arp'] ?? false)) {
+            $this->arp($service->id, $ip, $mac);
+        }
 
-        return ['type' => 'static', 'key' => $ip, 'ip' => $ip];
+        return ['type' => 'static', 'key' => $ip, 'ip' => $ip, 'arp' => (bool) $mac];
+    }
+
+    /** IP–MAC binding: রাউটার এই IP র উত্তর শুধু এই MAC এ পাঠায়; অন্য ডিভাইস IP টা বসালেও চলে না */
+    private function arp(int $serviceId, ?string $ip, ?string $mac): void
+    {
+        $rows = $this->client->run('/ip/arp/print', ['.proplist' => '.id,address,interface,dynamic,comment'], $ip ? ['address' => $ip] : ['comment' => "sisp:{$serviceId}"]);
+        if (! $mac) {
+            foreach ($rows as $row) {
+                if (($row['comment'] ?? '') === "sisp:{$serviceId}") {
+                    $this->client->run('/ip/arp/remove', ['.id' => $row['.id']]);
+                }
+            }
+
+            return;
+        }
+        $interface = $this->router->lan_interface ?: ($rows[0]['interface'] ?? null)
+            ?: throw new RouterException('IP–MAC বাঁধতে রাউটারের LAN interface লাগবে। রাউটারের ফর্মে লিখুন, অথবা ডিভাইসটি একবার চালু করে আবার চেষ্টা করুন।');
+        foreach ($rows as $row) {
+            if (($row['dynamic'] ?? '') === 'true') { // dynamic সারি বদলানো যায় না
+                $this->client->run('/ip/arp/remove', ['.id' => $row['.id']]);
+            }
+        }
+        $this->write('/ip/arp', ['address' => $ip], ['mac-address' => $mac, 'interface' => $interface, 'comment' => "sisp:{$serviceId}"]);
     }
 
     // ── প্রোফাইল ─────────────────────────────────────────

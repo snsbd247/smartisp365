@@ -117,10 +117,20 @@ class SessionController extends Controller
             'session' => $session ? self::row($session) : null,
             'router' => $router?->only(['id', 'name', 'mode', 'status']),
             'sync_status' => $service->sync_status, 'sync_error' => $service->sync_error, 'last_synced_at' => $service->last_synced_at ? Carbon::parse($service->last_synced_at)->toIso8601String() : null,
+            'rejected_at' => self::rejected($service),
             'usage' => self::daily($service->id, 30),
             'ips' => IpAssignment::where('customer_service_id', $service->id)->latest('id')->limit(20)->get()->map(fn ($i) => $i->only(['id', 'ip_address', 'mac_address', 'source'])
                 + ['from' => $i->assigned_from->toIso8601String(), 'to' => $i->assigned_to?->toIso8601String()]),
         ]);
+    }
+
+    /** শেষ লগিনের চেষ্টা RADIUS ফিরিয়ে দিলে তার সময় (ভুল পাসওয়ার্ড, অন্য ডিভাইস বা বন্ধ কানেকশন) */
+    private static function rejected(CustomerService $service): ?string
+    {
+        $last = ($service->router_state['radius'] ?? false)
+            ? DB::table('radpostauth')->where('username', $service->username)->where('authdate', '>=', now()->subDays(7))->orderByDesc('id')->first(['reply', 'authdate']) : null;
+
+        return $last?->reply === 'Access-Reject' ? Carbon::parse($last->authdate)->toIso8601String() : null;
     }
 
     /** লাইভ গ্রাফের এক বিন্দু (bps), কাস্টমারের দিক থেকে */
