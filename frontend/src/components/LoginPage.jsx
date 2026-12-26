@@ -125,12 +125,14 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <LanguageSwitch />
         </div>
-        {company.logo && (
-          <img src={company.logo} alt="" style={{ display: 'block', margin: '8px auto', maxHeight: 64, maxWidth: 200 }} />
+        {/* লোগো থাকলে শুধু লোগো, না থাকলে শুধু নাম */}
+        {company.logo ? (
+          <img src={company.logo} alt={company.name} style={{ display: 'block', margin: '8px auto 12px', maxHeight: 72, maxWidth: 240 }} />
+        ) : (
+          <Typography.Title level={3} style={{ textAlign: 'center', marginTop: 8, marginBottom: 4 }}>
+            {company.name}
+          </Typography.Title>
         )}
-        <Typography.Title level={3} style={{ textAlign: 'center', marginTop: 8, marginBottom: 4 }}>
-          {company.name}
-        </Typography.Title>
         <Typography.Paragraph type="secondary" style={{ textAlign: 'center' }}>
           {twoFactor ? t('login.twoFactorTitle') : t(title)}
         </Typography.Paragraph>

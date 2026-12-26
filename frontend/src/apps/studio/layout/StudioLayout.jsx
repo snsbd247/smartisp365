@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
+import Brand from '@/components/Brand'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import NotificationBell from '@/components/NotificationBell'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -72,20 +73,7 @@ export default function StudioLayout() {
         breakpoint="lg"
         style={{ overflow: 'auto', height: '100vh', position: 'sticky', top: 0 }}
       >
-        <div
-          style={{
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 700,
-            fontSize: collapsed ? 14 : 18,
-            fontFamily: 'Inter, sans-serif',
-          }}
-        >
-          {collapsed ? 'ISP' : t('app.name')}
-        </div>
+        <Brand collapsed={collapsed} />
         <Menu
           theme="dark"
           mode="inline"

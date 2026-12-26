@@ -240,17 +240,6 @@
   object-fit: contain;
 }
 
-.w-mark {
-  display: grid;
-  flex: 0 0 36px;
-  place-items: center;
-  height: 36px;
-  border-radius: 11px;
-  background: var(--green);
-  color: #fff;
-  font-size: 18px;
-}
-
 .w-links {
   display: flex;
   align-items: center;

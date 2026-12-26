@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import { CloseOutlined, DownOutlined, EnvironmentOutlined, FacebookOutlined, MailOutlined, MenuOutlined, PhoneOutlined, WhatsAppOutlined, WifiOutlined } from '@ant-design/icons'
+import { CloseOutlined, DownOutlined, EnvironmentOutlined, FacebookOutlined, MailOutlined, MenuOutlined, PhoneOutlined, WhatsAppOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import { useCompany } from '@/hooks/useCompany'
@@ -15,16 +15,7 @@ function Brand() {
   const company = useCompany()
   return (
     <Link to="/" className="w-brand">
-      {company.logo ? (
-        <img src={company.logo} alt={company.name} />
-      ) : (
-        <>
-          <span className="w-mark">
-            <WifiOutlined />
-          </span>
-          {company.name}
-        </>
-      )}
+      {company.logo ? <img src={company.logo} alt={company.name} /> : company.name}
     </Link>
   )
 }

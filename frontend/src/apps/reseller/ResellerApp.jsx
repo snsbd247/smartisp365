@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
+import Brand from '@/components/Brand'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import LoginPage from '@/components/LoginPage'
 import NotificationBell from '@/components/NotificationBell'
@@ -74,9 +75,7 @@ function ResellerLayout() {
         width={230}
         style={{ background: '#263238' }}
       >
-        <div style={{ height: 56, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>
-          {collapsed ? <TeamOutlined style={{ fontSize: 20 }} /> : t('reseller.panelName')}
-        </div>
+        <Brand collapsed={collapsed} />
         <Menu
           theme="dark"
           mode="inline"
