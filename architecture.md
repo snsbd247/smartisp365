@@ -98,7 +98,7 @@ http://<host>/smartisp/...
 - নতুন সংস্করণ বসানো (Git Bash, আগে commit করতে হবে): `DEPLOY_HOST=user@server bash deploy/cpanel/deploy.sh`। এতে migration ও RoleSeeder চলে, cache তৈরি হয়; `.env` ও ডাটা বদলায় না
 - frontend এখানে ডোমেইনের গোড়া থেকে চলে (`APP_BASE_PATH=/`); লোকাল build আগের মতো `/smartisp`
 - cron প্রতি মিনিটে `schedule:run` চালায়; কিউ এর কাজও শিডিউলার থেকে চলে
-- `public_html/.htaccess` এ cPanel এর নিজের PHP ব্লক রেখে দেওয়া হয়; `.env`, `.git` এর মতো ফাইল 403
+- `public_html/.htaccess` এ cPanel এর নিজের PHP ব্লক রেখে দেওয়া হয়; `.env`, `.git` এর মতো ফাইল দেখা যায় না (অ্যাপের 404 পাতা আসে)
 - সীমা: rclone না থাকায় Google Drive ব্যাকআপ এখানে এখনো চলে না; MikroTik/OLT এ এই সার্ভারের IP থেকে ঢোকার পথ লাগবে; BTRC লগ সার্ভার এখানে চলবে না
 
 ## ২. লোকাল সার্ভার হার্ডওয়্যার
