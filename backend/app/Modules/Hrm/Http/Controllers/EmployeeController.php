@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Services\Trash;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Core\Support\Panel;
 use App\Modules\Hrm\Models\Department;
@@ -20,8 +21,11 @@ use App\Modules\Hrm\Support\HrmSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Studio → HRM → কর্মচারী, বিভাগ/পদ, ছুটির ধরন ও নিয়ম (`hrm.view` / `hrm.manage`; বেতনের ঘরে `payroll.*`) */
 class EmployeeController extends Controller
@@ -96,10 +100,49 @@ class EmployeeController extends Controller
     public function destroy(Employee $employee): JsonResponse
     {
         abort_if(Payslip::where('employee_id', $employee->id)->exists() || $employee->advances()->exists(), 409, 'বেতন বা অগ্রিমের হিসাব আছে, মোছা যায় না; চাকরি ছাড়ার তারিখ বসান');
-        $employee->forceFill(['user_id' => null, 'code' => null, 'device_user_id' => null])->saveQuietly();
-        $employee->delete();
+        DB::transaction(function () use ($employee) {
+            Trash::put($employee);
+            $employee->forceFill(['user_id' => null, 'code' => null, 'device_user_id' => null])->saveQuietly();
+            $employee->delete();
+        });
 
         return $this->ok(null, 'মুছে ফেলা হয়েছে');
+    }
+
+    /** আইডি কার্ড ও তালিকার ছবি; পাবলিক ফোল্ডারে নয়, লগিন করা HRM ইউজারই দেখে */
+    public function photo(Employee $employee): StreamedResponse
+    {
+        abort_unless($employee->photo && Storage::disk('local')->exists("hrm/photos/{$employee->photo}"), 404);
+
+        return Storage::disk('local')->response("hrm/photos/{$employee->photo}", null, ['Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function storePhoto(Request $request, Employee $employee): JsonResponse
+    {
+        $file = $request->validate(['photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072']])['photo'];
+        $old = $employee->photo;
+        $name = Str::random(32).'.'.$file->extension(); // প্রতিবার নতুন নাম, তাই ব্রাউজারে পুরোনো ছবি আটকে থাকে না
+        $file->storeAs('hrm/photos', $name, 'local');
+        $employee->update(['photo' => $name]);
+        $this->dropPhoto($old);
+
+        return $this->ok(['photo' => $name], 'ছবি সংরক্ষণ হয়েছে');
+    }
+
+    public function destroyPhoto(Employee $employee): JsonResponse
+    {
+        $old = $employee->photo;
+        $employee->update(['photo' => null]);
+        $this->dropPhoto($old);
+
+        return $this->ok(null, 'ছবি মুছে ফেলা হয়েছে');
+    }
+
+    private function dropPhoto(?string $name): void
+    {
+        if ($name) {
+            Storage::disk('local')->delete("hrm/photos/{$name}");
+        }
     }
 
     public function statement(Request $request, Employee $employee, PayrollService $payroll): JsonResponse

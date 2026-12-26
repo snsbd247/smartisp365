@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Space, Switch, Table, Tag } from 'antd'
+import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Space, Switch, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 
 const KEY = ['studio', 'locations']
@@ -120,7 +121,8 @@ export default function Locations() {
               style={{ maxWidth: 320, marginBottom: 16 }}
               onChange={(e) => setText(e.target.value)}
             />
-            <Table
+            <ListTable
+              name="locations"
               size="middle"
               scroll={{ x: 'max-content' }}
               loading={isLoading}

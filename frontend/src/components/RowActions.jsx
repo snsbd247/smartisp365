@@ -12,18 +12,33 @@ const stop = (e) => e.stopPropagation()
  *
  * onView / onEdit / onPrint : ফাংশন
  * toggle = { active, name, url } বা { …, request(active) } : বন্ধ করার আগে জিজ্ঞেস করে; help = বন্ধ করলে কী হবে
- * remove = { title, content, url } বা { …, request } : সবসময় জিজ্ঞেস করে
+ * remove = { title, content, url } বা { …, request } : সবসময় জিজ্ঞেস করে; মোছা জিনিস রিসাইকেল বিনে যায়, না গেলে forever
  * children : নিজের বিশেষ বাটন (সবার আগে) · more : মেনুর আইটেম [{ key, label, onClick, danger, icon }]
  */
 export default function RowActions({ onView, onEdit, onPrint, toggle, remove, more, children }) {
   const { t } = useTranslation()
   const { run, confirm } = useAction()
-  const items = (more ?? []).filter(Boolean)
+  const items = (more || []).filter(Boolean)
 
   function flip() {
     const request = () => (toggle.request ? toggle.request(!toggle.active) : api.put(toggle.url, { active: !toggle.active }))
     if (!toggle.active) return run(request)
     confirm({ title: t('common.disableAsk', { name: toggle.name }), content: toggle.help, okText: t('common.disable'), request })
+  }
+
+  function askRemove() {
+    const { content, forever, url, ...rest } = remove
+    confirm({
+      okText: t('common.delete'),
+      request: () => api.delete(url),
+      ...rest,
+      content: (
+        <>
+          {content && <p style={{ marginTop: 0 }}>{content}</p>}
+          {t(forever ? 'common.cannotUndo' : 'trash.note')}
+        </>
+      ),
+    })
   }
 
   const icon = (key, label, Icon, onClick, props) => (
@@ -41,8 +56,7 @@ export default function RowActions({ onView, onEdit, onPrint, toggle, remove, mo
         {onEdit && icon('edit', t('common.edit'), EditOutlined, onEdit)}
         {onPrint && icon('print', t('common.print'), PrinterOutlined, onPrint)}
         {toggle && icon('toggle', t(toggle.active ? 'common.disable' : 'common.enable'), toggle.active ? StopOutlined : CheckCircleOutlined, flip, toggle.active ? undefined : { style: { color: '#389E0D' } })}
-        {remove &&
-          icon('delete', t('common.delete'), DeleteOutlined, () => confirm({ content: t('common.cannotUndo'), okText: t('common.delete'), request: () => api.delete(remove.url), ...remove }), { danger: true })}
+        {remove && icon('delete', t('common.delete'), DeleteOutlined, askRemove, { danger: true })}
         {items.length > 0 && (
           <Dropdown trigger={['click']} menu={{ items }}>
             <Button size="small" type="text" icon={<MoreOutlined />} aria-label={t('cust.more')} />

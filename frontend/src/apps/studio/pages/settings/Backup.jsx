@@ -11,6 +11,7 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import { API_ORIGIN } from '@/config'
 import { BACKUPS_KEY, useBackupStatus } from '@/hooks/useBackupStatus'
+import { useFilters } from '@/hooks/useFilters'
 import { formatBytes } from '@/utils/formatBytes'
 
 const STATUS_COLORS = { running: 'processing', success: 'success', failed: 'error', deleted: 'default' }
@@ -21,7 +22,7 @@ export default function Backup() {
   const { can, user } = useAuth()
   const { message } = App.useApp()
   const queryClient = useQueryClient()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('backups')
   const [keyAction, setKeyAction] = useState(null) // create / reveal
   const { data: status, error } = useBackupStatus()
 
@@ -118,6 +119,7 @@ export default function Backup() {
         url="/studio/backups"
         queryKey={[...BACKUPS_KEY, 'list', status.running, status.last_success_at]}
         filters={filters}
+        view={view}
         columns={columns}
         expandable={{
           rowExpandable: (r) => !!(r.error || r.upload_error),
@@ -133,6 +135,7 @@ export default function Backup() {
               allowClear
               placeholder={t('common.type')}
               style={{ width: 150 }}
+              value={filters.type}
               onChange={(type) => setFilters((f) => ({ ...f, type }))}
               options={['database', 'files'].map((value) => ({ value, label: t(`backup.types.${value}`) }))}
             />
@@ -140,7 +143,8 @@ export default function Backup() {
               allowClear
               placeholder={t('common.status')}
               style={{ width: 150 }}
-              onChange={(value) => setFilters((f) => ({ ...f, status: value }))}
+              value={filters.status}
+              onChange={(status) => setFilters((f) => ({ ...f, status }))}
               options={Object.keys(STATUS_COLORS).map((value) => ({ value, label: t(`backup.statuses.${value}`) }))}
             />
           </>

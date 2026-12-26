@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { Button, Divider, Form, InputNumber } from 'antd'
+import { Button, Form, InputNumber } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
-import DateText from '@/components/DateText'
 import PrintModal from '@/components/PrintModal'
-import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
-import PrintRows from './PrintRows'
+import { InvoiceBody } from './documents'
 import ReasonDrawer from './ReasonDrawer'
+import ShareButton from './ShareButton'
 
 // বিলের বিস্তারিত: প্রিন্ট, মওকুফ (বড় অঙ্কে অনুমোদন), বাতিল। url দিলে সেখান থেকে (কাস্টমার পোর্টাল — শুধু দেখা ও প্রিন্ট)
 export default function InvoiceModal({ id, url, start = null, autoPrint, onClose }) {
@@ -56,53 +55,22 @@ export default function InvoiceModal({ id, url, start = null, autoPrint, onClose
       error={error}
       onClose={onClose}
       extra={
-        open && [
-          inv.paid === 0 && (
+        !url && inv && inv.status !== 'cancelled' && [
+          <ShareButton key="share" type="invoice" id={id} />,
+          open && inv.paid === 0 && (
             <Button key="cancel" danger onClick={() => setAction('cancel')}>
               {t('bill.cancelInvoice')}
             </Button>
           ),
-          <Button key="waive" onClick={() => setAction('waive')}>
-            {t('bill.waiveInvoice')}
-          </Button>,
+          open && (
+            <Button key="waive" onClick={() => setAction('waive')}>
+              {t('bill.waiveInvoice')}
+            </Button>
+          ),
         ]
       }
     >
-      {inv && (
-        <>
-          <PrintRows
-            rows={[
-              [t('bill.invoiceNo'), inv.number, true],
-              [t('bill.invoiceDate'), <DateText key="c" value={inv.created_at} withTime={false} />],
-              [t('bill.dueDate'), <DateText key="d" value={inv.due_date} withTime={false} />],
-              [t('menu.customers'), `${inv.customer.name} (${inv.customer.code})`],
-              [t('login.mobile'), inv.customer.mobile],
-              [t('portal.address'), inv.customer.address],
-              [t('common.status'), <StatusTag key="s" status={inv.status} />],
-              [t('cust.notes'), inv.note],
-            ]}
-          />
-          <Divider style={{ margin: '8px 0' }} />
-          <PrintRows rows={inv.items.map((i) => [i.description, money(i.amount)])} />
-          <Divider style={{ margin: '8px 0' }} />
-          <PrintRows
-            rows={[
-              [t('bill.subtotal'), inv.total !== inv.subtotal && money(inv.subtotal)],
-              [t('bill.discount'), inv.discount > 0 && `- ${money(inv.discount)}`],
-              [t('bill.waived'), inv.waived > 0 && `- ${money(inv.waived)}`],
-              ['VAT', inv.vat > 0 && money(inv.vat)],
-              [t('bill.total'), money(inv.total), true],
-              ...inv.payments.map((p, i) => [
-                <span key={p.id + i}>
-                  {t('bill.paid')} · {p.receipt_no} · <DateText value={p.paid_at} withTime={false} />
-                </span>,
-                money(p.amount),
-              ]),
-              [t('bill.due'), money(inv.due), true],
-            ]}
-          />
-        </>
-      )}
+      {inv && <InvoiceBody inv={inv} />}
     </PrintModal>
   )
 }

@@ -36,6 +36,8 @@ html[data-theme='dark'] .print-modal a {
 /* রসিদ/বিল প্রিন্ট: পেছনের পেজ বাদ, শুধু .print-area */
 @media print {
   body:has(.print-area) #root,
+  body:has(.print-area) .ant-drawer,
+  body:has(.print-area) .ant-popover,
   .ant-modal-mask,
   .ant-message,
   .print-modal .ant-modal-header,
@@ -137,6 +139,41 @@ html[data-theme='dark'] .print-modal a {
   }
 }
 
+/* পুরো তালিকার প্রিন্ট (components/table/ListSheet): চওড়া কাগজ; লিংক ও বাটন সাধারণ লেখার মতো */
+.list-sheet {
+  page: list-sheet;
+  overflow-x: auto;
+}
+
+.list-sheet .print-table {
+  font-size: 12px;
+}
+
+.list-sheet .print-table th.num {
+  text-align: right;
+}
+
+.list-sheet a,
+.list-sheet .ant-btn {
+  height: auto;
+  padding: 0;
+  border: 0;
+  color: inherit !important;
+  white-space: normal;
+  text-align: inherit;
+}
+
+@page list-sheet {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  .list-sheet {
+    overflow: visible;
+  }
+}
+
 /* স্ক্রল নোটিশ (পোর্টাল ও রিসেলার, components/NoticeBoard) */
 .notice-marquee {
   overflow: hidden;
@@ -178,5 +215,235 @@ html[data-theme='dark'] .print-modal a {
 
   .row-actions.ant-table-cell::after {
     display: none !important;
+  }
+}
+
+/* কাগজের মাথা (components/PrintHeader) */
+.print-head {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.print-head img {
+  max-height: 48px;
+  max-width: 100%;
+  margin-bottom: 4px;
+}
+
+.print-head-name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.print-rows {
+  margin: 12px 0;
+}
+
+.print-rows > div {
+  padding: 4px 0;
+}
+
+.bulk-title {
+  text-align: center;
+  font-weight: 700;
+}
+
+/* একসাথে অনেক বিল/রসিদ (billing/BulkPrint): এক পাতায় ১, ২ বা ৪টা */
+.bulk-page {
+  display: grid;
+  gap: 6mm;
+}
+
+.bulk-page-4 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.bulk-doc {
+  min-width: 0;
+  padding: 12px;
+  border: 1px dashed #bfbfbf;
+}
+
+.bulk-page + .bulk-page {
+  margin-top: 6mm;
+}
+
+.bulk-page-2 .bulk-doc {
+  font-size: 12px;
+}
+
+.bulk-page-4 .bulk-doc {
+  font-size: 10px;
+}
+
+.bulk-page-2 .print-head,
+.bulk-page-4 .print-head {
+  margin-bottom: 4px;
+}
+
+.bulk-page-2 .print-head img,
+.bulk-page-4 .print-head img {
+  max-height: 32px;
+}
+
+.bulk-page-2 .print-head-name,
+.bulk-page-4 .print-head-name {
+  font-size: 14px;
+}
+
+.bulk-page-2 .bulk-doc .ant-divider,
+.bulk-page-4 .bulk-doc .ant-divider {
+  margin: 3px 0 !important;
+}
+
+.bulk-page-2 .print-rows,
+.bulk-page-4 .print-rows {
+  margin: 4px 0;
+}
+
+.bulk-page-2 .print-rows > div,
+.bulk-page-4 .print-rows > div {
+  padding: 1px 0;
+}
+
+/* কর্মচারীর আইডি কার্ড (hrm/IdCards): ৫৪ × ৮৬ মিমি */
+.id-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6mm;
+}
+
+.id-pair {
+  display: flex;
+  break-inside: avoid;
+}
+
+.id-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 54mm;
+  height: 86mm;
+  border: 0.3mm solid #90a4ae;
+  overflow: hidden;
+  text-align: center;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  color: #212121;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.id-back {
+  border-left-style: dashed;
+}
+
+.id-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 13mm;
+  padding: 1.5mm 3mm;
+  box-sizing: border-box;
+}
+
+.id-top img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.id-photo {
+  width: 24mm;
+  height: 29mm;
+  object-fit: cover;
+  border: 0.5mm solid #1565c0;
+  border-radius: 1.5mm;
+}
+
+.id-name {
+  margin-top: 1.5mm;
+  padding: 0 2mm;
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.id-role {
+  color: #1565c0;
+  font-weight: 600;
+}
+
+.id-card table {
+  margin: 1mm auto 0;
+  font-size: 7.5pt;
+  text-align: left;
+}
+
+.id-card td {
+  padding: 0 1mm;
+  vertical-align: top;
+}
+
+.id-card td:first-child {
+  color: #607d8b;
+}
+
+.id-band {
+  width: 100%;
+  margin-top: auto;
+  padding: 1.2mm 2mm;
+  box-sizing: border-box;
+  color: #fff;
+  background: #1565c0;
+  font-size: 8pt;
+  font-weight: 600;
+}
+
+.id-back .id-band {
+  margin: 0 0 4mm;
+}
+
+.id-back p {
+  margin: 0 3mm 2mm;
+}
+
+.id-back > div:not(.id-band, .id-sign) {
+  padding: 0 3mm;
+}
+
+.id-sign {
+  margin: auto 0 4mm;
+  padding-top: 0.8mm;
+  width: 34mm;
+  border-top: 0.3mm solid #607d8b;
+  font-size: 7pt;
+}
+
+@media print {
+  .bulk-page {
+    break-after: page;
+    align-content: start;
+  }
+
+  .bulk-page:last-child {
+    break-after: auto;
+  }
+
+  .bulk-page + .bulk-page {
+    margin-top: 0;
+  }
+
+  .bulk-page-1 .bulk-doc {
+    border: 0;
+  }
+
+  /* A4 এর অর্ধেক; লেখা বেশি হলে নিজে থেকে বড় হয় */
+  .bulk-page-2 .bulk-doc,
+  .bulk-page-4 .bulk-doc {
+    min-height: 124mm;
+    box-sizing: border-box;
+    break-inside: avoid;
   }
 }

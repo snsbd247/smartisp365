@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Alert, App, Button, Card, DatePicker, Input, Result, Select, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, DatePicker, Input, Result, Select, Tabs, Tag, Typography } from 'antd'
 import { LogoutOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +7,9 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import ListTable from '@/components/table/ListTable'
+import { useFilters } from '@/hooks/useFilters'
+import { rangeOf } from '@/utils/range'
 import LoginStatusTag from '../../components/LoginStatusTag'
 
 const KEY = ['studio', 'security']
@@ -106,7 +108,9 @@ function OnlineUsers() {
           {t('common.refresh')}
         </Button>
       </div>
-      <Table
+      <ListTable
+        title={t('security.tabOnline')}
+        name="sessions"
         rowKey="key"
         size="middle"
         scroll={{ x: 'max-content' }}
@@ -122,7 +126,7 @@ function OnlineUsers() {
 
 function LoginHistory() {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('logins')
   const set = (name) => (value) => setFilters((f) => ({ ...f, [name]: value }))
 
   const columns = [
@@ -153,14 +157,16 @@ function LoginHistory() {
         url="/studio/login-activities"
         queryKey={[...KEY, 'logins']}
         filters={filters}
+        view={view}
         columns={columns}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('security.search')} style={{ width: 240 }} onSearch={set('search')} />
+            <Input.Search allowClear placeholder={t('security.search')} style={{ width: 240 }} defaultValue={filters.search} onSearch={set('search')} />
             <Select
               allowClear
               placeholder={t('security.result')}
               style={{ width: 170 }}
+              value={filters.status}
               onChange={set('status')}
               options={LOGIN_STATUSES.map((value) => ({ value, label: t(`security.statuses.${value}`) }))}
             />
@@ -168,11 +174,13 @@ function LoginHistory() {
               allowClear
               placeholder={t('users.panel')}
               style={{ width: 170 }}
+              value={filters.panel}
               onChange={set('panel')}
               options={['studio', 'staff', 'reseller', 'portal'].map((value) => ({ value, label: t(`panels.${value}`) }))}
             />
             <DatePicker.RangePicker
               format="DD-MM-YYYY"
+              value={rangeOf(filters)}
               onChange={(range) =>
                 setFilters((f) => ({ ...f, from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') }))
               }

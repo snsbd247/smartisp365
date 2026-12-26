@@ -143,6 +143,8 @@ export const menuTree = [
       { key: '/studio/settings/backup', label: 'menu.backup', phase: 1, perm: 'backup.view' },
       { key: '/studio/settings/health', label: 'menu.health', phase: 1, perm: 'health.view' },
       { key: '/studio/settings/audit-log', label: 'menu.auditLog', phase: 1, perm: 'audit.view' },
+      // যে যেটা মুছতে পারে সে সেটা এখানে দেখে (backend Trash::TYPES)
+      { key: '/studio/settings/trash', label: 'menu.trash', phase: 10, perm: ['customers.manage', 'packages.manage', 'users.manage', 'branches.manage', 'network.manage', 'inventory.manage', 'gis.manage', 'accounts.manage', 'hrm.manage', 'cms.manage', 'portal.manage', 'settings.manage'] },
     ],
   },
 ]

@@ -8,6 +8,7 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
 import CustomerCell from '../billing/CustomerCell'
 import { InvDrawer, ServiceField, WarehouseField } from './shared'
@@ -264,7 +265,7 @@ export function DeviceStatus({ device }) {
 export default function Devices() {
   const { t } = useTranslation()
   const { data: options } = useInventoryOptions()
-  const [filters, setFilters] = useState({ status: 'installed' })
+  const [filters, setFilters, view] = useFilters('devices', { status: 'installed' })
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   return (
     <>
@@ -273,6 +274,7 @@ export default function Devices() {
         url="/studio/inventory/devices"
         queryKey={['studio', 'inventory-devices']}
         filters={filters}
+        view={view}
         columns={[
           { title: t('menu.customers'), dataIndex: 'customer', render: (c) => <><CustomerCell customer={c} />{c?.status === 'left' && <Tag color="red">{t('status.left')}</Tag>}</> },
           { title: t('inv.device'), key: 'device', render: (_, d) => <DeviceCell device={d} /> },
@@ -284,7 +286,7 @@ export default function Devices() {
         ]}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('inv.searchDevice')} style={{ width: 240 }} onSearch={(v) => set({ search: v.trim() })} />
+            <Input.Search allowClear placeholder={t('inv.searchDevice')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             <Select
               allowClear
               placeholder={t('common.status')}
@@ -297,6 +299,7 @@ export default function Devices() {
               allowClear
               placeholder={t('inv.terms')}
               style={{ width: 150 }}
+              value={filters.ownership}
               onChange={(ownership) => set({ ownership })}
               options={['free', 'rent', 'sold'].map((value) => ({ value, label: t(`inv.ownerships.${value}`) }))}
             />
@@ -305,6 +308,7 @@ export default function Devices() {
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('inv.product')}
               style={{ width: 190 }}
+              value={filters.product_id}
               onChange={(product_id) => set({ product_id })}
               options={(options?.products ?? []).filter((p) => p.track_serial).map((p) => ({ value: p.id, label: p.name }))}
             />

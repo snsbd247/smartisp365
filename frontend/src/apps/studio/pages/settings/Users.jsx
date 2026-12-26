@@ -11,7 +11,9 @@ import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
+import { bulkToggle } from '@/components/table/bulkToggle'
 import RolePermissions from './RolePermissions'
 import { useSearchParams } from 'react-router-dom'
 
@@ -58,7 +60,7 @@ function UserTable({ options, onEdit }) {
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const [params] = useSearchParams() // ?q= রিসেলারের তালিকা থেকে
-  const [filters, setFilters] = useState({ search: params.get('q') || undefined })
+  const [filters, setFilters, view] = useFilters(params.get('q') ? null : 'users', { search: params.get('q') || undefined })
   const [resetUser, setResetUser] = useState(null)
   const set = (name) => (value) => setFilters((f) => ({ ...f, [name]: value }))
 
@@ -185,6 +187,8 @@ function UserTable({ options, onEdit }) {
         url="/studio/users"
         queryKey={[...KEY, 'list']}
         filters={filters}
+        view={view}
+        bulk={can('users.manage') && bulkToggle(t, (u, active) => api.put(`/studio/users/${u.id}/status`, { active }), (u) => u.status === 'active', t('users.statusHelp'), (u) => !u.is_self)}
         columns={columns}
         toolbar={
           <>
@@ -193,6 +197,7 @@ function UserTable({ options, onEdit }) {
               allowClear
               placeholder={t('users.panel')}
               style={{ width: 150 }}
+              value={filters.panel}
               onChange={set('panel')}
               options={['studio', 'staff', 'reseller'].map((value) => ({ value, label: t(`panels.${value}`) }))}
             />
@@ -200,6 +205,7 @@ function UserTable({ options, onEdit }) {
               allowClear
               placeholder={t('profile.role')}
               style={{ width: 160 }}
+              value={filters.role}
               onChange={set('role')}
               options={options?.roles.map(({ name }) => ({ value: name, label: t(`roles.${name}`, name) }))}
             />
@@ -208,6 +214,7 @@ function UserTable({ options, onEdit }) {
                 allowClear
                 placeholder={t('profile.branch')}
                 style={{ width: 180 }}
+                value={filters.branch_id}
                 onChange={set('branch_id')}
                 options={options.branches.map((b) => ({ value: b.id, label: b.name }))}
               />
@@ -216,6 +223,7 @@ function UserTable({ options, onEdit }) {
               allowClear
               placeholder={t('common.status')}
               style={{ width: 130 }}
+              value={filters.status}
               onChange={set('status')}
               options={['active', 'inactive'].map((value) => ({ value, label: t(`status.${value}`) }))}
             />

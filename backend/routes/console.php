@@ -48,6 +48,7 @@ Schedule::command('logs:archive')->dailyAt('00:20')->withoutOverlapping(600);
 Schedule::command('logs:verify')->weeklyOn(6, '05:00')->withoutOverlapping(600);
 
 // NOC এর ২৪ ঘণ্টার গ্রাফ (ধাপ ১১)
+Schedule::command('trash:prune')->dailyAt('03:10')->withoutOverlapping(60);
 Schedule::command('noc:sample')->everyFiveMinutes()->withoutOverlapping(10);
 
 // আলাদা queue worker না থাকলে এগুলোই কাজ চালায়; শেষে রাখা, কারণ কাজ শেষ না হওয়া পর্যন্ত আটকে থাকে।

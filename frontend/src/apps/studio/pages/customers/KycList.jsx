@@ -1,11 +1,12 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input, Select } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import CustomerActions from './CustomerActions'
 import { KYC_STATUSES } from './constants'
@@ -13,7 +14,8 @@ import { KYC_STATUSES } from './constants'
 // Studio → KYC যাচাই: কাগজ দেখা ও যাচাই কাস্টমারের প্রোফাইলে হয়
 export default function KycList() {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({ kyc_status: 'pending' })
+  const { can } = useAuth()
+  const [filters, setFilters, view] = useFilters('kyc', { kyc_status: 'pending' })
   const link = (text, c) => <Link to={`/studio/customers/${c.id}`}>{text}</Link>
 
   return (
@@ -23,6 +25,8 @@ export default function KycList() {
         url="/studio/customers"
         queryKey={['studio', 'customers', 'kyc']}
         filters={filters}
+        view={view}
+        canExport={can('customers.manage')}
         toolbar={
           <>
             <Select
@@ -31,7 +35,7 @@ export default function KycList() {
               onChange={(kyc_status) => setFilters((f) => ({ ...f, kyc_status }))}
               options={KYC_STATUSES.map((value) => ({ value, label: t(`cust.kycStatus.${value}`) }))}
             />
-            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 320 }} onSearch={(search) => setFilters((f) => ({ ...f, search }))} />
+            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 320 }} defaultValue={filters.search} onSearch={(search) => setFilters((f) => ({ ...f, search }))} />
           </>
         }
         columns={[

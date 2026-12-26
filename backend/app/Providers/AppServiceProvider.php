@@ -9,6 +9,7 @@ use App\Modules\Btrc\Services\Store\LogStore;
 use App\Modules\Btrc\Support\BtrcSettings;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\LoginRecorder;
+use App\Modules\Core\Services\Trash;
 use App\Modules\Network\Services\RouterSync;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
         AutoPoster::listen(); // টাকা ও মালের লেনদেন থেকে জার্নাল (architecture.md §৭ ট)
         RouterSync::listen(); // কানেকশন বদলালে রাউটারে পাঠানো (architecture.md §৭ ঠ)
+        Trash::listen(); // মোছা জিনিস রিসাইকেল বিনে
 
         $tooMany = fn () => response()->json([
             'success' => false,

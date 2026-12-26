@@ -8,8 +8,10 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import PrintDoc from '@/components/PrintDoc'
 import RowActions from '@/components/RowActions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import { EntryLines } from './JournalEntry'
 import { Sub } from './shared'
 import { accountGroups, DAY, ENTRY_TYPES, rangePresets, useAccountOptions } from './utils'
@@ -21,7 +23,7 @@ export default function Journal() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { data: options } = useAccountOptions()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('journal')
   const [creating, setCreating] = useState(false)
   const [open, setOpen] = useState(null) // { type: view / print, entry }
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
@@ -41,20 +43,22 @@ export default function Journal() {
         url="/studio/accounts/journal"
         queryKey={['studio', 'journal']}
         filters={filters}
+        view={view}
         expandable={{ expandedRowRender: (e) => <EntryLines lines={e.lines} />, expandRowByClick: true }}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('acc.searchEntry')} style={{ width: 230 }} onSearch={(v) => set({ search: v.trim() })} />
-            <Select allowClear placeholder={t('common.type')} style={{ width: 170 }} onChange={(type) => set({ type })} options={ENTRY_TYPES.map((value) => ({ value, label: t(`acc.entryTypes.${value}`) }))} />
+            <Input.Search allowClear placeholder={t('acc.searchEntry')} style={{ width: 230 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
+            <Select allowClear placeholder={t('common.type')} style={{ width: 170 }} value={filters.type} onChange={(type) => set({ type })} options={ENTRY_TYPES.map((value) => ({ value, label: t(`acc.entryTypes.${value}`) }))} />
             <Select
               allowClear
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('acc.category')}
               style={{ width: 220 }}
+              value={filters.account_id}
               onChange={(account_id) => set({ account_id })}
               options={accountGroups(options?.accounts, t, { manual: false, cash: true })}
             />
-            <DatePicker.RangePicker format="DD-MM-YYYY" presets={rangePresets(t)} onChange={(r) => set({ from: r?.[0]?.format(DAY), to: r?.[1]?.format(DAY) })} />
+            <DatePicker.RangePicker format="DD-MM-YYYY" presets={rangePresets(t)} value={rangeOf(filters)} onChange={(r) => set({ from: r?.[0]?.format(DAY), to: r?.[1]?.format(DAY) })} />
           </>
         }
         columns={[

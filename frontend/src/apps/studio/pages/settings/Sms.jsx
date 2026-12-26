@@ -243,7 +243,7 @@ function TemplatesCard() {
                     icon={<DeleteOutlined />}
                     aria-label={t('common.delete')}
                     onClick={() =>
-                      confirm({ title: t('smsSet.deleteTemplate', { name: tpl.name }), content: t('common.cannotUndo'), request: () => api.delete(`/studio/sms-templates/${tpl.id}`) })
+                      confirm({ title: t('smsSet.deleteTemplate', { name: tpl.name }), content: t('trash.note'), request: () => api.delete(`/studio/sms-templates/${tpl.id}`) })
                     }
                   />
                 )}

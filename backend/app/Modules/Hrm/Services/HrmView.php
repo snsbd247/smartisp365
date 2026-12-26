@@ -14,7 +14,7 @@ final class HrmView
     public static function employee(Employee $e, bool $salary = false, bool $full = false): array
     {
         return $e->only(['id', 'code', 'name', 'mobile', 'status', 'branch_id', 'department_id', 'designation_id', 'user_id'])
-            + ['branch' => $e->branch?->name, 'department' => $e->department?->name, 'designation' => $e->designation?->name, 'user' => $e->user?->name,
+            + ['branch' => $e->branch?->name, 'department' => $e->department?->name, 'designation' => $e->designation?->name, 'user' => $e->user?->name, 'photo' => $e->photo,
                 'join_date' => $e->join_date->toDateString(), 'left_date' => $e->left_date?->toDateString()]
             + ($full ? $e->only(['nid_number', 'address', 'emergency_contact', 'device_user_id', 'note']) : [])
             + ($salary ? $e->only($full ? Employee::SALARY_FIELDS : ['basic_salary']) : []);

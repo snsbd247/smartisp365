@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Card, DatePicker, Input, Segmented, Select, Skeleton, Space, Table, Typography } from 'antd'
+import { Button, Card, DatePicker, Input, Segmented, Select, Skeleton, Space, Typography } from 'antd'
 import { PlusOutlined, SettingOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -9,7 +9,9 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import { WORK_TYPES, workerOptions } from '@/components/field/constants'
+import ListTable from '@/components/table/ListTable'
 import { useFieldCounts, useWorkers } from '@/hooks/useField'
+import { useFilters } from '@/hooks/useFilters'
 import FieldSettings from './FieldSettings'
 import WorkOrderDrawer from './WorkOrderDrawer'
 import WorkOrderForm from './WorkOrderForm'
@@ -29,7 +31,7 @@ export default function WorkOrders() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, filterView] = useFilters('work-orders')
   const [dialog, setDialog] = useState(null)
   const { data: counts } = useFieldCounts()
   const { data: workers } = useWorkers()
@@ -70,13 +72,14 @@ export default function WorkOrders() {
       ) : (
         <WorkOrderTable
           filters={{ ...filters, ...VIEWS[view] }}
+          view={filterView}
           onOpen={(r) => open(r.id)}
           toolbar={
             <>
-              <Input.Search allowClear placeholder={t('field.orderSearch')} style={{ width: 280 }} onSearch={(search) => set({ search })} />
-              <Select allowClear style={{ width: 170 }} placeholder={t('common.type')} onChange={(type) => set({ type })} options={WORK_TYPES.map((value) => ({ value, label: t(`field.types.${value}`) }))} />
+              <Input.Search allowClear placeholder={t('field.orderSearch')} style={{ width: 280 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
+              <Select allowClear style={{ width: 170 }} placeholder={t('common.type')} value={filters.type} onChange={(type) => set({ type })} options={WORK_TYPES.map((value) => ({ value, label: t(`field.types.${value}`) }))} />
               {view !== 'unassigned' && (
-                <Select allowClear showSearch={{ optionFilterProp: 'label' }} style={{ width: 230 }} placeholder={t('ticket.assignee')} onChange={(assigned) => set({ assigned })} options={workerOptions(workers, t)} />
+                <Select allowClear showSearch={{ optionFilterProp: 'label' }} style={{ width: 230 }} placeholder={t('ticket.assignee')} value={filters.assigned} onChange={(assigned) => set({ assigned })} options={workerOptions(workers, t)} />
               )}
             </>
           }
@@ -102,7 +105,9 @@ function Report() {
       {!data ? (
         <Skeleton active />
       ) : (
-        <Table
+        <ListTable
+          title={`${t('menu.workOrders')} (${range.map((d) => d.format('DD-MM-YYYY')).join(' – ')})`}
+          name="work-report"
           rowKey="id"
           size="middle"
           pagination={false}

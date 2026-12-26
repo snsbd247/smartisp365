@@ -72,8 +72,7 @@ class CmsController extends Controller
 
     public function destroyPage(CmsPage $page): JsonResponse
     {
-        $page->delete();
-        $this->dropImage($page->image);
+        $page->delete(); // ছবি থাকে, রিসাইকেল বিন থেকে বাদ গেলে যায়
 
         return $this->ok(null, 'মুছে ফেলা হয়েছে');
     }
@@ -126,7 +125,6 @@ class CmsController extends Controller
     public function destroyBanner(CmsBanner $banner): JsonResponse
     {
         $banner->delete();
-        $this->dropImage($banner->image);
 
         return $this->ok(null, 'মুছে ফেলা হয়েছে');
     }

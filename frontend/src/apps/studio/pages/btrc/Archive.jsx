@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import dayjs from 'dayjs'
-import { Alert, App, Button, Card, Col, DatePicker, Empty, Progress, Result, Row, Skeleton, Space, Statistic, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, DatePicker, Empty, Progress, Result, Row, Skeleton, Space, Statistic, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { DownloadOutlined, FileExcelOutlined, PrinterOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import PrintModal from '@/components/PrintModal'
+import ListTable from '@/components/table/ListTable'
 import { download } from '@/utils/download'
 import { formatBytes } from '@/utils/formatBytes'
 import { count } from './shared'
@@ -81,6 +82,7 @@ function Files() {
   return (
     <>
       <DataTable
+        title={t('btrc.files')}
         url="/studio/btrc/archives"
         queryKey={['studio', 'btrc-archives']}
         toolbar={
@@ -148,7 +150,9 @@ function MonthBody({ data, full }) {
           <span key={label}>{t(label)}: <strong>{count(value)}</strong></span>
         ))}
       </Space>
-      <Table
+      <ListTable
+        title={t('btrc.monthReport')}
+        name="btrc-days"
         size="small"
         rowKey="date"
         pagination={false}

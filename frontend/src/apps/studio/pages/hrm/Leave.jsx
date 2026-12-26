@@ -14,6 +14,7 @@ import ReasonModal from '@/components/ReasonModal'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { AccDrawer, Sub } from '../accounts/shared'
 import EmployeeSelect from './EmployeeSelect'
@@ -38,7 +39,7 @@ export default function Leave() {
   const { can } = useAuth()
   const { run, confirm } = useAction()
   const { data: options } = useHrmOptions()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('leave')
   const [adding, setAdding] = useState(false)
   const [rejecting, setRejecting] = useState(null)
   const [printing, setPrinting] = useState(null)
@@ -50,10 +51,11 @@ export default function Leave() {
         url={`${BASE}/leaves`}
         queryKey={['hrm', 'leaves']}
         filters={filters}
+        view={view}
         toolbar={
           <>
-            <Select allowClear style={{ width: 170 }} placeholder={t('common.status')} onChange={(status) => setFilters((f) => ({ ...f, status }))} options={['pending', 'approved', 'rejected', 'cancelled'].map((v) => ({ value: v, label: t(`hr.leaveStatus.${v}`) }))} />
-            <Select allowClear style={{ width: 220 }} placeholder={t('hr.employee')} showSearch={{ optionFilterProp: 'label' }} onChange={(employee_id) => setFilters((f) => ({ ...f, employee_id }))} options={employeeOptions(options?.employees, true)} />
+            <Select allowClear style={{ width: 170 }} placeholder={t('common.status')} value={filters.status} onChange={(status) => setFilters((f) => ({ ...f, status }))} options={['pending', 'approved', 'rejected', 'cancelled'].map((v) => ({ value: v, label: t(`hr.leaveStatus.${v}`) }))} />
+            <Select allowClear style={{ width: 220 }} placeholder={t('hr.employee')} showSearch={{ optionFilterProp: 'label' }} value={filters.employee_id} onChange={(employee_id) => setFilters((f) => ({ ...f, employee_id }))} options={employeeOptions(options?.employees, true)} />
           </>
         }
         columns={[

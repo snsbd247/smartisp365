@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthContext'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { download } from '@/utils/download'
 import { withNulls } from '@/utils/form'
@@ -40,7 +41,8 @@ export default function NatPlans() {
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
-          <Table
+          <ListTable
+            name="nat-plans"
             rowKey="id"
             loading={isLoading}
             pagination={false}

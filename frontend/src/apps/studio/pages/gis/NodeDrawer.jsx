@@ -68,7 +68,7 @@ export default function NodeDrawer({ id, onClose, onMap }) {
                   manage && { key: 'delete', label: t('common.delete'), danger: true },
                 ].filter(Boolean),
                 onClick: ({ key }) => {
-                  if (key === 'delete') confirm({ title: t('gis.deleteAsk', { name: n.name }), content: t('common.cannotUndo'), okText: t('common.delete'), request: () => api.delete(`/studio/gis/nodes/${n.id}`), onDone: onClose })
+                  if (key === 'delete') confirm({ title: t('gis.deleteAsk', { name: n.name }), content: t('trash.note'), okText: t('common.delete'), request: () => api.delete(`/studio/gis/nodes/${n.id}`), onDone: onClose })
                   else if (key !== 'road') onMap(n, key)
                 },
               }}

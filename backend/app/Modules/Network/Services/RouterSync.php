@@ -175,7 +175,7 @@ class RouterSync
     }
 
     /** নির্দিষ্ট IP এর ইতিহাস: বদলালে আগেরটা শেষ, নতুনটা শুরু */
-    private static function trackIp(CustomerService $s): void
+    public static function trackIp(CustomerService $s): void
     {
         $ip = $s->trashed() || $s->status === 'disabled' ? null : $s->ip_address;
         $current = IpAssignment::where('customer_service_id', $s->id)->whereNull('assigned_to')->first();

@@ -69,6 +69,10 @@ unique(group, key)
 `website` গ্রুপের key (ধাপ ১৪): `Cms/Support/SiteSettings::DEFAULTS` এ — content (সাইটের সব লেখা, ছবি ও রং: `{ভাষা: {অংশ: {ঘর: মান}}}`, শুধু বদলানো ঘর; ঘরের তালিকা `Cms/Support/SiteContent::SCHEMA`), seo_title, seo_description, google_verification, contact_form, coverage_note, coverage_spots
 `mail` গ্রুপের key (ধাপ ১৪): `Notification/Services/OfficeMail::DEFAULTS` এ — enabled, host, port, encryption, username, from_address, from_name, alert_to; পাসওয়ার্ড এনক্রিপ্টেড
 
+### trash_items (রিসাইকেল বিন)
+id, type (`Trash::TYPES`: customer, service, package …), model_id, label, branch_id null, data [ENC] json (`[{model, attributes}]` মোছার আগের মান; প্রথমটা মূল, বাকিগুলো সাথে মোছা), deleted_by null → users, created_at · unique (type, model_id)
+- শুধু Studio তে লগিন থাকা ইউজারের মোছা এখানে আসে; ৯০ দিন পর `trash:prune` বাদ দেয়
+
 ### audit_logs
 id, user_id, action (created/updated/deleted/login/restore/log_search...), auditable_type, auditable_id, old_values (json), new_values (json), ip, user_agent, created_at
 index(auditable_type, auditable_id), index(user_id, created_at)
@@ -649,7 +653,7 @@ id, customer_id, customer_service_id null, product_id, inventory_serial_id null,
 id, name unique
 
 ### employees [SD]
-id, code unique (EMP-001, নিজে তৈরি), user_id null unique (লগিন), branch_id, department_id, designation_id, name, mobile, nid_number [ENC], address, emergency_contact, join_date, left_date, status (active / left), basic_salary, salary_items json (`[{name, type: earning/deduction, calc: fixed/percent, amount}]`), collection_percent, connection_bonus, bank_account [ENC], device_user_id unique (হাজিরা মেশিনের নম্বর), note
+id, code unique (EMP-001, নিজে তৈরি), user_id null unique (লগিন), branch_id, department_id, designation_id, name, mobile, nid_number [ENC], address, emergency_contact, join_date, left_date, status (active / left), basic_salary, salary_items json (`[{name, type: earning/deduction, calc: fixed/percent, amount}]`), collection_percent, connection_bonus, bank_account [ENC], device_user_id unique (হাজিরা মেশিনের নম্বর), note, photo null (`storage/app/private/hrm/photos` এ ফাইলের নাম)
 - `users.employee_id` ব্যবহার হয় না; সম্পর্ক `employees.user_id` থেকে
 
 ### attendances
@@ -770,3 +774,4 @@ CREATE TABLE syslog (
 | 2026-12-26 | v2.2 | ধাপ ১০ এর migration `2026_12_27_100000`: `log_sources`, `nat_logs`, `syslogs`, `nat_plans`, `log_lookups`, `log_archives`। খসড়ার তুলনায়: `nat_port_blocks` এর বদলে `nat_plans`; ClickHouse এ `session_log` নেই (`network_sessions` ও `ip_assignments` ব্যবহার হয়); settings গ্রুপ `btrc`; permission `btrc.view/search/manage` |
 | 2026-12-26 | v2.3 | migration `2026_12_28_100000`: `routers.auth/radius_secret/lan_interface`; FreeRADIUS এর ৮টা টেবিল (`nas`, `radcheck`, `radreply`, `radusergroup`, `radgroupcheck`, `radgroupreply`, `radacct`, `radpostauth`)। খসড়ার তুলনায় আলাদা `radius` ডাটাবেস নেই; settings `network.arp_lock` |
 | 2026-12-26 | v2.4 | নতুন টেবিল নেই; settings `demo.manifest` (ডেমো তথ্যের আগের ও পরের শেষ id, বদলানো সেটিংস, ছবি) |
+| 2026-12-26 | v2.5 | migration `2026_12_29_100000`: নতুন `trash_items`; `employees.photo`; SMS টেমপ্লেট `bill_link`, `receipt_link` |

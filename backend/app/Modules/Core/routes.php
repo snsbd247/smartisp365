@@ -5,10 +5,12 @@ use App\Modules\Core\Http\Controllers\Auth\UserAuthController;
 use App\Modules\Core\Http\Controllers\Studio\ApprovalController;
 use App\Modules\Core\Http\Controllers\Studio\AuditLogController;
 use App\Modules\Core\Http\Controllers\Studio\CompanyController;
+use App\Modules\Core\Http\Controllers\Studio\ListExportController;
 use App\Modules\Core\Http\Controllers\Studio\LocationController;
 use App\Modules\Core\Http\Controllers\Studio\RoleController;
 use App\Modules\Core\Http\Controllers\Studio\SecurityController;
 use App\Modules\Core\Http\Controllers\Studio\ToggleController;
+use App\Modules\Core\Http\Controllers\Studio\TrashController;
 use App\Modules\Core\Http\Controllers\Studio\UserController;
 use App\Modules\Core\Support\Panel;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +55,13 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
     });
 
     Route::put('toggle/{type}/{id}', ToggleController::class)->whereNumber('id'); // তালিকার চালু/বন্ধ; অনুমতি ভেতরে
+
+    Route::post('list-export', ListExportController::class)->middleware('throttle:30,1'); // তালিকার Excel
+
+    // রিসাইকেল বিন: কোন ধরন দেখা যাবে তা ভেতরে (Trash::TYPES)
+    Route::get('trash', [TrashController::class, 'index']);
+    Route::post('trash/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id');
+    Route::delete('trash/{id}', [TrashController::class, 'destroy'])->whereNumber('id');
 
     Route::get('locations', [LocationController::class, 'index'])->middleware('can:branches.view');
     Route::middleware('can:branches.manage')->group(function () {

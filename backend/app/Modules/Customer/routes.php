@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Billing\Http\Controllers\BillingController;
+use App\Modules\Core\Http\Controllers\Studio\ListExportController;
 use App\Modules\Customer\Http\Controllers\CustomerAuthController;
 use App\Modules\Customer\Http\Controllers\CustomerController;
 use App\Modules\Customer\Http\Controllers\CustomerFileController;
@@ -85,6 +86,7 @@ Route::middleware('panel:studio')->prefix('studio/resellers')->group(function ()
 
 // রিসেলার প্যানেল; ডাটা নিজের কাস্টমারে সীমাবদ্ধ (BranchScope)
 Route::middleware('panel:reseller')->prefix('reseller')->group(function () {
+    Route::post('list-export', ListExportController::class)->middleware('throttle:30,1');
     Route::get('dashboard', [ResellerPanelController::class, 'dashboard']);
     Route::get('customers', [ResellerPanelController::class, 'customers']);
     Route::get('customers/options', [ResellerPanelController::class, 'options']);

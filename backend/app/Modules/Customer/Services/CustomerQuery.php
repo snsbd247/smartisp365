@@ -31,6 +31,8 @@ class CustomerQuery
             'filter.router_id' => ['nullable', 'integer'],
             'filter.online' => ['nullable', 'in:0,1'],
             'filter.due' => ['nullable', 'boolean'],
+            'filter.ids' => ['nullable', 'array', 'max:500'], // তালিকা থেকে বাছা কাস্টমার
+            'filter.ids.*' => ['integer'],
             'filter.expiring_days' => ['nullable', 'integer', 'between:0,60'],
             'sort' => ['nullable', 'string', 'max:30'],
         ]);
@@ -41,6 +43,7 @@ class CustomerQuery
             $query->when($filter[$column] ?? null, fn ($q, $value) => $q->where($column, $value));
         }
         $query->when($filter['area_id'] ?? null, fn ($q, $id) => $q->whereIn('area_id', fn ($a) => $a->select('id')->from('areas')->where('id', $id)->orWhere('parent_id', $id)));
+        $query->when($filter['ids'] ?? null, fn ($q, $ids) => $q->whereIn('id', $ids));
         $query->when($filter['due'] ?? null, fn ($q) => $q->where('balance', '>', 0));
         foreach (['package_id', 'connection_type', 'router_id'] as $column) {
             $query->when($filter[$column] ?? null, fn ($q, $value) => $q->whereHas('services', fn ($s) => $s->where($column, $value)));

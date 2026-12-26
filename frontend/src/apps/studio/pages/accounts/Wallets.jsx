@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Badge, Button, Card, DatePicker, Descriptions, Input, Result, Select, Space, Table, Tabs, Typography } from 'antd'
+import { Badge, Button, Card, DatePicker, Descriptions, Input, Result, Select, Space, Tabs, Typography } from 'antd'
 import { BookOutlined, CheckOutlined, CloseOutlined, DollarOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,10 @@ import DateText from '@/components/DateText'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import { AccDrawer, AmountField, NoteField, Sub } from './shared'
 import { DAY, rangePresets, useAccountOptions } from './utils'
 import WalletStatement from './WalletStatement'
@@ -114,7 +117,9 @@ function WalletsTab() {
           </span>
         )}
       </div>
-      <Table
+      <ListTable
+        title={t('acc.whoHasHow')}
+        name="wallets"
         rowKey="id"
         size="middle"
         loading={isFetching}
@@ -162,7 +167,7 @@ function WalletsTab() {
 function SettlementsTab() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('settlements')
   const [action, setAction] = useState(null) // { type, settlement }
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   const { data: wallets } = useQuery({ queryKey: ['studio', 'wallets'], queryFn: async () => (await api.get('/studio/accounts/wallets')).data })
@@ -173,6 +178,7 @@ function SettlementsTab() {
         url="/studio/accounts/settlements"
         queryKey={['studio', 'settlements']}
         filters={filters}
+        view={view}
         summaryFor={(meta) => (
           <Typography.Text>
             {t('acc.receivedTotal')}: <strong>{money(meta.amount)}</strong>
@@ -184,6 +190,7 @@ function SettlementsTab() {
               allowClear
               placeholder={t('common.status')}
               style={{ width: 160 }}
+              value={filters.status}
               onChange={(status) => set({ status })}
               options={['pending', 'approved', 'rejected', 'cancelled'].map((value) => ({ value, label: t(settlementLabel[value] ?? `status.${value}`) }))}
             />
@@ -192,10 +199,11 @@ function SettlementsTab() {
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('acc.staff')}
               style={{ width: 180 }}
+              value={filters.user_id}
               onChange={(user_id) => set({ user_id })}
               options={(wallets?.data ?? []).map((w) => ({ value: w.id, label: w.name }))}
             />
-            <DatePicker.RangePicker format="DD-MM-YYYY" presets={rangePresets(t)} onChange={(r) => set({ from: r?.[0]?.format(DAY), to: r?.[1]?.format(DAY) })} />
+            <DatePicker.RangePicker format="DD-MM-YYYY" presets={rangePresets(t)} value={rangeOf(filters)} onChange={(r) => set({ from: r?.[0]?.format(DAY), to: r?.[1]?.format(DAY) })} />
           </>
         }
         columns={[

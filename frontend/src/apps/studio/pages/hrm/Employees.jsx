@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Input, Select, Space } from 'antd'
-import { PlusOutlined, SettingOutlined } from '@ant-design/icons'
+import { IdcardOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
@@ -9,11 +9,14 @@ import PageHeader from '@/components/PageHeader'
 import PrintDoc from '@/components/PrintDoc'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { Sub } from '../accounts/shared'
 import EmployeeDrawer from './EmployeeDrawer'
 import EmployeeForm from './EmployeeForm'
+import { EmployeeAvatar } from './EmployeePhoto'
+import IdCards from './IdCards'
 import SetupDrawer from './SetupDrawer'
 import { useHrmOptions } from './useHrmOptions'
 
@@ -22,7 +25,7 @@ export default function Employees() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { data: options } = useHrmOptions()
-  const [filters, setFilters] = useState({ status: 'active' })
+  const [filters, setFilters, view] = useFilters('employees', { status: 'active' })
   const [open, setOpen] = useState(null) // { id } / add / setup
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }))
   return (
@@ -40,16 +43,18 @@ export default function Employees() {
         url="/studio/hrm/employees"
         queryKey={['hrm', 'employees']}
         filters={filters}
+        view={view}
+        bulk={[{ key: 'cards', label: t('hr.idCard'), icon: <IdcardOutlined />, open: (cards) => setOpen({ cards }) }]}
         toolbar={
           <>
-            <Input.Search allowClear style={{ width: 240 }} placeholder={t('hr.search')} onSearch={set('search')} />
+            <Input.Search allowClear style={{ width: 240 }} placeholder={t('hr.search')} defaultValue={filters.search} onSearch={set('search')} />
             <Select allowClear style={{ width: 150 }} placeholder={t('common.status')} value={filters.status} onChange={set('status')} options={['active', 'left'].map((v) => ({ value: v, label: t(`hr.status.${v}`) }))} />
-            <Select allowClear style={{ width: 170 }} placeholder={t('hr.department')} onChange={set('department_id')} options={options?.departments.map((d) => ({ value: d.id, label: d.name }))} />
-            {options?.branches.length > 1 && <Select allowClear style={{ width: 170 }} placeholder={t('profile.branch')} onChange={set('branch_id')} options={options.branches.map((d) => ({ value: d.id, label: d.name }))} />}
+            <Select allowClear style={{ width: 170 }} placeholder={t('hr.department')} value={filters.department_id} onChange={set('department_id')} options={options?.departments.map((d) => ({ value: d.id, label: d.name }))} />
+            {options?.branches.length > 1 && <Select allowClear style={{ width: 170 }} placeholder={t('profile.branch')} value={filters.branch_id} onChange={set('branch_id')} options={options.branches.map((d) => ({ value: d.id, label: d.name }))} />}
           </>
         }
         columns={[
-          { title: t('common.name'), key: 'name', render: (_, e) => <><a onClick={() => setOpen({ id: e.id })}>{e.name}</a><Sub>{e.code}</Sub></> },
+          { title: t('common.name'), key: 'name', render: (_, e) => <Space><EmployeeAvatar employee={e} /><div><a onClick={() => setOpen({ id: e.id })}>{e.name}</a><Sub>{e.code}</Sub></div></Space> },
           { title: t('login.mobile'), dataIndex: 'mobile', render: (v) => v || '—' },
           { title: t('hr.designation'), key: 'd', render: (_, e) => <>{e.designation || '—'}<Sub>{e.department}</Sub></> },
           { title: t('profile.branch'), dataIndex: 'branch', render: (v) => v || '—' },
@@ -62,7 +67,10 @@ export default function Employees() {
               onEdit={can('hrm.manage') && (() => setOpen({ id: e.id, start: 'edit' }))}
               onPrint={() => setOpen({ print: e.id })}
               remove={can('hrm.manage') && { title: t('hr.deleteAsk', { name: e.name }), url: `/studio/hrm/employees/${e.id}` }}
-              more={[can('payroll.view') && { key: 'statement', label: t('hr.statement'), onClick: () => setOpen({ id: e.id, start: 'statement' }) }]}
+              more={[
+                { key: 'card', label: t('hr.idCard'), onClick: () => setOpen({ cards: [e] }) },
+                can('payroll.view') && { key: 'statement', label: t('hr.statement'), onClick: () => setOpen({ id: e.id, start: 'statement' }) },
+              ]}
             />
           )),
         ]}
@@ -93,6 +101,7 @@ export default function Employees() {
           })}
         />
       )}
+      {open?.cards && <IdCards employees={open.cards} onClose={() => setOpen(null)} />}
       {open?.id && <EmployeeDrawer {...open} onClose={() => setOpen(null)} />}
       {open === 'add' && <EmployeeForm onClose={() => setOpen(null)} />}
       {open === 'setup' && <SetupDrawer options={options} onClose={() => setOpen(null)} />}

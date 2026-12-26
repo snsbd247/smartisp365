@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Input, Select } from 'antd'
+import { MessageOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
@@ -9,7 +11,9 @@ import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
+import BulkSmsDrawer from '../sms/BulkSmsDrawer'
 import CollectButton from './CollectButton'
 import CustomerCell from './CustomerCell'
 import StatementModal from './StatementModal'
@@ -18,8 +22,10 @@ import StatementModal from './StatementModal'
 export default function Dues() {
   const { t } = useTranslation()
   const { data: options } = useCustomerOptions()
-  const [filters, setFilters] = useState({ due: 1 })
+  const [filters, setFilters, view] = useFilters('dues', { due: 1 })
   const [printing, setPrinting] = useState(null)
+  const [texting, setTexting] = useState(null) // SMS এর জন্য বাছা কাস্টমার
+  const { can } = useAuth()
   const navigate = useNavigate()
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
 
@@ -30,15 +36,19 @@ export default function Dues() {
         url="/studio/customers"
         queryKey={['studio', 'customers', 'dues']}
         filters={filters}
+        view={view}
+        canExport={can('customers.manage')}
+        bulk={[can('sms.send') && { key: 'sms', label: 'SMS', icon: <MessageOutlined />, open: (rows, done) => setTexting({ rows, done }) }]}
         sort="-balance"
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 320 }} onSearch={(search) => set({ search })} />
+            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 320 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             <Select
               allowClear
               showSearch={{ optionFilterProp: 'label' }}
               style={{ width: 180 }}
               placeholder={t('locations.zone')}
+              value={filters.zone_id}
               onChange={(zone_id) => set({ zone_id })}
               options={options?.zones.map((z) => ({ value: z.id, label: z.name }))}
             />
@@ -46,6 +56,7 @@ export default function Dues() {
               allowClear
               style={{ width: 160 }}
               placeholder={t('common.status')}
+              value={filters.status}
               onChange={(status) => set({ status })}
               options={['active', 'suspended', 'left'].map((value) => ({ value, label: t(`status.${value}`) }))}
             />
@@ -65,6 +76,7 @@ export default function Dues() {
           )),
         ]}
       />
+      {texting && <BulkSmsDrawer customers={texting.rows} text={t('sms.dueText')} onDone={texting.done} onClose={() => setTexting(null)} />}
       {printing && <StatementModal customer={printing} onClose={() => setPrinting(null)} />}
     </>
   )

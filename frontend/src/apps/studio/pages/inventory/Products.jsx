@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Form, Input, InputNumber, Select, Space, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { Button, Card, Form, Input, InputNumber, Select, Space, Switch, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined, WarningOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,8 +9,11 @@ import DataTable from '@/components/DataTable'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
+import { bulkToggle } from '@/components/table/bulkToggle'
 import { money } from '@/utils/money'
 import { InvDrawer, Qty } from './shared'
 import { DEVICE_TYPES, UNITS, useInventoryOptions } from './utils'
@@ -78,7 +81,7 @@ function ProductsTab() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { data: options } = useInventoryOptions()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('products')
   const [editing, setEditing] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   const manage = can('inventory.manage')
@@ -132,14 +135,17 @@ function ProductsTab() {
         url="/studio/inventory/products"
         queryKey={['studio', 'inventory-products']}
         filters={filters}
+        view={view}
+        bulk={manage && bulkToggle(t, (r, active) => api.put(`/studio/toggle/products/${r.id}`, { active }), (r) => r.is_active, t('inv.disableProductHelp'))}
         columns={columns}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('inv.searchProduct')} style={{ width: 240 }} onSearch={(v) => set({ search: v.trim() })} />
+            <Input.Search allowClear placeholder={t('inv.searchProduct')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             <Select
               allowClear
               placeholder={t('inv.category')}
               style={{ width: 170 }}
+              value={filters.category_id}
               onChange={(category_id) => set({ category_id })}
               options={(options?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
             />
@@ -147,6 +153,7 @@ function ProductsTab() {
               allowClear
               placeholder={t('common.status')}
               style={{ width: 140 }}
+              value={filters.status}
               onChange={(status) => set({ status })}
               options={['active', 'inactive'].map((value) => ({ value, label: t(`status.${value}`) }))}
             />
@@ -183,7 +190,9 @@ function CategoriesTab() {
           </Button>
         </div>
       )}
-      <Table
+      <ListTable
+        title={t('inv.categories')}
+        name="product-categories"
         rowKey="id"
         size="middle"
         loading={isFetching}
@@ -235,7 +244,9 @@ function WarehousesTab() {
           </Button>
         )}
       </div>
-      <Table
+      <ListTable
+        title={t('inv.warehouses')}
+        name="warehouses"
         rowKey="id"
         size="middle"
         loading={isFetching}

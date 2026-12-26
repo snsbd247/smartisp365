@@ -14,7 +14,7 @@ import { useState } from 'react'
 import WorkOrderForm from './WorkOrderForm'
 
 // কাজের তালিকা (Studio, কাস্টমারের প্রোফাইল)
-export default function WorkOrderTable({ filters, toolbar, onOpen, hide = [] }) {
+export default function WorkOrderTable({ filters, view, toolbar, onOpen, hide = [] }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [open, setOpen] = useState(null) // { type: edit / print, id }
@@ -24,6 +24,8 @@ export default function WorkOrderTable({ filters, toolbar, onOpen, hide = [] }) 
         url="/studio/work-orders"
         queryKey={['studio', 'work-orders']}
         filters={filters}
+        view={view}
+        title={t('menu.workOrders')}
         toolbar={toolbar}
         columns={[
           {

@@ -11,8 +11,10 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import PrintDoc from '@/components/PrintDoc'
 import RowActions from '@/components/RowActions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import ReasonDrawer from '../billing/ReasonDrawer'
 import { InvDrawer, LinesTotal, ProductLines, Qty, WarehouseField } from './shared'
 import { linesPayload, parseSerials, useInventoryOptions } from './utils'
@@ -267,7 +269,7 @@ function OrdersTab() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { data: options } = useInventoryOptions()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('purchases')
   const [viewing, setViewing] = useState(null)
   const [creating, setCreating] = useState(false)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
@@ -277,6 +279,7 @@ function OrdersTab() {
         url="/studio/inventory/purchases"
         queryKey={['studio', 'inventory-purchases']}
         filters={filters}
+        view={view}
         onRow={(r) => ({ onClick: () => setViewing({ id: r.id }), style: { cursor: 'pointer' } })}
         columns={[
           { title: t('inv.poNo'), dataIndex: 'po_no', render: (v, r) => <><strong>{v}</strong><div style={{ fontSize: 12, color: '#607D8B' }}><DateText value={r.date} withTime={false} /></div></> },
@@ -306,11 +309,12 @@ function OrdersTab() {
         ]}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('inv.searchOrder')} style={{ width: 220 }} onSearch={(v) => set({ search: v.trim() })} />
+            <Input.Search allowClear placeholder={t('inv.searchOrder')} style={{ width: 220 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             <Select
               allowClear
               placeholder={t('common.status')}
               style={{ width: 150 }}
+              value={filters.status}
               onChange={(status) => set({ status })}
               options={PO_STATUSES.map((value) => ({ value, label: t(`inv.poStatus.${value}`) }))}
             />
@@ -319,10 +323,11 @@ function OrdersTab() {
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('inv.vendor')}
               style={{ width: 200 }}
+              value={filters.vendor_id}
               onChange={(vendor_id) => set({ vendor_id })}
               options={(options?.vendors ?? []).map((v) => ({ value: v.id, label: v.name }))}
             />
-            <DatePicker.RangePicker format="DD-MM-YYYY" onChange={(r) => set({ from: day(r?.[0]), to: day(r?.[1]) })} />
+            <DatePicker.RangePicker format="DD-MM-YYYY" value={rangeOf(filters)} onChange={(r) => set({ from: day(r?.[0]), to: day(r?.[1]) })} />
             <div style={{ flex: 1 }} />
             {can('inventory.manage') && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>

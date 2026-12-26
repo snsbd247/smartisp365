@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Typography } from 'antd'
+import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Typography } from 'antd'
 import { BookOutlined, CalendarOutlined, DollarOutlined, FileAddOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
@@ -12,6 +12,7 @@ import DateText from '@/components/DateText'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import ReasonDrawer from '../billing/ReasonDrawer'
@@ -100,6 +101,7 @@ function LedgerModal({ vendor, base, cancellable, onClose }) {
   return (
     <Modal open width={900} title={t('inv.ledgerTitle', { name: vendor.name })} footer={null} onCancel={onClose}>
       <DataTable
+        title={vendor.name}
         url={`${base}/vendors/${vendor.id}/ledger`}
         queryKey={['studio', 'vendor-ledger', vendor.id]}
         summaryFor={(meta) => <Typography.Text strong>{t('inv.vendorBalance', { amount: money(meta.vendor?.balance) })}</Typography.Text>}
@@ -167,7 +169,9 @@ export function VendorsTab({ base = '/studio/inventory', perm = 'inventory.manag
           </Button>
         )}
       </div>
-      <Table
+      <ListTable
+        title={t('inv.vendors')}
+        name="vendors"
         rowKey="id"
         size="middle"
         loading={isFetching}

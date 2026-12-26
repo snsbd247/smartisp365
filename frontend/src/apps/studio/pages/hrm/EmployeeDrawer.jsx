@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Descriptions, Divider, Drawer, Result, Skeleton, Space, Table, Tag } from 'antd'
-import { BookOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { BookOutlined, DeleteOutlined, EditOutlined, IdcardOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -13,6 +13,8 @@ import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
 import { money } from '@/utils/money'
 import EmployeeForm from './EmployeeForm'
+import EmployeePhoto from './EmployeePhoto'
+import IdCards from './IdCards'
 
 export default function EmployeeDrawer({ id, start = null, onClose }) {
   const { t } = useTranslation()
@@ -37,14 +39,16 @@ export default function EmployeeDrawer({ id, start = null, onClose }) {
       onClose={onClose}
       extra={e && (
         <Space>
+          <Button icon={<IdcardOutlined />} onClick={() => setOpen({ type: 'card' })}>{t('hr.idCard')}</Button>
           {salary && <Button icon={<BookOutlined />} onClick={() => setOpen({ type: 'statement' })}>{t('hr.statement')}</Button>}
           {can('hrm.manage') && <Button type="primary" icon={<EditOutlined />} onClick={() => setOpen({ type: 'edit' })}>{t('common.edit')}</Button>}
-          {can('hrm.manage') && <Button danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirm({ title: t('hr.deleteAsk', { name: e.name }), content: t('common.cannotUndo'), okText: t('common.delete'), request: () => api.delete(`/studio/hrm/employees/${id}`), onDone: onClose })} />}
+          {can('hrm.manage') && <Button danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirm({ title: t('hr.deleteAsk', { name: e.name }), content: t('trash.note'), okText: t('common.delete'), request: () => api.delete(`/studio/hrm/employees/${id}`), onDone: onClose })} />}
         </Space>
       )}
     >
       {error ? <Result status="warning" title={apiErrorMessage(error)} /> : !e ? <Skeleton active /> : (
         <>
+          <EmployeePhoto employee={e} manage={can('hrm.manage')} />
           <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={rows.map(([label, children], i) => ({ key: i, label, children: children || '—' }))} />
           <Divider titlePlacement="start">{t('hr.leaveLeft')}</Divider>
           <Space wrap>{e.leave_balance.map((b) => <Tag key={b.id}>{b.name}: {b.left == null ? t('hr.nDays', { n: b.used }) : t('hr.leftOf', { left: b.left, total: b.total })}</Tag>)}</Space>
@@ -72,6 +76,7 @@ export default function EmployeeDrawer({ id, start = null, onClose }) {
         </>
       )}
       {e && open?.type === 'edit' && <EmployeeForm employee={e} onClose={() => setOpen(null)} />}
+      {e && open?.type === 'card' && <IdCards employees={[e]} onClose={() => setOpen(null)} />}
       {open?.type === 'statement' && <HrStatement url={`/studio/hrm/employees/${id}/statement`} onClose={() => setOpen(null)} />}
       {open?.type === 'payslip' && <PayslipModal slip={open.slip} onClose={() => setOpen(null)} />}
     </Drawer>

@@ -85,6 +85,7 @@ const PAGES = {
   '/studio/settings/backup': lazy(() => import('./pages/settings/Backup')),
   '/studio/settings/health': lazy(() => import('./pages/settings/Health')),
   '/studio/settings/audit-log': lazy(() => import('./pages/settings/AuditLog')),
+  '/studio/settings/trash': lazy(() => import('./pages/settings/Trash')),
 }
 
 const CustomerProfile = lazy(() => import('./pages/customers/CustomerProfile'))

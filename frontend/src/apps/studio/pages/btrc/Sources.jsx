@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Badge, Button, Card, Empty, Form, Input, Modal, Result, Space, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { Alert, Badge, Button, Card, Empty, Form, Input, Modal, Result, Space, Switch, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
+import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { actionsColumn } from '@/utils/actionsColumn'
 import LogSettings from './LogSettings'
@@ -63,7 +64,8 @@ function SourceList() {
         title={t('btrc.devices')}
         extra={manage && <Button icon={<PlusOutlined />} onClick={() => setEditing({ is_active: true })}>{t('btrc.addSource')}</Button>}
       >
-        <Table
+        <ListTable
+          name="log-sources"
           rowKey="id"
           loading={isLoading}
           pagination={false}
@@ -85,7 +87,7 @@ function SourceList() {
                 <RowActions
                   onEdit={() => setEditing(s)}
                   toggle={{ active: s.is_active, name: s.name, url: `/studio/toggle/log-sources/${s.id}`, help: t('btrc.disableHelp') }}
-                  remove={s.type === 'other' && { title: t('pkg.deleteTitle', { name: s.name }), url: `${URL}/${s.id}` }}
+                  remove={s.type === 'other' && { title: t('pkg.deleteTitle', { name: s.name }), url: `${URL}/${s.id}`, forever: true }}
                 >
                   {s.type === 'router' && s.controls && <Button size="small" type={s.config_status === 'done' ? 'default' : 'primary'} onClick={() => run(() => api.post(`${URL}/${s.id}/configure`))}>{t('btrc.sendConfig')}</Button>}
                   <Button size="small" onClick={() => setScript(s)}>{t(s.type === 'router' ? 'btrc.script' : 'btrc.how')}</Button>

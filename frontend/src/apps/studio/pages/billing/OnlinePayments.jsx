@@ -11,7 +11,9 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import { GatewayName } from '@/components/payment/PayForm'
 import { useAction } from '@/hooks/useAction'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import CustomerCell from './CustomerCell'
 
 const STATUS_COLORS = { initiated: 'processing', success: 'success', failed: 'error', cancelled: 'default', expired: 'warning' }
@@ -58,7 +60,7 @@ export default function OnlinePayments() {
   const { can } = useAuth()
   const navigate = useNavigate()
   const { run } = useAction()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('online-payments')
   const [checking, setChecking] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
 
@@ -148,15 +150,17 @@ export default function OnlinePayments() {
         url="/studio/online-payments"
         queryKey={['studio', 'online-payments']}
         filters={filters}
+        view={view}
         columns={columns}
         refetchInterval={30_000}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('online.searchHint')} style={{ width: 260 }} onSearch={(v) => set({ search: v.trim() })} />
+            <Input.Search allowClear placeholder={t('online.searchHint')} style={{ width: 260 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             <Select
               allowClear
               placeholder={t('common.status')}
               style={{ width: 150 }}
+              value={filters.status}
               onChange={(status) => set({ status })}
               options={Object.keys(STATUS_COLORS).map((value) => ({ value, label: t(`pay.status.${value}`) }))}
             />
@@ -164,6 +168,7 @@ export default function OnlinePayments() {
               allowClear
               placeholder={t('pay.method')}
               style={{ width: 190 }}
+              value={filters.gateway}
               onChange={(gateway) => set({ gateway })}
               options={GATEWAYS.map((value) => ({ value, label: t(`pay.gateways.${value}`) }))}
             />
@@ -171,11 +176,13 @@ export default function OnlinePayments() {
               allowClear
               placeholder={t('online.source')}
               style={{ width: 150 }}
+              value={filters.source}
               onChange={(source) => set({ source })}
               options={['portal', 'quick_pay', 'hotspot'].map((value) => ({ value, label: t(`online.sources.${value}`) }))}
             />
             <DatePicker.RangePicker
               format="DD-MM-YYYY"
+              value={rangeOf(filters)}
               onChange={(range) => set({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') })}
             />
           </>

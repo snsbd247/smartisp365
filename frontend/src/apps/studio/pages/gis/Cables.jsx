@@ -8,6 +8,7 @@ import DataTable from '@/components/DataTable'
 import PageHeader from '@/components/PageHeader'
 import { CABLE_STATUSES, distance } from '@/components/gis/constants'
 import RowActions from '@/components/RowActions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import CableDrawer, { CableStatus } from './CableDrawer'
 
@@ -16,7 +17,7 @@ export default function Cables() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const navigate = useNavigate()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('cables')
   const [open, setOpen] = useState(null)
   return (
     <>
@@ -25,10 +26,11 @@ export default function Cables() {
         url="/studio/gis/cables"
         queryKey={['gis', 'cables']}
         filters={filters}
+        view={view}
         toolbar={
           <>
-            <Input.Search allowClear style={{ width: 240 }} placeholder={t('common.name')} onSearch={(search) => setFilters((f) => ({ ...f, search }))} />
-            <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} aria-label={t('common.status')} onChange={(status) => setFilters((f) => ({ ...f, status }))} options={CABLE_STATUSES.map((value) => ({ value, label: t(`gis.cableStatus.${value}`) }))} />
+            <Input.Search allowClear style={{ width: 240 }} placeholder={t('common.name')} defaultValue={filters.search} onSearch={(search) => setFilters((f) => ({ ...f, search }))} />
+            <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} aria-label={t('common.status')} value={filters.status} onChange={(status) => setFilters((f) => ({ ...f, status }))} options={CABLE_STATUSES.map((value) => ({ value, label: t(`gis.cableStatus.${value}`) }))} />
           </>
         }
         onRow={(r) => ({ onClick: () => setOpen({ id: r.id }), style: { cursor: 'pointer' } })}

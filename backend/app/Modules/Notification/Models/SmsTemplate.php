@@ -21,6 +21,8 @@ class SmsTemplate extends Model
         'ticket_resolved' => ['name', 'code', 'ticket', 'company', 'hotline'],
         'request_received' => ['name', 'request', 'company', 'hotline'],
         'visit_scheduled' => ['name', 'date', 'staff', 'work', 'company', 'hotline'],
+        'bill_link' => ['name', 'code', 'invoice', 'amount', 'due', 'link', 'company', 'hotline'], // তালিকা থেকে নিজে পাঠালে (BillLink)
+        'receipt_link' => ['name', 'code', 'receipt', 'amount', 'due', 'link', 'company', 'hotline'],
         'otp' => ['otp', 'company'],
     ];
 

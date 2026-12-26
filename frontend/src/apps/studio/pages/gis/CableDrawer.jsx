@@ -43,7 +43,7 @@ export default function CableDrawer({ id, start = false, onClose, onMap }) {
                   ],
                   onClick: ({ key }) =>
                     key === 'delete'
-                      ? confirm({ title: t('gis.deleteAsk', { name: c.name }), content: t('common.cannotUndo'), okText: t('common.delete'), request: () => api.delete(`/studio/gis/cables/${c.id}`), onDone: onClose })
+                      ? confirm({ title: t('gis.deleteAsk', { name: c.name }), content: t('trash.note'), okText: t('common.delete'), request: () => api.delete(`/studio/gis/cables/${c.id}`), onDone: onClose })
                       : onMap(c, key),
                 }}
               >

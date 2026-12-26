@@ -5,3 +5,5 @@ export function setTitle(next) {
   Object.assign(state, next)
   document.title = [state.page, state.company].filter(Boolean).join(' | ')
 }
+
+export const pageTitle = () => state.page || ''

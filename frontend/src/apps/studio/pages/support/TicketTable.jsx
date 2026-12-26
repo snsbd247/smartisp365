@@ -17,7 +17,7 @@ import { useState } from 'react'
 import TicketFormDrawer from './TicketFormDrawer'
 
 // টিকেটের তালিকা (Studio, কাস্টমারের প্রোফাইল, রিসেলার একই টেবিল)। hide = ['customer', 'assignee'] ইত্যাদি
-export default function TicketTable({ url, queryKey, filters, toolbar, onOpen, hide = [] }) {
+export default function TicketTable({ url, queryKey, filters, view, toolbar, onOpen, hide = [] }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [open, setOpen] = useState(null) // { type: edit / print, id }
@@ -63,7 +63,7 @@ export default function TicketTable({ url, queryKey, filters, toolbar, onOpen, h
 
   return (
     <>
-      <DataTable url={url} queryKey={queryKey} filters={filters} toolbar={toolbar} columns={columns} />
+      <DataTable url={url} queryKey={queryKey} filters={filters} view={view} title={t('menu.tickets')} toolbar={toolbar} columns={columns} />
       {open?.type === 'edit' && (
         <LoadThen url={`${url}/${open.id}`} onClose={() => setOpen(null)}>
           {(ticket) => <TicketFormDrawer ticket={ticket} onClose={() => setOpen(null)} />}

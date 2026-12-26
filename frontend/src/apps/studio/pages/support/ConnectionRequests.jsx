@@ -14,6 +14,7 @@ import PrintDoc from '@/components/PrintDoc'
 import RowActions from '@/components/RowActions'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { useFieldCounts } from '@/hooks/useField'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import FieldSettings from './FieldSettings'
@@ -27,7 +28,7 @@ export default function ConnectionRequests() {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, filterView] = useFilters('requests')
   const [dialog, setDialog] = useState(null)
   const { data: counts } = useFieldCounts()
   const { data: options } = useCustomerOptions()
@@ -67,13 +68,15 @@ export default function ConnectionRequests() {
         url="/studio/connection-requests"
         queryKey={['studio', 'connection-requests']}
         filters={{ ...filters, status: view === 'surveyed' ? 'survey' : view, surveyed: view === 'surveyed' ? 1 : undefined }}
+        view={filterView}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('field.searchHint')} style={{ width: 280 }} onSearch={(search) => set({ search })} />
+            <Input.Search allowClear placeholder={t('field.searchHint')} style={{ width: 280 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             <Select
               allowClear
               style={{ width: 150 }}
               placeholder={t('ticket.source')}
+              value={filters.source}
               onChange={(source) => set({ source })}
               options={REQUEST_SOURCES.map((value) => ({ value, label: t(`field.sources.${value}`) }))}
             />
@@ -82,6 +85,7 @@ export default function ConnectionRequests() {
               showSearch={{ optionFilterProp: 'label' }}
               style={{ width: 180 }}
               placeholder={t('report.zone')}
+              value={filters.zone_id}
               onChange={(zone_id) => set({ zone_id })}
               options={(options?.zones ?? []).map((z) => ({ value: z.id, label: z.name }))}
             />

@@ -70,7 +70,7 @@ export default function CustomerProfile() {
       onClick: () =>
         confirm({
           title: t('cust.deleteTitle', { name: customer.name }),
-          content: t('common.cannotUndo'),
+          content: t('trash.note'),
           okText: t('common.delete'),
           request: () => api.delete(`/studio/customers/${id}`),
           onDone: () => navigate('/studio/customers', { replace: true }),

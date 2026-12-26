@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Alert, Button, Card, Col, Result, Row, Select, Skeleton, Space, Tag, Typography, theme } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +8,7 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import { ALERTS_KEY, useAcknowledge, useActiveAlerts } from '@/hooks/useAlerts'
+import { useFilters } from '@/hooks/useFilters'
 import TelegramCard from '../../components/TelegramCard'
 
 const LEVEL_COLORS = { ok: 'success', warning: 'warning', critical: 'error', unknown: 'default', off: 'default' }
@@ -136,7 +136,7 @@ function UsageChart({ label, points }) {
 
 function AlertTable({ manage }) {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('alerts')
   const acknowledge = useAcknowledge()
   const { data: active } = useActiveAlerts(true) // নতুন অ্যালার্ট এলে তালিকাও আবার আনতে
 
@@ -165,6 +165,7 @@ function AlertTable({ manage }) {
       url="/studio/alerts"
       queryKey={[...ALERTS_KEY, 'list', active?.items.map((a) => a.id).join()]}
       filters={filters}
+      view={view}
       columns={columns}
       toolbar={
         <Space wrap>
@@ -173,6 +174,7 @@ function AlertTable({ manage }) {
             allowClear
             placeholder={t('common.status')}
             style={{ width: 160 }}
+            value={filters.status}
             onChange={(status) => setFilters((f) => ({ ...f, status }))}
             options={Object.keys(STATUS_COLORS).map((value) => ({ value, label: t(`alerts.statuses.${value}`) }))}
           />
@@ -180,6 +182,7 @@ function AlertTable({ manage }) {
             allowClear
             placeholder={t('alerts.severity')}
             style={{ width: 150 }}
+            value={filters.severity}
             onChange={(severity) => setFilters((f) => ({ ...f, severity }))}
             options={['critical', 'warning'].map((value) => ({ value, label: t(`alerts.severities.${value}`) }))}
           />

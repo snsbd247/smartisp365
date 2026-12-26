@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\Services\BillingService;
 use App\Modules\Billing\Support\BillingSettings;
 use App\Modules\Core\Services\AuditLogger;
+use App\Modules\Core\Services\Trash;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
@@ -13,6 +14,7 @@ use App\Modules\Customer\Support\ServiceForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -115,9 +117,12 @@ class ServiceController extends Controller
         if ($service->invoices()->whereIn('status', ['unpaid', 'partial'])->exists()) {
             return $this->fail('এই কানেকশনের বকেয়া বিল আছে। আগে বিল পরিশোধ বা বাতিল করুন।', 409);
         }
-        $service->update(['username' => null]); // নামটা আবার ব্যবহার করা যাবে
-        $service->delete();
-        $this->billing->syncCustomerStatus($service->customer);
+        DB::transaction(function () use ($service) {
+            Trash::put($service);
+            $service->update(['username' => null]); // নামটা আবার ব্যবহার করা যাবে
+            $service->delete();
+            $this->billing->syncCustomerStatus($service->customer);
+        });
 
         return $this->ok(null, 'কানেকশন মুছে ফেলা হয়েছে');
     }

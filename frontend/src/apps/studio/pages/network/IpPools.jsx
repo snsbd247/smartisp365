@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Col, Drawer, Empty, Form, Input, Progress, Result, Row, Select, Space, Table, Tag, Typography } from 'antd'
+import { Button, Card, Col, Drawer, Empty, Form, Input, Progress, Result, Row, Select, Space, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import CustomerCell from '../billing/CustomerCell'
@@ -38,7 +39,8 @@ export default function IpPools() {
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
-          <Table
+          <ListTable
+            name="ip-pools"
             rowKey="id"
             size="middle"
             loading={isLoading}
@@ -132,7 +134,9 @@ function Addresses({ pool, onClose }) {
   const { data } = useQuery({ queryKey: ['studio', 'pool-addresses', pool.id], queryFn: async () => (await api.get(`${URL}/${pool.id}/addresses`)).data.data })
   return (
     <Drawer open size={620} title={`${pool.name} — ${pool.cidr}`} onClose={onClose}>
-      <Table
+      <ListTable
+        title={`${pool.name} — ${pool.cidr}`}
+        name="pool-ips"
         rowKey="id"
         size="small"
         loading={!data}

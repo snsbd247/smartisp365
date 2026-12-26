@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Input, Select } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -11,13 +10,14 @@ import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { CUSTOMER_STATUSES } from '@/apps/studio/pages/customers/constants'
 import RowActions from '@/components/RowActions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 
 // রিসেলার → আমার কাস্টমার; recharge = true হলে বকেয়া বা মেয়াদ শেষের তালিকা
 export default function Customers({ recharge }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [filters, setFilters] = useState(recharge ? { due: 1 } : {})
+  const [filters, setFilters, view] = useFilters(recharge ? 'recharge' : 'customers', recharge ? { due: 1 } : {})
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
 
   return (
@@ -34,10 +34,11 @@ export default function Customers({ recharge }) {
         url="/reseller/customers"
         queryKey={['reseller', 'customers']}
         filters={filters}
+        view={view}
         sort={recharge ? '-balance' : undefined}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 300 }} onSearch={(search) => set({ search })} />
+            <Input.Search allowClear placeholder={t('common.search')} style={{ width: 300 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             {recharge ? (
               <Select
                 style={{ width: 200 }}
@@ -50,7 +51,7 @@ export default function Customers({ recharge }) {
                 ]}
               />
             ) : (
-              <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} onChange={(status) => set({ status })} options={CUSTOMER_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))} />
+              <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} value={filters.status} onChange={(status) => set({ status })} options={CUSTOMER_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))} />
             )}
           </>
         }

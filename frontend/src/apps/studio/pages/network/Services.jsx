@@ -13,9 +13,11 @@ import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { useFilters } from '@/hooks/useFilters'
 import { download } from '@/utils/download'
 import { formatBytes } from '@/utils/formatBytes'
 import { duration, traffic } from '@/utils/network'
+import { rangeOf } from '@/utils/range'
 import CustomerCell from '../billing/CustomerCell'
 import { CONNECTION_TYPES } from '../customers/constants'
 import { RouterSelect, SyncTag } from './shared'
@@ -79,22 +81,24 @@ function CardLink({ onClick, href, children }) {
 
 function Sessions({ state, router, startUnknown = false }) {
   const { t } = useTranslation()
-  const [f, setF] = useState({ router_id: router, unknown: startUnknown ? 1 : undefined })
+  const [f, setF, view] = useFilters(router || startUnknown ? null : `sessions-${state}`, { router_id: router, unknown: startUnknown ? 1 : undefined })
   const set = (changes) => setF((old) => ({ ...old, ...changes }))
   const history = state === 'history'
   return (
     <DataTable
+      title={t(`net.tabs.${state}`)}
       url="/studio/network/sessions"
       queryKey={['studio', 'network-sessions', state]}
       filters={{ state, ...f }}
+      view={view}
       refetchInterval={history ? undefined : 60_000}
       toolbar={
         <>
-          <Input.Search allowClear placeholder={t('net.searchSession')} style={{ width: 280 }} onSearch={(search) => set({ search: search.trim() })} />
+          <Input.Search allowClear placeholder={t('net.searchSession')} style={{ width: 280 }} defaultValue={f.search} onSearch={(search) => set({ search: search.trim() })} />
           <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />
           <Select allowClear placeholder={t('common.type')} style={{ width: 130 }} value={f.type} onChange={(type) => set({ type })} options={CONNECTION_TYPES.map((value) => ({ value, label: t(`pkg.types.${value}`) }))} />
           {history ? (
-            <DatePicker.RangePicker format="DD-MM-YYYY" onChange={(range) => set({ from: range?.[0].format('YYYY-MM-DD'), to: range?.[1].format('YYYY-MM-DD') })} />
+            <DatePicker.RangePicker format="DD-MM-YYYY" value={rangeOf(f)} onChange={(range) => set({ from: range?.[0].format('YYYY-MM-DD'), to: range?.[1].format('YYYY-MM-DD') })} />
           ) : (
             <Select
               style={{ width: 210 }}
@@ -142,13 +146,15 @@ function Sessions({ state, router, startUnknown = false }) {
 
 function Usage() {
   const { t } = useTranslation()
-  const [f, setF] = useState({ from: dayjs().startOf('month').format('YYYY-MM-DD'), to: dayjs().format('YYYY-MM-DD') })
+  const [f, setF, view] = useFilters('usage', { from: dayjs().startOf('month').format('YYYY-MM-DD'), to: dayjs().format('YYYY-MM-DD') })
   const set = (changes) => setF((old) => ({ ...old, ...changes }))
   return (
     <DataTable
+      title={t('net.tabs.usage')}
       url="/studio/network/usage"
       queryKey={['studio', 'network-usage']}
       filters={f}
+      view={view}
       toolbar={
         <>
           <DatePicker.RangePicker allowClear={false} format="DD-MM-YYYY" value={[dayjs(f.from), dayjs(f.to)]} onChange={(range) => set({ from: range[0].format('YYYY-MM-DD'), to: range[1].format('YYYY-MM-DD') })} />
@@ -182,19 +188,21 @@ function Sync({ router, start }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { run } = useAction()
-  const [f, setF] = useState({ state: start, router_id: router })
+  const [f, setF, view] = useFilters(start || router ? null : 'network-services', { state: start, router_id: router })
   const set = (changes) => setF((old) => ({ ...old, ...changes }))
   return (
     <DataTable
+      title={t('net.tabs.sync')}
       url="/studio/network/sync"
       queryKey={['studio', 'network-sync']}
       filters={f}
+      view={view}
       refetchInterval={30_000}
       toolbar={
         <>
           <Select style={{ width: 220 }} value={f.state} onChange={(state) => set({ state })} options={['failed', 'pending', 'skipped', 'no_router'].map((value) => ({ value, label: t(`net.syncStates.${value}`) }))} />
           {f.state !== 'no_router' && <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />}
-          <Input.Search allowClear placeholder={t('common.search')} style={{ width: 240 }} onSearch={(search) => set({ search: search.trim() })} />
+          <Input.Search allowClear placeholder={t('common.search')} style={{ width: 240 }} defaultValue={f.search} onSearch={(search) => set({ search: search.trim() })} />
           <Typography.Text type="secondary" style={{ flexBasis: '100%' }}>
             {t(`net.syncStateHelp.${f.state}`)}
           </Typography.Text>

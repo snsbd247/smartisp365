@@ -14,8 +14,10 @@ import PageHeader from '@/components/PageHeader'
 import PrintDoc from '@/components/PrintDoc'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import CustomerCell from '../billing/CustomerCell'
 import ReasonDrawer from '../billing/ReasonDrawer'
 import { InvDrawer, LinesTotal, ProductLines, Qty, ServiceField, WarehouseField } from './shared'
@@ -244,7 +246,7 @@ export function SalesTable({ customerId, toolbarExtra }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [printing, setPrinting] = useState(null)
-  const [filters, setFilters] = useState(customerId ? { customer_id: customerId } : {})
+  const [filters, setFilters, view] = useFilters(customerId ? null : 'sales', customerId ? { customer_id: customerId } : {})
   const [viewing, setViewing] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   return (
@@ -253,6 +255,7 @@ export function SalesTable({ customerId, toolbarExtra }) {
         url="/studio/inventory/sales"
         queryKey={['studio', 'inventory-sales']}
         filters={filters}
+        view={view}
         onRow={(r) => ({ onClick: () => setViewing({ id: r.id }), style: { cursor: 'pointer' } })}
         columns={[
           { title: t('inv.saleNo'), dataIndex: 'sale_no', render: (v, r) => <><strong>{v}</strong><div style={{ fontSize: 12, color: '#607D8B' }}><DateText value={r.date} withTime={false} /></div></> },
@@ -285,15 +288,16 @@ export function SalesTable({ customerId, toolbarExtra }) {
         ].filter(Boolean)}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('inv.searchSale')} style={{ width: 220 }} onSearch={(v) => set({ search: v.trim() })} />
+            <Input.Search allowClear placeholder={t('inv.searchSale')} style={{ width: 220 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             <Select
               allowClear
               placeholder={t('common.status')}
               style={{ width: 150 }}
+              value={filters.status}
               onChange={(status) => set({ status })}
               options={['completed', 'cancelled'].map((value) => ({ value, label: t(`inv.saleStatus.${value}`) }))}
             />
-            <DatePicker.RangePicker format="DD-MM-YYYY" onChange={(r) => set({ from: day(r?.[0]), to: day(r?.[1]) })} />
+            <DatePicker.RangePicker format="DD-MM-YYYY" value={rangeOf(filters)} onChange={(r) => set({ from: day(r?.[0]), to: day(r?.[1]) })} />
             <div style={{ flex: 1 }} />
             {toolbarExtra}
           </>

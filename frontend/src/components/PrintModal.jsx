@@ -3,7 +3,7 @@ import { Button, ConfigProvider, Modal, Result, Skeleton } from 'antd'
 import { PrinterOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/client'
-import { useCompany } from '@/hooks/useCompany'
+import PrintHeader from './PrintHeader'
 import { lightTheme } from '@/theme'
 
 // রসিদ, বিল, স্টেটমেন্ট ও ফর্ম দেখা এবং প্রিন্ট; প্রিন্টে শুধু .print-area যায় (index.css এর @media print)।
@@ -11,7 +11,6 @@ import { lightTheme } from '@/theme'
 // toolbar = প্রিন্টে যায় না এমন অংশ (তারিখ বাছাই ইত্যাদি); header={false} = নিজের হেডার (কাস্টমার ফর্ম)।
 export default function PrintModal({ title, loading, error, onClose, extra, toolbar, width = 620, header = true, autoPrint, children }) {
   const { t } = useTranslation()
-  const company = useCompany()
   const ready = !loading && !error
   // তালিকার প্রিন্ট বাটন: কাগজ তৈরি হলেই (লোগো আসার একটু পরে) প্রিন্টের জানালা
   useEffect(() => {
@@ -45,14 +44,7 @@ export default function PrintModal({ title, loading, error, onClose, extra, tool
           <Skeleton active />
         ) : (
           <div className="print-area">
-            {header && (
-              <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                {company.logo && <img src={company.logo} alt="" style={{ maxHeight: 48, marginBottom: 4 }} />}
-                <div style={{ fontSize: 20, fontWeight: 700 }}>{company.name}</div>
-                <div>{company.address}</div>
-                <div>{[company.hotline, company.phone].filter(Boolean).join(' · ')}</div>
-              </div>
-            )}
+            {header && <PrintHeader />}
             {children}
           </div>
         )}

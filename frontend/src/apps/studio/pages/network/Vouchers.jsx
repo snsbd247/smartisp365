@@ -13,6 +13,7 @@ import PageHeader from '@/components/PageHeader'
 import PrintModal from '@/components/PrintModal'
 import { useAction } from '@/hooks/useAction'
 import { useCompany } from '@/hooks/useCompany'
+import { useFilters } from '@/hooks/useFilters'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
 import { RouterSelect, SyncTag } from './shared'
@@ -32,6 +33,7 @@ export default function Vouchers() {
 
   const batches = (
     <DataTable
+      title={t('net.batches')}
       url={`${URL}/voucher-batches`}
       queryKey={['studio', 'voucher-batches']}
       columns={[
@@ -140,17 +142,19 @@ export default function Vouchers() {
 function CodeList({ batch, validity, manage }) {
   const { t } = useTranslation()
   const { confirm } = useAction()
-  const [f, setF] = useState({ batch_id: batch ?? undefined })
+  const [f, setF, view] = useFilters(batch ? null : 'hotspot-vouchers', { batch_id: batch ?? undefined })
   const set = (changes) => setF((old) => ({ ...old, ...changes }))
   return (
     <DataTable
+      title={t('net.allCodes')}
       url={`${URL}/vouchers`}
       queryKey={['studio', 'vouchers']}
       filters={f}
+      view={view}
       toolbar={
         <>
-          <Input.Search allowClear placeholder={t('net.searchCode')} style={{ width: 260 }} onSearch={(search) => set({ search: search.trim() })} />
-          <Select allowClear placeholder={t('common.status')} style={{ width: 150 }} onChange={(status) => set({ status })} options={Object.keys(COLORS).map((value) => ({ value, label: t(`net.voucherStatus.${value}`) }))} />
+          <Input.Search allowClear placeholder={t('net.searchCode')} style={{ width: 260 }} defaultValue={f.search} onSearch={(search) => set({ search: search.trim() })} />
+          <Select allowClear placeholder={t('common.status')} style={{ width: 150 }} value={f.status} onChange={(status) => set({ status })} options={Object.keys(COLORS).map((value) => ({ value, label: t(`net.voucherStatus.${value}`) }))} />
           <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />
           {f.batch_id && (
             <Tag closable onClose={() => set({ batch_id: undefined })} style={{ alignSelf: 'center' }}>
@@ -186,6 +190,7 @@ function Sales() {
   const { t } = useTranslation()
   return (
     <DataTable
+      title={t('net.sales')}
       url={`${URL}/voucher-sales`}
       queryKey={['studio', 'voucher-sales']}
       columns={[

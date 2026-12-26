@@ -12,6 +12,7 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { AccDrawer, AmountField, NoteField, Signed, Sub } from './shared'
@@ -122,6 +123,7 @@ function CountsModal({ account, onClose }) {
   return (
     <Modal open width={860} title={t('acc.countHistory', { name: account.name })} footer={null} onCancel={onClose}>
       <DataTable
+        title={account.name}
         url={`/studio/accounts/money/${account.id}/counts`}
         queryKey={['studio', 'cash-counts', account.id]}
         columns={[
@@ -267,7 +269,8 @@ export default function CashBank() {
         />
       </Row>
       <Card styles={{ body: { padding: 16 } }}>
-        <Table
+        <ListTable
+          name="cash-accounts"
           rowKey="id"
           size="middle"
           loading={isLoading}

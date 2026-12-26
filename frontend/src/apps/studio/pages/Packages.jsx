@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Switch, Table } from 'antd'
+import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Switch } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
@@ -35,7 +36,7 @@ export default function Packages() {
         <RowActions
           onEdit={() => setEditing(p)}
           toggle={{ active: p.status === 'active', name: p.name, url: `/studio/toggle/packages/${p.id}`, help: t('pkg.statusHelp') }}
-          remove={{ title: t('pkg.deleteTitle', { name: p.name }), content: undefined, url: `/studio/packages/${p.id}` }}
+          remove={{ title: t('pkg.deleteTitle', { name: p.name }), url: `/studio/packages/${p.id}` }}
         />
       )),
   ].filter(Boolean)
@@ -53,7 +54,8 @@ export default function Packages() {
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
-          <Table
+          <ListTable
+            name="packages"
             rowKey="id"
             size="middle"
             scroll={{ x: 'max-content' }}

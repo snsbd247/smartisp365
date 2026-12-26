@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { DatePicker, Descriptions, Input, Select, Table, Tag, Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +5,8 @@ import api from '@/api/client'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import { useFilters } from '@/hooks/useFilters'
+import { rangeOf } from '@/utils/range'
 
 const KEY = ['studio', 'audit-logs']
 
@@ -25,7 +26,7 @@ function show(value) {
 // সেটিংস → অডিট লগ (শুধু দেখা যায়)
 export default function AuditLog() {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('audit')
   const set = (name) => (value) => setFilters((f) => ({ ...f, [name]: value }))
   const { data: options } = useQuery({
     queryKey: [...KEY, 'options'],
@@ -59,12 +60,14 @@ export default function AuditLog() {
         url="/studio/audit-logs"
         queryKey={[...KEY, 'list']}
         filters={filters}
+        view={view}
         columns={columns}
         expandable={{ expandedRowRender: (row) => <Details row={row} /> }}
         toolbar={
           <>
             <DatePicker.RangePicker
               format="DD-MM-YYYY"
+              value={rangeOf(filters)}
               onChange={(range) => setFilters((f) => ({ ...f, from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') }))}
             />
             <Select
@@ -72,6 +75,7 @@ export default function AuditLog() {
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('audit.user')}
               style={{ width: 190 }}
+              value={filters.user_id}
               onChange={set('user_id')}
               options={options?.users.map((u) => ({ value: u.id, label: u.name }))}
             />
@@ -80,6 +84,7 @@ export default function AuditLog() {
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('audit.action')}
               style={{ width: 190 }}
+              value={filters.action}
               onChange={set('action')}
               options={options?.actions.map((a) => ({ value: a, label: actionLabel(a) }))}
             />
@@ -87,10 +92,11 @@ export default function AuditLog() {
               allowClear
               placeholder={t('common.type')}
               style={{ width: 140 }}
+              value={filters.type}
               onChange={set('type')}
               options={options?.types.map((value) => ({ value, label: t(`audit.types.${value}`) }))}
             />
-            <Input.Search allowClear placeholder="IP" style={{ width: 170 }} onSearch={(v) => set('ip')(v.trim())} />
+            <Input.Search allowClear placeholder="IP" style={{ width: 170 }} defaultValue={filters.ip} onSearch={(v) => set('ip')(v.trim())} />
           </>
         }
       />

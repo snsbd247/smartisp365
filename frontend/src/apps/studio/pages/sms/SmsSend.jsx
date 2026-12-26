@@ -8,9 +8,8 @@ import api, { apiErrorMessage, formErrors } from '@/api/client'
 import PageHeader from '@/components/PageHeader'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { CONNECTION_TYPES, CUSTOMER_STATUSES } from '../customers/constants'
+import { BULK_VARS } from './constants'
 import SmsComposer from './SmsComposer'
-
-const BULK_VARS = ['name', 'code', 'due', 'expiry', 'package', 'company', 'hotline']
 
 // Studio → SMS পাঠান: কাস্টমার বাছাই করে (এলাকা, প্যাকেজ, বকেয়া, মেয়াদ…) বা নম্বর লিখে; আগে দেখে নিয়ে পাঠানো
 export default function SmsSend() {

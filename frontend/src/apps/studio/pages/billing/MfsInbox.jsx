@@ -12,7 +12,9 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import CustomerCell from './CustomerCell'
 
 const WALLET_COLORS = { bkash: '#E2136E', nagad: '#F7941D', rocket: '#8C3494', upay: '#0F6CBD' }
@@ -216,7 +218,7 @@ function MessageTable({ open }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const queryClient = useQueryClient()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters(open ? 'mfs-open' : 'mfs-log')
   const [approving, setApproving] = useState(null)
   const [rejecting, setRejecting] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
@@ -319,6 +321,7 @@ function MessageTable({ open }) {
         url="/studio/mfs/messages"
         queryKey={['studio', 'mfs-messages']}
         filters={{ ...filters, status: open ? 'open' : filters.status || 'all' }}
+        view={view}
         columns={columns}
         refetchInterval={open ? 30_000 : undefined}
         expandable={{
@@ -326,12 +329,13 @@ function MessageTable({ open }) {
         }}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('mfs.searchHint')} style={{ width: 240 }} onSearch={(v) => set({ search: v.trim() })} />
+            <Input.Search allowClear placeholder={t('mfs.searchHint')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             {!open && (
               <Select
                 allowClear
                 placeholder={t('common.status')}
                 style={{ width: 150 }}
+                value={filters.status}
                 onChange={(status) => set({ status })}
                 options={Object.keys(STATUS_COLORS).map((value) => ({ value, label: t(`mfs.status.${value}`) }))}
               />
@@ -340,12 +344,14 @@ function MessageTable({ open }) {
               allowClear
               placeholder={t('mfs.wallet')}
               style={{ width: 130 }}
+              value={filters.wallet}
               onChange={(wallet) => set({ wallet })}
               options={Object.keys(WALLET_COLORS).map((value) => ({ value, label: t(`bill.methods.${value}`) }))}
             />
             {!open && (
               <DatePicker.RangePicker
                 format="DD-MM-YYYY"
+                value={rangeOf(filters)}
                 onChange={(range) => set({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') })}
               />
             )}

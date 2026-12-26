@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { App, Button, Dropdown, Input, Select, Space } from 'antd'
-import { DownloadOutlined, DownOutlined, PlusOutlined, PrinterOutlined, UploadOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, DownloadOutlined, DownOutlined, MessageOutlined, PlusOutlined, PrinterOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import { apiErrorMessage } from '@/api/client'
+import api, { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
@@ -15,11 +15,18 @@ import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { useRouters } from '@/hooks/useRouters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { download } from '@/utils/download'
+import BulkSmsDrawer from '../sms/BulkSmsDrawer'
 import { BulkExtendDrawer, BulkPackageDrawer } from './BulkDrawers'
 import { CUSTOMER_STATUSES } from './constants'
 import CustomerActions from './CustomerActions'
 import CustomerFormModal from './CustomerFormModal'
 import ImportDrawer from './ImportDrawer'
+
+// একসাথে চালু/বন্ধ: কাস্টমারের যে কানেকশনগুলো from অবস্থায় আছে সবগুলো to হয়
+const hasLine = (c, status) => c.services.some((s) => s.status === status)
+async function setLines(c, from, to) {
+  for (const s of c.services.filter((x) => x.status === from)) await api.put(`/studio/services/${s.id}/status`, { status: to })
+}
 
 // Studio → সব কাস্টমার। হেডারের সার্চ আর ড্যাশবোর্ডের কার্ড ?q= / ?status= / ?expiring_days= দিয়ে এখানে আসে।
 export default function CustomerList() {
@@ -33,6 +40,7 @@ export default function CustomerList() {
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [open, setOpen] = useState(null) // blank-form / extend / package
+  const [texting, setTexting] = useState(null) // SMS এর জন্য বাছা কাস্টমার
 
   const filters = Object.fromEntries(params)
   const { q, ...rest } = filters
@@ -140,6 +148,13 @@ export default function CustomerList() {
         queryKey={['studio', 'customers']}
         filters={apiFilters}
         columns={columns}
+        view={{ filters, initial: {}, apply: (f) => setParams(f, { replace: true }) }}
+        canExport={can('customers.manage')}
+        bulk={[
+          can('sms.send') && { key: 'sms', label: 'SMS', icon: <MessageOutlined />, open: (rows, done) => setTexting({ rows, done }) },
+          can('customers.manage') && { key: 'off', label: t('cust.suspend'), icon: <StopOutlined />, danger: true, help: t('cust.suspendHelp'), when: (c) => hasLine(c, 'active'), each: (c) => setLines(c, 'active', 'suspended') },
+          can('customers.manage') && { key: 'on', label: t('cust.activate'), icon: <CheckCircleOutlined />, when: (c) => hasLine(c, 'suspended'), each: (c) => setLines(c, 'suspended', 'active') },
+        ]}
         toolbar={
           <>
             <Input.Search key={q} allowClear defaultValue={q} placeholder={t('common.search')} style={{ width: 320 }} onSearch={(value) => set({ q: value.trim() })} />
@@ -154,6 +169,7 @@ export default function CustomerList() {
           </>
         }
       />
+      {texting && <BulkSmsDrawer customers={texting.rows} onDone={texting.done} onClose={() => setTexting(null)} />}
       {importing && <ImportDrawer onClose={() => setImporting(false)} />}
       {open === 'blank-form' && <CustomerFormModal onClose={() => setOpen(null)} />}
       {open === 'extend' && <BulkExtendDrawer filters={filters} onClose={() => setOpen(null)} />}

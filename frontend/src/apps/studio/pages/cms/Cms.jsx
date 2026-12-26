@@ -1,11 +1,12 @@
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, App, Badge, Button, Card, Col, Form, Input, InputNumber, Result, Row, Segmented, Skeleton, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Badge, Button, Card, Col, Form, Input, InputNumber, Result, Row, Segmented, Skeleton, Space, Switch, Tabs, Tag, Typography } from 'antd'
 import { CheckOutlined, DeleteOutlined, ExportOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
+import ListTable from '@/components/table/ListTable'
 import { APP_PATH } from '@/config'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
@@ -42,6 +43,7 @@ function Pages({ type, manage }) {
     <>
       <AddBar show={manage} label={t(`cms.new_${type}`)} onClick={() => setOpen({})} />
       <DataTable
+        title={t(`cms.${type}s`)}
         url={`/studio/cms/pages?type=${type}`}
         queryKey={[...KEY, 'pages', type]}
         columns={[
@@ -73,7 +75,9 @@ function SimpleList({ kind, rows, columns, fields, initial, manage }) {
     <>
       <AddBar show={manage} label={t(`cms.new_${kind}`)} onClick={() => setOpen({})} />
       <Card styles={{ body: { padding: 16 } }}>
-        <Table
+        <ListTable
+          title={t(`cms.${kind === 'banner' ? 'banners' : kind}`)}
+          name={`cms-${kind}`}
           rowKey="id"
           size="middle"
           dataSource={rows}
@@ -126,6 +130,7 @@ function Messages({ manage }) {
   const [status, setStatus] = useState('new')
   return (
     <DataTable
+      title={t('cms.messages')}
       url="/studio/cms/messages"
       queryKey={[...KEY, 'messages']}
       filters={{ status }}

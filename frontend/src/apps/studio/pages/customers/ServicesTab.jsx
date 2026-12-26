@@ -130,7 +130,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                     onClick={() =>
                       confirm({
                         title: t('cust.deleteConnection', { name: s.username || s.package }),
-                        content: t('common.cannotUndo'),
+                        content: t('trash.note'),
                         okText: t('common.delete'),
                         request: () => api.delete(`/studio/services/${s.id}`),
                       })

@@ -4,6 +4,7 @@ import { ConfigProvider } from 'antd'
 import FullPageSpin from '@/components/FullPageSpin'
 import About from './About'
 import Apply from './Apply'
+import BillPage from './BillPage'
 import Home from './Home'
 import Hotspot, { Unpaid } from './Hotspot'
 import { Footer, Header } from './Layout'
@@ -44,6 +45,7 @@ export default function WebsiteApp() {
             <Route path="apply" element={<Apply />} />
             <Route path="pay" element={<QuickPay />} />
             <Route path="pay/result" element={<QuickPayResult />} />
+            <Route path="b/:token" element={<BillPage />} />
             <Route path="hotspot" element={<Hotspot />} />
             <Route path="unpaid" element={<Unpaid />} />
             <Route path="*" element={<NotFound />} />

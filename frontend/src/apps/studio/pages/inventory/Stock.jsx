@@ -9,7 +9,9 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import CustomerCell from '../billing/CustomerCell'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import { AdjustDrawer, DamageDrawer, InstallDrawer, OpeningDrawer, TransferDrawer } from './StockDrawers'
 import { Qty, WarehouseName } from './shared'
 import { MOVEMENT_TYPES, SERIAL_COLORS, SERIAL_STATUSES, useInventoryOptions, warehouseOptions } from './utils'
@@ -45,13 +47,15 @@ export function InventorySummary() {
 function BalancesTab() {
   const { t } = useTranslation()
   const { data: options } = useInventoryOptions()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('stock')
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   return (
     <DataTable
+      title={t('inv.balances')}
       url="/studio/inventory/stock"
       queryKey={['studio', 'inventory-stock']}
       filters={filters}
+      view={view}
       columns={[
         {
           title: t('inv.product'),
@@ -70,12 +74,13 @@ function BalancesTab() {
       ]}
       toolbar={
         <>
-          <Input.Search allowClear placeholder={t('inv.searchProduct')} style={{ width: 220 }} onSearch={(v) => set({ search: v.trim() })} />
+          <Input.Search allowClear placeholder={t('inv.searchProduct')} style={{ width: 220 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
           <Select
             allowClear
             showSearch={{ optionFilterProp: 'label' }}
             placeholder={t('inv.warehouse')}
             style={{ width: 200 }}
+            value={filters.warehouse_id}
             onChange={(warehouse_id) => set({ warehouse_id })}
             options={warehouseOptions(options?.warehouses)}
           />
@@ -83,6 +88,7 @@ function BalancesTab() {
             allowClear
             placeholder={t('common.type')}
             style={{ width: 160 }}
+            value={filters.type}
             onChange={(type) => set({ type })}
             options={['store', 'technician'].map((value) => ({ value, label: t(`inv.warehouseTypes.${value}`) }))}
           />
@@ -90,6 +96,7 @@ function BalancesTab() {
             allowClear
             placeholder={t('inv.category')}
             style={{ width: 160 }}
+            value={filters.category_id}
             onChange={(category_id) => set({ category_id })}
             options={(options?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
           />
@@ -102,13 +109,15 @@ function BalancesTab() {
 export function MovementsTab({ customerId }) {
   const { t } = useTranslation()
   const { data: options } = useInventoryOptions()
-  const [filters, setFilters] = useState(customerId ? { customer_id: customerId } : {})
+  const [filters, setFilters, view] = useFilters(customerId ? null : 'movements', customerId ? { customer_id: customerId } : {})
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   return (
     <DataTable
+      title={t('inv.movementsTab')}
       url="/studio/inventory/movements"
       queryKey={['studio', 'inventory-movements']}
       filters={filters}
+      view={view}
       columns={[
         { title: t('inv.when'), dataIndex: 'created_at', render: (v, r) => <><DateText value={v} />{r.by && <div style={{ fontSize: 12, color: '#607D8B' }}>{r.by}</div>}</> },
         { title: t('common.type'), dataIndex: 'type', render: (v) => <Tag>{t(`inv.movements.${v}`, v)}</Tag> },
@@ -153,11 +162,12 @@ export function MovementsTab({ customerId }) {
       ]}
       toolbar={
         <>
-          <Input.Search allowClear placeholder={t('inv.searchMovement')} style={{ width: 220 }} onSearch={(v) => set({ search: v.trim() })} />
+          <Input.Search allowClear placeholder={t('inv.searchMovement')} style={{ width: 220 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
           <Select
             allowClear
             placeholder={t('common.type')}
             style={{ width: 170 }}
+            value={filters.type}
             onChange={(type) => set({ type })}
             options={MOVEMENT_TYPES.map((value) => ({ value, label: t(`inv.movements.${value}`) }))}
           />
@@ -166,6 +176,7 @@ export function MovementsTab({ customerId }) {
             showSearch={{ optionFilterProp: 'label' }}
             placeholder={t('inv.product')}
             style={{ width: 200 }}
+            value={filters.product_id}
             onChange={(product_id) => set({ product_id })}
             options={(options?.products ?? []).map((p) => ({ value: p.id, label: p.name }))}
           />
@@ -174,11 +185,13 @@ export function MovementsTab({ customerId }) {
             showSearch={{ optionFilterProp: 'label' }}
             placeholder={t('inv.warehouse')}
             style={{ width: 200 }}
+            value={filters.warehouse_id}
             onChange={(warehouse_id) => set({ warehouse_id })}
             options={warehouseOptions(options?.warehouses)}
           />
           <DatePicker.RangePicker
             format="DD-MM-YYYY"
+            value={rangeOf(filters)}
             onChange={(range) => set({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') })}
           />
         </>
@@ -190,13 +203,15 @@ export function MovementsTab({ customerId }) {
 function SerialsTab() {
   const { t } = useTranslation()
   const { data: options } = useInventoryOptions()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('serials')
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   return (
     <DataTable
+      title={t('inv.serials')}
       url="/studio/inventory/serials"
       queryKey={['studio', 'inventory-serials']}
       filters={filters}
+      view={view}
       columns={[
         { title: t('inv.serial'), dataIndex: 'serial', render: (v, r) => <><strong>{v}</strong>{r.mac && <div style={{ fontSize: 12, color: '#607D8B' }}>{r.mac}</div>}</> },
         { title: t('inv.product'), dataIndex: ['product', 'name'] },
@@ -207,11 +222,12 @@ function SerialsTab() {
       ]}
       toolbar={
         <>
-          <Input.Search allowClear placeholder={t('inv.searchSerial')} style={{ width: 240 }} onSearch={(v) => set({ search: v.trim() })} />
+          <Input.Search allowClear placeholder={t('inv.searchSerial')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
           <Select
             allowClear
             placeholder={t('common.status')}
             style={{ width: 150 }}
+            value={filters.status}
             onChange={(status) => set({ status })}
             options={SERIAL_STATUSES.map((value) => ({ value, label: t(`inv.serialStatus.${value}`) }))}
           />
@@ -220,6 +236,7 @@ function SerialsTab() {
             showSearch={{ optionFilterProp: 'label' }}
             placeholder={t('inv.product')}
             style={{ width: 200 }}
+            value={filters.product_id}
             onChange={(product_id) => set({ product_id })}
             options={(options?.products ?? []).filter((p) => p.track_serial).map((p) => ({ value: p.id, label: p.name }))}
           />
@@ -228,6 +245,7 @@ function SerialsTab() {
             showSearch={{ optionFilterProp: 'label' }}
             placeholder={t('inv.warehouse')}
             style={{ width: 200 }}
+            value={filters.warehouse_id}
             onChange={(warehouse_id) => set({ warehouse_id })}
             options={warehouseOptions(options?.warehouses)}
           />

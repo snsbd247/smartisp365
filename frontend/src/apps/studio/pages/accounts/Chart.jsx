@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button, Card, Form, Input, Result, Segmented, Select, Space, Switch, Table, Tag, Typography } from 'antd'
+import { Button, Card, Form, Input, Result, Segmented, Select, Space, Switch, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { AccDrawer, NoteField, Sub, TypeTag } from './shared'
@@ -92,7 +93,8 @@ export default function Chart() {
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
-          <Table
+          <ListTable
+            name="chart"
             rowKey="id"
             size="middle"
             loading={isFetching}

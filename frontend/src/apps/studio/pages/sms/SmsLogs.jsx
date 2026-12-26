@@ -10,9 +10,11 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import { useAction } from '@/hooks/useAction'
+import { useFilters } from '@/hooks/useFilters'
+import { rangeOf } from '@/utils/range'
 
 const LOG_COLORS = { queued: 'default', sent: 'success', failed: 'error', test: 'processing' }
-const TEMPLATE_KEYS = ['bill_created', 'payment_received', 'expiry_reminder', 'service_suspended', 'service_reactivated', 'ticket_created', 'ticket_resolved', 'otp']
+const TEMPLATE_KEYS = ['bill_created', 'payment_received', 'expiry_reminder', 'service_suspended', 'service_reactivated', 'ticket_created', 'ticket_resolved', 'bill_link', 'receipt_link', 'otp']
 
 export function LogStatus({ status }) {
   const { t } = useTranslation()
@@ -22,7 +24,7 @@ export function LogStatus({ status }) {
 // SMS লগের টেবিল — এই পেজে ও কাস্টমার প্রোফাইলে (customerId দিলে শুধু তার)
 export function SmsLogTable({ customerId, batchId, toolbar = true }) {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters(customerId || batchId ? null : 'sms-logs')
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   const columns = [
     { title: t('audit.time'), dataIndex: 'created_at', render: (v) => <DateText value={v} /> },
@@ -67,15 +69,17 @@ export function SmsLogTable({ customerId, batchId, toolbar = true }) {
 
   return (
     <DataTable
+      title={t('sms.messages')}
       url="/studio/sms/logs"
       queryKey={['studio', 'sms-logs']}
       filters={{ ...filters, customer_id: customerId, batch_id: batchId }}
+      view={view}
       columns={columns}
       toolbar={
         toolbar && (
           <>
             {!customerId && (
-              <Input.Search allowClear placeholder={t('sms.searchHint')} style={{ width: 260 }} onSearch={(v) => set({ search: v.trim() })} />
+              <Input.Search allowClear placeholder={t('sms.searchHint')} style={{ width: 260 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() })} />
             )}
             <Select
               allowClear
@@ -96,6 +100,7 @@ export function SmsLogTable({ customerId, batchId, toolbar = true }) {
             {!customerId && (
               <DatePicker.RangePicker
                 format="DD-MM-YYYY"
+                value={rangeOf(filters)}
                 onChange={(range) => set({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') })}
               />
             )}
@@ -125,6 +130,7 @@ function Batches() {
   }
   return (
     <DataTable
+      title={t('sms.batches')}
       url="/studio/sms/batches"
       queryKey={['studio', 'sms-batches']}
       refetchInterval={10_000}

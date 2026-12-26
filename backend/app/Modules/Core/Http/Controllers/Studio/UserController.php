@@ -9,6 +9,7 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Models\Zone;
 use App\Modules\Core\Services\AuditLogger;
+use App\Modules\Core\Services\Trash;
 use App\Modules\Core\Services\UserAccess;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Core\Support\Panel;
@@ -170,6 +171,7 @@ class UserController extends Controller
         }
 
         DB::transaction(function () use ($user, $reseller) {
+            Trash::put($user, array_filter([$reseller]));
             $reseller?->delete();
             $user->delete();
             // মোবাইল ও ইমেইল unique — খালি করে দিলে একই নম্বরে আবার ইউজার বানানো যায় (আগের মান অডিট লগে থাকে)

@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import { TICKET_PRIORITIES, TICKET_SOURCES, TICKET_STATUSES, assigneeOptions } from '@/components/tickets/constants'
+import { useFilters } from '@/hooks/useFilters'
 import { useTicketCounts, useTicketOptions } from '@/hooks/useTickets'
+import { rangeOf } from '@/utils/range'
 import TicketDrawer from './TicketDrawer'
 import TicketFormDrawer from './TicketFormDrawer'
 import TicketTable from './TicketTable'
@@ -26,7 +28,7 @@ export default function Tickets() {
   const { can } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, filterView] = useFilters('tickets')
   const [creating, setCreating] = useState(false)
   const { data: counts } = useTicketCounts()
   const { data: options } = useTicketOptions()
@@ -77,10 +79,11 @@ export default function Tickets() {
         url="/studio/tickets"
         queryKey={['studio', 'tickets']}
         filters={merged}
+        view={filterView}
         onOpen={(r) => open(r.id)}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('ticket.searchHint')} style={{ width: 280 }} onSearch={(search) => set({ search })} />
+            <Input.Search allowClear placeholder={t('ticket.searchHint')} style={{ width: 280 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             {view === 'all' && (
               <Select
                 allowClear
@@ -130,6 +133,7 @@ export default function Tickets() {
             {view === 'all' && (
               <DatePicker.RangePicker
                 format="DD-MM-YYYY"
+                value={rangeOf(filters)}
                 onChange={(range) => set({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') })}
               />
             )}

@@ -5,6 +5,7 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import OnuSignal, { OnuStatus } from '@/components/OnuSignal'
 import RowActions from '@/components/RowActions'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { meters } from '@/utils/onu'
 import CustomerCell from '../../billing/CustomerCell'
@@ -15,7 +16,7 @@ const STATES = ['online', 'down', 'offline', 'los', 'dying_gasp', 'unknown', 're
 // start = পেজের লিংকে দেওয়া ফিল্টার (device, port, state, level)
 export default function OnuList({ devices, start, manage }) {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({ device_id: start.device ? Number(start.device) : undefined, port: start.port, state: start.state, level: start.level })
+  const [filters, setFilters, view] = useFilters(Object.values(start).some(Boolean) ? null : 'onus', { device_id: start.device ? Number(start.device) : undefined, port: start.port, state: start.state, level: start.level })
   const [open, setOpen] = useState(null)
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
   return (
@@ -24,10 +25,11 @@ export default function OnuList({ devices, start, manage }) {
         url="/studio/network/onus"
         queryKey={['studio', 'onus']}
         filters={filters}
+        view={view}
         refetchInterval={60_000}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('olt.searchOnu')} onSearch={(search) => set({ search })} style={{ width: 280 }} />
+            <Input.Search allowClear placeholder={t('olt.searchOnu')} defaultValue={filters.search} onSearch={(search) => set({ search })} style={{ width: 280 }} />
             <Select allowClear placeholder={t('olt.allOlt')} value={filters.device_id} onChange={(device_id) => set({ device_id, port: undefined })} options={devices?.map((d) => ({ value: d.id, label: d.name }))} style={{ width: 180 }} />
             <Select allowClear placeholder={t('olt.anyState')} value={filters.state} onChange={(state) => set({ state })} options={STATES.map((value) => ({ value, label: t(`olt.status.${value}`) }))} style={{ width: 190 }} />
             <Select allowClear placeholder={t('olt.anyLevel')} value={filters.level} onChange={(level) => set({ level })} options={['good', 'weak', 'bad'].map((value) => ({ value, label: t(`olt.level.${value}`) }))} style={{ width: 170 }} />

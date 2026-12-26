@@ -34,7 +34,7 @@ final class Seo
     ];
 
     /** খোলা যায়, কিন্তু সার্চে আসার দরকার নেই */
-    private const HIDDEN = ['pay/result', 'hotspot', 'unpaid'];
+    private const HIDDEN = ['pay/result', 'hotspot', 'unpaid']; // আর b/… (বিলের লিংক)
 
     /** @return array{0: string, 1: int} [HTML, HTTP status] */
     public function render(string $html, string $path): array
@@ -74,7 +74,7 @@ final class Seo
     {
         $base = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/');
         $lines = ['User-agent: *'];
-        foreach (['studio', 'staff', 'reseller', 'account', 'login'] as $path) {
+        foreach (['studio', 'staff', 'reseller', 'account', 'login', 'b/'] as $path) {
             $lines[] = "Disallow: {$base}/{$path}";
         }
 
@@ -129,7 +129,7 @@ final class Seo
         } else {
             $title = $name;
             $description = null;
-            $status = in_array($path, self::HIDDEN, true) ? 200 : 404;
+            $status = in_array($path, self::HIDDEN, true) || str_starts_with($path, 'b/') ? 200 : 404;
         }
 
         $url = url($path ?: '/');

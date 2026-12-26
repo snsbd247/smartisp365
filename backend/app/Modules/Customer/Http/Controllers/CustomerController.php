@@ -9,6 +9,7 @@ use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Zone;
 use App\Modules\Core\Services\AuditLogger;
+use App\Modules\Core\Services\Trash;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Http\Resources\CustomerListResource;
 use App\Modules\Customer\Http\Resources\CustomerResource;
@@ -102,6 +103,7 @@ class CustomerController extends Controller
             return $this->fail('এই কাস্টমারের বিল বা পেমেন্ট আছে, তাই মোছা যাবে না। স্ট্যাটাস "বন্ধ" করুন।', 409);
         }
         DB::transaction(function () use ($customer) {
+            Trash::put($customer, $customer->services->all());
             foreach ($customer->services as $service) {
                 $service->update(['username' => null]);
                 $service->delete();

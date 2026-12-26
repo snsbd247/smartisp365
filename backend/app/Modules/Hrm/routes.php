@@ -12,6 +12,7 @@ Route::middleware('panel:studio')->prefix('studio/hrm')->group(function () {
         Route::get('options', [EmployeeController::class, 'options']);
         Route::get('employees', [EmployeeController::class, 'index']);
         Route::get('employees/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee');
+        Route::get('employees/{employee}/photo', [EmployeeController::class, 'photo'])->whereNumber('employee');
         Route::get('employees/{employee}/leave-balance', [LeaveController::class, 'balance'])->whereNumber('employee');
         Route::get('attendance', [AttendanceController::class, 'day']);
         Route::get('attendance/month', [AttendanceController::class, 'month']);
@@ -22,6 +23,8 @@ Route::middleware('panel:studio')->prefix('studio/hrm')->group(function () {
         Route::post('employees', [EmployeeController::class, 'store']);
         Route::put('employees/{employee}', [EmployeeController::class, 'update'])->whereNumber('employee');
         Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->whereNumber('employee');
+        Route::post('employees/{employee}/photo', [EmployeeController::class, 'storePhoto'])->whereNumber('employee');
+        Route::delete('employees/{employee}/photo', [EmployeeController::class, 'destroyPhoto'])->whereNumber('employee');
         Route::post('attendance', [AttendanceController::class, 'set']);
         Route::post('attendance/import', [AttendanceController::class, 'import']);
         Route::post('holidays', [AttendanceController::class, 'storeHoliday']);

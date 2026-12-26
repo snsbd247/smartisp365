@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Col, DatePicker, Form, Input, InputNumber, Radio, Row, Space, Table, Tabs, Tag } from 'antd'
+import { Button, Card, Col, DatePicker, Form, Input, InputNumber, Radio, Row, Space, Tabs, Tag } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -15,6 +15,7 @@ import PageHeader from '@/components/PageHeader'
 import PrintDoc from '@/components/PrintDoc'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
@@ -36,6 +37,7 @@ function RunsTab() {
   return (
     <>
       <DataTable
+        title={t('hr.monthlySalary')}
         url={`${BASE}/payroll`}
         queryKey={['hrm', 'payroll-runs']}
         toolbar={can('payroll.manage') && !user.branch_id && (
@@ -92,6 +94,7 @@ function AdvancesTab() {
   return (
     <>
       <DataTable
+        title={t('hr.advances')}
         url={`${BASE}/advances`}
         queryKey={['hrm', 'advances']}
         toolbar={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen('add')}>{t('hr.giveAdvance')}</Button>}
@@ -143,7 +146,7 @@ function AdjustmentsTab() {
         <DatePicker picker="month" format="MM-YYYY" allowClear={false} value={dayjs(`${month}-01`)} onChange={(d) => setMonth(d.format('YYYY-MM'))} />
         {can('payroll.manage') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>{t('hr.addAdjustment')}</Button>}
       </Space>
-      <Table rowKey="id" size="middle" loading={isFetching} dataSource={data} pagination={false} scroll={{ x: 'max-content' }} columns={[
+      <ListTable title={t('hr.bonusCut')} name="adjustments" rowKey="id" size="middle" loading={isFetching} dataSource={data} pagination={false} scroll={{ x: 'max-content' }} columns={[
         { title: t('hr.employee'), dataIndex: 'employee' },
         { title: t('common.type'), dataIndex: 'type', render: (v) => <Tag color={v === 'bonus' ? 'green' : 'red'}>{t(`hr.adjust.${v}`)}</Tag> },
         { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: money },

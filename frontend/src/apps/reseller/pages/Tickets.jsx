@@ -18,13 +18,14 @@ import TicketTimeline from '@/components/tickets/TicketTimeline'
 import TicketUpload from '@/components/tickets/TicketUpload'
 import { TICKET_PRIORITIES, TICKET_STATUSES, isActiveTicket, toFormData } from '@/components/tickets/constants'
 import TicketTable from '@/apps/studio/pages/support/TicketTable'
+import { useFilters } from '@/hooks/useFilters'
 
 const FILES = '/reseller/ticket-files'
 
 // রিসেলার → টিকেট: নিজের কাস্টমারের সমস্যা জানানো, অগ্রগতি দেখা, মন্তব্য; সমাধান না হলে আবার খোলা
 export default function Tickets() {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState({ status: 'active' })
+  const [filters, setFilters, view] = useFilters('tickets', { status: 'active' })
   const [params, setParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
   // ?id= = খোলা টিকেট (নোটিফিকেশন থেকে সরাসরি)
@@ -47,10 +48,11 @@ export default function Tickets() {
         url="/reseller/tickets"
         queryKey={['reseller', 'tickets']}
         filters={filters}
+        view={view}
         onOpen={(r) => setOpenId(r.id)}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('ticket.searchHint')} style={{ width: 280 }} onSearch={(search) => set({ search })} />
+            <Input.Search allowClear placeholder={t('ticket.searchHint')} style={{ width: 280 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             <Select
               style={{ width: 170 }}
               value={filters.status}

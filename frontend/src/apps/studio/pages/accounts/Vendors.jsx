@@ -10,7 +10,9 @@ import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
+import { rangeOf } from '@/utils/range'
 import ReasonDrawer from '../billing/ReasonDrawer'
 import { VendorsTab } from '../inventory/Vendors'
 import { AccDrawer, AmountField, NoteField, Sub } from './shared'
@@ -88,7 +90,7 @@ function MonthlyDrawer({ vendor, onClose }) {
 function BillsTab() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters, view] = useFilters('vendor-bills')
   const [cancelling, setCancelling] = useState(null)
   const { data: vendors } = useQuery({ queryKey: ['studio', 'inventory-vendors', BASE, ''], queryFn: async () => (await api.get(`${BASE}/vendors`)).data.data })
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
@@ -98,6 +100,7 @@ function BillsTab() {
         url={`${BASE}/vendor-bills`}
         queryKey={['studio', 'vendor-bills']}
         filters={filters}
+        view={view}
         summaryFor={(meta) => (
           <Typography.Text>
             {t('acc.billTotal')}: <strong>{money(meta.amount)}</strong>
@@ -110,11 +113,12 @@ function BillsTab() {
               showSearch={{ optionFilterProp: 'label' }}
               placeholder={t('inv.vendor')}
               style={{ width: 200 }}
+              value={filters.vendor_id}
               onChange={(vendor_id) => set({ vendor_id })}
               options={(vendors ?? []).map((v) => ({ value: v.id, label: v.name }))}
             />
-            <Select allowClear placeholder={t('common.status')} style={{ width: 140 }} onChange={(status) => set({ status })} options={['active', 'cancelled'].map((value) => ({ value, label: t(`acc.billStatus.${value}`) }))} />
-            <DatePicker.RangePicker format="DD-MM-YYYY" presets={rangePresets(t)} onChange={(r) => set({ from: r?.[0]?.format(DAY), to: r?.[1]?.format(DAY) })} />
+            <Select allowClear placeholder={t('common.status')} style={{ width: 140 }} value={filters.status} onChange={(status) => set({ status })} options={['active', 'cancelled'].map((value) => ({ value, label: t(`acc.billStatus.${value}`) }))} />
+            <DatePicker.RangePicker format="DD-MM-YYYY" presets={rangePresets(t)} value={rangeOf(filters)} onChange={(r) => set({ from: r?.[0]?.format(DAY), to: r?.[1]?.format(DAY) })} />
           </>
         }
         columns={[

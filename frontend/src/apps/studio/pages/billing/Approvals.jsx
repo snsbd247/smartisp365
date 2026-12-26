@@ -9,6 +9,7 @@ import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { useFilters } from '@/hooks/useFilters'
 import { money } from '@/utils/money'
 import CustomerCell from './CustomerCell'
 
@@ -16,7 +17,7 @@ import CustomerCell from './CustomerCell'
 export default function Approvals() {
   const { t } = useTranslation()
   const { confirm } = useAction()
-  const [filters, setFilters] = useState({ status: 'pending' })
+  const [filters, setFilters, view] = useFilters('approvals', { status: 'pending' })
   const [rejecting, setRejecting] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   const typeLabel = (type) => t(`approval.types.${type}`, type)
@@ -40,6 +41,7 @@ export default function Approvals() {
         url="/studio/approvals"
         queryKey={['studio', 'approvals']}
         filters={filters}
+        view={view}
         toolbar={
           <>
             <Select

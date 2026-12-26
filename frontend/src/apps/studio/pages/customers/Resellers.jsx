@@ -11,6 +11,7 @@ import PageHeader from '@/components/PageHeader'
 import ResellerLedger from '@/components/ResellerLedger'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { PAYMENT_METHODS } from './constants'
@@ -38,7 +39,8 @@ export default function Resellers() {
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
-          <Table
+          <ListTable
+            name="resellers"
             rowKey="id"
             size="middle"
             scroll={{ x: 'max-content' }}

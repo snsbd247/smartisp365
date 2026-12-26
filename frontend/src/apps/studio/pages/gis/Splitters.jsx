@@ -35,7 +35,7 @@ export default function Splitters() {
           actionsColumn(t, (r) => (
             <RowActions
               onView={() => setOpen(r.node.id)}
-              remove={can('gis.manage') && { title: t('gis.deleteAsk', { name: r.name }), url: `/studio/gis/splitters/${r.id}` }}
+              remove={can('gis.manage') && { title: t('gis.deleteAsk', { name: r.name }), url: `/studio/gis/splitters/${r.id}`, forever: true }}
               more={[{ key: 'map', label: t('gis.showOnMap'), onClick: () => navigate(`/studio/gis/map?node=${r.node.id}`) }]}
             />
           )),

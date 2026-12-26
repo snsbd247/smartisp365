@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Typography } from 'antd'
+import { MessageOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
@@ -8,14 +9,18 @@ import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
+import BulkPrint from './BulkPrint'
 import CustomerCell from './CustomerCell'
 import InvoiceModal from './InvoiceModal'
+import { useShare } from './useShare'
 
 // বিলের তালিকা; customerId দিলে শুধু ওই কাস্টমারের
-export default function InvoiceTable({ customerId, filters, toolbar }) {
+export default function InvoiceTable({ customerId, filters, view, toolbar }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const [viewing, setViewing] = useState(null) // { id, start: waive / cancel, autoPrint }
+  const [printing, setPrinting] = useState(null) // একসাথে প্রিন্টের জন্য বাছা বিল
+  const share = useShare()
   const columns = [
     {
       title: t('bill.invoiceNo'),
@@ -59,6 +64,7 @@ export default function InvoiceTable({ customerId, filters, toolbar }) {
           onView={() => setViewing({ id: r.id })}
           onPrint={() => setViewing({ id: r.id, autoPrint: true })}
           more={[
+            ...(r.status === 'cancelled' ? [] : share.itemsFor('invoice', r.id)),
             open && { key: 'waive', label: t('bill.waiveInvoice'), onClick: () => setViewing({ id: r.id, start: 'waive' }) },
             open && r.paid === 0 && { key: 'cancel', label: t('bill.cancelInvoice'), danger: true, onClick: () => setViewing({ id: r.id, start: 'cancel' }) },
           ]}
@@ -67,9 +73,15 @@ export default function InvoiceTable({ customerId, filters, toolbar }) {
     }),
   ].filter(Boolean)
 
+  const bulk = [
+    { key: 'print', label: t('common.print'), icon: <PrinterOutlined />, open: (rows) => setPrinting(rows) },
+    share.canSms && { key: 'sms', label: t('share.smsBill'), icon: <MessageOutlined />, help: t('share.smsHelp'), when: (r) => ['unpaid', 'partial'].includes(r.status), each: (r) => share.smsEach('invoice', r.id) },
+  ]
+
   return (
     <>
-      <DataTable url="/studio/billing/invoices" queryKey={['studio', 'invoices']} filters={{ ...filters, customer_id: customerId }} toolbar={toolbar} columns={columns} />
+      <DataTable url="/studio/billing/invoices" queryKey={['studio', 'invoices']} filters={{ ...filters, customer_id: customerId }} view={view} title={t('menu.invoices')} toolbar={toolbar} columns={columns} bulk={bulk} />
+      {printing && <BulkPrint type="invoice" rows={printing} onClose={() => setPrinting(null)} />}
       {viewing && <InvoiceModal {...viewing} onClose={() => setViewing(null)} />}
     </>
   )

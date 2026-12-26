@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, App, Button, Card, DatePicker, Form, Input, Result, Select, Space, Table, Tabs, Upload } from 'antd'
+import { Alert, App, Button, Card, DatePicker, Form, Input, Result, Select, Space, Tabs, Upload } from 'antd'
 import { DeleteOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -13,6 +13,7 @@ import DayCounts from '@/components/hr/DayCounts'
 import DayTag from '@/components/hr/DayTag'
 import { DAY_FILL, DAY_KEYS, minutesText } from '@/components/hr/constants'
 import PageHeader from '@/components/PageHeader'
+import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { withNulls } from '@/utils/form'
 import { AccDrawer, NoteField, Sub } from '../accounts/shared'
@@ -54,7 +55,9 @@ function DayTab() {
         <DayCounts counts={data?.counts} extra={data?.waiting > 0 && <span>{t('hr.waitingN', { n: data.waiting })}</span>} />
       </Space>
       {data?.holiday && <Alert type="info" showIcon style={{ marginBottom: 12 }} title={data.holiday} />}
-      <Table
+      <ListTable
+        title={t('hr.daily')}
+        name="attendance-day"
         rowKey="id"
         size="middle"
         scroll={{ x: 'max-content' }}
@@ -91,7 +94,9 @@ function MonthTab() {
           </span>
         ))}
       </Space>
-      <Table
+      <ListTable
+        title={t('hr.monthly')}
+        name="attendance-month"
         rowKey="id"
         size="small"
         scroll={{ x: 'max-content' }}
@@ -125,7 +130,7 @@ function HolidayTab() {
         <DatePicker picker="year" allowClear={false} value={dayjs(`${year}-01-01`)} onChange={(d) => setYear(d.year())} />
         {can('hrm.manage') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>{t('hr.addHoliday')}</Button>}
       </Space>
-      <Table rowKey="id" size="middle" loading={isFetching} dataSource={data} pagination={false} columns={[
+      <ListTable title={t('hr.holidays')} name="holidays" rowKey="id" size="middle" loading={isFetching} dataSource={data} pagination={false} columns={[
         { title: t('bill.date'), dataIndex: 'date', render: (v) => <><DateText value={v} withTime={false} /> ({t(`hr.week.${dayjs(v).day()}`)})</> },
         { title: t('common.name'), dataIndex: 'name' },
         ...(can('hrm.manage') ? [{ title: '', key: 'a', align: 'right', render: (_, r) => <Button size="small" danger type="text" icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirm({ title: t('hr.deleteAsk', { name: r.name }), okText: t('common.delete'), request: () => api.delete(`${BASE}/holidays/${r.id}`) })} /> }] : []),

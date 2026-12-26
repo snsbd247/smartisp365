@@ -1,10 +1,14 @@
 <?php
 
 use App\Modules\Billing\Http\Controllers\BillingController;
+use App\Modules\Billing\Http\Controllers\BillLinkController;
 use App\Modules\Billing\Http\Controllers\DashboardController;
 use App\Modules\Billing\Http\Controllers\StaffController;
 use App\Modules\Billing\Http\Controllers\StatementController;
 use Illuminate\Support\Facades\Route;
+
+// লগিন ছাড়া বিল বা রসিদ দেখা (WhatsApp/SMS এ পাঠানো লিংক)
+Route::get('public/bills/{token}', [BillLinkController::class, 'show'])->middleware('throttle:public');
 
 Route::middleware('panel:studio')->prefix('studio')->group(function () {
     Route::get('dashboard', DashboardController::class);
@@ -16,6 +20,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::get('billing/payments/{payment}', [BillingController::class, 'payment'])->whereNumber('payment');
         Route::get('billing/collectors', [BillingController::class, 'collectors']);
         Route::get('billing/settings', [BillingController::class, 'settings']);
+        Route::post('billing/share/{type}/{id}', [BillLinkController::class, 'share'])->whereIn('type', ['invoice', 'payment'])->whereNumber('id')->middleware('throttle:300,1');
         Route::get('customers/{customer}/ledger', [BillingController::class, 'ledger']);
         Route::get('customers/{customer}/statement', [StatementController::class, 'show']);
         Route::get('customers/{customer}/statement/export', [StatementController::class, 'export']);

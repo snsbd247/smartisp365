@@ -10,6 +10,7 @@ import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
+import ListTable from '@/components/table/ListTable'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { actionsColumn } from '@/utils/actionsColumn'
 
@@ -166,7 +167,8 @@ export default function PortalNotices() {
       <Row gutter={[16, 16]}>
         <Col span={24}>
           <Card styles={{ body: { padding: 16 } }}>
-            <Table
+            <ListTable
+              name="portal-notices"
               rowKey="id"
               size="middle"
               loading={!data}

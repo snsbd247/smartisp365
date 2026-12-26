@@ -13,7 +13,9 @@ import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
+import { useFilters } from '@/hooks/useFilters'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import ReasonDrawer from '../billing/ReasonDrawer'
@@ -579,7 +581,7 @@ function ClientView({ id, start = null, onClose }) {
 export default function Dedicated() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [filters, setFilters] = useState({ status: 'active' })
+  const [filters, setFilters, view] = useFilters('dedicated', { status: 'active' })
   const [drawer, setDrawer] = useState(null) // new / generate
   const [viewing, setViewing] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
@@ -623,13 +625,15 @@ export default function Dedicated() {
       </Row>
       <Card styles={{ body: { padding: 16 } }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          <Input.Search allowClear placeholder={t('acc.searchClient')} style={{ width: 240 }} onSearch={(v) => set({ search: v.trim() || undefined })} />
+          <Input.Search allowClear placeholder={t('acc.searchClient')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() || undefined })} />
           <Select allowClear placeholder={t('common.status')} style={{ width: 140 }} value={filters.status} onChange={(status) => set({ status })} options={['active', 'closed'].map((value) => ({ value, label: t(`status.${value}`) }))} />
         </div>
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
-          <Table
+          <ListTable
+            name="dedicated"
+            view={view}
             rowKey="id"
             size="middle"
             loading={isFetching}

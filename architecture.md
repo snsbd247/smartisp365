@@ -269,6 +269,8 @@ frontend/src/
 | `GET/PUT settings/company` · `POST/DELETE settings/company/logo` | `settings.view` · `settings.manage` |
 | `GET users, users/options, roles` · `POST/PUT/DELETE users` · `PUT users/{id}/password` · `DELETE users/{id}/two-factor` | `users.view` · `users.manage` |
 | `PUT toggle/{type}/{id}` `{active}` — তালিকার চালু/বন্ধ; ধরন ও অনুমতির তালিকা `ToggleController::TYPES`; এডিট ফর্মের নিয়মগুলোই মানে (মাল থাকা গুদাম, টাকা থাকা হিসাব, OTP টেমপ্লেট বন্ধ হয় না)। ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চের জিনিস | ধরন অনুযায়ী |
+| `GET trash` (ফিল্টার type, search; meta.types) · `POST trash/{id}/restore` · `DELETE trash/{id}` (একেবারে মোছা) | প্রতি ধরনের নিজের `*.manage` (`Trash::TYPES`); ব্রাঞ্চের ইউজার নিজের ব্রাঞ্চের, জোনে সীমিত ইউজার শুধু নিজের মোছা |
+| `POST list-export` `{title, header, rows}` → xlsx (রিসেলারেও) — সারি ব্রাউজারে দেখা তালিকা থেকেই আসে, সর্বোচ্চ ৫০০০; অডিট `list_exported` | যেকোনো ইউজার |
 | `PUT users/{id}/status`, `network/routers/{id}/status`, `network/devices/{id}/status` `{active}` — সাথে অন্য কাজও হয় (রিসেলার, সেশন, অ্যালার্ট) | `users.manage` · `network.manage` |
 | `PUT roles/{id}/permissions` | শুধু সুপার এডমিন |
 | `GET audit-logs, audit-logs/options` · `GET login-activities` (ফিল্টার status, panel, search, from/to) | `audit.view` |
@@ -284,6 +286,8 @@ frontend/src/
 | `POST customers/{id}/documents` · `PUT customers/{id}/kyc` · `GET customers/{id}/nid` | `kyc.view` · `kyc.manage` |
 | `GET billing/invoices, billing/payments, billing/collectors, dashboard, customers/{id}/statement, …/statement/export` · `POST customers/{id}/payments, services/{id}/temp-extend` · `POST customers/{id}/invoices, invoices/{id}/waive, invoices/{id}/cancel, payments/{id}/void` · `GET/PUT billing/settings` | `billing.view` · `billing.collect` · `billing.manage` |
 | `GET customer-form` (কোম্পানির সব তথ্য + শর্তাবলি) | `customers.view` |
+| `POST billing/share/{invoice\|payment}/{id}` `{via: link\|whatsapp\|sms}` → url, text, whatsapp | `billing.view`; SMS এ `sms.send` ও |
+| `GET /api/v1/public/bills/{token}` — পাতা `/b/{token}` (noindex); ঠিকানা ও নোট নেই, মোবাইল ঢাকা | লগিন ছাড়াই |
 | `POST services/bulk/extend` · `POST services/bulk/package` (দুটোতেই `preview: true` দিলে শুধু সংখ্যা) | `billing.manage` (প্যাকেজ বদলে `customers.manage` ও) |
 | `GET approvals, approvals/count` · `POST approvals/{id}/approve, …/reject` (নোট বাধ্যতামূলক) · `POST approvals/{id}/cancel` (শুধু যিনি চেয়েছেন) | `billing.view`; সিদ্ধান্তে ধরনের অনুমতি (`ApprovalService::TYPES`), নিজের অনুরোধে নয় |
 | `GET resellers, resellers/{id}/transactions, resellers/{id}/rates` · `POST resellers/{id}/topup, resellers/{id}/adjust` · `PUT resellers/{id}/rates` | `resellers.view` · `resellers.manage` |
@@ -419,6 +423,8 @@ frontend/src/
 | `GET/POST staff/gis/nodes` · `GET staff/gis/trace/{service}` · `PUT staff/customers/{id}/location` | টেকনিশিয়ান ও ফিল্ড স্টাফ (রাস্তা সব স্টাফ দেখে) |
 
 ### HRM API (ধাপ ১৩)
+- `GET/POST/DELETE studio/hrm/employees/{id}/photo`: `hrm.view` · `hrm.manage`; JPG/PNG/WebP, ৩ MB; private ডিস্কে, প্রতিবার নতুন নাম
+
 | API | অনুমতি |
 |---|---|
 | `GET studio/hrm/options · employees(/{id}) · attendance(/month) · holidays · leaves` | `hrm.view` (বেতনের ঘর `payroll.view` থাকলে) |
@@ -673,6 +679,15 @@ FiberGraph: সব জোড়া মেমোরিতে → svc থেকে
 
 ---
 
+### ত২) রিসাইকেল বিন (`Core/Services/Trash.php`)
+- `Trash::listen()` `TYPES` এর মডেলের `deleted` ইভেন্ট ধরে মোছার আগের মান এনক্রিপ্ট করে `trash_items` এ রাখে; নতুন ধরন যোগ করতে শুধু `TYPES` এ একটা লাইন
+- মোছার আগে unique মান খালি করলে (ইউজারনেম, মোবাইল, কোড) বা সাথে অন্য কিছু মুছলে কন্ট্রোলার transaction এর শুরুতে `Trash::put($row, $with)` ডাকে
+- ফেরত আনা: মান আবার বসে; নাম বা নম্বর অন্য কেউ নিয়ে নিলে ইউজারনেম ও IP ফাঁকা থাকে, বাকিগুলোয় কারণসহ আটকায়। কানেকশন ফিরলে রাউটারে আবার পাঠানো হয়
+- বিল, পেমেন্ট, ভাউচার মোছা যায় না, তাই বিনে নেই
+
+### ত৩) বিলের লিংক (`Billing/Services/BillLink.php`)
+- টোকেন = `i|p` + আইডি (base36) + `-` + HMAC-SHA256 (`APP_KEY`) এর ১৬ অক্ষর; ডাটাবেসে কিছু রাখা হয় না। `APP_KEY` বদলালে পুরোনো লিংক অচল
+
 ### থ) ডেমো তথ্য (মডিউল `Demo/`)
 ```
 php artisan demo:seed [--months=6] [--password=]
@@ -737,6 +752,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Server health check | প্রতি ৫ মিনিট |
 | টিকেটের SLA অ্যালার্ট + সমাধান হওয়া টিকেট নিজে বন্ধ (`tickets:check`) ✔ | প্রতি ৫ মিনিট |
 | NOC গ্রাফের মাপ (`noc:sample`) ✔ | প্রতি ৫ মিনিট; ৩০ দিন থাকে |
+| রিসাইকেল বিনের ৯০ দিনের পুরোনো জিনিস বাদ (`trash:prune`) ✔ | দৈনিক 03:10 |
 | মালিকের দৈনিক সারাংশ Telegram এ (`telegram:daily-summary`; সেটিংসের সময় পার হলে দিনে একবার, ডিফল্ট 21:00) ✔ | প্রতি ১৫ মিনিট |
 | SMS এর queue worker (`queue:work --queue=notifications --stop-when-empty`) ✔ | প্রতি মিনিট |
 

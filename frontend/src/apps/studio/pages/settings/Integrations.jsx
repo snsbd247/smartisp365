@@ -10,6 +10,7 @@ import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
+import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
@@ -77,7 +78,9 @@ function Tokens({ data }) {
         {t('ext.add')}
       </Button>
       <Card styles={{ body: { padding: 16 } }}>
-        <Table
+        <ListTable
+          title={'API'}
+          name="api-clients"
           rowKey="id"
           size="middle"
           pagination={false}
@@ -103,7 +106,7 @@ function Tokens({ data }) {
               <RowActions
                 onEdit={() => setOpen(c)}
                 toggle={{ active: c.is_active, name: c.name, url: `/studio/toggle/api-clients/${c.id}`, help: t('ext.disableHelp') }}
-                remove={{ title: t('ext.deleteTitle'), content: c.name, url: `/studio/api-clients/${c.id}` }}
+                remove={{ title: t('ext.deleteTitle'), content: c.name, url: `/studio/api-clients/${c.id}`, forever: true }}
                 more={[
                   {
                     key: 'rotate',

@@ -1,9 +1,10 @@
-import { Card, Result, Table, Typography } from 'antd'
+import { Card, Result, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import PageHeader from '@/components/PageHeader'
+import ListTable from '@/components/table/ListTable'
 import { money } from '@/utils/money'
 
 // রিসেলার → কমিশন রিপোর্ট: মাস অনুযায়ী
@@ -20,7 +21,8 @@ export default function Commission() {
             {t('reseller.commissionRate')}: <strong>{data.type === 'percent' ? `${data.value}%` : t('reseller.perBill', { amount: money(data.value) })}</strong>
           </Typography.Paragraph>
         )}
-        <Table
+        <ListTable
+          name="commission"
           rowKey="month"
           size="middle"
           loading={isLoading}

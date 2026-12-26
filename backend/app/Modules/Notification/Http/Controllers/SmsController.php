@@ -76,7 +76,7 @@ class SmsController extends Controller
             $batch = $this->bulk->queue(array_map(fn ($n) => ['to' => $n, 'body' => SmsService::fill($data['body'], []), 'customer_id' => null], $numbers),
                 $data['body'], ['numbers' => count($numbers)], $user->id);
         } else {
-            $batch = $this->bulk->toCustomers($this->recipients($data), $data['body'], array_filter($data['filter'] ?? [], fn ($v) => $v !== null && $v !== ''), $user->id);
+            $batch = $this->bulk->toCustomers($this->recipients($data), $data['body'], self::describe($data['filter'] ?? []), $user->id);
         }
 
         return $this->ok(['batch_id' => $batch->id, 'count' => $batch->total], "{$batch->total} জনের SMS পাঠানোর জন্য জমা হয়েছে");
@@ -165,6 +165,14 @@ class SmsController extends Controller
         }
 
         return $query->reorder()->orderBy('id');
+    }
+
+    /** বাল্কের তালিকায় যা দেখায়; বাছা কাস্টমার হলে শুধু কয়জন */
+    private static function describe(array $filter): array
+    {
+        $filter = array_filter($filter, fn ($v) => $v !== null && $v !== '');
+
+        return isset($filter['ids']) ? ['picked' => count($filter['ids'])] : $filter;
     }
 
     /** কমা, স্পেস বা নতুন লাইনে আলাদা নম্বর → সঠিকগুলো (একবার করে) */
