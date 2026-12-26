@@ -126,7 +126,7 @@ http://<host>/smartisp/...
 | MikroTik | RouterOS API — নিজেদের ছোট client (`Network/Services/RouterOs/ApiClient`, plain ও SSL, v6/v7) |
 | RADIUS | FreeRADIUS 3 + MySQL (আলাদা `radius` ডাটাবেস) |
 | OLT/Switch | SNMP v1/v2c — নিজেদের ছোট client (`Olt/Services/Snmp/UdpSnmpClient`, PHP এক্সটেনশন লাগে না); পরে Telnet/SSH (`phpseclib`) |
-| লগ | rsyslog, goflow2 (NetFlow/IPFIX → ClickHouse), chrony (NTP) |
+| লগ | নিজেদের কালেক্টর `logs:listen` (syslog, NetFlow v9/IPFIX), chrony (NTP) |
 | Payment | bKash, Nagad, SSLCommerz/aamarPay |
 | Notify | BD SMS Gateway, Email (SMTP), Telegram Bot |
 | Backup | mysqldump, gzip, AES-256 (openssl), rclone → Google Drive (OAuth) |
@@ -149,12 +149,8 @@ smartisp365/
 ├── backend/                 # Laravel 12 API
 ├── frontend/                # React (Admin, Portal, Tech App, Hotspot, Website)
 └── deploy/
-    ├── server/              # Ubuntu সেটআপ স্ক্রিপ্ট
-    ├── supervisor/          # worker কনফিগ
-    ├── nginx/
-    ├── freeradius/
-    ├── logging/             # rsyslog, goflow2, ClickHouse DDL
-    ├── windows/             # install-scheduler.ps1 (প্রতি মিনিটে schedule:run) ✔
+    ├── ubuntu/              # নিজের সার্ভার: setup.sh (একবার), deploy.sh, remote.sh ✔ (আসল Ubuntu তে এখনো চালানো হয়নি)
+    ├── windows/             # install-scheduler.ps1 (প্রতি মিনিটে schedule:run), install-log-collector.ps1 (BTRC লগ) ✔
     ├── backup/              # ব্যাকআপ চালু করা ও উদ্ধারের নির্দেশনা ✔
     └── cpanel/              # cPanel deploy গাইড
 ```
@@ -172,7 +168,7 @@ backend/app/Modules/
 ├── Payment/       # অনলাইন পেমেন্ট ✔ (ধাপ ৫): Services/Gateways (bKash, Nagad, SSLCommerz, Test), GatewaySettings, OnlinePaymentService, MfsInbox (পার্সোনাল bKash/Nagad ইনবক্স); Console/VerifyOnlinePayments
 ├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts; Jobs (`network` কিউ); পরে Radius
 ├── Olt/           # OLT, ONU ও switch ✔ (ধাপ ৯): Support/OnuProfiles (ব্র্যান্ড অনুযায়ী SNMP ঘর), Services/Snmp, DevicePoller, OnuPoller, OnuReader, OnuLinker, MacTable; Jobs (`network` কিউ)
-├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
+├── Btrc/          # BTRC লগ ✔ (ধাপ ১০): Services (Collector, FlowParser, SyslogParser, SessionCorrelator, LookupService, ArchiveService, SourceService, NatScript, LogMonitor), Services/Store (Database, ClickHouse), EnsureLogAccess (`btrc` middleware), Console (`logs:*`)
 ├── Field/         # মাঠের কাজ ✔ (ধাপ ১১): Services/RequestService (আবেদন), WorkOrderService (কাজের একমাত্র পথ), OutageService, FieldView, FieldSettings; Studio, স্টাফ ও ওয়েবসাইটের কন্ট্রোলার
 ├── Gis/           # ম্যাপ ও ফাইবার ✔ (ধাপ ১২): Services/FiberService (ক্যাবল, কোর, জোড়ার একমাত্র পথ), FiberGraph (রাস্তা ও কারা আক্রান্ত), GisView, Support/GisSettings
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets)
@@ -257,7 +253,7 @@ frontend/src/
 - Branch scoping: ইউজারের branch অনুযায়ী ডাটা অটো ফিল্টার (Global Scope)। Core এর branch/zone/area, users ও audit log এ ফিল্টার কন্ট্রোলারেই করা (`User::seesBranch()`), কারণ `users` এ Global Scope দিলে লগিন নিজেই আটকে যেত। ফেজ ২ থেকে customers ইত্যাদিতে `Core/Support/BranchScope`: ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চ, রিসেলার শুধু নিজের `reseller_id` এর কাস্টমার, বিল ও পেমেন্ট দেখে। অন্যের রেকর্ড চাইলে 404।
 
 ### অনুমতি (Permission)
-- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪), `inventory` × `view`/`manage` (ধাপ ৬), `accounts` × `view`/`manage`/`approve` (ধাপ ৭))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
+- তালিকা এক জায়গায়: `backend/app/Modules/Core/Support/Permissions.php` (`customers`, `kyc`, `packages`, `billing`, `resellers`, `settings`, `branches`, `users`, `audit`, `backup`, `health` × `view`/`manage`; বিলিংয়ে আলাদা `billing.collect` = শুধু টাকা জমা, `billing.approve` = সীমার বেশি মওকুফ অনুমোদন, ডিফল্ট শুধু এডমিন; এছাড়া `reports.view` (ধাপ ২), `tickets` × `view`/`manage` (ধাপ ৩), `sms.view`, `sms.send`, `portal.manage` (ধাপ ৪), `inventory` × `view`/`manage` (ধাপ ৬), `accounts` × `view`/`manage`/`approve` (ধাপ ৭), `btrc` × `view`/`search`/`manage` (ধাপ ১০))। রাউটে `can:<permission>` middleware। `manage`, `collect` বা `approve` দিলে `view` অটো যোগ হয়।
 - **নতুন মডিউলে:** `Permissions::GROUPS` ও `DEFAULTS` এ যোগ → `php artisan db:seed --class=RoleSeeder` → i18n এ `perm.<group>`। Seeder শুধু নতুন অনুমতির ডিফল্ট দেয়, UI থেকে বদলানো অনুমতি নষ্ট করে না।
 - `super_admin` সব পারে (`Gate::before`)। রোলের অনুমতি শুধু সুপার এডমিন বদলাতে পারে। রোলের তালিকা স্থির (`Panel::ROLES`)।
 - **Privilege escalation আটকানো** (`Services/UserAccess`): নিজের চেয়ে বেশি অনুমতির রোল দেওয়া যায় না, সেই রোলের ইউজারকে বদলানো, মোছা, পাসওয়ার্ড রিসেট বা জোর করে লগআউটও করা যায় না। নিজের রোল, স্ট্যাটাস বা ব্রাঞ্চ নিজে বদলানো যায় না।
@@ -502,8 +498,9 @@ Hotspot লগিন পেজ → প্যাকেজ বাছাই → প
 ### ঘ) BTRC লগ Lookup
 ```
 ইনপুট: Public IP + Port + সময়
- 1. nat_port_blocks (deterministic) অথবা ClickHouse nat_log → private IP
- 2. ClickHouse session_log → username/MAC (সেই সময়ে)
+ 0. রেফারেন্স, কারণ ও 2FA কোড
+ 1. nat_plans (নির্দিষ্ট পোর্ট) অথবা NAT লগ → private IP
+ 2. network_sessions / ip_assignments → username/MAC (সেই সময়ে)
  3. MySQL customers → নাম, NID, ঠিকানা, মোবাইল
  4. log_lookups এ audit রেকর্ড → PDF/Excel রিপোর্ট
 ```
@@ -660,20 +657,27 @@ FiberGraph: সব জোড়া মেমোরিতে → svc থেকে
 
 ---
 
-## ৮. BTRC লগ সিস্টেম
+## ৮. BTRC লগ সিস্টেম (ধাপ ১০ ✔, মডিউল `Btrc/`)
 
-| লগ | উৎস | স্টোর |
-|---|---|---|
-| Session | FreeRADIUS accounting, DHCP lease, Hotspot, Static assignment | ClickHouse `session_log` |
-| NAT | MikroTik NetFlow/IPFIX → goflow2 | ClickHouse `nat_log` |
-| Syslog | MikroTik/OLT/Switch → rsyslog (UDP/TCP 514) | ClickHouse `syslog` |
-| DNS (ঐচ্ছিক) | DNS server | ClickHouse `dns_log` |
+```
+MikroTik ── syslog UDP 5140 ──┐
+OLT/Switch ── syslog ─────────┤→ php artisan logs:listen (Collector) → LogStore (MySQL বা ClickHouse)
+MikroTik ── IPFIX UDP 2055 ───┘        └ PPPoE/Hotspot/DHCP এর লগ → SessionCorrelator → network_sessions
+```
+- **কালেক্টর:** একটাই PHP প্রসেস (`Services/Collector`); rsyslog বা goflow2 লাগে না। Windows এ `deploy/windows/install-log-collector.ps1`, Ubuntu তে Supervisor। শুরুতে বন্ধ; Studio → BTRC লগ → লগ সোর্স → সেটিংস থেকে চালু
+- তালিকায় নেই এমন IP এর লগ নেওয়া হয় না, তবে "অচেনা IP" তে দেখায়। ডিভাইসের ঘড়ি ভুল হলে সময় সার্ভারের সাথে মেলানো হয়
+- **স্টোর:** `LogStore` interface → `DatabaseStore` (ডিফল্ট), `ClickHouseStore`। নতুন স্টোরে গেলে পুরোনো দিনের আর্কাইভ ফাইল থাকে
+- **রাউটারের সেটিংস:** `ConfigureLogSource` কিউ জব শুধু "নিয়ন্ত্রণ" মোডের রাউটারে লেখে (নাম `sisplog`)। **NAT Port Block এর firewall নিয়ম কখনো নিজে পাঠানো হয় না**, শুধু স্ক্রিপ্ট
+- **খোঁজা (`LookupService`):** ১) সেই সময় চালু NAT Port Block → private IP; ২) না হলে NAT লগ; ৩) না হলে IP সরাসরি কারও কাছে ছিল কি না → `network_sessions`/`ip_assignments` → কাস্টমার
+- **নিরাপত্তা:** `btrc` middleware (শুধু সব ব্রাঞ্চের ইউজার), `btrc:unlock` (খোঁজার আগে আবার 2FA কোড, ১৫ মিনিট; না থাকলে 423 `errors.unlock`), রেফারেন্স ও কারণ বাধ্যতামূলক, ফল `log_lookups` এ encrypted। NID দেখতে `kyc.view` ও লাগে
+- **আর্কাইভ:** রোজ 00:20 এ আগের দিনের তিনটা `.csv.gz` (session, nat, syslog) → SHA-256 → আগের দিনের সাথে চেইন → read-only → ইচ্ছা হলে অন্য ডিস্ক/NAS এ কপি। ডাটাবেসে `hot_days` (৯০), ফাইল `archive_days` (৩৬৫)
+- **অ্যালার্ট (`btrc_log`):** কালেক্টর বন্ধ, NAT লগ ১০ মিনিট নেই, লগ হারানো, আর্কাইভ বা কপি হয়নি, ফাইল বদলেছে, ডিস্কে জায়গা কম
 
-- **NTP:** chrony সার্ভার; সব ডিভাইস একই উৎস থেকে সময় নেবে
-- **Deterministic NAT:** প্রতি কাস্টমারকে নির্দিষ্ট public IP + port block, MikroTik src-nat রুল অটো জেনারেট
-- **Integrity:** দৈনিক ফাইল export → zstd → SHA-256, `prev_hash` দিয়ে chain, read-only archive
-- **Retention:** Settings থেকে নির্ধারণযোগ্য (BTRC নির্দেশনা অনুযায়ী)
-- **অ্যালার্ট:** কোনো ডিভাইস থেকে ৫ মিনিট লগ না এলে, ডিস্ক ৮০% পূর্ণ হলে
+| API (`studio/btrc/`) | অনুমতি |
+|---|---|
+| `sources · storage · archives · month · settings · nat-plans(/{id}/blocks)` | `btrc.view` |
+| `unlock · lookups` · (2FA কোডের পর) `lookup/ip · lookup/customer · lookups/{id}(/export) · syslog` | `btrc.search` |
+| `POST/PUT/DELETE sources · nat-plans(/{id}/activate·stop·script) · settings · archives/verify · archives/{id}/download` | `btrc.manage` |
 
 ---
 
@@ -695,8 +699,9 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | রাউটারের queue worker (`network`) ✔ | প্রতি মিনিট |
 | OLT ও switch: সংযোগ, পোর্ট, ONU ও সিগন্যাল (`devices:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ৫ ও ১৫ মিনিট পরপর পড়ে |
 | পুরোনো সিগন্যাল ও সরানো ONU মোছা (`devices:prune`) ✔ | দৈনিক 02:40 |
-| Log ingestion watchdog | প্রতি ৫ মিনিট |
-| Daily log archive + hash | দৈনিক 01:00 |
+| BTRC লগ আসছে কি না ও ডিস্কের জায়গা (`logs:check`) ✔ | প্রতি ৫ মিনিট |
+| আগের দিনের লগের আর্কাইভ, hash ও মেয়াদ শেষ মোছা (`logs:archive`) ✔ | দৈনিক 00:20 |
+| আর্কাইভের সব ফাইল যাচাই (`logs:verify`) ✔ | সাপ্তাহিক (শনিবার 05:00) |
 | Server health check | প্রতি ৫ মিনিট |
 | টিকেটের SLA অ্যালার্ট + সমাধান হওয়া টিকেট নিজে বন্ধ (`tickets:check`) ✔ | প্রতি ৫ মিনিট |
 | NOC গ্রাফের মাপ (`noc:sample`) ✔ | প্রতি ৫ মিনিট; ৩০ দিন থাকে |

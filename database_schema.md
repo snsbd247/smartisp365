@@ -374,9 +374,7 @@ id, router_id null, name, cidr, type (pppoe / dhcp / static / public / nat), gat
 id, customer_service_id, ip_address, mac_address, source (static / dhcp / pppoe / hotspot), assigned_from, assigned_to (null = চলমান)
 index(ip_address, assigned_from)
 
-### nat_port_blocks (Deterministic NAT)
-id, router_id, public_ip, port_start, port_end, private_ip, customer_service_id, valid_from, valid_to
-index(public_ip, port_start, valid_from)
+### nat_plans (নির্দিষ্ট পোর্টের NAT) → §১৫
 
 ### network_devices (switch ও অন্যান্য)
 id, branch_id, type (switch / server / ap / other), name, host, snmp_version, snmp_community [ENC], model, status, last_seen_at
@@ -697,46 +695,46 @@ name, token_hash (SHA-256, unique), token_hint (শেষ ৪ অক্ষর), 
 
 ---
 
-## ১৫. BTRC লগ (MySQL অংশ)
+## ১৫. BTRC লগ (MySQL, migration `2026_12_27_100000`) ✔
 
-### log_lookups (audit — কে কী খুঁজেছে)
-id, user_id, query_type (ip_port_time / customer / mac), params (json), result_customer_id null, reference_no (চিঠির নম্বর), reason, report_path, created_at
+### log_sources (যে ডিভাইস লগ পাঠায়; রাউটার ও OLT/switch যোগ করলে নিজেই আসে)
+id, router_id unique null, network_device_id unique null, name, ip unique (এই ঠিকানার লগই নেওয়া হয়), is_active, expects_nat, syslog_at, nat_at, syslog_count, nat_count, config_status (pending/done/failed), config_error, config_at, timestamps
 
-### log_archives
-id, log_type (session / nat / syslog / dns), date, file_path, size_bytes, row_count, sha256, prev_sha256, storage_location (raid / external / nas), created_at
+### nat_logs (store = database হলে)
+id, started_at, ended_at null, log_source_id, proto, src_ip, src_port, nat_ip, nat_port, dst_ip, dst_port — IPv4 সংখ্যা হিসেবে; index(nat_ip, nat_port, started_at), (src_ip, started_at), (started_at)
 
-### log_sources
-id, device_type, device_id, log_type, last_received_at, status (ok / stale)
+### syslogs (store = database হলে)
+id, logged_at, log_source_id, severity (০–৭), topics, message(1000); index(log_source_id, logged_at), (logged_at)
+
+- `nat_logs` ও `syslogs` এর ডাটা প্রতি ৩ ঘণ্টার ব্যাকআপে যায় না (শুধু কাঠামো); এদের কপি দৈনিক আর্কাইভ ফাইলে
+- কে কখন কোন IP তে ছিল তা আলাদা টেবিলে নয়: `network_sessions` (PPPoE, Hotspot, DHCP) ও `ip_assignments` (Static) থেকে
+
+### nat_plans (নির্দিষ্ট পোর্টের NAT)
+id, router_id null, name, private_from, private_to, public_from, public_to, port_from, port_to, ports_per_user, out_interface null, active_from null (null = খসড়া), active_to null, timestamps
+- প্রতি কাস্টমারের আলাদা সারি নেই; IP ও পোর্ট থেকে হিসাব করে বের হয় (`NatPlan::blockOf`, `locate`)
+
+### log_lookups (কে কী খুঁজেছে; মোছা বা বদলানো যায় না)
+id, user_id null, kind (ip/customer), params json, reference_no, reason, result [ENC], matches, customer_id null, created_at
+
+### log_archives (দৈনিক ফাইল ও hash চেইন)
+id, date, type (session/nat/syslog), file, size_bytes, row_count, sha256, prev_hash, chain_hash (= SHA-256(prev_hash|type|date|sha256)), copied_at, verified_at, problem, deleted_at (মেয়াদ শেষে ফাইল মোছা, হিসাব থাকে), created_at; unique(date, type)
 
 ---
 
-## ১৬. BTRC লগ (ClickHouse — `smartisp_logs`)
+## ১৬. BTRC লগ (ClickHouse, ঐচ্ছিক — `smartisp_logs`, `logs:install-store` বানায়)
 
 ```sql
--- Session log
-CREATE TABLE session_log (
-  ts_start DateTime64(3), ts_end Nullable(DateTime64(3)),
-  customer_service_id UInt64, username String, mac String,
-  private_ip IPv4, public_ip Nullable(IPv4), nas_ip IPv4,
-  source LowCardinality(String)   -- radius / dhcp / hotspot / static
-) ENGINE = MergeTree PARTITION BY toYYYYMM(ts_start)
-  ORDER BY (private_ip, ts_start);
-
--- NAT log (NetFlow/IPFIX)
 CREATE TABLE nat_log (
-  ts DateTime64(3), router_ip IPv4,
-  src_ip IPv4, src_port UInt16, xlat_ip IPv4, xlat_port UInt16,
-  dst_ip IPv4, dst_port UInt16, proto UInt8
-) ENGINE = MergeTree PARTITION BY toYYYYMMDD(ts)
-  ORDER BY (xlat_ip, xlat_port, ts);
+  started_at DateTime, ended_at Nullable(DateTime), log_source_id UInt32, proto UInt8,
+  src_ip UInt32, src_port UInt16, nat_ip UInt32, nat_port UInt16, dst_ip UInt32, dst_port UInt16,
+  INDEX src src_ip TYPE bloom_filter GRANULARITY 4
+) ENGINE = MergeTree PARTITION BY toYYYYMMDD(started_at) ORDER BY (nat_ip, nat_port, started_at);
 
--- Syslog
 CREATE TABLE syslog (
-  ts DateTime64(3), host IPv4, facility LowCardinality(String),
-  severity LowCardinality(String), program String, message String
-) ENGINE = MergeTree PARTITION BY toYYYYMMDD(ts) ORDER BY (host, ts);
+  logged_at DateTime, log_source_id UInt32, severity UInt8, topics LowCardinality(Nullable(String)), message String
+) ENGINE = MergeTree PARTITION BY toYYYYMMDD(logged_at) ORDER BY (log_source_id, logged_at);
 ```
-Retention: TTL Settings অনুযায়ী (BTRC নির্দেশনা নিশ্চিত হলে সেট করা হবে)।
+`hot_days` পার হলে পুরো দিনের partition মোছা হয় (আর্কাইভ হওয়ার পর)।
 
 ---
 
@@ -767,3 +765,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-26 | v1.9 | ধাপ ১৩ এর migration `2026_12_24_600000`: ১১টা নতুন টেবিল — `departments`, `designations`, `employees`, `leave_types`, `leave_requests`, `attendances`, `hrm_holidays`, `employee_advances`, `salary_adjustments`, `payroll_runs`, `payslips`; ২টা হিসাবের খাত। খসড়ার তুলনায়: `salary_components` ও `employee_salary_components` এর বদলে `employees.salary_items`; `commissions` টেবিল নেই, কমিশন বেতনের সময় পেমেন্ট ও কাজ থেকে হিসাব হয় |
 | 2026-12-26 | v2.0 | ধাপ ১৪ এর migration `2026_12_26_100000`: ৫টা নতুন টেবিল — `cms_pages`, `cms_banners`, `cms_faqs`, `contact_messages`, `api_clients`। খসড়ার তুলনায়: `cms_posts` নেই (`cms_pages.type`)। settings গ্রুপ `website`, `mail`; permission `cms.view/manage` |
 | 2026-12-26 | v2.1 | migration `2026_12_26_200000`: `packages.features/is_popular/show_on_home`, `media_servers.on_website`; settings `website.content` (আগের `hero_title` এখানে এসেছে), `company.whatsapp` |
+| 2026-12-26 | v2.2 | ধাপ ১০ এর migration `2026_12_27_100000`: `log_sources`, `nat_logs`, `syslogs`, `nat_plans`, `log_lookups`, `log_archives`। খসড়ার তুলনায়: `nat_port_blocks` এর বদলে `nat_plans`; ClickHouse এ `session_log` নেই (`network_sessions` ও `ip_assignments` ব্যবহার হয়); settings গ্রুপ `btrc`; permission `btrc.view/search/manage` |
