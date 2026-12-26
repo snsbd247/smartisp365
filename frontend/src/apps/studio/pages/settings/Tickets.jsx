@@ -1,22 +1,23 @@
 import { useState } from 'react'
-import { Button, Card, Col, Form, Input, InputNumber, Radio, Result, Row, Skeleton, Space, Switch, Table, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Form, Input, InputNumber, Radio, Result, Row, Skeleton, Switch, Table, Typography } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import PriorityTag from '@/components/tickets/PriorityTag'
 import { TICKET_PRIORITIES } from '@/components/tickets/constants'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 
 // Studio → সেটিংস → টিকেট: অগ্রাধিকার অনুযায়ী সময়সীমা (SLA), নিজে বন্ধ হওয়া, টিকেটের ধরন
 export default function TicketSettings() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { confirm } = useAction()
   const manage = can('settings.manage')
   const [editing, setEditing] = useState(null) // {} = নতুন ধরন
   const { data, error, refetch } = useQuery({
@@ -60,27 +61,14 @@ export default function TicketSettings() {
                 { title: t('ticketSet.slaHours'), dataIndex: 'sla_hours', render: (v) => (v ? t('ticketSet.hoursN', { n: v }) : t('ticketSet.byPriority')) },
                 { title: t('common.status'), dataIndex: 'is_active', render: (v) => <StatusTag status={v ? 'active' : 'inactive'} /> },
                 { title: t('menu.tickets'), dataIndex: 'tickets_count', align: 'right' },
-                manage && {
-                  title: '',
-                  key: 'actions',
-                  align: 'right',
-                  render: (_, c) => (
-                    <Space size={0}>
-                      <Button type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(c)} />
-                      {c.tickets_count === 0 && (
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
-                          aria-label={t('common.delete')}
-                          onClick={() =>
-                            confirm({ title: t('ticketSet.deleteCategory'), content: c.name, okText: t('common.delete'), request: () => api.delete(`/studio/ticket-categories/${c.id}`) })
-                          }
-                        />
-                      )}
-                    </Space>
-                  ),
-                },
+                manage && 
+                  actionsColumn(t, (c) => (
+                    <RowActions
+                      onEdit={() => setEditing(c)}
+                      toggle={{ active: c.is_active, name: c.name, url: `/studio/toggle/ticket-categories/${c.id}`, help: t('ticketSet.disableHelp') }}
+                      remove={c.tickets_count === 0 && { title: t('ticketSet.deleteCategory'), content: c.name, url: `/studio/ticket-categories/${c.id}` }}
+                    />
+                  )),
               ].filter(Boolean)}
             />
           </Card>

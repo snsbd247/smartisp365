@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Checkbox, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
-import { CloseCircleOutlined, DollarOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
+import { CloseCircleOutlined, DollarOutlined, EditOutlined, InboxOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,9 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import PrintDoc from '@/components/PrintDoc'
+import RowActions from '@/components/RowActions'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import ReasonDrawer from '../billing/ReasonDrawer'
 import { InvDrawer, LinesTotal, ProductLines, Qty, WarehouseField } from './shared'
@@ -132,10 +135,10 @@ function ReceiveDrawer({ order, onClose }) {
   )
 }
 
-function OrderView({ id, onClose }) {
+function OrderView({ id, start = null, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [action, setAction] = useState(null)
+  const [action, setAction] = useState(start) // print / edit / receive / pay / cancel; start = তালিকা থেকে সরাসরি
   const { data: o } = useQuery({ queryKey: ['studio', 'inventory-order', id], queryFn: async () => (await api.get(`/studio/inventory/purchases/${id}`)).data.data })
   const manage = can('inventory.manage')
   const open = o && ['ordered', 'partial'].includes(o.status)
@@ -146,13 +149,13 @@ function OrderView({ id, onClose }) {
       title={o ? `${o.po_no} · ${o.vendor?.name}` : t('inv.order')}
       onClose={onClose}
       extra={
-        manage &&
         o && (
           <Space wrap>
-            {o.status === 'ordered' && <Button icon={<EditOutlined />} onClick={() => setAction('edit')}>{t('common.edit')}</Button>}
-            {open && <Button type="primary" icon={<InboxOutlined />} onClick={() => setAction('receive')}>{t('inv.receive')}</Button>}
-            {o.received_total > o.paid && <Button icon={<DollarOutlined />} onClick={() => setAction('pay')}>{t('inv.pay')}</Button>}
-            {open && <Button danger icon={<CloseCircleOutlined />} onClick={() => setAction('cancel')}>{t(o.status === 'ordered' ? 'inv.cancelOrder' : 'inv.closeOrder')}</Button>}
+            <Button icon={<PrinterOutlined />} onClick={() => setAction('print')}>{t('common.print')}</Button>
+            {manage && o.status === 'ordered' && <Button icon={<EditOutlined />} onClick={() => setAction('edit')}>{t('common.edit')}</Button>}
+            {manage && open && <Button type="primary" icon={<InboxOutlined />} onClick={() => setAction('receive')}>{t('inv.receive')}</Button>}
+            {manage && o.received_total > o.paid && <Button icon={<DollarOutlined />} onClick={() => setAction('pay')}>{t('inv.pay')}</Button>}
+            {manage && open && <Button danger icon={<CloseCircleOutlined />} onClick={() => setAction('cancel')}>{t(o.status === 'ordered' ? 'inv.cancelOrder' : 'inv.closeOrder')}</Button>}
           </Space>
         )
       }
@@ -210,10 +213,11 @@ function OrderView({ id, onClose }) {
           )}
         </>
       )}
-      {action === 'edit' && <OrderDrawer order={o} onClose={() => setAction(null)} />}
-      {action === 'receive' && <ReceiveDrawer order={o} onClose={() => setAction(null)} />}
-      {action === 'pay' && <PayDrawer vendor={{ ...o.vendor, balance: o.received_total - o.paid }} order={o} onClose={() => setAction(null)} />}
-      {action === 'cancel' && (
+      {o && action === 'edit' && <OrderDrawer order={o} onClose={() => setAction(null)} />}
+      {o && action === 'receive' && <ReceiveDrawer order={o} onClose={() => setAction(null)} />}
+      {o && action === 'pay' && <PayDrawer vendor={{ ...o.vendor, balance: o.received_total - o.paid }} order={o} onClose={() => setAction(null)} />}
+      {action === 'print' && <OrderPrint id={id} onClose={() => setAction(null)} />}
+      {o && action === 'cancel' && (
         <ReasonDrawer
           title={t(o.status === 'ordered' ? 'inv.cancelOrder' : 'inv.closeOrder')}
           help={t(o.status === 'ordered' ? 'inv.cancelHelp' : 'inv.closeHelp')}
@@ -222,6 +226,40 @@ function OrderView({ id, onClose }) {
         />
       )}
     </Drawer>
+  )
+}
+
+function OrderPrint({ id, onClose }) {
+  const { t } = useTranslation()
+  return (
+    <PrintDoc
+      title={t('inv.orders')}
+      url={`/studio/inventory/purchases/${id}`}
+      onClose={onClose}
+      signs={[t('inv.vendorSign'), t('cust.companySign')]}
+      build={(o) => ({
+        rows: [
+          [t('inv.poNo'), o.po_no, true],
+          [t('inv.date'), <DateText key="d" value={o.date} withTime={false} />],
+          [t('inv.vendor'), o.vendor?.name],
+          [t('login.mobile'), o.vendor?.mobile],
+          [t('inv.vendorBillNo'), o.vendor_bill_no],
+          [t('inv.warehouse'), o.warehouse?.name],
+          [t('common.status'), t(`inv.poStatus.${o.status}`)],
+        ],
+        columns: [
+          { title: '#', render: (_, i) => i + 1 },
+          { title: t('inv.product'), render: (i) => i.product?.name },
+          { title: t('inv.ordered'), num: true, render: (i) => <Qty value={i.quantity} unit={i.product?.unit} /> },
+          { title: t('inv.received'), num: true, render: (i) => <Qty value={i.received_qty} unit={i.product?.unit} /> },
+          { title: t('inv.unitCost'), num: true, render: (i) => money(i.unit_price) },
+          { title: t('bill.amount'), num: true, render: (i) => money(i.amount) },
+        ],
+        lines: o.items,
+        totals: [[t('inv.orderTotal'), money(o.total), true], o.paid > 0 && [t('inv.paidValue'), money(o.paid)]],
+        note: o.note,
+      })}
+    />
   )
 }
 
@@ -239,7 +277,7 @@ function OrdersTab() {
         url="/studio/inventory/purchases"
         queryKey={['studio', 'inventory-purchases']}
         filters={filters}
-        onRow={(r) => ({ onClick: () => setViewing(r.id), style: { cursor: 'pointer' } })}
+        onRow={(r) => ({ onClick: () => setViewing({ id: r.id }), style: { cursor: 'pointer' } })}
         columns={[
           { title: t('inv.poNo'), dataIndex: 'po_no', render: (v, r) => <><strong>{v}</strong><div style={{ fontSize: 12, color: '#607D8B' }}><DateText value={r.date} withTime={false} /></div></> },
           { title: t('inv.vendor'), dataIndex: ['vendor', 'name'], render: (v, r) => <>{v}{r.vendor_bill_no && <div style={{ fontSize: 12, color: '#607D8B' }}>{t('inv.billNoShort')}: {r.vendor_bill_no}</div>}</> },
@@ -248,6 +286,23 @@ function OrdersTab() {
           { title: t('inv.receivedValue'), dataIndex: 'received_total', align: 'right', render: (v) => money(v) },
           { title: t('inv.paidValue'), dataIndex: 'paid', align: 'right', render: (v) => money(v) },
           { title: t('inv.warehouse'), dataIndex: ['warehouse', 'name'] },
+          actionsColumn(t, (r) => {
+            const manage = can('inventory.manage')
+            const open = ['ordered', 'partial'].includes(r.status)
+            const go = (start) => () => setViewing({ id: r.id, start })
+            return (
+              <RowActions
+                onView={go(null)}
+                onEdit={manage && r.status === 'ordered' && go('edit')}
+                onPrint={go('print')}
+                more={[
+                  manage && open && { key: 'receive', label: t('inv.receive'), onClick: go('receive') },
+                  manage && r.received_total > r.paid && { key: 'pay', label: t('inv.pay'), onClick: go('pay') },
+                  manage && open && { key: 'cancel', label: t(r.status === 'ordered' ? 'inv.cancelOrder' : 'inv.closeOrder'), danger: true, onClick: go('cancel') },
+                ]}
+              />
+            )
+          }),
         ]}
         toolbar={
           <>
@@ -278,7 +333,7 @@ function OrdersTab() {
         }
       />
       {creating && <OrderDrawer onClose={() => setCreating(false)} />}
-      {viewing && <OrderView id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <OrderView {...viewing} onClose={() => setViewing(null)} />}
     </>
   )
 }

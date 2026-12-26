@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Button, Card, Form, Input, InputNumber, Select, Space, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons'
+import { PlusOutlined, WarningOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
-import { useAction } from '@/hooks/useAction'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { InvDrawer, Qty } from './shared'
 import { DEVICE_TYPES, UNITS, useInventoryOptions } from './utils'
@@ -76,7 +77,6 @@ function ProductDrawer({ product, onClose }) {
 function ProductsTab() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { confirm } = useAction()
   const { data: options } = useInventoryOptions()
   const [filters, setFilters] = useState({})
   const [editing, setEditing] = useState(null)
@@ -116,23 +116,14 @@ function ProductsTab() {
     { title: t('inv.withTechnicians'), dataIndex: 'technician_qty', align: 'right', render: (v, r) => <Qty value={v} unit={r.unit} /> },
     { title: t('inv.avgCost'), dataIndex: 'avg_cost', align: 'right', render: (v) => money(v) },
     { title: t('inv.salePrice'), dataIndex: 'sale_price', align: 'right', render: (v) => money(v) },
-    manage && {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, r) => (
-        <Space size={0}>
-          <Button type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(r)} />
-          <Button
-            type="text"
-            danger
-            icon={<DeleteOutlined />}
-            aria-label={t('common.delete')}
-            onClick={() => confirm({ title: t('inv.deleteProduct', { name: r.name }), request: () => api.delete(`/studio/inventory/products/${r.id}`) })}
-          />
-        </Space>
-      ),
-    },
+    manage &&
+      actionsColumn(t, (r) => (
+        <RowActions
+          onEdit={() => setEditing(r)}
+          toggle={{ active: r.is_active, name: r.name, url: `/studio/toggle/products/${r.id}`, help: t('inv.disableProductHelp') }}
+          remove={{ title: t('inv.deleteProduct', { name: r.name }), url: `/studio/inventory/products/${r.id}` }}
+        />
+      )),
   ].filter(Boolean)
 
   return (
@@ -177,7 +168,6 @@ function ProductsTab() {
 function CategoriesTab() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { confirm } = useAction()
   const [editing, setEditing] = useState(null)
   const { data, isFetching } = useQuery({
     queryKey: ['studio', 'inventory-categories'],
@@ -202,23 +192,10 @@ function CategoriesTab() {
         columns={[
           { title: t('common.name'), dataIndex: 'name' },
           { title: t('inv.productCount'), dataIndex: 'products_count', align: 'right' },
-          manage && {
-            title: '',
-            key: 'a',
-            align: 'right',
-            render: (_, r) => (
-              <Space size={0}>
-                <Button type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(r)} />
-                <Button
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  aria-label={t('common.delete')}
-                  onClick={() => confirm({ title: t('inv.deleteCategory', { name: r.name }), request: () => api.delete(`/studio/inventory/categories/${r.id}`) })}
-                />
-              </Space>
-            ),
-          },
+          manage &&
+            actionsColumn(t, (r) => (
+              <RowActions onEdit={() => setEditing(r)} remove={{ title: t('inv.deleteCategory', { name: r.name }), url: `/studio/inventory/categories/${r.id}` }} />
+            )),
         ].filter(Boolean)}
       />
       {editing && (
@@ -283,12 +260,10 @@ function WarehousesTab() {
           { title: t('profile.branch'), dataIndex: 'branch', render: (v) => v || t('common.allBranches') },
           { title: t('inv.itemCount'), dataIndex: 'items', align: 'right' },
           { title: t('inv.stockValue'), dataIndex: 'value', align: 'right', render: (v) => money(v) },
-          manage && {
-            title: '',
-            key: 'a',
-            align: 'right',
-            render: (_, r) => <Button type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(r)} />,
-          },
+          manage &&
+            actionsColumn(t, (r) => (
+              <RowActions onEdit={() => setEditing(r)} toggle={{ active: r.is_active, name: r.name, url: `/studio/toggle/warehouses/${r.id}`, help: t('inv.disableWarehouseHelp') }} />
+            )),
         ].filter(Boolean)}
       />
       {editing && (

@@ -78,6 +78,19 @@ class OutageController extends Controller
         return $this->ok(FieldView::outage($outage), "{$outage->affected} জন কাস্টমারের পোর্টালে নোটিশ গেছে", [], 201);
     }
 
+    /** খোলা নোটিশের লেখা ও সময় বদলানো (জায়গা বদলাতে হলে ঠিক হয়েছে লিখে নতুন নোটিশ) */
+    public function update(Request $request, int $outage): JsonResponse
+    {
+        $model = Outage::visible($request->user())->whereNull('resolved_at')->findOrFail($outage);
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(Outage::KINDS)], 'title' => ['required', 'string', 'max:150'], 'message' => ['nullable', 'string', 'max:1000'],
+            'expected_at' => ['nullable', 'date', 'after:'.$model->starts_at],
+        ], ['title.required' => 'শিরোনাম লিখুন', 'expected_at.after' => 'ঠিক হওয়ার সময় শুরুর পরে দিন']);
+        $model->update($data);
+
+        return $this->ok(FieldView::outage($model->fresh(['creator', 'resolver'])), 'নোটিশ বদলানো হয়েছে');
+    }
+
     public function resolve(Request $request, int $outage): JsonResponse
     {
         $data = $request->validate(['resolution' => ['nullable', 'string', 'max:500'], 'sms' => ['nullable', 'string', 'max:1000']]);

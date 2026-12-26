@@ -9,8 +9,10 @@ import DateText from '@/components/DateText'
 import PayslipModal from '@/components/hr/PayslipModal'
 import { monthText } from '@/components/hr/constants'
 import MoneyAccountField from '@/components/MoneyAccountField'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { AccDrawer, Sub } from '../accounts/shared'
 import { noFuture, today } from '../accounts/utils'
@@ -64,7 +66,7 @@ export default function PayrollRun({ id, onClose }) {
             dataSource={r.payslips}
             rowSelection={r.status === 'approved' && approve ? { selectedRowKeys: selected, onChange: setSelected, getCheckboxProps: (p) => ({ disabled: p.status !== 'due' }) } : undefined}
             columns={[
-              { title: t('hr.employee'), key: 'e', render: (_, p) => <><a onClick={() => setSlip(p)}>{p.employee}</a><Sub>{[p.code, p.designation].filter(Boolean).join(' · ')}</Sub></> },
+              { title: t('hr.employee'), key: 'e', render: (_, p) => <><a onClick={() => setSlip({ slip: p })}>{p.employee}</a><Sub>{[p.code, p.designation].filter(Boolean).join(' · ')}</Sub></> },
               { title: t('hr.daysInJob'), key: 'd', align: 'center', render: (_, p) => `${p.breakdown.days.active}/${p.breakdown.days.total}` },
               { title: t('hr.gross'), dataIndex: 'gross', align: 'right', render: (v, p) => <>{money(v)}{p.commission > 0 && <Sub>{t('hr.commissionN', { amount: money(p.commission) })}</Sub>}</> },
               { title: t('hr.deduction'), dataIndex: 'deductions', align: 'right', render: minus },
@@ -79,11 +81,12 @@ export default function PayrollRun({ id, onClose }) {
                   </Space>
                 ),
               }]),
+              actionsColumn(t, (p) => <RowActions onView={() => setSlip({ slip: p })} onPrint={() => setSlip({ slip: p, autoPrint: true })} />),
             ]}
           />
         </>
       )}
-      {slip && <PayslipModal slip={slip} onClose={() => setSlip(null)} />}
+      {slip && <PayslipModal {...slip} onClose={() => setSlip(null)} />}
       {paying && (
         <AccDrawer title={t('hr.payTitle', { n: paying.n, amount: money(paying.total) })} submitText={t('hr.pay')} initialValues={{ date: today() }} onClose={() => { setPaying(null); setSelected([]) }} onSubmit={(v) => api.post(`${BASE}/payroll/${id}/pay`, { ...v, ids: paying.ids })}>
           <MoneyAccountField required label={t('hr.payFrom')} />

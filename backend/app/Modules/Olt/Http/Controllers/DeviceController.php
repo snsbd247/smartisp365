@@ -103,6 +103,21 @@ class DeviceController extends Controller
         return $this->ok(self::row($device), 'ডিভাইস আপডেট হয়েছে');
     }
 
+    /** তালিকা থেকে সরাসরি চালু বা বন্ধ (বন্ধ ডিভাইসের খোঁজ নেওয়া হয় না) */
+    public function status(Request $request, NetworkDevice $device): JsonResponse
+    {
+        $active = $request->validate(['active' => ['required', 'boolean']])['active'];
+        $device->update(['is_active' => $active]);
+        if ($active) {
+            PollDevice::dispatch($device->id, true);
+        } else {
+            $device->forceFill(['status' => 'unknown'])->saveQuietly();
+            $this->clearAlerts($device);
+        }
+
+        return $this->ok(self::row($device), $active ? 'ডিভাইস চালু হয়েছে' : 'ডিভাইস বন্ধ করা হয়েছে');
+    }
+
     public function destroy(NetworkDevice $device): JsonResponse
     {
         DB::transaction(function () use ($device) {

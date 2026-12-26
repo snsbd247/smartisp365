@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Alert, Button, Card, Checkbox, Col, Dropdown, Form, Input, InputNumber, Modal, Row, Select, Space, Statistic, Switch, Table, Tag, Typography } from 'antd'
-import { CalculatorOutlined, EditOutlined, HistoryOutlined, MoreOutlined, PlusOutlined, SettingOutlined, SwapOutlined } from '@ant-design/icons'
+import { Link, useNavigate } from 'react-router-dom'
+import { Alert, Button, Card, Checkbox, Col, Form, Input, InputNumber, Modal, Row, Select, Space, Statistic, Switch, Table, Tag, Typography } from 'antd'
+import { CalculatorOutlined, HistoryOutlined, PlusOutlined, SettingOutlined, SwapOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -10,7 +10,9 @@ import DataTable from '@/components/DataTable'
 import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { AccDrawer, AmountField, NoteField, Signed, Sub } from './shared'
 import { MONEY_METHODS, MONEY_TYPES, noFuture, today, useAccountOptions, useAccountSettings } from './utils'
@@ -192,6 +194,7 @@ export default function CashBank() {
   const [action, setAction] = useState(null) // { type, account }
   const { data, isLoading } = useQuery({ queryKey: ['studio', 'account-summary'], queryFn: async () => (await api.get('/studio/accounts/summary')).data.data })
   const manage = can('accounts.manage')
+  const navigate = useNavigate()
   const close = () => setAction(null)
   const rows = data?.money ?? []
   const total = rows.reduce((sum, a) => sum + a.balance, 0)
@@ -293,31 +296,20 @@ export default function CashBank() {
             },
             { title: t('profile.branch'), dataIndex: 'branch', render: (v) => v || t('common.allBranches') },
             { title: t('acc.balance'), dataIndex: 'balance', align: 'right', render: (v) => <Typography.Text strong type={v < 0 ? 'danger' : undefined}>{money(v)}</Typography.Text> },
-            {
-              title: '',
-              key: 'a',
-              align: 'right',
-              render: (_, a) => (
-                <Space size={0}>
-                  {manage && a.is_active && (
-                    <Button type="text" icon={<CalculatorOutlined />} onClick={() => setAction({ type: 'count', account: a })}>
-                      {t('acc.count')}
-                    </Button>
-                  )}
-                  <Dropdown
-                    trigger={['click']}
-                    menu={{
-                      items: [
-                        { key: 'counts', icon: <HistoryOutlined />, label: t('acc.countHistoryShort'), onClick: () => setAction({ type: 'counts', account: a }) },
-                        manage && mine(a) && { key: 'edit', icon: <EditOutlined />, label: t('common.edit'), onClick: () => setAction({ type: 'edit', account: a }) },
-                      ].filter(Boolean),
-                    }}
-                  >
-                    <Button type="text" icon={<MoreOutlined />} aria-label={t('common.actions')} />
-                  </Dropdown>
-                </Space>
-              ),
-            },
+            actionsColumn(t, (a) => (
+              <RowActions
+                onView={() => navigate(ledgerLink(a.account_id))}
+                onEdit={manage && mine(a) && (() => setAction({ type: 'edit', account: a }))}
+                toggle={manage && mine(a) && { active: a.is_active, name: a.name, url: `/studio/toggle/money/${a.id}`, help: t('acc.disableMoneyHelp') }}
+                more={[{ key: 'counts', icon: <HistoryOutlined />, label: t('acc.countHistoryShort'), onClick: () => setAction({ type: 'counts', account: a }) }]}
+              >
+                {manage && a.is_active && (
+                  <Button size="small" type="text" icon={<CalculatorOutlined />} onClick={() => setAction({ type: 'count', account: a })}>
+                    {t('acc.count')}
+                  </Button>
+                )}
+              </RowActions>
+            )),
           ]}
           summary={() =>
             rows.length > 1 && (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { App, Button, Col, Dropdown, Form, Input, InputNumber, Row, Select, Tabs, Tag, Tooltip, TreeSelect, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, KeyOutlined, LogoutOutlined, MoreOutlined, PlusOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { App, Button, Col, Form, Input, InputNumber, Row, Select, Tabs, Tag, Tooltip, TreeSelect, Typography } from 'antd'
+import { KeyOutlined, LogoutOutlined, PlusOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -9,8 +9,11 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import RolePermissions from './RolePermissions'
+import { useSearchParams } from 'react-router-dom'
 
 const KEY = ['studio', 'users']
 const PANEL_COLORS = { studio: 'blue', staff: 'cyan', reseller: 'purple' }
@@ -54,7 +57,8 @@ function UserTable({ options, onEdit }) {
   const { can } = useAuth()
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
-  const [filters, setFilters] = useState({})
+  const [params] = useSearchParams() // ?q= রিসেলারের তালিকা থেকে
+  const [filters, setFilters] = useState({ search: params.get('q') || undefined })
   const [resetUser, setResetUser] = useState(null)
   const set = (name) => (value) => setFilters((f) => ({ ...f, [name]: value }))
 
@@ -80,7 +84,6 @@ function UserTable({ options, onEdit }) {
   function menuFor(user) {
     return {
       items: [
-        { key: 'edit', icon: <EditOutlined />, label: t('common.edit') },
         // নিজের পাসওয়ার্ড ও 2FA প্রোফাইল পেজে
         ...(user.is_self
           ? []
@@ -88,12 +91,9 @@ function UserTable({ options, onEdit }) {
               { key: 'password', icon: <KeyOutlined />, label: t('users.resetPassword') },
               { key: 'logout', icon: <LogoutOutlined />, label: t('security.forceLogout') },
               user.two_factor_enabled && { key: '2fa', icon: <SafetyCertificateOutlined />, label: t('users.resetTwoFactor') },
-              { type: 'divider' },
-              { key: 'delete', icon: <DeleteOutlined />, label: t('common.delete'), danger: true },
             ].filter(Boolean)),
       ],
       onClick: ({ key }) => {
-        if (key === 'edit') onEdit(user)
         if (key === 'password') setResetUser(user)
         if (key === 'logout') {
           confirmDelete(user, {
@@ -109,14 +109,6 @@ function UserTable({ options, onEdit }) {
             content: t('users.resetTwoFactorText'),
             okText: t('users.resetTwoFactor'),
             path: '/two-factor',
-          })
-        }
-        if (key === 'delete') {
-          confirmDelete(user, {
-            title: t('users.deleteTitle', { name: user.name }),
-            content: t('users.deleteText'),
-            okText: t('common.delete'),
-            path: '',
           })
         }
       },
@@ -171,17 +163,20 @@ function UserTable({ options, onEdit }) {
         u.panel !== 'studio' ? '—' : u.two_factor_enabled ? <Tag color="success">{t('profile.on')}</Tag> : u.two_factor_mandatory ? <Tag color="warning">{t('users.twoFactorPending')}</Tag> : <Tag>{t('profile.off')}</Tag>,
     },
     { title: t('users.lastLogin'), key: 'last_login', render: (_, u) => <DateText value={u.last_login_at} /> },
-    can('users.manage') && {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, u) =>
-        (u.can_manage || u.is_self) && (
-          <Dropdown menu={menuFor(u)} trigger={['click']}>
-            <Button type="text" icon={<MoreOutlined />} aria-label={t('common.actions')} />
-          </Dropdown>
-        ),
-    },
+    can('users.manage') && 
+      actionsColumn(t, (u) => {
+        const menu = menuFor(u)
+        return (
+          (u.can_manage || u.is_self) && (
+            <RowActions
+              onEdit={() => onEdit(u)}
+              toggle={!u.is_self && { active: u.status === 'active', name: u.name, url: `/studio/users/${u.id}/status`, help: t('users.statusHelp') }}
+              remove={!u.is_self && { title: t('users.deleteTitle', { name: u.name }), content: t('users.deleteText'), url: `/studio/users/${u.id}` }}
+              more={menu.items.map((item) => ({ ...item, onClick: () => menu.onClick({ key: item.key }) }))}
+            />
+          )
+        )
+      }),
   ].filter(Boolean)
 
   return (
@@ -193,7 +188,7 @@ function UserTable({ options, onEdit }) {
         columns={columns}
         toolbar={
           <>
-            <Input.Search allowClear placeholder={t('users.search')} style={{ width: 260 }} onSearch={set('search')} />
+            <Input.Search allowClear defaultValue={filters.search} placeholder={t('users.search')} style={{ width: 260 }} onSearch={set('search')} />
             <Select
               allowClear
               placeholder={t('users.panel')}

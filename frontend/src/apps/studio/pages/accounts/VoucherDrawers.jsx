@@ -248,10 +248,10 @@ function AttachmentModal({ voucher, onClose }) {
 
 const between = (v) => (v.type === 'transfer' ? `${v.money?.name} → ${v.to_money?.name}` : (v.money?.name ?? v.wallet_user?.name))
 
-function VoucherPrint({ voucher: v, onClose }) {
+function VoucherPrint({ voucher: v, autoPrint, onClose }) {
   const { t } = useTranslation()
   return (
-    <PrintModal title={v.voucher_no} onClose={onClose} width={680}>
+    <PrintModal autoPrint={autoPrint} title={v.voucher_no} onClose={onClose} width={680}>
       <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16 }}>{t(`acc.voucherTitles.${v.type}`)}</div>
       <PrintRows
         rows={[
@@ -299,11 +299,11 @@ function VoucherPrint({ voucher: v, onClose }) {
 }
 
 // ভাউচারের পাতা: বিবরণ, জার্নালের লাইন, রসিদের ছবি, প্রিন্ট ও বাতিল
-export function VoucherView({ id, onClose }) {
+export function VoucherView({ id, start = null, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { run } = useAction()
-  const [action, setAction] = useState(null)
+  const [action, setAction] = useState(start) // print / file / cancel; start = তালিকা থেকে সরাসরি
   const { data: v, error } = useQuery({ queryKey: ['studio', 'voucher', id], queryFn: async () => (await api.get(`/studio/accounts/vouchers/${id}`)).data.data })
   const manage = can('accounts.manage')
   return (
@@ -390,9 +390,9 @@ export function VoucherView({ id, onClose }) {
           )}
         </>
       )}
-      {action === 'print' && <VoucherPrint voucher={v} onClose={() => setAction(null)} />}
-      {action === 'file' && <AttachmentModal voucher={v} onClose={() => setAction(null)} />}
-      {action === 'cancel' && (
+      {v && action === 'print' && <VoucherPrint voucher={v} autoPrint={start === 'print'} onClose={() => setAction(null)} />}
+      {v && action === 'file' && <AttachmentModal voucher={v} onClose={() => setAction(null)} />}
+      {v && action === 'cancel' && (
         <ReasonDrawer
           title={t('acc.cancelVoucher')}
           help={t('acc.cancelVoucherHelp')}

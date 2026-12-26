@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import OnuSignal, { OnuStatus } from '@/components/OnuSignal'
+import RowActions from '@/components/RowActions'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { meters } from '@/utils/onu'
 import CustomerCell from '../../billing/CustomerCell'
 import OnuDrawer from './OnuDrawer'
@@ -83,7 +85,7 @@ export default function OnuList({ devices, start, manage }) {
           { title: t('olt.rx'), render: (_, o) => <OnuSignal onu={o} /> },
           { title: t('olt.distance'), dataIndex: 'distance_m', render: (v) => meters(v) ?? '—' },
           { title: t('ticket.customer'), render: (_, o) => (o.customer ? <CustomerCell customer={o.customer} /> : <Typography.Text type="secondary">{t('olt.unlinked')}</Typography.Text>) },
-          { render: (_, o) => <Button size="small" onClick={() => setOpen(o.id)}>{t('olt.details')}</Button> },
+          actionsColumn(t, (o) => <RowActions onView={() => setOpen(o.id)} />),
         ]}
       />
       {open && <OnuDrawer id={open} manage={manage} onClose={() => setOpen(null)} />}

@@ -18,6 +18,10 @@ export default {
     status: 'স্ট্যাটাস',
     actions: 'অ্যাকশন',
     add: 'নতুন',
+    view: 'দেখুন',
+    enable: 'চালু করুন',
+    disable: 'বন্ধ করুন',
+    disableAsk: '{{name}} বন্ধ করবেন?',
     edit: 'এডিট',
     delete: 'মুছুন',
     save: 'সংরক্ষণ করুন',
@@ -443,6 +447,7 @@ export default {
     featuresHelp: 'প্রতি লাইনে একটা। খালি রাখলে সব প্যাকেজের সাধারণ লেখাগুলো দেখায়',
   },
   cust: {
+    suspendHelp: 'কাস্টমারের ইন্টারনেট বন্ধ হয়ে যাবে। এখান থেকেই আবার চালু করা যাবে।',
     mobileVerified: 'যাচাই করা',
     mobileVerifiedAt: 'মোবাইল নম্বর কোড দিয়ে যাচাই করা হয়েছে',
     verifyMobile: 'যাচাই করুন',
@@ -756,6 +761,7 @@ export default {
     whatsapp: 'WhatsApp নম্বর',
   },
   locations: {
+    disableHelp: 'নতুন কাস্টমার যোগের সময় আর বাছা যাবে না। আগের কাস্টমার ঠিক থাকবে।',
     branch: 'ব্রাঞ্চ',
     zone: 'জোন',
     area: 'এলাকা',
@@ -1006,6 +1012,7 @@ export default {
     },
   },
   ticketSet: {
+    disableHelp: 'নতুন টিকেটে আর বাছা যাবে না। আগের টিকেট ঠিক থাকবে।',
     sla: 'সমাধানের সময়সীমা (SLA)',
     slaHelp: 'টিকেট খোলার পর অগ্রাধিকার অনুযায়ী কত ঘণ্টার মধ্যে সমাধান করতে হবে। সময় পার হলে অ্যালার্ট যায় (জরুরি ও বেশি অগ্রাধিকারে Telegram এও)।',
     hours: 'ঘণ্টা',
@@ -1227,6 +1234,7 @@ export default {
     more: 'আরও দেখুন',
   },
   notice: {
+    hideHelp: 'কাস্টমাররা আর দেখতে পাবে না।',
     title: 'অফিসের নোটিশ',
     add: 'নতুন নোটিশ',
     edit: 'নোটিশ এডিট',
@@ -1509,6 +1517,9 @@ export default {
     urlsHelp: 'গেটওয়ে চাইলে এই ঠিকানাগুলো দিন। ডোমেইন/HTTPS চালু হলে এগুলো বদলে যাবে।',
   },
   acc: {
+    disableHelp: 'নতুন এন্ট্রিতে এই খাত আর বাছা যাবে না। আগের হিসাব ঠিক থাকবে।',
+    disableMoneyHelp: 'নতুন লেনদেনে এই হিসাব আর বাছা যাবে না। আগের হিসাব ঠিক থাকবে।',
+    disableClientHelp: 'এই ক্লায়েন্টের আর মাসিক বিল তৈরি হবে না। আগের বিল ও বাকি থাকবে।',
     whichAccount: 'কোন হিসাবে', pickAccount: 'হিসাব বাছুন', autoAccount: 'মাধ্যম দেখে নিজে বসবে', fromAccount: 'কোন হিসাব থেকে', toAccount: 'কোন হিসাবে জমা',
     transfer: 'টাকা সরান', transferAmount: 'কত টাকা সরাবেন', fee: 'খরচ (চার্জ)', feeHelp: 'ক্যাশ আউট বা ব্যাংক চার্জ। এই টাকা যে হিসাব থেকে যাচ্ছে সেখান থেকে বাদ যাবে, অন্য হিসাবে বাকিটা ঢুকবে।',
     newMoney: 'নতুন হিসাব', editMoney: 'হিসাব বদলান', moneyNameHint: 'যেমন: ডাচ-বাংলা ব্যাংক, উত্তরা অফিস ক্যাশ', bankName: 'ব্যাংক / প্রতিষ্ঠান', accountNumber: 'হিসাব / মোবাইল নম্বর',
@@ -1590,6 +1601,11 @@ export default {
     },
   },
   inv: {
+    disableProductHelp: 'নতুন কেনা বা বিক্রিতে আর বাছা যাবে না। স্টক ও আগের হিসাব থাকবে।',
+    disableWarehouseHelp: 'এই গুদামে আর মাল ঢোকানো বা বের করা যাবে না।',
+    disableVendorHelp: 'নতুন কেনায় আর বাছা যাবে না। আগের হিসাব ও পাওনা থাকবে।',
+    vendorSign: 'সাপ্লায়ারের স্বাক্ষর',
+    saleMemo: 'ক্যাশ মেমো',
     address: 'ঠিকানা',
     products: 'প্রোডাক্ট', categories: 'ক্যাটাগরি', warehouses: 'গুদাম', product: 'প্রোডাক্ট', category: 'ক্যাটাগরি', warehouse: 'গুদাম',
     newProduct: 'নতুন প্রোডাক্ট', editProduct: 'প্রোডাক্ট বদলান', deleteProduct: '"{{name}}" মুছবেন?',
@@ -2158,6 +2174,8 @@ export default {
     more: 'আরও',
   },
   field: {
+    jobSheet: 'কাজের শিট',
+    workerSign: 'টেকনিশিয়ানের স্বাক্ষর',
     request: 'আবেদন',
     newRequest: 'নতুন আবেদন',
     settings: 'নিয়ম',
@@ -2288,6 +2306,7 @@ export default {
     },
   },
   outage: {
+    editHelp: 'জায়গা বদলাতে হলে "ঠিক হয়েছে" লিখে নতুন নোটিশ দিন।',
     new: 'সমস্যা জানান',
     open: 'চলছে',
     resolved: 'ঠিক হয়েছে',
@@ -2484,6 +2503,7 @@ export default {
     replaceHome: 'আগের জায়গা বদলে এখনকার জায়গা রাখবেন?',
   },
   hr: {
+    leaveForm: 'ছুটির আবেদন',
     employee: 'কর্মচারী',
     employees: 'কর্মচারী',
     addEmployee: 'নতুন কর্মচারী',
@@ -2659,6 +2679,8 @@ export default {
     noPayslips: 'এখনো কোনো বেতন হয়নি',
   },
   cms: {
+    unpublishHelp: 'খসড়া হয়ে যাবে, ওয়েবসাইটে আর দেখা যাবে না।',
+    hideHelp: 'ওয়েবসাইটে আর দেখা যাবে না।',
     pages: 'পাতা',
     posts: 'নোটিশ ও খবর',
     banners: 'ব্যানার',
@@ -2856,6 +2878,7 @@ export default {
     },
   },
   ext: {
+    disableHelp: 'এই টোকেন দিয়ে আর তথ্য নেওয়া যাবে না।',
     tokens: 'API টোকেন',
     docsTitle: 'API ব্যবহারের নিয়ম',
     add: 'নতুন টোকেন',
@@ -2942,6 +2965,7 @@ export default {
     month: 'মাস',
   },
   btrc: {
+    disableHelp: 'আবার চালু না করা পর্যন্ত এই উৎসের লগ জমা হবে না।',
     needTwoFactor: 'লগ খুঁজতে আগে আপনার প্রোফাইল থেকে টু-ফ্যাক্টর (2FA) চালু করুন',
     unlockTitle: '2FA কোড দিন',
     unlock: 'খুলুন',

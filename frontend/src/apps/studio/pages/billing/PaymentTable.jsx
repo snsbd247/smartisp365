@@ -5,7 +5,9 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import CustomerCell from './CustomerCell'
 import ReasonDrawer from './ReasonDrawer'
@@ -15,14 +17,14 @@ import ReceiptModal from './ReceiptModal'
 export default function PaymentTable({ customerId, filters, toolbar }) {
   const { t } = useTranslation()
   const { can, base } = useAuth()
-  const [viewing, setViewing] = useState(null)
+  const [viewing, setViewing] = useState(null) // { id, autoPrint }
   const [voiding, setVoiding] = useState(null)
   const columns = [
     {
       title: t('bill.receiptNo'),
       dataIndex: 'receipt_no',
       render: (number, row) => (
-        <Button type="link" style={{ padding: 0 }} onClick={() => setViewing(row.id)}>
+        <Button type="link" style={{ padding: 0 }} onClick={() => setViewing({ id: row.id })}>
           {number}
         </Button>
       ),
@@ -46,17 +48,13 @@ export default function PaymentTable({ customerId, filters, toolbar }) {
     },
     { title: t('bill.collector'), dataIndex: 'collector', render: (v, r) => v || (r.online ? t('bill.onlineSelf') : '—') },
     { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} label={t(`bill.paymentStatus.${s}`, s)} /> },
-    can('billing.manage') && {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, r) =>
-        r.status === 'verified' && (
-          <Button size="small" danger type="text" onClick={() => setVoiding(r)}>
-            {t('common.cancel')}
-          </Button>
-        ),
-    },
+    actionsColumn(t, (r) => (
+      <RowActions
+        onView={() => setViewing({ id: r.id })}
+        onPrint={() => setViewing({ id: r.id, autoPrint: true })}
+        more={[can('billing.manage') && r.status === 'verified' && { key: 'void', label: t('bill.voidPayment'), danger: true, onClick: () => setVoiding(r) }]}
+      />
+    )),
   ].filter(Boolean)
 
   return (
@@ -73,7 +71,7 @@ export default function PaymentTable({ customerId, filters, toolbar }) {
           </>
         )}
       />
-      {viewing && <ReceiptModal id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <ReceiptModal {...viewing} onClose={() => setViewing(null)} />}
       {voiding && (
         <ReasonDrawer
           title={`${t('bill.voidPayment')} — ${voiding.receipt_no}`}

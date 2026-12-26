@@ -31,7 +31,7 @@ class ResellerController extends Controller
             ->withCount(['customers', 'customers as active_count' => fn ($q) => $q->where('status', 'active')])
             ->orderBy('name')->get();
 
-        return $this->ok($resellers->map(fn ($r) => $r->only(['id', 'name', 'mobile', 'commission_type', 'status', 'customers_count', 'active_count']) + [
+        return $this->ok($resellers->map(fn ($r) => $r->only(['id', 'user_id', 'name', 'mobile', 'commission_type', 'status', 'customers_count', 'active_count']) + [
             'balance' => (float) $r->balance, 'credit_limit' => (float) $r->credit_limit, 'commission_value' => (float) $r->commission_value,
             'branch' => $r->branch?->name,
         ]));

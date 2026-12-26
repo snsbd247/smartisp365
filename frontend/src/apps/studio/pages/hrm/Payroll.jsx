@@ -12,8 +12,11 @@ import DateText from '@/components/DateText'
 import { monthText } from '@/components/hr/constants'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
+import PrintDoc from '@/components/PrintDoc'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import { money } from '@/utils/money'
 import { AccDrawer, AmountField, NoteField, Sub } from '../accounts/shared'
@@ -29,6 +32,7 @@ function RunsTab() {
   const { run } = useAction()
   const [month, setMonth] = useState(() => dayjs().subtract(dayjs().date() > 20 ? 0 : 1, 'month'))
   const [open, setOpen] = useState(null)
+  const [printing, setPrinting] = useState(null)
   return (
     <>
       <DataTable
@@ -47,8 +51,32 @@ function RunsTab() {
           { title: t('hr.dueSalary'), dataIndex: 'due', align: 'right', render: (v, r) => (r.status === 'approved' ? money(v) : '—') },
           { title: t('common.status'), dataIndex: 'status', render: (v) => <StatusTag status={v} label={t(`hr.runStatus.${v}`)} /> },
           { title: t('hr.approvedBy'), key: 'a', render: (_, r) => (r.approved_by ? <>{r.approved_by}<Sub><DateText value={r.approved_at} /></Sub></> : '—') },
+          actionsColumn(t, (r) => <RowActions onView={() => setOpen(r.id)} onPrint={() => setPrinting(r)} />),
         ]}
       />
+      {printing && (
+        <PrintDoc
+          title={t('hr.salaryOf', { month: monthText(printing.month) })}
+          url={`${BASE}/payroll/${printing.id}`}
+          width={900}
+          signs={[t('acc.preparedBy'), t('cust.companySign')]}
+          onClose={() => setPrinting(null)}
+          build={(r) => ({
+            rows: [[t('common.status'), t(`hr.runStatus.${r.status}`)]],
+            columns: [
+              { title: '#', render: (_, i) => i + 1 },
+              { title: t('hr.employee'), render: (p) => <>{p.employee}<div style={{ fontSize: 12 }}>{[p.code, p.designation].filter(Boolean).join(' · ')}</div></> },
+              { title: t('hr.gross'), num: true, render: (p) => money(p.gross) },
+              { title: t('hr.deduction'), num: true, render: (p) => money(p.deductions) },
+              { title: t('hr.advance'), num: true, render: (p) => money(p.advance_recovery) },
+              { title: t('hr.net'), num: true, render: (p) => <strong>{money(p.net)}</strong> },
+              { title: t('hr.employeeSign'), render: () => <div style={{ minWidth: 100 }} /> },
+            ],
+            lines: r.payslips,
+            totals: [[t('hr.net'), money(r.totals.net), true]],
+          })}
+        />
+      )}
       {open && <PayrollRun id={open} onClose={() => setOpen(null)} />}
     </>
   )

@@ -5,12 +5,12 @@ import { money } from '@/utils/money'
 import { lineLabel, monthText } from './constants'
 
 // বেতনের রসিদ (Studio ও নিজের পাতায়)
-export default function PayslipModal({ slip, onClose }) {
+export default function PayslipModal({ slip, autoPrint, onClose }) {
   const { t } = useTranslation()
   const { days, earnings, deductions } = slip.breakdown
   const cell = (label, value) => value && <div>{label}: <strong>{value}</strong></div>
   return (
-    <PrintModal title={t('hr.payslipOf', { month: monthText(slip.month) })} onClose={onClose}>
+    <PrintModal autoPrint={autoPrint} title={t('hr.payslipOf', { month: monthText(slip.month) })} onClose={onClose}>
       <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16, marginBottom: 12 }}>{t('hr.payslipOf', { month: monthText(slip.month) })}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 16px', marginBottom: 12 }}>
         {cell(t('common.name'), slip.employee)}

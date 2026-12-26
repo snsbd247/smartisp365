@@ -66,6 +66,14 @@ function DeviceCard({ device: d, manage, onOpen }) {
           olt && { key: 'probe', label: t('olt.probe'), onClick: () => onOpen('probe') },
           { type: 'divider' },
           { key: 'edit', label: t('common.edit'), onClick: () => onOpen('form') },
+{
+            key: 'toggle',
+            label: t(d.is_active ? 'common.disable' : 'common.enable'),
+            onClick: () => {
+              const request = () => api.put(`${URL}/${d.id}/status`, { active: !d.is_active })
+              return d.is_active ? confirm({ title: t('common.disableAsk', { name: d.name }), content: t('net.activeHelp'), okText: t('common.disable'), request }) : run(request)
+            },
+          },
           {
             key: 'delete',
             label: t('common.delete'),

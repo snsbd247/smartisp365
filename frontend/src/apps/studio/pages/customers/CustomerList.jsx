@@ -13,9 +13,11 @@ import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { useRouters } from '@/hooks/useRouters'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { download } from '@/utils/download'
 import { BulkExtendDrawer, BulkPackageDrawer } from './BulkDrawers'
 import { CUSTOMER_STATUSES } from './constants'
+import CustomerActions from './CustomerActions'
 import CustomerFormModal from './CustomerFormModal'
 import ImportDrawer from './ImportDrawer'
 
@@ -91,6 +93,7 @@ export default function CustomerList() {
     { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
     { title: t('bill.balance'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} /> },
     { title: t('common.status'), dataIndex: 'status', render: (status) => <StatusTag status={status} /> },
+    actionsColumn(t, (c) => <CustomerActions customer={c} />),
   ]
 
   const bulkItems = [

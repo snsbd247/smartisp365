@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Dropdown, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Typography } from 'antd'
-import { BookOutlined, CalendarOutlined, DollarOutlined, EditOutlined, FileAddOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Typography } from 'antd'
+import { BookOutlined, CalendarOutlined, DollarOutlined, FileAddOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +10,9 @@ import DataTable from '@/components/DataTable'
 import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
 import MoneyAccountField from '@/components/MoneyAccountField'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import ReasonDrawer from '../billing/ReasonDrawer'
 import { InvDrawer } from './shared'
@@ -195,42 +197,27 @@ export function VendorsTab({ base = '/studio/inventory', perm = 'inventory.manag
             align: 'right',
             render: (v) => <Typography.Text type={v > 0 ? 'danger' : v < 0 ? 'success' : undefined}>{money(v)}</Typography.Text>,
           },
-          {
-            title: '',
-            key: 'a',
-            align: 'right',
-            render: (_, r) => (
-              <Space size={0}>
-                <Button type="text" icon={<BookOutlined />} onClick={() => setAction({ type: 'ledger', vendor: r })}>
-                  {t('inv.ledger')}
+          actionsColumn(t, (r) => (
+            <RowActions
+              onEdit={manage && (() => setAction({ type: 'edit', vendor: r }))}
+              toggle={manage && { active: r.is_active, name: r.name, url: `/studio/toggle/vendors/${r.id}`, help: t('inv.disableVendorHelp') }}
+              more={[manage && billing && { key: 'monthly', icon: <CalendarOutlined />, label: t('acc.setMonthly'), onClick: () => billing.onMonthly(r) }]}
+            >
+              <Button size="small" type="text" icon={<BookOutlined />} onClick={() => setAction({ type: 'ledger', vendor: r })}>
+                {t('inv.ledger')}
+              </Button>
+              {manage && billing && (
+                <Button size="small" type="text" icon={<FileAddOutlined />} onClick={() => billing.onBill(r)}>
+                  {t('acc.writeBill')}
                 </Button>
-                {manage && billing && (
-                  <Button type="text" icon={<FileAddOutlined />} onClick={() => billing.onBill(r)}>
-                    {t('acc.writeBill')}
-                  </Button>
-                )}
-                {manage && (
-                  <Button type="text" icon={<DollarOutlined />} onClick={() => setAction({ type: 'pay', vendor: r })}>
-                    {t('inv.pay')}
-                  </Button>
-                )}
-                {manage && !billing && <Button type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setAction({ type: 'edit', vendor: r })} />}
-                {manage && billing && (
-                  <Dropdown
-                    trigger={['click']}
-                    menu={{
-                      items: [
-                        { key: 'monthly', icon: <CalendarOutlined />, label: t('acc.setMonthly'), onClick: () => billing.onMonthly(r) },
-                        { key: 'edit', icon: <EditOutlined />, label: t('common.edit'), onClick: () => setAction({ type: 'edit', vendor: r }) },
-                      ],
-                    }}
-                  >
-                    <Button type="text" icon={<MoreOutlined />} aria-label={t('common.actions')} />
-                  </Dropdown>
-                )}
-              </Space>
-            ),
-          },
+              )}
+              {manage && (
+                <Button size="small" type="text" icon={<DollarOutlined />} onClick={() => setAction({ type: 'pay', vendor: r })}>
+                  {t('inv.pay')}
+                </Button>
+              )}
+            </RowActions>
+          )),
         ]}
       />
       {action?.type === 'edit' && <VendorDrawer vendor={action.vendor} base={base} defaultType={defaultType} onClose={() => setAction(null)} />}

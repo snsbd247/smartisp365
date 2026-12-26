@@ -6,6 +6,8 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
+import CustomerActions from './CustomerActions'
 import { KYC_STATUSES } from './constants'
 
 // Studio → KYC যাচাই: কাগজ দেখা ও যাচাই কাস্টমারের প্রোফাইলে হয়
@@ -39,6 +41,7 @@ export default function KycList() {
           { title: t('cust.area'), dataIndex: 'location' },
           { title: t('cust.kyc'), dataIndex: 'kyc_status', render: (s) => <StatusTag status={s} label={t(`cust.kycStatus.${s}`)} /> },
           { title: t('cust.addedAt'), dataIndex: 'created_at', render: (v) => <DateText value={v} /> },
+          actionsColumn(t, (c) => <CustomerActions customer={c} />),
         ]}
       />
     </>

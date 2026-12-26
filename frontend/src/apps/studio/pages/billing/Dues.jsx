@@ -1,20 +1,26 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Input, Select } from 'antd'
 import { useTranslation } from 'react-i18next'
 import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { actionsColumn } from '@/utils/actionsColumn'
 import CollectButton from './CollectButton'
 import CustomerCell from './CustomerCell'
+import StatementModal from './StatementModal'
 
 // Studio → বকেয়া তালিকা: বেশি বকেয়া আগে
 export default function Dues() {
   const { t } = useTranslation()
   const { data: options } = useCustomerOptions()
   const [filters, setFilters] = useState({ due: 1 })
+  const [printing, setPrinting] = useState(null)
+  const navigate = useNavigate()
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
 
   return (
@@ -52,9 +58,14 @@ export default function Dues() {
           { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
           { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} /> },
           { title: t('bill.due'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} strong /> },
-          { title: '', key: 'actions', align: 'right', render: (_, c) => <CollectButton customer={c} size="small" /> },
+          actionsColumn(t, (c) => (
+            <RowActions onView={() => navigate(`/studio/customers/${c.id}`)} onPrint={() => setPrinting(c)}>
+              <CollectButton customer={c} size="small" />
+            </RowActions>
+          )),
         ]}
       />
+      {printing && <StatementModal customer={printing} onClose={() => setPrinting(null)} />}
     </>
   )
 }

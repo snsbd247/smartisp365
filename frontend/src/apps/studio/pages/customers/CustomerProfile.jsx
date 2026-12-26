@@ -12,7 +12,6 @@ import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
-import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { withNulls } from '@/utils/form'
 import { money } from '@/utils/money'
 import CollectButton from '../billing/CollectButton'
@@ -24,8 +23,8 @@ import CustomerInventory from '../inventory/CustomerInventory'
 import CustomerTickets from '../support/CustomerTickets'
 import CustomerWork from '../support/CustomerWork'
 import { SmsLogTable } from '../sms/SmsLogs'
-import CustomerFields from './CustomerFields'
 import CustomerFormModal from './CustomerFormModal'
+import EditCustomerDrawer from './EditCustomerDrawer'
 import { MobileVerify, SendSmsModal } from './CustomerSms'
 import FinalSettlement from './FinalSettlement'
 import KycCard from './KycCard'
@@ -159,7 +158,7 @@ export default function CustomerProfile() {
         />
       )}
       <Tabs activeKey={tab} items={items} destroyOnHidden onChange={(key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })} />
-      {drawer === 'edit' && <EditDrawer customer={customer} onClose={() => setDrawer(null)} />}
+      {drawer === 'edit' && <EditCustomerDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'portal' && <PortalDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'invoice' && <ManualInvoiceDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'statement' && <StatementModal customer={customer} onClose={() => setDrawer(null)} />}
@@ -225,27 +224,6 @@ function Ledger({ customerId }) {
         { title: t('bill.balance'), dataIndex: 'balance_after', align: 'right', render: (v) => <Balance value={v} /> },
       ]}
     />
-  )
-}
-
-function EditDrawer({ customer, onClose }) {
-  const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const { data: options } = useCustomerOptions()
-  if (!options) return null
-
-  async function submit({ nid_number, ...values }) {
-    const body = withNulls(values)
-    if (nid_number) body.nid_number = nid_number // ফাঁকা = আগেরটাই
-    const res = await api.put(`/studio/customers/${customer.id}`, body)
-    queryClient.invalidateQueries()
-    return { data: { message: res.data.message || t('cust.saved') } }
-  }
-
-  return (
-    <FormDrawer title={`${t('common.edit')} — ${customer.name}`} initialValues={customer} onSubmit={submit} onClose={onClose}>
-      <CustomerFields options={options} customer={customer} />
-    </FormDrawer>
   )
 }
 

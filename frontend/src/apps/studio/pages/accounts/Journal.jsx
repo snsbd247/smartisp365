@@ -6,11 +6,15 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import PrintDoc from '@/components/PrintDoc'
+import RowActions from '@/components/RowActions'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { EntryLines } from './JournalEntry'
 import { Sub } from './shared'
 import { accountGroups, DAY, ENTRY_TYPES, rangePresets, useAccountOptions } from './utils'
 import { JournalDrawer } from './VoucherDrawers'
+import { EntryModal } from './JournalEntry'
 
 // Studio → অ্যাকাউন্টস → জার্নাল: নিজে থেকে ও হাতে লেখা সব এন্ট্রি; সারিতে চাপলে ডেবিট-ক্রেডিট
 export default function Journal() {
@@ -19,6 +23,7 @@ export default function Journal() {
   const { data: options } = useAccountOptions()
   const [filters, setFilters] = useState({})
   const [creating, setCreating] = useState(false)
+  const [open, setOpen] = useState(null) // { type: view / print, entry }
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
   return (
     <>
@@ -58,9 +63,39 @@ export default function Journal() {
           { title: t('bill.description'), dataIndex: 'narration' },
           { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: (v) => <strong>{money(v)}</strong> },
           { title: t('acc.preparedBy'), dataIndex: 'by', render: (v) => v || t('acc.auto') },
+          actionsColumn(t, (e) => <RowActions onView={() => setOpen({ type: 'view', entry: e })} onPrint={() => setOpen({ type: 'print', entry: e })} />),
         ]}
       />
+      {open?.type === 'view' && <EntryModal id={open.entry.id} onClose={() => setOpen(null)} />}
+      {open?.type === 'print' && <EntryPrint entry={open.entry} onClose={() => setOpen(null)} />}
       {creating && <JournalDrawer onClose={() => setCreating(false)} />}
     </>
+  )
+}
+
+function EntryPrint({ entry, onClose }) {
+  const { t } = useTranslation()
+  return (
+    <PrintDoc
+      title={`${t('acc.entry')} ${entry.entry_no}`}
+      url={`/studio/accounts/journal/${entry.id}`}
+      onClose={onClose}
+      signs={[t('acc.preparedBy'), t('cust.companySign')]}
+      build={(e) => ({
+        rows: [
+          [t('inv.date'), <DateText key="d" value={e.date} withTime={false} />],
+          [t('common.type'), t(`acc.entryTypes.${e.type}`, e.type)],
+          [t('bill.description'), e.narration],
+          [t('acc.preparedBy'), e.by || t('acc.auto')],
+        ],
+        columns: [
+          { title: t('acc.code'), render: (l) => l.code },
+          { title: t('acc.category'), render: (l) => [l.account, l.party].filter(Boolean).join(' · ') },
+          { title: t('acc.debit'), num: true, render: (l) => (l.debit ? money(l.debit) : '') },
+          { title: t('acc.credit'), num: true, render: (l) => (l.credit ? money(l.credit) : '') },
+        ],
+        lines: e.lines,
+      })}
+    />
   )
 }

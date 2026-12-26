@@ -83,6 +83,16 @@ class RouterController extends Controller
         return $this->ok(self::row($router), 'রাউটার আপডেট হয়েছে');
     }
 
+    /** তালিকা থেকে সরাসরি চালু বা বন্ধ (বন্ধ রাউটারের খোঁজ নেওয়া হয় না) */
+    public function status(Request $request, Router $router): JsonResponse
+    {
+        $active = $request->validate(['active' => ['required', 'boolean']])['active'];
+        $router->update(['is_active' => $active]);
+        $active ? PollRouter::dispatch($router->id) : $this->closeSessions($router);
+
+        return $this->ok(self::row($router), $active ? 'রাউটার চালু হয়েছে' : 'রাউটার বন্ধ করা হয়েছে');
+    }
+
     /** শুধু দেখা ↔ নিয়ন্ত্রণ; sync_all দিলে সফটওয়্যারের সব কানেকশনের অবস্থা রাউটারে পাঠানো */
     public function mode(Request $request, Router $router): JsonResponse
     {

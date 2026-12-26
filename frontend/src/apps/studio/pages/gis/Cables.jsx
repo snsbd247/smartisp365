@@ -7,6 +7,8 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import PageHeader from '@/components/PageHeader'
 import { CABLE_STATUSES, distance } from '@/components/gis/constants'
+import RowActions from '@/components/RowActions'
+import { actionsColumn } from '@/utils/actionsColumn'
 import CableDrawer, { CableStatus } from './CableDrawer'
 
 // ম্যাপ ও ফাইবার → ফাইবার ক্যাবল ও কোর
@@ -29,16 +31,24 @@ export default function Cables() {
             <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} aria-label={t('common.status')} onChange={(status) => setFilters((f) => ({ ...f, status }))} options={CABLE_STATUSES.map((value) => ({ value, label: t(`gis.cableStatus.${value}`) }))} />
           </>
         }
-        onRow={(r) => ({ onClick: () => setOpen(r.id), style: { cursor: 'pointer' } })}
+        onRow={(r) => ({ onClick: () => setOpen({ id: r.id }), style: { cursor: 'pointer' } })}
         columns={[
           { title: t('common.name'), dataIndex: 'name', render: (v) => <a>{v}</a> },
           { title: t('gis.ends'), key: 'e', render: (_, r) => `${r.from_name} → ${r.to_name}` },
           { title: t('gis.coresInUse'), key: 'c', width: 180, render: (_, r) => <Progress percent={(r.used / r.core_count) * 100} size="small" format={() => `${r.used}/${r.core_count}`} /> },
           { title: t('gis.length'), dataIndex: 'meters', align: 'right', render: distance },
           { title: t('common.status'), dataIndex: 'status', render: (s) => <CableStatus status={s} /> },
+          actionsColumn(t, (r) => (
+            <RowActions
+              onView={() => setOpen({ id: r.id })}
+              onEdit={can('gis.manage') && (() => setOpen({ id: r.id, start: true }))}
+              remove={can('gis.manage') && { title: t('gis.deleteAsk', { name: r.name }), url: `/studio/gis/cables/${r.id}` }}
+              more={[{ key: 'map', label: t('gis.showOnMap'), onClick: () => navigate(`/studio/gis/map?cable=${r.id}`) }]}
+            />
+          )),
         ]}
       />
-      {open && <CableDrawer id={open} onClose={() => setOpen(null)} onMap={(c, action) => navigate(`/studio/gis/map?cable=${c.id}&do=${action}`)} />}
+      {open && <CableDrawer {...open} onClose={() => setOpen(null)} onMap={(c, action) => navigate(`/studio/gis/map?cable=${c.id}&do=${action}`)} />}
     </>
   )
 }

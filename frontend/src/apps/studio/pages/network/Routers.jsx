@@ -87,6 +87,14 @@ function RouterCard({ router: r, manage, onOpen }) {
   ]
   const items = [
     { key: 'edit', label: t('common.edit'), onClick: () => onOpen('form') },
+{
+            key: 'toggle',
+            label: t(r.is_active ? 'common.disable' : 'common.enable'),
+            onClick: () => {
+              const request = () => api.put(`${URL}/${r.id}/status`, { active: !r.is_active })
+              return r.is_active ? confirm({ title: t('common.disableAsk', { name: r.name }), content: t('net.activeHelp'), okText: t('common.disable'), request }) : run(request)
+            },
+          },
     { key: 'scripts', icon: <CodeOutlined />, label: t('net.scripts'), onClick: () => onOpen('scripts') },
     r.failed > 0 && control && { key: 'retry', label: t('net.retryFailed', { n: r.failed }), onClick: () => run(() => api.post(`${URL}/${r.id}/retry`)) },
     { type: 'divider' },

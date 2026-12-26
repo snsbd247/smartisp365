@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Card, Form, Input, Result, Segmented, Select, Space, Switch, Table, Tag, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
-import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { AccDrawer, NoteField, Sub, TypeTag } from './shared'
 import { ACCOUNT_TYPES, SUBTYPES } from './utils'
@@ -63,7 +64,6 @@ function AccountDrawer({ account, type, onClose }) {
 export default function Chart() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { confirm } = useAction()
   const [type, setType] = useState('all')
   const [editing, setEditing] = useState(null) // {} = নতুন
   const { data, error, isFetching } = useQuery({ queryKey: ['studio', 'account-chart'], queryFn: async () => (await api.get(URL)).data.data })
@@ -117,26 +117,18 @@ export default function Chart() {
               },
               { title: t('common.type'), dataIndex: 'type', render: (v, a) => <><TypeTag type={v} /><Sub>{a.subtype && t(`acc.subtypes.${a.subtype}`)}</Sub></> },
               { title: t('acc.balance'), dataIndex: 'balance', align: 'right', render: (v, a) => (a.used ? <Link to={`/studio/accounts/reports?report=ledger&account_id=${a.id}`}>{money(v)}</Link> : '—') },
-              manage && {
-                title: '',
-                key: 'a',
-                align: 'right',
-                render: (_, a) =>
-                  !a.money_account_id && (
-                    <Space size={0}>
-                      <Button type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(a)} />
-                      {!a.system_key && !a.used && (
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
-                          aria-label={t('common.delete')}
-                          onClick={() => confirm({ title: t('acc.deleteAccount', { name: a.name }), okText: t('common.delete'), request: () => api.delete(`${URL}/${a.id}`) })}
-                        />
-                      )}
-                    </Space>
-                  ),
-              },
+              manage &&
+                actionsColumn(
+                  t,
+                  (a) =>
+                    !a.money_account_id && (
+                      <RowActions
+                        onEdit={() => setEditing(a)}
+                        toggle={!a.system_key && { active: a.is_active, name: a.name, url: `/studio/toggle/accounts/${a.id}`, help: t('acc.disableHelp') }}
+                        remove={!a.system_key && !a.used && { title: t('acc.deleteAccount', { name: a.name }), url: `${URL}/${a.id}` }}
+                      />
+                    ),
+                ),
             ].filter(Boolean)}
           />
         )}

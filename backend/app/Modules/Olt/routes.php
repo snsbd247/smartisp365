@@ -33,6 +33,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::get('device-profiles', [DeviceController::class, 'profiles']);
             Route::post('devices', [DeviceController::class, 'store']);
             Route::post('devices/test', [DeviceController::class, 'test'])->middleware('throttle:sensitive');
+            Route::put('devices/{device}/status', [DeviceController::class, 'status'])->whereNumber('device');
             Route::put('devices/{device}', [DeviceController::class, 'update'])->whereNumber('device');
             Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->whereNumber('device');
             Route::put('devices/{device}/ports/{port}', [DeviceController::class, 'watch'])->whereNumber(['device', 'port']);

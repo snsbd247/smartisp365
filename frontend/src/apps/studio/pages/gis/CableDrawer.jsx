@@ -12,11 +12,11 @@ import CableForm from './CableForm'
 import ImpactDrawer from './ImpactDrawer'
 
 // ক্যাবলের তথ্য ও প্রতিটা কোর দুই মাথায় কার সাথে জোড়া। onMap(cable, tool) = ম্যাপের কাজ (দেখা, নতুন করে আঁকা, মাঝে বক্স)
-export default function CableDrawer({ id, onClose, onMap }) {
+export default function CableDrawer({ id, start = false, onClose, onMap }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { confirm } = useAction()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(start)
   const [impact, setImpact] = useState(false)
   const [core, setCore] = useState(null)
   const { data: c, error } = useQuery({ queryKey: ['gis', 'cable', id], queryFn: async () => (await api.get(`/studio/gis/cables/${id}`)).data.data })
@@ -86,7 +86,7 @@ export default function CableDrawer({ id, onClose, onMap }) {
           />
         </Space>
       )}
-      {editing && <CableForm cable={c} onClose={() => setEditing(false)} />}
+      {c && editing && <CableForm cable={c} onClose={() => setEditing(false)} />}
       {impact && <ImpactDrawer target={{ type: 'cable', id: c.id, label: c.name }} onClose={() => setImpact(false)} />}
       {core && <CoreModal core={core} onClose={() => setCore(null)} />}
     </Drawer>

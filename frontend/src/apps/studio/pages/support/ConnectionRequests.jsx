@@ -7,10 +7,15 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
-import { REQUEST_SOURCES } from '@/components/field/constants'
+import { REQUEST_ACTIVE, REQUEST_SOURCES } from '@/components/field/constants'
 import { RequestStatusTag } from '@/components/field/tags'
+import LoadThen from '@/components/LoadThen'
+import PrintDoc from '@/components/PrintDoc'
+import RowActions from '@/components/RowActions'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { useFieldCounts } from '@/hooks/useField'
+import { actionsColumn } from '@/utils/actionsColumn'
+import { money } from '@/utils/money'
 import FieldSettings from './FieldSettings'
 import RequestDrawer from './RequestDrawer'
 import RequestForm from './RequestForm'
@@ -101,9 +106,42 @@ export default function ConnectionRequests() {
           { title: t('common.status'), key: 's', render: (_, r) => <RequestStatusTag request={r} /> },
           { title: t('ticket.source'), dataIndex: 'source', render: (v) => t(`field.sources.${v}`) },
           { title: t('field.receivedAt'), dataIndex: 'created_at', render: (v) => <DateText value={v} /> },
+          actionsColumn(t, (r) => (
+            <RowActions
+              onView={() => open(r.id)}
+              onEdit={can('field.manage') && REQUEST_ACTIVE.includes(r.status) && (() => setDialog({ type: 'edit', id: r.id }))}
+              onPrint={() => setDialog({ type: 'print', id: r.id })}
+            />
+          )),
         ]}
       />
       {openId && <RequestDrawer key={openId} id={openId} onClose={() => open(null)} />}
+      {dialog?.type === 'edit' && (
+        <LoadThen url={`/studio/connection-requests/${dialog.id}`} onClose={() => setDialog(null)}>
+          {(r) => <RequestForm request={r} onClose={() => setDialog(null)} />}
+        </LoadThen>
+      )}
+      {dialog?.type === 'print' && (
+        <PrintDoc
+          title={t('field.request')}
+          url={`/studio/connection-requests/${dialog.id}`}
+          onClose={() => setDialog(null)}
+          build={(r) => ({
+            rows: [
+              [t('field.request'), r.number, true],
+              [t('field.receivedAt'), <DateText key="d" value={r.created_at} />],
+              [t('common.name'), r.name],
+              [t('login.mobile'), [r.mobile, r.alt_mobile].filter(Boolean).join(', ')],
+              [t('portal.address'), r.address],
+              [t('cust.area'), [r.area, r.zone, r.branch].filter(Boolean).join(', ')],
+              [t('cust.package'), r.package && `${r.package.name} · ${money(r.package.price)}`],
+              [t('ticket.source'), t(`field.sources.${r.source}`)],
+              [t('common.status'), t(`field.views.${r.status}`)],
+            ],
+            note: r.note,
+          })}
+        />
+      )}
       {dialog === 'new' && <RequestForm onClose={() => setDialog(null)} onSaved={(r) => open(r.id)} />}
       {dialog === 'settings' && <FieldSettings onClose={() => setDialog(null)} />}
     </>

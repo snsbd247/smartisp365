@@ -6,7 +6,9 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { Sub } from './shared'
 import { accountGroups, DAY, rangePresets, useAccountOptions, VOUCHER_COLORS, VOUCHER_STATUSES, VOUCHER_TYPES } from './utils'
@@ -57,7 +59,7 @@ export default function Vouchers() {
         url="/studio/accounts/vouchers"
         queryKey={['studio', 'vouchers']}
         filters={filters}
-        onRow={(r) => ({ onClick: () => setViewing(r.id), style: { cursor: 'pointer' } })}
+        onRow={(r) => ({ onClick: () => setViewing({ id: r.id }), style: { cursor: 'pointer' } })}
         summaryFor={(meta) => (
           <Typography.Text>
             {t('acc.approvedTotal')}: <strong>{money(meta.amount)}</strong>
@@ -103,12 +105,19 @@ export default function Vouchers() {
           { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: (v) => <strong>{money(v)}</strong> },
           { title: t('common.status'), dataIndex: 'status', render: (v) => <StatusTag status={v} /> },
           { title: t('acc.preparedBy'), dataIndex: 'by', render: (v, r) => <>{v || '—'} {r.attachment_name && <PaperClipOutlined title={r.attachment_name} />}</> },
+          actionsColumn(t, (r) => (
+            <RowActions
+              onView={() => setViewing({ id: r.id })}
+              onPrint={() => setViewing({ id: r.id, start: 'print' })}
+              more={[can('accounts.manage') && r.type !== 'refund' && ['approved', 'pending'].includes(r.status) && { key: 'cancel', label: t('acc.cancelVoucher'), danger: true, onClick: () => setViewing({ id: r.id, start: 'cancel' }) }]}
+            />
+          )),
         ]}
       />
       {(creating === 'expense' || creating === 'income') && <MoneyVoucherDrawer type={creating} onClose={close} />}
       {creating === 'transfer' && <TransferDrawer onClose={close} />}
       {creating === 'journal' && <JournalDrawer onClose={close} />}
-      {viewing && <VoucherView id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <VoucherView {...viewing} onClose={() => setViewing(null)} />}
     </>
   )
 }

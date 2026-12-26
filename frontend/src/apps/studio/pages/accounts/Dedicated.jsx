@@ -11,8 +11,10 @@ import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import ReasonDrawer from '../billing/ReasonDrawer'
 import { ChallanPrint, DedicatedStatement, InvoicePrint } from './DedicatedPrints'
@@ -397,10 +399,10 @@ function LinksTab({ client, manage, onEdit }) {
   )
 }
 
-function ClientView({ id, onClose }) {
+function ClientView({ id, start = null, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [action, setAction] = useState(null) // { type, ... }
+  const [action, setAction] = useState(start) // { type, ... }; start = তালিকা থেকে সরাসরি
   const { data: c, error } = useQuery({ queryKey: ['studio', 'dedicated-client', id], queryFn: async () => (await api.get(`${BASE}/clients/${id}`)).data.data })
   const manage = can('accounts.manage')
   const close = () => setAction(null)
@@ -546,11 +548,11 @@ function ClientView({ id, onClose }) {
           />
         </>
       )}
-      {action?.type === 'pay' && <PaymentDrawer client={c} onClose={close} />}
-      {action?.type === 'bill' && <ManualBillDrawer client={c} onClose={close} />}
-      {action?.type === 'edit' && <ClientDrawer client={c} onClose={close} />}
+      {c && action?.type === 'pay' && <PaymentDrawer client={c} onClose={close} />}
+      {c && action?.type === 'bill' && <ManualBillDrawer client={c} onClose={close} />}
+      {c && action?.type === 'edit' && <ClientDrawer client={c} onClose={close} />}
       {action?.type === 'link' && <LinkDrawer client={c} link={action.link} onClose={close} />}
-      {action?.type === 'statement' && <DedicatedStatement client={c} onClose={close} />}
+      {c && action?.type === 'statement' && <DedicatedStatement client={c} onClose={close} />}
       {action?.type === 'invoice' && <InvoicePrint id={action.invoice.id} onChallan={(invoice) => setAction({ type: 'challan', invoice })} onClose={close} />}
       {action?.type === 'challan' && <ChallanPrint id={action.invoice.id} onClose={() => setAction({ type: 'invoice', invoice: action.invoice })} />}
       {action?.type === 'cancel' && (
@@ -634,7 +636,7 @@ export default function Dedicated() {
             dataSource={data?.data}
             pagination={{ pageSize: 50, hideOnSinglePage: true }}
             scroll={{ x: 'max-content' }}
-            onRow={(c) => ({ onClick: () => setViewing(c.id), style: { cursor: 'pointer' } })}
+            onRow={(c) => ({ onClick: () => setViewing({ id: c.id }), style: { cursor: 'pointer' } })}
             locale={{ emptyText: <Empty description={t('acc.noClient')} /> }}
             columns={[
               { title: t('acc.clientName'), dataIndex: 'name', render: (v, c) => <><strong>{v}</strong> {c.status !== 'active' && <StatusTag status={c.status} />}<Sub>{[c.contact_person, c.mobile].filter(Boolean).join(' · ')}</Sub></> },
@@ -644,13 +646,22 @@ export default function Dedicated() {
               { title: t('bill.due'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} strong /> },
               { title: t('bill.overdue'), dataIndex: 'overdue', align: 'right', render: (v) => (v > 0 ? <Typography.Text type="danger">{money(v)}</Typography.Text> : '—') },
               { title: t('profile.branch'), dataIndex: 'branch', render: (v) => v || t('common.allBranches') },
+              actionsColumn(t, (c) => (
+                <RowActions
+                  onView={() => setViewing({ id: c.id })}
+                  onEdit={can('accounts.manage') && (() => setViewing({ id: c.id, start: { type: 'edit' } }))}
+                  onPrint={() => setViewing({ id: c.id, start: { type: 'statement' } })}
+                  toggle={can('accounts.manage') && { active: c.status === 'active', name: c.name, url: `/studio/toggle/dedicated-clients/${c.id}`, help: t('acc.disableClientHelp') }}
+                  more={[can('accounts.manage') && { key: 'pay', label: t('bill.collect'), onClick: () => setViewing({ id: c.id, start: { type: 'pay' } }) }]}
+                />
+              )),
             ]}
           />
         )}
       </Card>
-      {drawer === 'new' && <ClientDrawer onCreated={setViewing} onClose={() => setDrawer(null)} />}
+      {drawer === 'new' && <ClientDrawer onCreated={(id) => setViewing({ id })} onClose={() => setDrawer(null)} />}
       {drawer === 'generate' && <GenerateDrawer onClose={() => setDrawer(null)} />}
-      {viewing && <ClientView id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <ClientView {...viewing} onClose={() => setViewing(null)} />}
     </>
   )
 }

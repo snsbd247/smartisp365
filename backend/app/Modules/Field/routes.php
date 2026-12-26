@@ -40,6 +40,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::get('outages/options', [OutageController::class, 'options']);
         Route::post('outages/preview', [OutageController::class, 'preview']);
         Route::post('outages', [OutageController::class, 'store']);
+        Route::put('outages/{outage}', [OutageController::class, 'update'])->whereNumber('outage');
         Route::post('outages/{outage}/resolve', [OutageController::class, 'resolve'])->whereNumber('outage');
     });
 });

@@ -9,7 +9,10 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { actionsColumn } from '@/utils/actionsColumn'
+import { withNulls } from '@/utils/form'
 import WhenField from './WhenField'
 
 const SCOPES = ['area', 'zone', 'branch', 'pon', 'device', 'router']
@@ -21,6 +24,7 @@ export default function Outages() {
   const [state, setState] = useState('open')
   const [creating, setCreating] = useState(false)
   const [resolving, setResolving] = useState(null)
+  const [editing, setEditing] = useState(null)
   const manage = can('outages.manage')
 
   return (
@@ -59,19 +63,18 @@ export default function Outages() {
             ? { title: t('outage.expected'), dataIndex: 'expected_at', render: (v) => <DateText value={v} /> }
             : { title: t('outage.resolvedAt'), dataIndex: 'resolved_at', render: (v, o) => <span><DateText value={v} /> {o.resolved_by}</span> },
           state === 'open' &&
-            manage && {
-              title: '',
-              key: 'x',
-              align: 'right',
-              render: (_, o) => (
-                <Button type="primary" ghost icon={<CheckOutlined />} onClick={() => setResolving(o)}>
+            manage &&
+            actionsColumn(t, (o) => (
+              <RowActions onEdit={() => setEditing(o)}>
+                <Button size="small" type="primary" ghost icon={<CheckOutlined />} onClick={() => setResolving(o)}>
                   {t('outage.resolve')}
                 </Button>
-              ),
-            },
+              </RowActions>
+            )),
         ].filter(Boolean)}
       />
       {creating && <OutageForm onClose={() => setCreating(false)} />}
+      {editing && <EditOutage outage={editing} onClose={() => setEditing(null)} />}
       {resolving && <ResolveForm outage={resolving} onClose={() => setResolving(null)} />}
     </>
   )
@@ -132,6 +135,37 @@ export function OutageForm({ onClose, scope, scopeLabel, count }) {
       <WhenField name="starts_at" label={t('outage.starts')} extra={t('outage.startsHelp')} />
       <WhenField name="expected_at" label={t('outage.expected')} />
       <SmsFields defaultText={() => t('outage.smsDefault')} />
+    </FormDrawer>
+  )
+}
+
+// খোলা নোটিশের লেখা ও সময় বদলানো; জায়গা বদলায় না
+function EditOutage({ outage, onClose }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  return (
+    <FormDrawer
+      title={`${t('common.edit')} — ${outage.title}`}
+      size={520}
+      initialValues={outage}
+      onClose={onClose}
+      onSubmit={async (values) => {
+        const res = await api.put(`/studio/outages/${outage.id}`, withNulls(values))
+        queryClient.invalidateQueries()
+        return res
+      }}
+    >
+      <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`${t(`outage.scopes.${outage.scope_type}`)}: ${outage.scope_label}`} description={t('outage.editHelp')} />
+      <Form.Item name="kind" label={t('common.type')}>
+        <Radio.Group optionType="button" options={['fault', 'planned'].map((value) => ({ value, label: t(`outage.kinds.${value}`) }))} />
+      </Form.Item>
+      <Form.Item name="title" label={t('outage.title')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
+        <Input maxLength={150} />
+      </Form.Item>
+      <Form.Item name="message" label={t('outage.message')} extra={t('outage.messageHelp')}>
+        <Input.TextArea rows={3} maxLength={1000} />
+      </Form.Item>
+      <WhenField name="expected_at" label={t('outage.expected')} />
     </FormDrawer>
   )
 }

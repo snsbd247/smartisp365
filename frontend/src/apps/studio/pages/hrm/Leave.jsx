@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Form, Input, Select, Space } from 'antd'
+import { Button, Form, Input, Select } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,9 +9,12 @@ import DataTable from '@/components/DataTable'
 import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import PrintDoc from '@/components/PrintDoc'
 import ReasonModal from '@/components/ReasonModal'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { AccDrawer, Sub } from '../accounts/shared'
 import EmployeeSelect from './EmployeeSelect'
 import { employeeOptions, useHrmOptions } from './useHrmOptions'
@@ -38,6 +41,7 @@ export default function Leave() {
   const [filters, setFilters] = useState({})
   const [adding, setAdding] = useState(false)
   const [rejecting, setRejecting] = useState(null)
+  const [printing, setPrinting] = useState(null)
   const required = [{ required: true, message: t('login.required') }]
   return (
     <>
@@ -59,16 +63,13 @@ export default function Leave() {
           { title: t('hr.dayUnit'), dataIndex: 'days', align: 'center' },
           { title: t('field.reason'), dataIndex: 'reason', render: (v) => v || '—' },
           { title: t('common.status'), key: 's', render: (_, l) => <><StatusTag status={l.status} label={t(`hr.leaveStatus.${l.status}`)} /><Sub>{[l.decided_by, l.decision_note].filter(Boolean).join(': ')}</Sub></> },
-          ...(can('hrm.manage') ? [{
-            title: '', key: 'a', align: 'right',
-            render: (_, l) => (
-              <Space>
-                {l.status === 'pending' && <Button size="small" type="primary" onClick={() => run(() => api.post(`${BASE}/leaves/${l.id}/approve`))}>{t('hr.approve')}</Button>}
-                {l.status === 'pending' && <Button size="small" danger onClick={() => setRejecting(l)}>{t('hr.refuse')}</Button>}
-                {l.status === 'approved' && <Button size="small" onClick={() => confirm({ title: t('hr.cancelLeaveAsk', { name: l.employee }), request: () => api.post(`${BASE}/leaves/${l.id}/cancel`) })}>{t('common.cancel')}</Button>}
-              </Space>
-            ),
-          }] : []),
+          actionsColumn(t, (l) => (
+            <RowActions onPrint={() => setPrinting(l)}>
+              {can('hrm.manage') && l.status === 'pending' && <Button size="small" type="primary" onClick={() => run(() => api.post(`${BASE}/leaves/${l.id}/approve`))}>{t('hr.approve')}</Button>}
+              {can('hrm.manage') && l.status === 'pending' && <Button size="small" danger onClick={() => setRejecting(l)}>{t('hr.refuse')}</Button>}
+              {can('hrm.manage') && l.status === 'approved' && <Button size="small" onClick={() => confirm({ title: t('hr.cancelLeaveAsk', { name: l.employee }), request: () => api.post(`${BASE}/leaves/${l.id}/cancel`) })}>{t('common.cancel')}</Button>}
+            </RowActions>
+          )),
         ]}
       />
       {adding && (
@@ -79,6 +80,27 @@ export default function Leave() {
           <DateField name="to_date" label={t('hr.to')} rules={required} />
           <Form.Item name="reason" label={t('field.reason')}><Input.TextArea rows={2} maxLength={500} /></Form.Item>
         </AccDrawer>
+      )}
+      {printing && (
+        <PrintDoc
+          title={t('hr.leaveForm')}
+          data={printing}
+          onClose={() => setPrinting(null)}
+          signs={[t('hr.employeeSign'), t('cust.companySign')]}
+          build={(l) => ({
+            rows: [
+              [t('hr.employee'), `${l.employee} (${l.code})`, true],
+              [t('hr.leaveType'), l.type],
+              [t('hr.from'), <DateText key="f" value={l.from_date} withTime={false} />],
+              [t('hr.to'), <DateText key="t" value={l.to_date} withTime={false} />],
+              [t('hr.dayUnit'), l.days],
+              [t('field.reason'), l.reason],
+              [t('common.status'), t(`hr.leaveStatus.${l.status}`), true],
+              [t('hr.approvedBy'), l.decided_by],
+              [t('inv.note'), l.decision_note],
+            ],
+          })}
+        />
       )}
       {rejecting && <ReasonModal danger title={t('hr.refuseTitle', { name: rejecting.employee })} okText={t('hr.refuse')} request={(reason) => api.post(`${BASE}/leaves/${rejecting.id}/reject`, { reason })} onClose={() => setRejecting(null)} />}
     </>

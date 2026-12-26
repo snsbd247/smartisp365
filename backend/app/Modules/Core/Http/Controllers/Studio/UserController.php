@@ -119,6 +119,19 @@ class UserController extends Controller
         return $this->ok(new ManagedUserResource($user->fresh(self::RELATIONS)), 'ইউজার আপডেট হয়েছে');
     }
 
+    /** তালিকা থেকে সরাসরি চালু বা বন্ধ */
+    public function status(Request $request, User $user): JsonResponse
+    {
+        $this->authorizeTarget($request, $user);
+        $active = $request->validate(['active' => ['required', 'boolean']])['active'];
+        DB::transaction(function () use ($user, $active) {
+            $user->update($status = ['status' => $active ? 'active' : 'inactive']);
+            $user->reseller?->update($status); // রিসেলারের লগিনে দুটোই চালু লাগে
+        });
+
+        return $this->ok(['active' => $active], $active ? 'ইউজার চালু হয়েছে' : 'ইউজার বন্ধ করা হয়েছে, আর লগিন করতে পারবে না');
+    }
+
     /** অন্য ইউজারের পাসওয়ার্ড রিসেট; তার চলমান সব সেশন শেষ হয়ে যায় (Sanctum AuthenticateSession পাসওয়ার্ড hash মেলায়) */
     public function resetPassword(Request $request, User $user): JsonResponse
     {

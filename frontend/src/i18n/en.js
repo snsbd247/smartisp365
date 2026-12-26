@@ -18,6 +18,10 @@ export default {
     status: 'Status',
     actions: 'Actions',
     add: 'New',
+    view: 'View',
+    enable: 'Enable',
+    disable: 'Disable',
+    disableAsk: 'Disable {{name}}?',
     edit: 'Edit',
     delete: 'Delete',
     save: 'Save',
@@ -443,6 +447,7 @@ export default {
     featuresHelp: 'One per line. Leave empty to use the common lines',
   },
   cust: {
+    suspendHelp: "The customer's internet will stop. You can enable it again from here.",
     mobileVerified: 'Verified',
     mobileVerifiedAt: 'Mobile number verified with a code',
     verifyMobile: 'Verify',
@@ -756,6 +761,7 @@ export default {
     whatsapp: 'WhatsApp number',
   },
   locations: {
+    disableHelp: 'It can no longer be picked for new customers. Existing customers stay as they are.',
     branch: 'Branch',
     zone: 'Zone',
     area: 'Area',
@@ -1006,6 +1012,7 @@ export default {
     },
   },
   ticketSet: {
+    disableHelp: 'It can no longer be picked for new tickets. Past tickets stay.',
     sla: 'Resolution deadlines (SLA)',
     slaHelp: 'How many hours after opening a ticket must be resolved, by priority. When the deadline passes an alert goes out (also on Telegram for urgent and high).',
     hours: 'hours',
@@ -1227,6 +1234,7 @@ export default {
     more: 'Show more',
   },
   notice: {
+    hideHelp: 'Customers will no longer see it.',
     title: 'Notices from the office',
     add: 'New notice',
     edit: 'Edit notice',
@@ -1509,6 +1517,9 @@ export default {
     urlsHelp: 'Give these addresses to the gateway if asked. They will change once a domain/HTTPS is set up.',
   },
   acc: {
+    disableHelp: 'It can no longer be picked for new entries. Past records stay.',
+    disableMoneyHelp: 'It can no longer be picked for new transactions. Past records stay.',
+    disableClientHelp: 'No more monthly bills will be made for this client. Past bills and dues stay.',
     whichAccount: 'Account', pickAccount: 'Pick an account', autoAccount: 'Set by payment method', fromAccount: 'Paid from', toAccount: 'Deposited to',
     transfer: 'Move money', transferAmount: 'Amount to move', fee: 'Charge', feeHelp: 'Cash-out or bank charge. It comes out of the account the money leaves; the rest arrives in the other account.',
     newMoney: 'New account', editMoney: 'Edit account', moneyNameHint: 'e.g. Dutch-Bangla Bank, Uttara office cash', bankName: 'Bank / provider', accountNumber: 'Account / mobile number',
@@ -1590,6 +1601,11 @@ export default {
     },
   },
   inv: {
+    disableProductHelp: 'It can no longer be picked for purchases or sales. Stock and past records stay.',
+    disableWarehouseHelp: 'No more goods can go in or out of this warehouse.',
+    disableVendorHelp: 'It can no longer be picked for new purchases. Past records and dues stay.',
+    vendorSign: 'Supplier signature',
+    saleMemo: 'Cash memo',
     address: 'Address',
     products: 'Products', categories: 'Categories', warehouses: 'Warehouses', product: 'Product', category: 'Category', warehouse: 'Warehouse',
     newProduct: 'New product', editProduct: 'Edit product', deleteProduct: 'Delete "{{name}}"?',
@@ -2158,6 +2174,8 @@ export default {
     more: 'More',
   },
   field: {
+    jobSheet: 'Job sheet',
+    workerSign: 'Technician signature',
     request: 'Request',
     newRequest: 'New request',
     settings: 'Rules',
@@ -2291,6 +2309,7 @@ export default {
     },
   },
   outage: {
+    editHelp: 'To change the place, mark this as fixed and post a new notice.',
     new: 'Report an outage',
     open: 'Ongoing',
     resolved: 'Fixed',
@@ -2487,6 +2506,7 @@ export default {
     replaceHome: 'Replace the saved location with this one?',
   },
   hr: {
+    leaveForm: 'Leave application',
     employee: 'Employee',
     employees: 'Employees',
     addEmployee: 'Add employee',
@@ -2662,6 +2682,8 @@ export default {
     noPayslips: 'No salary yet',
   },
   cms: {
+    unpublishHelp: 'It becomes a draft and is no longer shown on the website.',
+    hideHelp: 'It will no longer be shown on the website.',
     pages: 'Pages',
     posts: 'News',
     banners: 'Banners',
@@ -2859,6 +2881,7 @@ export default {
     },
   },
   ext: {
+    disableHelp: 'This token will stop working.',
     tokens: 'API tokens',
     docsTitle: 'API guide',
     add: 'New token',
@@ -2945,6 +2968,7 @@ export default {
     month: 'Month',
   },
   btrc: {
+    disableHelp: 'Logs from this source are not collected until you enable it again.',
     needTwoFactor: 'Turn on two-factor (2FA) in your profile before searching logs',
     unlockTitle: 'Enter your 2FA code',
     unlock: 'Unlock',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Form, Input, InputNumber, Modal, Result, Row, Select, Skeleton, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +9,9 @@ import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 
 const API_KEY = ['studio', 'api-clients']
@@ -97,23 +99,21 @@ function Tokens({ data }) {
             { title: t('ext.expires'), dataIndex: 'expires_on', render: (v) => (v ? <DateText value={v} withTime={false} /> : t('ext.never')) },
             { title: t('ext.lastUsed'), dataIndex: 'last_used_at', render: (v, c) => (v ? <><DateText value={v} /><div style={{ opacity: 0.65 }}>{c.last_used_ip}</div></> : '—') },
             { title: t('common.status'), dataIndex: 'usable', render: (v) => <Tag color={v ? 'success' : 'default'}>{t(v ? 'status.active' : 'status.inactive')}</Tag> },
-            {
-              title: t('common.actions'),
-              key: 'actions',
-              render: (_, c) => (
-                <Space>
-                  <Button size="small" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setOpen(c)} />
-                  <Button
-                    size="small"
-                    icon={<ReloadOutlined />}
-                    onClick={() => confirm({ title: t('ext.rotateTitle'), content: t('ext.rotateHelp'), request: () => api.post(`/studio/api-clients/${c.id}/rotate`), onDone: (res) => setToken(res.data.data.token) })}
-                  >
-                    {t('ext.rotate')}
-                  </Button>
-                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirm({ title: t('ext.deleteTitle'), content: c.name, request: () => api.delete(`/studio/api-clients/${c.id}`) })} />
-                </Space>
-              ),
-            },
+            actionsColumn(t, (c) => (
+              <RowActions
+                onEdit={() => setOpen(c)}
+                toggle={{ active: c.is_active, name: c.name, url: `/studio/toggle/api-clients/${c.id}`, help: t('ext.disableHelp') }}
+                remove={{ title: t('ext.deleteTitle'), content: c.name, url: `/studio/api-clients/${c.id}` }}
+                more={[
+                  {
+                    key: 'rotate',
+                    icon: <ReloadOutlined />,
+                    label: t('ext.rotate'),
+                    onClick: () => confirm({ title: t('ext.rotateTitle'), content: t('ext.rotateHelp'), request: () => api.post(`/studio/api-clients/${c.id}/rotate`), onDone: (res) => setToken(res.data.data.token) }),
+                  },
+                ]}
+              />
+            )),
           ]}
         />
       </Card>

@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
-import { App, Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Space, Switch, Table, Tag, Tooltip } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Space, Switch, Table, Tag } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 
 const KEY = ['studio', 'locations']
 const PATHS = { branch: 'branches', zone: 'zones', area: 'areas', subarea: 'areas' }
@@ -39,7 +41,6 @@ const allKeys = (rows) => rows.flatMap((r) => (r.children ? [r.key, ...allKeys(r
 // সেটিংস → Branch / Zone / Area: এক টেবিলে পুরো গাছ
 export default function Locations() {
   const { t } = useTranslation()
-  const { message, modal } = App.useApp()
   const { can, user } = useAuth()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
@@ -58,25 +59,6 @@ export default function Locations() {
   function openAdd(type, row) {
     if (row) setExpanded((keys) => [...new Set([...(keys ?? rows.map((r) => r.key)), row.key])])
     setDrawer({ type, parents: row?.parents ?? {} })
-  }
-
-  function confirmDelete({ type, record }) {
-    modal.confirm({
-      title: t('locations.deleteTitle', { name: record.name }),
-      content: t('common.cannotUndo'),
-      okText: t('common.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common.cancel'),
-      onOk: async () => {
-        try {
-          const res = await api.delete(`/studio/${PATHS[type]}/${record.id}`)
-          message.success(res.data.message)
-          refresh()
-        } catch (e) {
-          message.error(apiErrorMessage(e))
-        }
-      },
-    })
   }
 
   const columns = [
@@ -99,31 +81,23 @@ export default function Locations() {
         type === 'area' || type === 'subarea' ? record.is_coverage ? <Tag color="success">{t('common.yes')}</Tag> : <Tag>{t('common.no')}</Tag> : null,
     },
     { title: t('common.status'), key: 'status', render: (_, { record }) => <StatusTag status={record.status} /> },
-    manage && {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, row) => {
+    manage &&
+      actionsColumn(t, (row) => {
         const childType = { branch: 'zone', zone: 'area', area: 'subarea' }[row.type]
         return (
-          <Space size={4}>
+          <RowActions
+            onEdit={() => setDrawer(row)}
+            toggle={{ active: row.record.status === 'active', name: row.record.name, url: `/studio/toggle/${PATHS[row.type]}/${row.record.id}`, help: t('locations.disableHelp') }}
+            remove={(row.type !== 'branch' || manageBranches) && { title: t('locations.deleteTitle', { name: row.record.name }), url: `/studio/${PATHS[row.type]}/${row.record.id}` }}
+          >
             {childType && (
               <Button size="small" icon={<PlusOutlined />} onClick={() => openAdd(childType, row)}>
                 {t(`locations.${childType}`)}
               </Button>
             )}
-            <Tooltip title={t('common.edit')}>
-              <Button size="small" type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setDrawer(row)} />
-            </Tooltip>
-            {(row.type !== 'branch' || manageBranches) && (
-              <Tooltip title={t('common.delete')}>
-                <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirmDelete(row)} />
-              </Tooltip>
-            )}
-          </Space>
+          </RowActions>
         )
-      },
-    },
+      }),
   ].filter(Boolean)
 
   const addBranch = manageBranches && (

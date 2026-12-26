@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Alert, App, Badge, Button, Card, Col, Form, Input, InputNumber, Result, Row, Segmented, Skeleton, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
-import { CheckOutlined, DeleteOutlined, EditOutlined, ExportOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons'
+import { CheckOutlined, DeleteOutlined, ExportOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
@@ -11,7 +11,9 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import ImageField from './ImageField'
 import PageForm from './PageForm'
@@ -26,17 +28,6 @@ const OnTag = ({ on }) => {
   return <Tag color={on ? 'success' : 'default'}>{t(on ? 'status.active' : 'status.inactive')}</Tag>
 }
 
-function RowButtons({ onEdit, onDelete, extra }) {
-  const { t } = useTranslation()
-  return (
-    <Space>
-      {extra}
-      <Button size="small" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={onEdit} />
-      <Button size="small" danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={onDelete} />
-    </Space>
-  )
-}
-
 const AddBar = ({ show, label, onClick }) =>
   show && (
     <Button type="primary" icon={<PlusOutlined />} onClick={onClick} style={{ marginBottom: 12 }}>
@@ -46,7 +37,6 @@ const AddBar = ({ show, label, onClick }) =>
 
 function Pages({ type, manage }) {
   const { t } = useTranslation()
-  const { confirm } = useAction()
   const [open, setOpen] = useState(null)
   return (
     <>
@@ -59,15 +49,14 @@ function Pages({ type, manage }) {
           type === 'page' && { title: t('cms.inMenu'), dataIndex: 'in_menu', render: (v, r) => (v ? `${t('common.yes')} (${r.sort})` : '—') },
           { title: t('common.status'), dataIndex: 'status', render: (v, r) => (v === 'published' ? <Tag color={new Date(r.published_at) > new Date() ? 'gold' : 'success'}>{t(new Date(r.published_at) > new Date() ? 'cms.scheduled' : 'cms.published')}</Tag> : <Tag>{t('cms.draft')}</Tag>) },
           { title: t('cms.publishAt'), dataIndex: 'published_at', render: (v) => <DateText value={v} /> },
-          {
-            title: t('common.actions'),
-            key: 'actions',
-            render: (_, r) => {
-              const view = r.status === 'published' && <Button size="small" icon={<ExportOutlined />} aria-label={t('cms.viewOnSite')} title={t('cms.viewOnSite')} href={siteUrl(r.path)} target="_blank" />
-              if (!manage) return view
-              return <RowButtons extra={view} onEdit={() => setOpen(r)} onDelete={() => confirm({ title: t('cms.deleteTitle'), content: r.title, request: () => api.delete(`/studio/cms/pages/${r.id}`) })} />
-            },
-          },
+          actionsColumn(t, (r) => (
+            <RowActions
+              onView={r.status === 'published' && (() => window.open(siteUrl(r.path), '_blank', 'noopener'))}
+              onEdit={manage && (() => setOpen(r))}
+              toggle={manage && { active: r.status === 'published', name: r.title, url: `/studio/toggle/cms-pages/${r.id}`, help: t('cms.unpublishHelp') }}
+              remove={manage && { title: t('cms.deleteTitle'), content: r.title, url: `/studio/cms/pages/${r.id}` }}
+            />
+          )),
         ].filter(Boolean)}
       />
       {open && <PageForm id={open.id} type={type} onClose={() => setOpen(null)} />}
@@ -78,7 +67,6 @@ function Pages({ type, manage }) {
 // ব্যানার ও FAQ একই নিয়মে: তালিকা + ড্রয়ার
 function SimpleList({ kind, rows, columns, fields, initial, manage }) {
   const { t } = useTranslation()
-  const { confirm } = useAction()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(null)
   return (
@@ -95,11 +83,14 @@ function SimpleList({ kind, rows, columns, fields, initial, manage }) {
             ...columns,
             { title: t('cms.sort'), dataIndex: 'sort' },
             { title: t('common.status'), dataIndex: 'is_active', render: (v) => <OnTag on={v} /> },
-            manage && {
-              title: t('common.actions'),
-              key: 'actions',
-              render: (_, r) => <RowButtons onEdit={() => setOpen(r)} onDelete={() => confirm({ title: t('cms.deleteTitle'), content: r.title || r.question, request: () => api.delete(`/studio/cms/${kind}s/${r.id}`) })} />,
-            },
+            manage && 
+              actionsColumn(t, (r) => (
+                <RowActions
+                  onEdit={() => setOpen(r)}
+                  toggle={{ active: r.is_active, name: r.title || r.question, url: `/studio/toggle/cms-${kind}s/${r.id}`, help: t('cms.hideHelp') }}
+                  remove={{ title: t('cms.deleteTitle'), content: r.title || r.question, url: `/studio/cms/${kind}s/${r.id}` }}
+                />
+              )),
           ].filter(Boolean)}
         />
       </Card>

@@ -8,6 +8,7 @@ use App\Modules\Core\Http\Controllers\Studio\CompanyController;
 use App\Modules\Core\Http\Controllers\Studio\LocationController;
 use App\Modules\Core\Http\Controllers\Studio\RoleController;
 use App\Modules\Core\Http\Controllers\Studio\SecurityController;
+use App\Modules\Core\Http\Controllers\Studio\ToggleController;
 use App\Modules\Core\Http\Controllers\Studio\UserController;
 use App\Modules\Core\Support\Panel;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,8 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::delete('settings/company/logo', [CompanyController::class, 'destroyLogo']);
     });
 
+    Route::put('toggle/{type}/{id}', ToggleController::class)->whereNumber('id'); // তালিকার চালু/বন্ধ; অনুমতি ভেতরে
+
     Route::get('locations', [LocationController::class, 'index'])->middleware('can:branches.view');
     Route::middleware('can:branches.manage')->group(function () {
         Route::post('branches', [LocationController::class, 'storeBranch']);
@@ -73,6 +76,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
     Route::middleware('can:users.manage')->group(function () {
         Route::post('users', [UserController::class, 'store']);
         Route::put('users/{user}', [UserController::class, 'update']);
+        Route::put('users/{user}/status', [UserController::class, 'status']);
         Route::delete('users/{user}', [UserController::class, 'destroy']);
         Route::put('users/{user}/password', [UserController::class, 'resetPassword'])->middleware('throttle:sensitive');
         Route::delete('users/{user}/two-factor', [UserController::class, 'resetTwoFactor'])->middleware('throttle:sensitive');

@@ -10,6 +10,8 @@ import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { CUSTOMER_STATUSES } from '@/apps/studio/pages/customers/constants'
+import RowActions from '@/components/RowActions'
+import { actionsColumn } from '@/utils/actionsColumn'
 
 // রিসেলার → আমার কাস্টমার; recharge = true হলে বকেয়া বা মেয়াদ শেষের তালিকা
 export default function Customers({ recharge }) {
@@ -71,16 +73,15 @@ export default function Customers({ recharge }) {
           { title: t('cust.expiry'), key: 'expiry', render: (_, c) => c.services.map((s) => <div key={s.id}><DateText value={s.expiry_at} withTime={false} /></div>) },
           { title: t('bill.due'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} /> },
           { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} /> },
-          recharge && {
-            title: '',
-            key: 'actions',
-            align: 'right',
-            render: (_, c) => (
-              <Button size="small" type="primary" onClick={() => navigate(`/reseller/customers/${c.id}`)}>
-                {t('reseller.doRecharge')}
-              </Button>
-            ),
-          },
+          actionsColumn(t, (c) => (
+            <RowActions onView={() => navigate(`/reseller/customers/${c.id}`)}>
+              {recharge && (
+                <Button size="small" type="primary" onClick={() => navigate(`/reseller/customers/${c.id}`)}>
+                  {t('reseller.doRecharge')}
+                </Button>
+              )}
+            </RowActions>
+          )),
         ].filter(Boolean)}
       />
     </>

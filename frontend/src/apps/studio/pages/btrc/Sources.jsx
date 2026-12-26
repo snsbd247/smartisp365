@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Badge, Button, Card, Empty, Form, Input, Modal, Result, Space, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -8,7 +8,9 @@ import { useAuth } from '@/auth/AuthContext'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import LogSettings from './LogSettings'
 import { count } from './shared'
 import Syslog from './Syslog'
@@ -39,7 +41,7 @@ export default function Sources() {
 function SourceList() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { run, confirm } = useAction()
+  const { run } = useAction()
   const manage = can('btrc.manage')
   const [editing, setEditing] = useState(null)
   const [script, setScript] = useState(null)
@@ -78,18 +80,17 @@ function SourceList() {
               render: (_, s) =>
                 s.type !== 'router' ? <Typography.Text type="secondary">{t('btrc.byHand')}</Typography.Text> : s.config_status ? <Tooltip title={s.config_error}><Tag color={CONFIG[s.config_status]}>{t(`btrc.configStatus.${s.config_status}`)}</Tag></Tooltip> : '—',
             },
-            manage && {
-              title: '',
-              key: 'a',
-              render: (_, s) => (
-                <Space size={4}>
+            manage && 
+              actionsColumn(t, (s) => (
+                <RowActions
+                  onEdit={() => setEditing(s)}
+                  toggle={{ active: s.is_active, name: s.name, url: `/studio/toggle/log-sources/${s.id}`, help: t('btrc.disableHelp') }}
+                  remove={s.type === 'other' && { title: t('pkg.deleteTitle', { name: s.name }), url: `${URL}/${s.id}` }}
+                >
                   {s.type === 'router' && s.controls && <Button size="small" type={s.config_status === 'done' ? 'default' : 'primary'} onClick={() => run(() => api.post(`${URL}/${s.id}/configure`))}>{t('btrc.sendConfig')}</Button>}
                   <Button size="small" onClick={() => setScript(s)}>{t(s.type === 'router' ? 'btrc.script' : 'btrc.how')}</Button>
-                  <Button size="small" type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(s)} />
-                  {s.type === 'other' && <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirm({ title: t('pkg.deleteTitle', { name: s.name }), okText: t('common.delete'), request: () => api.delete(`${URL}/${s.id}`) })} />}
-                </Space>
-              ),
-            },
+                </RowActions>
+              )),
           ].filter(Boolean)}
         />
       </Card>

@@ -50,6 +50,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::post('routers', [RouterController::class, 'store']);
             Route::post('routers/test', [RouterController::class, 'test'])->middleware('throttle:sensitive');
             Route::put('routers/{router}', [RouterController::class, 'update'])->whereNumber('router');
+            Route::put('routers/{router}/status', [RouterController::class, 'status'])->whereNumber('router');
             Route::put('routers/{router}/mode', [RouterController::class, 'mode'])->whereNumber('router');
             Route::post('routers/{router}/retry', [RouterController::class, 'retry'])->whereNumber('router');
             Route::delete('routers/{router}', [RouterController::class, 'destroy'])->whereNumber('router');

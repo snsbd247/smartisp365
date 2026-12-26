@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Col, Drawer, Empty, Form, Input, Progress, Result, Row, Select, Space, Table, Tag, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -8,8 +8,9 @@ import { useAuth } from '@/auth/AuthContext'
 import FormDrawer from '@/components/FormDrawer'
 import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
-import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import CustomerCell from '../billing/CustomerCell'
 import { RouterSelect } from './shared'
@@ -21,7 +22,6 @@ const TYPES = ['static', 'dhcp', 'pppoe', 'public', 'nat']
 export default function IpPools() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { confirm } = useAction()
   const manage = can('network.manage')
   const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
@@ -72,16 +72,8 @@ export default function IpPools() {
                 ),
               },
               { title: t('net.nextFree'), dataIndex: 'next_free', render: (v) => (v ? <Typography.Text copyable>{v}</Typography.Text> : '—') },
-              manage && {
-                title: '',
-                key: 'actions',
-                render: (_, p) => (
-                  <Space size={4}>
-                    <Button size="small" type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(p)} />
-                    <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={t('common.delete')} onClick={() => confirm({ title: t('pkg.deleteTitle', { name: p.name }), okText: t('common.delete'), request: () => api.delete(`${URL}/${p.id}`) })} />
-                  </Space>
-                ),
-              },
+              manage && 
+                actionsColumn(t, (p) => <RowActions onView={() => setViewing(p)} onEdit={() => setEditing(p)} remove={{ title: t('pkg.deleteTitle', { name: p.name }), url: `/studio/network/ip-pools/${p.id}` }} />),
             ].filter(Boolean)}
           />
         )}

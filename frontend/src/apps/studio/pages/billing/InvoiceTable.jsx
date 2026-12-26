@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Button, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import CustomerCell from './CustomerCell'
 import InvoiceModal from './InvoiceModal'
@@ -11,13 +14,14 @@ import InvoiceModal from './InvoiceModal'
 // বিলের তালিকা; customerId দিলে শুধু ওই কাস্টমারের
 export default function InvoiceTable({ customerId, filters, toolbar }) {
   const { t } = useTranslation()
-  const [viewing, setViewing] = useState(null)
+  const { can } = useAuth()
+  const [viewing, setViewing] = useState(null) // { id, start: waive / cancel, autoPrint }
   const columns = [
     {
       title: t('bill.invoiceNo'),
       dataIndex: 'number',
       render: (number, row) => (
-        <Button type="link" style={{ padding: 0 }} onClick={() => setViewing(row.id)}>
+        <Button type="link" style={{ padding: 0 }} onClick={() => setViewing({ id: row.id })}>
           {number}
         </Button>
       ),
@@ -48,12 +52,25 @@ export default function InvoiceTable({ customerId, filters, toolbar }) {
     { title: t('bill.paid'), dataIndex: 'paid', align: 'right', render: money },
     { title: t('bill.due'), dataIndex: 'due', align: 'right', render: money },
     { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} /> },
+    actionsColumn(t, (r) => {
+      const open = can('billing.manage') && ['unpaid', 'partial'].includes(r.status)
+      return (
+        <RowActions
+          onView={() => setViewing({ id: r.id })}
+          onPrint={() => setViewing({ id: r.id, autoPrint: true })}
+          more={[
+            open && { key: 'waive', label: t('bill.waiveInvoice'), onClick: () => setViewing({ id: r.id, start: 'waive' }) },
+            open && r.paid === 0 && { key: 'cancel', label: t('bill.cancelInvoice'), danger: true, onClick: () => setViewing({ id: r.id, start: 'cancel' }) },
+          ]}
+        />
+      )
+    }),
   ].filter(Boolean)
 
   return (
     <>
       <DataTable url="/studio/billing/invoices" queryKey={['studio', 'invoices']} filters={{ ...filters, customer_id: customerId }} toolbar={toolbar} columns={columns} />
-      {viewing && <InvoiceModal id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <InvoiceModal {...viewing} onClose={() => setViewing(null)} />}
     </>
   )
 }

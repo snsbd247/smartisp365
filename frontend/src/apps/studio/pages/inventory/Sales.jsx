@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Radio, Select, Space, Table, Tag, Typography } from 'antd'
-import { CloseCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { CloseCircleOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,10 @@ import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
+import PrintDoc from '@/components/PrintDoc'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import CustomerCell from '../billing/CustomerCell'
 import ReasonDrawer from '../billing/ReasonDrawer'
@@ -131,11 +134,12 @@ function SaleFields({ customer }) {
   )
 }
 
-function SaleView({ id, onClose }) {
+function SaleView({ id, start = false, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [cancelling, setCancelling] = useState(false)
+  const [cancelling, setCancelling] = useState(start) // start = তালিকা থেকে সরাসরি বাতিল
   const { data: s } = useQuery({ queryKey: ['studio', 'inventory-sale', id], queryFn: async () => (await api.get(`/studio/inventory/sales/${id}`)).data.data })
+  const [printing, setPrinting] = useState(false)
   return (
     <Drawer
       open
@@ -143,11 +147,17 @@ function SaleView({ id, onClose }) {
       title={s?.sale_no ?? t('inv.sale')}
       onClose={onClose}
       extra={
-        can('inventory.manage') &&
-        s?.status === 'completed' && (
-          <Button danger icon={<CloseCircleOutlined />} onClick={() => setCancelling(true)}>
-            {t('inv.cancelSale')}
-          </Button>
+        s && (
+          <Space>
+            <Button icon={<PrinterOutlined />} onClick={() => setPrinting(true)}>
+              {t('common.print')}
+            </Button>
+            {can('inventory.manage') && s.status === 'completed' && (
+              <Button danger icon={<CloseCircleOutlined />} onClick={() => setCancelling(true)}>
+                {t('inv.cancelSale')}
+              </Button>
+            )}
+          </Space>
         )
       }
     >
@@ -186,7 +196,8 @@ function SaleView({ id, onClose }) {
           />
         </>
       )}
-      {cancelling && (
+      {printing && <SaleMemo id={id} onClose={() => setPrinting(false)} />}
+      {s && cancelling && (
         <ReasonDrawer
           title={t('inv.cancelSale')}
           help={t('inv.cancelSaleHelp')}
@@ -198,8 +209,41 @@ function SaleView({ id, onClose }) {
   )
 }
 
+// ক্যাশ মেমো
+function SaleMemo({ id, onClose }) {
+  const { t } = useTranslation()
+  return (
+    <PrintDoc
+      title={t('inv.saleMemo')}
+      url={`/studio/inventory/sales/${id}`}
+      onClose={onClose}
+      build={(s) => ({
+        rows: [
+          [t('inv.saleNo'), s.sale_no, true],
+          [t('inv.date'), <DateText key="d" value={s.date} withTime={false} />],
+          [t('inv.buyer'), s.customer ? `${s.customer.name} (${s.customer.code})` : s.buyer_name],
+          [t('login.mobile'), s.customer?.mobile ?? s.buyer_mobile],
+          s.status === 'cancelled' && [t('common.status'), t('inv.saleStatus.cancelled'), true],
+        ],
+        columns: [
+          { title: '#', render: (_, i) => i + 1 },
+          { title: t('inv.product'), render: (i) => <>{i.product?.name}{i.serial && <div style={{ fontSize: 12 }}>{[i.serial.serial, i.serial.mac].filter(Boolean).join(' · ')}</div>}</> },
+          { title: t('inv.quantity'), num: true, render: (i) => <Qty value={i.quantity} unit={i.product?.unit} /> },
+          { title: t('inv.salePrice'), num: true, render: (i) => money(i.unit_price) },
+          { title: t('bill.amount'), num: true, render: (i) => money(i.amount) },
+        ],
+        lines: s.items,
+        totals: [s.discount > 0 && [t('inv.discount'), `− ${money(s.discount)}`], [t('inv.total'), money(s.total), true], [t('inv.paidNow'), money(s.paid)], s.due > 0 && [t('bill.due'), money(s.due), true]],
+        note: s.note,
+      })}
+    />
+  )
+}
+
 export function SalesTable({ customerId, toolbarExtra }) {
   const { t } = useTranslation()
+  const { can } = useAuth()
+  const [printing, setPrinting] = useState(null)
   const [filters, setFilters] = useState(customerId ? { customer_id: customerId } : {})
   const [viewing, setViewing] = useState(null)
   const set = (changes) => setFilters((f) => ({ ...f, ...changes }))
@@ -209,7 +253,7 @@ export function SalesTable({ customerId, toolbarExtra }) {
         url="/studio/inventory/sales"
         queryKey={['studio', 'inventory-sales']}
         filters={filters}
-        onRow={(r) => ({ onClick: () => setViewing(r.id), style: { cursor: 'pointer' } })}
+        onRow={(r) => ({ onClick: () => setViewing({ id: r.id }), style: { cursor: 'pointer' } })}
         columns={[
           { title: t('inv.saleNo'), dataIndex: 'sale_no', render: (v, r) => <><strong>{v}</strong><div style={{ fontSize: 12, color: '#607D8B' }}><DateText value={r.date} withTime={false} /></div></> },
           !customerId && {
@@ -231,6 +275,13 @@ export function SalesTable({ customerId, toolbarExtra }) {
           { title: t('inv.dueOnBill'), dataIndex: 'due', align: 'right', render: (v) => (v > 0 ? money(v) : '—') },
           { title: t('inv.profit'), dataIndex: 'profit', align: 'right', render: (v) => money(v) },
           { title: t('common.status'), dataIndex: 'status', render: (v) => <StatusTag status={v === 'completed' ? 'paid' : 'cancelled'} label={t(`inv.saleStatus.${v}`)} /> },
+          actionsColumn(t, (r) => (
+            <RowActions
+              onView={() => setViewing({ id: r.id })}
+              onPrint={() => setPrinting(r.id)}
+              more={[can('inventory.manage') && r.status === 'completed' && { key: 'cancel', label: t('inv.cancelSale'), danger: true, onClick: () => setViewing({ id: r.id, start: true }) }]}
+            />
+          )),
         ].filter(Boolean)}
         toolbar={
           <>
@@ -248,7 +299,8 @@ export function SalesTable({ customerId, toolbarExtra }) {
           </>
         }
       />
-      {viewing && <SaleView id={viewing} onClose={() => setViewing(null)} />}
+      {printing && <SaleMemo id={printing} onClose={() => setPrinting(null)} />}
+      {viewing && <SaleView {...viewing} onClose={() => setViewing(null)} />}
     </>
   )
 }

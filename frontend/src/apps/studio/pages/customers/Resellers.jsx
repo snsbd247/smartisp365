@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Button, Card, Drawer, Empty, Form, Input, InputNumber, Radio, Result, Space, Table, Typography } from 'antd'
+import { Link, useNavigate } from 'react-router-dom'
+import { Button, Card, Drawer, Empty, Form, Input, InputNumber, Radio, Result, Table, Typography } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -9,7 +9,9 @@ import FormDrawer from '@/components/FormDrawer'
 import MoneyAccountField from '@/components/MoneyAccountField'
 import PageHeader from '@/components/PageHeader'
 import ResellerLedger from '@/components/ResellerLedger'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { PAYMENT_METHODS } from './constants'
 
@@ -19,6 +21,7 @@ const KEY = ['studio', 'resellers']
 export default function Resellers() {
   const { t } = useTranslation()
   const { can } = useAuth()
+  const navigate = useNavigate()
   const [drawer, setDrawer] = useState(null) // { type: topup / adjust / ledger, reseller }
   const { data, error, isLoading } = useQuery({ queryKey: KEY, queryFn: async () => (await api.get('/studio/resellers')).data.data })
   const close = () => setDrawer(null)
@@ -69,31 +72,25 @@ export default function Resellers() {
               { title: t('reseller.balance'), dataIndex: 'balance', align: 'right', render: (v) => <Typography.Text strong type={v > 0 ? 'success' : 'danger'}>{money(v)}</Typography.Text> },
               { title: t('reseller.creditLimit'), dataIndex: 'credit_limit', align: 'right', render: money },
               { title: t('common.status'), dataIndex: 'status', render: (s) => <StatusTag status={s} /> },
-              {
-                title: '',
-                key: 'actions',
-                align: 'right',
-                render: (_, reseller) => (
-                  <Space size={4}>
-                    {can('resellers.manage') && (
-                      <>
-                        <Button size="small" type="primary" onClick={() => setDrawer({ type: 'topup', reseller })}>
-                          {t('reseller.topup')}
-                        </Button>
-                        <Button size="small" onClick={() => setDrawer({ type: 'adjust', reseller })}>
-                          {t('reseller.adjust')}
-                        </Button>
-                      </>
-                    )}
-                    <Button size="small" onClick={() => setDrawer({ type: 'rates', reseller })}>
-                      {t('reseller.rates')}
+              actionsColumn(t, (reseller) => (
+                <RowActions
+                  onEdit={can('users.manage') && (() => navigate(`/studio/settings/users?q=${reseller.mobile}`))}
+                  toggle={can('users.manage') && reseller.user_id && { active: reseller.status === 'active', name: reseller.name, url: `/studio/users/${reseller.user_id}/status`, help: t('users.statusHelp') }}
+                  more={[
+                    can('resellers.manage') && { key: 'adjust', label: t('reseller.adjust'), onClick: () => setDrawer({ type: 'adjust', reseller }) },
+                    { key: 'rates', label: t('reseller.rates'), onClick: () => setDrawer({ type: 'rates', reseller }) },
+                  ]}
+                >
+                  {can('resellers.manage') && (
+                    <Button size="small" type="primary" onClick={() => setDrawer({ type: 'topup', reseller })}>
+                      {t('reseller.topup')}
                     </Button>
-                    <Button size="small" onClick={() => setDrawer({ type: 'ledger', reseller })}>
-                      {t('reseller.transactions')}
-                    </Button>
-                  </Space>
-                ),
-              },
+                  )}
+                  <Button size="small" onClick={() => setDrawer({ type: 'ledger', reseller })}>
+                    {t('reseller.transactions')}
+                  </Button>
+                </RowActions>
+              )),
             ]}
           />
         )}

@@ -6,7 +6,10 @@ import { useAuth } from '@/auth/AuthContext'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
+import PrintDoc from '@/components/PrintDoc'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { Sub } from '../accounts/shared'
 import EmployeeDrawer from './EmployeeDrawer'
@@ -53,9 +56,44 @@ export default function Employees() {
           { title: t('hr.joinDate'), dataIndex: 'join_date', render: (v) => <DateText value={v} withTime={false} /> },
           ...(can('payroll.view') ? [{ title: t('hr.basic'), dataIndex: 'basic_salary', align: 'right', render: money }] : []),
           { title: t('common.status'), dataIndex: 'status', render: (v) => <StatusTag status={v} label={t(`hr.status.${v}`)} /> },
+          actionsColumn(t, (e) => (
+            <RowActions
+              onView={() => setOpen({ id: e.id })}
+              onEdit={can('hrm.manage') && (() => setOpen({ id: e.id, start: 'edit' }))}
+              onPrint={() => setOpen({ print: e.id })}
+              remove={can('hrm.manage') && { title: t('hr.deleteAsk', { name: e.name }), url: `/studio/hrm/employees/${e.id}` }}
+              more={[can('payroll.view') && { key: 'statement', label: t('hr.statement'), onClick: () => setOpen({ id: e.id, start: 'statement' }) }]}
+            />
+          )),
         ]}
       />
-      {open?.id && <EmployeeDrawer id={open.id} onClose={() => setOpen(null)} />}
+      {open?.print && (
+        <PrintDoc
+          title={t('hr.employee')}
+          url={`/studio/hrm/employees/${open.print}`}
+          onClose={() => setOpen(null)}
+          signs={[t('hr.employeeSign'), t('cust.companySign')]}
+          build={(e) => ({
+            rows: [
+              [t('common.name'), e.name, true],
+              [t('hr.code'), e.code],
+              [t('hr.designation'), e.designation],
+              [t('hr.department'), e.department],
+              [t('profile.branch'), e.branch],
+              [t('login.mobile'), e.mobile],
+              ['NID', e.nid_number],
+              [t('hr.address'), e.address],
+              [t('hr.emergency'), e.emergency_contact],
+              [t('hr.joinDate'), <DateText key="j" value={e.join_date} withTime={false} />],
+              e.left_date && [t('hr.leftDate'), <DateText key="l" value={e.left_date} withTime={false} />],
+              can('payroll.view') && [t('hr.basic'), money(e.basic_salary)],
+              [t('common.status'), t(`hr.status.${e.status}`)],
+            ],
+            note: e.note,
+          })}
+        />
+      )}
+      {open?.id && <EmployeeDrawer {...open} onClose={() => setOpen(null)} />}
       {open === 'add' && <EmployeeForm onClose={() => setOpen(null)} />}
       {open === 'setup' && <SetupDrawer options={options} onClose={() => setOpen(null)} />}
     </>

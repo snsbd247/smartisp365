@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Space, Switch, Table } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Switch, Table } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
+import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
-import { useAction } from '@/hooks/useAction'
+import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
 import { CONNECTION_TYPES } from './customers/constants'
@@ -17,7 +18,6 @@ import { CONNECTION_TYPES } from './customers/constants'
 export default function Packages() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { confirm } = useAction()
   const [editing, setEditing] = useState(null) // {} = নতুন
   const { data, error, isLoading } = useQuery({ queryKey: ['studio', 'packages'], queryFn: async () => (await api.get('/studio/packages')).data.data })
   const manage = can('packages.manage')
@@ -30,26 +30,14 @@ export default function Packages() {
     { title: t('pkg.price'), dataIndex: 'price', align: 'right', render: money },
     { title: t('pkg.connections'), dataIndex: 'services_count', align: 'right' },
     { title: t('common.status'), dataIndex: 'status', render: (status) => <StatusTag status={status} /> },
-    manage && {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, p) => (
-        <Space size={4}>
-          <Button size="small" type="text" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setEditing(p)} />
-          <Button
-            size="small"
-            type="text"
-            danger
-            icon={<DeleteOutlined />}
-            aria-label={t('common.delete')}
-            onClick={() =>
-              confirm({ title: t('pkg.deleteTitle', { name: p.name }), okText: t('common.delete'), request: () => api.delete(`/studio/packages/${p.id}`) })
-            }
-          />
-        </Space>
-      ),
-    },
+    manage &&
+      actionsColumn(t, (p) => (
+        <RowActions
+          onEdit={() => setEditing(p)}
+          toggle={{ active: p.status === 'active', name: p.name, url: `/studio/toggle/packages/${p.id}`, help: t('pkg.statusHelp') }}
+          remove={{ title: t('pkg.deleteTitle', { name: p.name }), content: undefined, url: `/studio/packages/${p.id}` }}
+        />
+      )),
   ].filter(Boolean)
 
   const add = manage && (

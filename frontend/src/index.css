@@ -169,3 +169,14 @@ html[data-theme='dark'] .print-modal a {
     animation: none;
   }
 }
+
+/* ফোনে অ্যাকশন কলাম ডানে আটকে থাকলে তালিকার অর্ধেক ঢেকে যায়, তাই পাশে সরালে দেখা যায় */
+@media (max-width: 767px) {
+  .row-actions.ant-table-cell {
+    position: static !important;
+  }
+
+  .row-actions.ant-table-cell::after {
+    display: none !important;
+  }
+}

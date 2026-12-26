@@ -12,10 +12,10 @@ import PrintRows from './PrintRows'
 import ReasonDrawer from './ReasonDrawer'
 
 // বিলের বিস্তারিত: প্রিন্ট, মওকুফ (বড় অঙ্কে অনুমোদন), বাতিল। url দিলে সেখান থেকে (কাস্টমার পোর্টাল — শুধু দেখা ও প্রিন্ট)
-export default function InvoiceModal({ id, url, onClose }) {
+export default function InvoiceModal({ id, url, start = null, autoPrint, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [action, setAction] = useState(null) // waive / cancel
+  const [action, setAction] = useState(start) // waive / cancel; start = তালিকা থেকে সরাসরি
   const endpoint = url || `/studio/billing/invoices/${id}`
   const { data: inv, error } = useQuery({ queryKey: [endpoint, 'invoice'], queryFn: async () => (await api.get(endpoint)).data.data })
   const { data: settings } = useQuery({
@@ -25,7 +25,7 @@ export default function InvoiceModal({ id, url, onClose }) {
   })
   const open = !url && inv && (inv.status === 'unpaid' || inv.status === 'partial') && can('billing.manage')
 
-  if (action) {
+  if (action && inv) {
     const help =
       action === 'cancel'
         ? t('bill.cancelHelp', { due: money(inv.due) })
@@ -37,7 +37,7 @@ export default function InvoiceModal({ id, url, onClose }) {
         title={`${t(`bill.${action}Invoice`)} — ${inv.number}`}
         help={help}
         request={(values) => api.post(`/studio/billing/invoices/${id}/${action}`, values)}
-        onClose={() => setAction(null)}
+        onClose={() => (start ? onClose() : setAction(null))}
       >
         {action === 'waive' && (
           <Form.Item name="amount" label={t('bill.waived')} rules={[{ required: true, message: t('login.required') }]}>
@@ -51,6 +51,7 @@ export default function InvoiceModal({ id, url, onClose }) {
   return (
     <PrintModal
       title={t('bill.invoice')}
+      autoPrint={autoPrint}
       loading={!inv}
       error={error}
       onClose={onClose}

@@ -268,6 +268,8 @@ frontend/src/
 | `GET locations` (পুরো গাছ) · `POST/PUT/DELETE branches, zones, areas` | `branches.view` · `branches.manage` |
 | `GET/PUT settings/company` · `POST/DELETE settings/company/logo` | `settings.view` · `settings.manage` |
 | `GET users, users/options, roles` · `POST/PUT/DELETE users` · `PUT users/{id}/password` · `DELETE users/{id}/two-factor` | `users.view` · `users.manage` |
+| `PUT toggle/{type}/{id}` `{active}` — তালিকার চালু/বন্ধ; ধরন ও অনুমতির তালিকা `ToggleController::TYPES`; এডিট ফর্মের নিয়মগুলোই মানে (মাল থাকা গুদাম, টাকা থাকা হিসাব, OTP টেমপ্লেট বন্ধ হয় না)। ব্রাঞ্চের ইউজার শুধু নিজের ব্রাঞ্চের জিনিস | ধরন অনুযায়ী |
+| `PUT users/{id}/status`, `network/routers/{id}/status`, `network/devices/{id}/status` `{active}` — সাথে অন্য কাজও হয় (রিসেলার, সেশন, অ্যালার্ট) | `users.manage` · `network.manage` |
 | `PUT roles/{id}/permissions` | শুধু সুপার এডমিন |
 | `GET audit-logs, audit-logs/options` · `GET login-activities` (ফিল্টার status, panel, search, from/to) | `audit.view` |
 | `GET sessions` (এখন অনলাইন; meta.minutes = সেশনের মেয়াদ) · `DELETE users/{id}/sessions` (জোর করে লগআউট) | `users.view` · `users.manage` |
@@ -402,7 +404,7 @@ frontend/src/
 | `GET studio/field/counts` · `field/settings` · `connection-requests` · `work-orders` (`options`, `report`) · `work-order-photos/{id}` | `field.view` |
 | `POST/PUT studio/connection-requests`, `/{id}/schedule·approve·reject·reopen·finish`; `studio/work-orders`, `/{id}/assign·note·photos·complete·cancel·reopen` | `field.manage` (approve এ `customers.manage` ও) |
 | `PUT studio/field/settings` | `settings.manage` |
-| `GET studio/outages` · `POST outages/preview`, `outages`, `/{id}/resolve` | `outages.view` · `outages.manage` (SMS এ `sms.send` ও) |
+| `GET studio/outages` · `POST outages/preview`, `outages`, `/{id}/resolve` · `PUT outages/{id}` (খোলা নোটিশের লেখা ও সময়) | `outages.view` · `outages.manage` (SMS এ `sms.send` ও) |
 | `GET studio/noc` | `network.view`; যেটার অনুমতি নেই সেটা null |
 | `staff/work-orders`, `/{id}/checkin·otp·failed·photos·note·materials·complete` · `staff/connection-requests` | নিজের নামে দেওয়া কাজ, নিজের জমা দেওয়া আবেদন |
 | `GET public/connection-options` · `POST public/connection-requests` | লগিন ছাড়া; rate limit, বট ফাঁদ, একই নম্বরে একটাই খোলা আবেদন |

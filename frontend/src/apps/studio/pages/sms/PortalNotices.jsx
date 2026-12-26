@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Col, DatePicker, Form, Input, InputNumber, Radio, Row, Select, Space, Switch, Table, Tag, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Col, DatePicker, Form, Input, InputNumber, Radio, Row, Select, Switch, Table, Tag, Typography } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
@@ -9,8 +9,9 @@ import { useAuth } from '@/auth/AuthContext'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
-import { useAction } from '@/hooks/useAction'
+import RowActions from '@/components/RowActions'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import { actionsColumn } from '@/utils/actionsColumn'
 
 const KEY = ['studio', 'portal-notices']
 const MEDIA_TYPES = ['movie', 'ftp', 'live_tv', 'other']
@@ -144,7 +145,6 @@ function MediaDrawer({ server, onClose }) {
 export default function PortalNotices() {
   const { t } = useTranslation()
   const { user } = useAuth()
-  const { confirm } = useAction()
   const [notice, setNotice] = useState(null)
   const [server, setServer] = useState(null)
   const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await api.get('/studio/portal-notices')).data.data })
@@ -205,22 +205,13 @@ export default function PortalNotices() {
                   dataIndex: 'live',
                   render: (live, n) => (live ? <Tag color="success">{t('notice.showing')}</Tag> : <Tag>{t(n.is_active ? 'notice.notShowing' : 'status.inactive')}</Tag>),
                 },
-                {
-                  title: t('common.actions'),
-                  key: 'actions',
-                  render: (_, n) => (
-                    <Space>
-                      <Button size="small" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setNotice(n)} />
-                      <Button
-                        size="small"
-                        danger
-                        icon={<DeleteOutlined />}
-                        aria-label={t('common.delete')}
-                        onClick={() => confirm({ title: t('notice.deleteTitle'), content: n.title, request: () => api.delete(`/studio/portal-notices/${n.id}`) })}
-                      />
-                    </Space>
-                  ),
-                },
+                actionsColumn(t, (n) => (
+                  <RowActions
+                    onEdit={() => setNotice(n)}
+                    toggle={{ active: n.is_active, name: n.title, url: `/studio/toggle/portal-notices/${n.id}`, help: t('notice.hideHelp') }}
+                    remove={{ title: t('notice.deleteTitle'), content: n.title, url: `/studio/portal-notices/${n.id}` }}
+                  />
+                )),
               ]}
             />
           </Card>
@@ -253,22 +244,14 @@ export default function PortalNotices() {
                 { title: t('common.type'), dataIndex: 'type', render: (v) => t(`notice.media.${v}`) },
                 { title: t('notice.note'), dataIndex: 'note' },
                 { title: t('common.status'), dataIndex: 'is_active', render: (v) => <Tag color={v ? 'success' : 'default'}>{t(v ? 'status.active' : 'status.inactive')}</Tag> },
-                global && {
-                  title: t('common.actions'),
-                  key: 'actions',
-                  render: (_, s) => (
-                    <Space>
-                      <Button size="small" icon={<EditOutlined />} aria-label={t('common.edit')} onClick={() => setServer(s)} />
-                      <Button
-                        size="small"
-                        danger
-                        icon={<DeleteOutlined />}
-                        aria-label={t('common.delete')}
-                        onClick={() => confirm({ title: t('notice.deleteMedia', { name: s.name }), request: () => api.delete(`/studio/media-servers/${s.id}`) })}
-                      />
-                    </Space>
-                  ),
-                },
+                global && 
+                  actionsColumn(t, (s) => (
+                    <RowActions
+                      onEdit={() => setServer(s)}
+                      toggle={{ active: s.is_active, name: s.name, url: `/studio/toggle/media-servers/${s.id}`, help: t('notice.hideHelp') }}
+                      remove={{ title: t('notice.deleteMedia', { name: s.name }), url: `/studio/media-servers/${s.id}` }}
+                    />
+                  )),
               ].filter(Boolean)}
             />
           </Card>

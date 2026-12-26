@@ -10,7 +10,7 @@ import { money, speed } from '@/utils/money'
 
 // কাস্টমার ফর্ম (A4): লোগো, কাস্টমারের ছবি ও তথ্য, কানেকশন, শর্তাবলি, দুই পক্ষের স্বাক্ষর।
 // customer না দিলে ফাঁকা ফর্ম (নতুন কাস্টমারের হাতে লিখে পূরণের জন্য)। শর্তাবলি: সেটিংস → কোম্পানি।
-export default function CustomerFormModal({ customer, onClose }) {
+export default function CustomerFormModal({ customer, autoPrint, onClose }) {
   const { t } = useTranslation()
   const { data: company, error } = useQuery({
     queryKey: ['studio', 'customer-form'],
@@ -38,7 +38,7 @@ export default function CustomerFormModal({ customer, onClose }) {
   )
 
   return (
-    <PrintModal title={t(customer ? 'cust.form' : 'cust.blankForm')} width={820} header={false} loading={!company} error={error} onClose={onClose}>
+    <PrintModal autoPrint={autoPrint} title={t(customer ? 'cust.form' : 'cust.blankForm')} width={820} header={false} loading={!company} error={error} onClose={onClose}>
       {company && (
         <div style={{ fontSize: 13 }}>
           <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', borderBottom: '2px solid #1565c0', paddingBottom: 8 }}>

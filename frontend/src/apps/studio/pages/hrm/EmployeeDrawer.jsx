@@ -14,11 +14,11 @@ import { useAction } from '@/hooks/useAction'
 import { money } from '@/utils/money'
 import EmployeeForm from './EmployeeForm'
 
-export default function EmployeeDrawer({ id, onClose }) {
+export default function EmployeeDrawer({ id, start = null, onClose }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const { confirm } = useAction()
-  const [open, setOpen] = useState(null) // edit / statement / payslip
+  const [open, setOpen] = useState(start && { type: start }) // edit / statement / payslip; start = তালিকা থেকে সরাসরি
   const { data: e, error } = useQuery({ queryKey: ['hrm', 'employee', id], queryFn: async () => (await api.get(`/studio/hrm/employees/${id}`)).data.data })
   const salary = can('payroll.view')
   const rows = e && [
@@ -71,7 +71,7 @@ export default function EmployeeDrawer({ id, onClose }) {
           )}
         </>
       )}
-      {open?.type === 'edit' && <EmployeeForm employee={e} onClose={() => setOpen(null)} />}
+      {e && open?.type === 'edit' && <EmployeeForm employee={e} onClose={() => setOpen(null)} />}
       {open?.type === 'statement' && <HrStatement url={`/studio/hrm/employees/${id}/statement`} onClose={() => setOpen(null)} />}
       {open?.type === 'payslip' && <PayslipModal slip={open.slip} onClose={() => setOpen(null)} />}
     </Drawer>
