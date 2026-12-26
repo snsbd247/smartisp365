@@ -144,7 +144,9 @@ class BackupService
         $files = [];
         $add = function (string $path) use (&$files, $since) {
             if (filemtime($path) >= $since) {
-                $files[str_replace('\\', '/', ltrim(substr($path, strlen(base_path())), '/\\'))] = $path;
+                // storage অ্যাপের বাইরে থাকলেও (LARAVEL_STORAGE_PATH) zip এ storage/... নামেই যায়
+                [$root, $prefix] = str_starts_with($path, storage_path()) ? [storage_path(), 'storage/'] : [base_path(), ''];
+                $files[$prefix.str_replace('\\', '/', ltrim(substr($path, strlen($root)), '/\\'))] = $path;
             }
         };
         if (is_file(base_path('.env'))) {
