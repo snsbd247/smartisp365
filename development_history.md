@@ -21,6 +21,7 @@
 - **পরিবর্তিত ফাইল:** নতুন `ToggleController.php`, `components/RowActions.jsx`, `PrintDoc.jsx`, `LoadThen.jsx`, `utils/actionsColumn.js`, `customers/CustomerActions.jsx`, `EditCustomerDrawer.jsx`, `tests/Feature/ToggleTest.php`; বদলেছে `UserController`, `RouterController`, Olt `DeviceController`, `OutageController` ও তালিকার পেজগুলো
 - **ডাটাবেস:** পরিবর্তন নেই
 - **টেস্ট:** ২৪৩টা ফিচার টেস্ট পাস (`ToggleTest` ৫টা); lint, pint পরিষ্কার; আলাদা কপি ডাটাবেসে ব্রাউজারে ৩৯টা পেজের বাটন, ১৪ রকম প্রিন্ট, ৮টা এডিট, চালু/বন্ধ ও ফোনের মাপ দেখা হয়েছে
+- **লাইভ:** মালিকের অনুমতিতে smartispapp.com এ deploy হয়েছে (release `20261226221922`, নতুন migration নেই)
 - **পরবর্তী কাজ:** `plan.md` §৩ক এর ৬টা নতুন প্রস্তাবের মধ্যে মালিক যেগুলো বলবেন
 - **সমস্যা/নোট:** লোকালে রাউটার ও OLT নেই, তাই তাদের কার্ডের চালু/বন্ধ শুধু টেস্টে দেখা হয়েছে, ব্রাউজারে নয়
 
