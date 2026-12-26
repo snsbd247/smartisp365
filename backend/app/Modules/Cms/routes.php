@@ -25,6 +25,7 @@ Route::middleware('panel:studio')->prefix('studio/cms')->group(function () {
         Route::delete('faqs/{faq}', [CmsController::class, 'destroyFaq'])->whereNumber('faq');
         Route::put('messages/{message}', [CmsController::class, 'handleMessage'])->whereNumber('message');
         Route::put('settings', [CmsController::class, 'updateSettings']);
+        Route::put('content', [CmsController::class, 'updateContent']);
     });
 });
 

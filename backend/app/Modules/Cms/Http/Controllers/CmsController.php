@@ -8,6 +8,7 @@ use App\Modules\Cms\Models\CmsFaq;
 use App\Modules\Cms\Models\CmsPage;
 use App\Modules\Cms\Models\ContactMessage;
 use App\Modules\Cms\Support\Markdown;
+use App\Modules\Cms\Support\SiteContent;
 use App\Modules\Cms\Support\SiteSettings;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Services\AuditLogger;
@@ -30,7 +31,8 @@ class CmsController extends Controller
         return $this->ok([
             'banners' => CmsBanner::orderBy('sort')->orderBy('id')->get()->map(fn ($b) => $b->toArray() + ['image_url' => Markdown::image($b->image)]),
             'faqs' => CmsFaq::orderBy('sort')->orderBy('id')->get(),
-            'settings' => SiteSettings::all(),
+            'settings' => array_diff_key(SiteSettings::all(), ['content' => 1]),
+            'content' => (object) SiteContent::all(), 'schema' => SiteContent::SCHEMA, 'icons' => SiteContent::ICONS,
             'new_messages' => ContactMessage::where('status', 'new')->count(),
         ]);
     }
@@ -180,7 +182,7 @@ class CmsController extends Controller
     public function updateSettings(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'hero_title' => ['nullable', 'string', 'max:120'], 'seo_title' => ['nullable', 'string', 'max:120'], 'seo_description' => ['nullable', 'string', 'max:300'],
+            'seo_title' => ['nullable', 'string', 'max:120'], 'seo_description' => ['nullable', 'string', 'max:300'],
             'google_verification' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{10,100}$/'], 'contact_form' => ['boolean'], 'coverage_note' => ['nullable', 'string', 'max:500'],
             'coverage_spots' => ['array', 'max:200'], 'coverage_spots.*.name' => ['required', 'string', 'max:100'],
             'coverage_spots.*.lat' => ['required', 'numeric', 'between:-90,90'], 'coverage_spots.*.lng' => ['required', 'numeric', 'between:-180,180'],
@@ -194,7 +196,30 @@ class CmsController extends Controller
         });
         AuditLogger::log('settings_updated', null, ['group' => SiteSettings::GROUP] + $old, ['group' => SiteSettings::GROUP] + $data);
 
-        return $this->ok(SiteSettings::all(), 'সংরক্ষণ হয়েছে');
+        return $this->ok(null, 'সংরক্ষণ হয়েছে');
+    }
+
+    /** ওয়েবসাইটের একটা অংশের লেখা, এক ভাষায়। শুধু ডিফল্ট থেকে আলাদা ঘরগুলো আসে; বাকি সব ডিফল্টে ফেরে */
+    public function updateContent(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'lang' => ['required', Rule::in(SiteContent::LANGS)], 'section' => ['required', Rule::in(array_keys(SiteContent::SCHEMA))], 'values' => ['present', 'array'],
+        ]);
+        ['lang' => $lang, 'section' => $section] = $data;
+        $values = SiteContent::clean($section, $request->input('values'));
+        $old = $new = SiteContent::all();
+        unset($new[$lang][$section]);
+        if ($values) {
+            $new[$lang][$section] = $values;
+        }
+        Setting::withoutEvents(fn () => Setting::put(SiteSettings::GROUP, 'content', $new));
+        foreach (array_diff(SiteContent::images($old), SiteContent::images($new)) as $image) {
+            $this->dropImage($image);
+        }
+        AuditLogger::log('settings_updated', null, ['group' => SiteSettings::GROUP, 'content' => "{$lang}.{$section}", 'values' => $old[$lang][$section] ?? null],
+            ['group' => SiteSettings::GROUP, 'content' => "{$lang}.{$section}", 'values' => $values ?: null]);
+
+        return $this->ok((object) $new, 'সংরক্ষণ হয়েছে');
     }
 
     /** ছবি বদলালে বা মুছলে পুরনো ফাইল সরানো */

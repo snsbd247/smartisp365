@@ -91,8 +91,8 @@ class WebsiteTest extends TestCase
         Storage::disk('local')->assertMissing("cms/{$first}")->assertExists("cms/{$second}");
         $this->postJson(self::CMS.'/images', ['image' => UploadedFile::fake()->create('a.svg', 5, 'image/svg+xml')])->assertUnprocessable();
         $this->postJson(self::CMS.'/faqs', ['question' => 'লাইন কত দিনে?', 'answer' => '২ দিনে'])->assertOk();
-        $this->putJson(self::CMS.'/settings', ['hero_title' => 'দ্রুত নেট', 'coverage_spots' => [['name' => 'মিরপুর', 'lat' => 23.8, 'lng' => 90.36, 'radius' => 800]]])->assertOk();
-        $this->getJson('/api/v1/public/site')->assertJsonPath('data.hero_title', 'দ্রুত নেট')->assertJsonPath('data.faqs.0.answer', '২ দিনে')->assertJsonCount(1, 'data.banners');
+        $this->putJson(self::CMS.'/settings', ['seo_title' => 'দ্রুত নেট', 'coverage_spots' => [['name' => 'মিরপুর', 'lat' => 23.8, 'lng' => 90.36, 'radius' => 800]]])->assertOk();
+        $this->getJson('/api/v1/public/site')->assertJsonPath('data.seo_title', 'দ্রুত নেট')->assertJsonPath('data.faqs.0.answer', '২ দিনে')->assertJsonCount(1, 'data.banners');
         $this->getJson('/api/v1/public/site/coverage')->assertOk()->assertJsonPath('data.spots.0.radius', 800);
         $this->assertTrue(AuditLog::where('auditable_type', (new CmsBanner)->getMorphClass())->exists());
 
@@ -243,5 +243,51 @@ class WebsiteTest extends TestCase
         $this->assertArrayNotHasKey('profit', $this->getJson('/api/v1/studio/reports/executive')->assertOk()->json('data.months.0'));
         $this->login('support');
         $this->getJson('/api/v1/studio/reports/executive')->assertForbidden();
+    }
+
+    public function test_every_site_text_is_edited_from_studio_per_language(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('cms/old1.jpg', 'x');
+        $this->login();
+        $put = fn (string $section, array $values, string $lang = 'bn') => $this->putJson(self::CMS.'/content', compact('lang', 'section', 'values'));
+
+        $put('hero', ['title' => 'মিরপুরের নেট', 'image' => 'old1.jpg', 'badge' => '', 'hack' => 'x'])->assertOk()->assertJsonPath('data.bn.hero', ['badge' => '', 'title' => 'মিরপুরের নেট', 'image' => 'old1.jpg']);
+        $put('hero', ['title' => 'Mirpur net'], 'en')->assertOk();
+        $put('reviews', ['items' => [['name' => 'রহিম', 'text' => 'ভালো', 'stars' => 9]]])->assertOk();
+        $put('heads', ['packages_title' => 'আমাদের প্যাকেজ'])->assertOk();
+        $this->getJson('/api/v1/public/site')->assertJsonPath('data.content.bn.hero.title', 'মিরপুরের নেট')->assertJsonPath('data.content.en.hero.title', 'Mirpur net')
+            ->assertJsonPath('data.content.bn.reviews.items.0', ['name' => 'রহিম', 'role' => '', 'text' => 'ভালো', 'stars' => 5]);
+        [$html, $status] = app(Seo::class)->render(self::SHELL, 'packages');
+        $this->assertSame(200, $status);
+        $this->assertStringContainsString('<title>আমাদের প্যাকেজ | ', $html);
+        $this->assertStringContainsString('/about</loc>', app(Seo::class)->sitemap());
+
+        // ভুল লিংক, রং, ছবি ও অজানা অংশ
+        $put('hero', ['link' => 'javascript:alert(1)'])->assertStatus(422)->assertJsonValidationErrors('link');
+        $put('hero', ['link' => '//evil.test'])->assertStatus(422);
+        $put('theme', ['primary' => 'red;}'])->assertStatus(422);
+        $put('hero', ['image' => '../../.env'])->assertStatus(422);
+        $put('nothing', [])->assertStatus(422);
+
+        // শুরুর লেখায় ফেরালে অংশটা ও আপলোড করা ছবি মুছে যায়, অন্য ভাষা থাকে
+        $put('hero', [])->assertOk()->assertJsonMissingPath('data.bn.hero')->assertJsonPath('data.en.hero.title', 'Mirpur net');
+        Storage::disk('local')->assertMissing('cms/old1.jpg');
+
+        $this->login('support');
+        $put('hero', ['title' => 'x'])->assertForbidden();
+    }
+
+    public function test_package_cards_and_media_servers_reach_the_site_only_when_chosen(): void
+    {
+        $this->login();
+        $this->postJson('/api/v1/studio/packages', ['name' => 'Home 20', 'connection_type' => 'pppoe', 'download_kbps' => 20000, 'upload_kbps' => 20000, 'price' => 800, 'validity' => 1, 'validity_unit' => 'month',
+            'is_public' => true, 'is_popular' => true, 'show_on_home' => false, 'features' => ['BDIX আনলিমিটেড']])->assertCreated();
+        foreach (['FTP' => true, 'গোপন' => false] as $name => $site) {
+            $this->postJson('/api/v1/studio/media-servers', ['name' => $name, 'url' => 'http://10.0.0.5', 'type' => 'ftp', 'on_website' => $site])->assertSuccessful();
+        }
+        $this->guest();
+        $this->getJson('/api/v1/public/connection-options')->assertJsonPath('data.packages.0.features', ['BDIX আনলিমিটেড'])->assertJsonPath('data.packages.0.is_popular', true)->assertJsonPath('data.packages.0.show_on_home', false);
+        $this->getJson('/api/v1/public/site')->assertJsonCount(1, 'data.servers')->assertJsonPath('data.servers.0.name', 'FTP');
     }
 }

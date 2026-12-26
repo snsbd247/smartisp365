@@ -18,12 +18,12 @@ class Package extends Model
 
     protected $fillable = [
         'name', 'connection_type', 'download_kbps', 'upload_kbps', 'price', 'validity', 'validity_unit',
-        'data_limit_mb', 'mikrotik_profile', 'radius_group', 'is_public', 'status',
+        'data_limit_mb', 'mikrotik_profile', 'radius_group', 'is_public', 'features', 'is_popular', 'show_on_home', 'status',
     ];
 
     protected function casts(): array
     {
-        return ['price' => 'float', 'is_public' => 'boolean', 'burst_config' => 'array'];
+        return ['price' => 'float', 'is_public' => 'boolean', 'features' => 'array', 'is_popular' => 'boolean', 'show_on_home' => 'boolean', 'burst_config' => 'array'];
     }
 
     public function services(): HasMany

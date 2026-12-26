@@ -182,7 +182,7 @@ class ConnectionRequestController extends Controller
         return $this->ok([
             'form' => (bool) FieldSettings::get('website_form'),
             'packages' => Package::where('status', 'active')->where('is_public', true)->orderBy('price')
-                ->get(['id', 'name', 'connection_type', 'download_kbps', 'upload_kbps', 'price', 'validity', 'validity_unit']),
+                ->get(['id', 'name', 'connection_type', 'download_kbps', 'upload_kbps', 'price', 'validity', 'validity_unit', 'features', 'is_popular', 'show_on_home']),
             'zones' => Zone::orderBy('name')->get(['id', 'name']),
             'areas' => Area::orderBy('name')->get(['id', 'zone_id', 'name']),
         ]);

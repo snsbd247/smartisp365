@@ -63,7 +63,8 @@ class PackageController extends Controller
             'data_limit_mb' => ['nullable', 'integer', 'min:1', 'max:100000000'],
             'mikrotik_profile' => ['nullable', 'string', 'max:100'],
             'radius_group' => ['nullable', 'string', 'max:100'],
-            'is_public' => ['sometimes', 'boolean'],
+            'is_public' => ['sometimes', 'boolean'], 'is_popular' => ['sometimes', 'boolean'], 'show_on_home' => ['sometimes', 'boolean'],
+            'features' => ['nullable', 'array', 'max:10'], 'features.*' => ['required', 'string', 'max:100'],
             'status' => ['sometimes', 'in:active,inactive'],
         ], ['validity_unit.not_in' => 'ঘণ্টার মেয়াদ শুধু Hotspot প্যাকেজে দেওয়া যায়']);
     }

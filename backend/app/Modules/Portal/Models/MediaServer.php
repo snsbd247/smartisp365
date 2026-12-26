@@ -12,10 +12,10 @@ class MediaServer extends Model
 
     public const TYPES = ['movie', 'ftp', 'live_tv', 'other'];
 
-    protected $fillable = ['name', 'url', 'type', 'note', 'sort', 'is_active'];
+    protected $fillable = ['name', 'url', 'type', 'note', 'sort', 'is_active', 'on_website'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'on_website' => 'boolean'];
     }
 }

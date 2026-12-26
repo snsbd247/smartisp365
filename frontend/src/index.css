@@ -66,23 +66,6 @@ html[data-theme='dark'] .print-modal a {
   }
 }
 
-.site {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  background: #f5f7fa;
-}
-
-/* flex এর ভেতরে margin auto দিলে চওড়া কমে যায়, তাই */
-.site > * {
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.site > footer {
-  margin-top: auto;
-}
-
 .site-banner {
   display: flex;
   align-items: flex-end;
@@ -101,30 +84,12 @@ html[data-theme='dark'] .print-modal a {
   background: linear-gradient(transparent, rgb(0 0 0 / 70%));
 }
 
-.site-banner-text h2,
+.site-banner-text strong {
+  font-size: 26px;
+}
+
 .site-banner-text p {
   margin: 0;
-}
-
-/* ছোট স্ক্রিনে মেনু ভাঁজ করা, "বিল দিন" সেই মেনুতে */
-.ant-btn.site-menu {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .site-nav {
-    display: none !important;
-  }
-
-  .ant-btn.site-menu {
-    display: inline-flex;
-  }
-}
-
-@media (max-width: 640px) {
-  .site-pay {
-    display: none;
-  }
 }
 
 /* কাস্টমার ফর্ম ও স্টেটমেন্টের টেবিল */

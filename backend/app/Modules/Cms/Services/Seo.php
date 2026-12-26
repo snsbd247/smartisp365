@@ -5,6 +5,7 @@ namespace App\Modules\Cms\Services;
 use App\Modules\Cms\Models\CmsFaq;
 use App\Modules\Cms\Models\CmsPage;
 use App\Modules\Cms\Support\Markdown;
+use App\Modules\Cms\Support\SiteContent;
 use App\Modules\Cms\Support\SiteSettings;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Package\Models\Package;
@@ -22,6 +23,8 @@ final class Seo
 
     /** পাথ => [শিরোনাম, বর্ণনা] */
     private const PAGES = [
+        'packages' => ['ইন্টারনেট প্যাকেজ', 'বাসা ও অফিসের ইন্টারনেট প্যাকেজ, স্পিড ও মাসিক দাম।'],
+        'about' => ['আমাদের সম্পর্কে', 'আমাদের পরিচয়, লক্ষ্য ও সেবা।'],
         'apply' => ['নতুন কানেকশনের আবেদন', 'নতুন ইন্টারনেট কানেকশনের জন্য অনলাইনে আবেদন করুন।'],
         'coverage' => ['কভারেজ এলাকা', 'আপনার এলাকায় আমাদের ইন্টারনেট সংযোগ আছে কি না দেখুন।'],
         'pay' => ['অনলাইনে বিল দিন', 'কাস্টমার আইডি দিয়ে লগিন ছাড়াই ইন্টারনেট বিল পরিশোধ করুন।'],
@@ -91,9 +94,7 @@ final class Seo
         if ($path === '') {
             $title = $site['seo_title'] ?: $name.(($company['tagline'] ?? null) ? ' — '.$company['tagline'] : '');
             $description = $site['seo_description'] ?: (($company['tagline'] ?? null) ?: 'ফাইবার ইন্টারনেট সংযোগ, অনলাইনে বিল পরিশোধ ও ২৪/৭ সাপোর্ট।');
-            $packages = Package::where('status', 'active')->where('is_public', true)->orderBy('price')->limit(30)->get(['name', 'price']);
-            $body = $packages->map(fn ($p) => '<li>'.e($p->name).': ৳'.(float) $p->price.'</li>')->implode('');
-            $body = $body ? "<h2>প্যাকেজ</h2><ul>{$body}</ul>" : '';
+            $body = $this->packages();
             $extra[] = array_filter([
                 '@context' => 'https://schema.org', '@type' => 'InternetServiceProvider', 'name' => $name, 'url' => url('/'),
                 'telephone' => ($company['hotline'] ?? null) ?: ($company['phone'] ?? null), 'email' => $company['email'] ?? null, 'address' => $company['address'] ?? null,
@@ -112,10 +113,17 @@ final class Seo
             }
         } elseif (isset(self::PAGES[$path])) {
             [$title, $description] = self::PAGES[$path];
+            $title = SiteContent::text('heads', "{$path}_title") ?? $title;
+            $description = SiteContent::text('heads', "{$path}_text") ?? $description;
             if ($path === 'faq' && ($faqs = CmsFaq::where('is_active', true)->orderBy('sort')->get())->isNotEmpty()) {
                 $extra[] = ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $faqs->map(fn ($f) => [
                     '@type' => 'Question', 'name' => $f->question, 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f->answer]])->all()];
                 $body = $faqs->map(fn ($f) => '<h2>'.e($f->question).'</h2><p>'.nl2br(e($f->answer)).'</p>')->implode('');
+            }
+            if ($path === 'packages') {
+                $body = $this->packages();
+            } elseif ($path === 'about') {
+                $body = '<p>'.nl2br(e(SiteContent::text('about', 'text') ?? '')).'</p>';
             }
             $title .= " | {$name}";
         } else {
@@ -138,6 +146,14 @@ final class Seo
 
         return ['head' => $head, 'title' => $title, 'status' => $status,
             'content' => $description === null ? '' : '<h1>'.e($title).'</h1><p>'.e($description)."</p>{$body}<nav>{$links}</nav>"];
+    }
+
+    private function packages(): string
+    {
+        $items = Package::where('status', 'active')->where('is_public', true)->orderBy('price')->limit(30)->get(['name', 'price'])
+            ->map(fn ($p) => '<li>'.e($p->name).': ৳'.(float) $p->price.'</li>')->implode('');
+
+        return $items ? "<h2>প্যাকেজ</h2><ul>{$items}</ul>" : '';
     }
 
     private function inject(string $html, string $head, ?string $title = null, string $content = ''): string

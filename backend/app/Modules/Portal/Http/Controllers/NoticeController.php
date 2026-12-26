@@ -135,7 +135,7 @@ class NoticeController extends Controller
             'type' => ['required', Rule::in(MediaServer::TYPES)],
             'note' => ['nullable', 'string', 'max:200'],
             'sort' => ['nullable', 'integer', 'between:0,999'],
-            'is_active' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'], 'on_website' => ['sometimes', 'boolean'],
         ], ['url.regex' => 'http://, https:// বা ftp:// দিয়ে শুরু করুন']) + ['sort' => 0, 'is_active' => true];
     }
 

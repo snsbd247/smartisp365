@@ -86,6 +86,7 @@ function CompanyForm({ data, editable }) {
           {field('email')}
           {field('website_url', { input: <Input placeholder="https://" /> })}
           {field('facebook_url', { input: <Input placeholder="https://facebook.com/…" /> })}
+          {field('whatsapp', { input: <Input placeholder="01XXXXXXXXX" /> })}
           {field('btrc_license')}
           {field('bin')}
           {field('address', { span: 24, input: <Input.TextArea rows={2} /> })}

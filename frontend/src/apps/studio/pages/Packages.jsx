@@ -87,8 +87,9 @@ function PackageDrawer({ pkg, onClose }) {
   const queryClient = useQueryClient()
   const required = [{ required: true, message: t('login.required') }]
 
-  async function submit({ download, upload, ...values }) {
-    const body = withNulls({ ...values, download_kbps: Math.round(download * 1000), upload_kbps: Math.round(upload * 1000) })
+  async function submit({ download, upload, features, ...values }) {
+    const lines = (features ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+    const body = withNulls({ ...values, features: lines.length ? lines : null, download_kbps: Math.round(download * 1000), upload_kbps: Math.round(upload * 1000) })
     const res = pkg.id ? await api.put(`/studio/packages/${pkg.id}`, body) : await api.post('/studio/packages', body)
     queryClient.invalidateQueries({ queryKey: ['studio'] })
     return res
@@ -99,8 +100,8 @@ function PackageDrawer({ pkg, onClose }) {
       title={pkg.id ? `${t('common.edit')} — ${pkg.name}` : t('pkg.add')}
       initialValues={
         pkg.id
-          ? { ...pkg, download: pkg.download_kbps / 1000, upload: pkg.upload_kbps / 1000 }
-          : { connection_type: 'pppoe', validity: 1, validity_unit: 'month', status: 'active', is_public: true }
+          ? { ...pkg, features: pkg.features?.join('\n'), download: pkg.download_kbps / 1000, upload: pkg.upload_kbps / 1000 }
+          : { connection_type: 'pppoe', validity: 1, validity_unit: 'month', status: 'active', is_public: true, show_on_home: true }
       }
       onSubmit={submit}
       onClose={onClose}
@@ -149,6 +150,29 @@ function PackageDrawer({ pkg, onClose }) {
       </Form.Item>
       <Form.Item name="is_public" label={t('pkg.public')} valuePropName="checked">
         <Switch />
+      </Form.Item>
+      <Form.Item noStyle dependencies={['is_public']}>
+        {({ getFieldValue }) =>
+          getFieldValue('is_public') && (
+            <>
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item name="show_on_home" label={t('pkg.showOnHome')} valuePropName="checked">
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="is_popular" label={t('pkg.popular')} valuePropName="checked">
+                    <Switch />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="features" label={t('pkg.features')} extra={t('pkg.featuresHelp')}>
+                <Input.TextArea rows={4} />
+              </Form.Item>
+            </>
+          )
+        }
       </Form.Item>
       <Form.Item name="status" label={t('common.status')} extra={t('pkg.statusHelp')}>
         <Select options={['active', 'inactive'].map((value) => ({ value, label: t(`status.${value}`) }))} />

@@ -10,7 +10,7 @@ final class SiteSettings
     public const GROUP = 'website';
 
     public const DEFAULTS = [
-        'hero_title' => null,        // খালি = অ্যাপের ডিফল্ট লেখা
+        'content' => [],             // সব পাতার লেখা ও ছবি (SiteContent)
         'seo_title' => null,         // হোম পেজের শিরোনাম; খালি = কোম্পানির নাম
         'seo_description' => null,
         'google_verification' => null,

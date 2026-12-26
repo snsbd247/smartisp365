@@ -133,6 +133,9 @@ function MediaDrawer({ server, onClose }) {
       <Form.Item name="is_active" label={t('notice.active')} valuePropName="checked">
         <Switch />
       </Form.Item>
+      <Form.Item name="on_website" label={t('notice.onWebsite')} extra={t('notice.onWebsiteHelp')} valuePropName="checked">
+        <Switch />
+      </Form.Item>
     </FormDrawer>
   )
 }

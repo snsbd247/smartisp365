@@ -1,8 +1,7 @@
 import api from '@/api/client'
-import { API_ORIGIN } from '@/config'
 import { compressImage } from '@/utils/compressImage'
 
-export const imageUrl = (name) => `${API_ORIGIN}/api/v1/public/site/images/${name}`
+export { imageUrl } from '@/components/site/content'
 
 export async function uploadImage(file) {
   const body = new FormData()

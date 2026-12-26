@@ -8,6 +8,7 @@ use App\Modules\Cms\Models\CmsFaq;
 use App\Modules\Cms\Models\CmsPage;
 use App\Modules\Cms\Models\ContactMessage;
 use App\Modules\Cms\Support\Markdown;
+use App\Modules\Cms\Support\SiteContent;
 use App\Modules\Cms\Support\SiteSettings;
 use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\User;
@@ -18,6 +19,7 @@ use App\Modules\Customer\Support\Rules;
 use App\Modules\Gis\Support\GisSettings;
 use App\Modules\Notification\Services\Notify;
 use App\Modules\Notification\Services\OfficeMail;
+use App\Modules\Portal\Models\MediaServer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -35,8 +37,9 @@ class SiteController extends Controller
         $settings = SiteSettings::all();
 
         return $this->ok([
-            'hero_title' => $settings['hero_title'], 'seo_title' => $settings['seo_title'], 'contact_form' => (bool) $settings['contact_form'],
+            'content' => (object) SiteContent::all(), 'seo_title' => $settings['seo_title'], 'contact_form' => (bool) $settings['contact_form'],
             'menu' => CmsPage::live('page')->where('in_menu', true)->orderBy('sort')->orderBy('id')->get(['slug', 'title']),
+            'servers' => MediaServer::where('is_active', true)->where('on_website', true)->orderBy('sort')->orderBy('id')->get(['id', 'name', 'url', 'type']),
             'banners' => CmsBanner::where('is_active', true)->orderBy('sort')->orderBy('id')->get()
                 ->map(fn (CmsBanner $b) => $b->only(['id', 'title', 'subtitle', 'link_url']) + ['image' => Markdown::image($b->image)]),
             'faqs' => CmsFaq::where('is_active', true)->orderBy('sort')->orderBy('id')->get(['id', 'question', 'answer']),
@@ -53,7 +56,7 @@ class SiteController extends Controller
     {
         $page = CmsPage::live($type)->where('slug', $slug)->firstOrFail();
 
-        return $this->ok($this->card($page) + ['html' => Markdown::html($page->body)]);
+        return $this->ok($this->card($page) + ['has_excerpt' => (bool) $page->excerpt, 'html' => Markdown::html($page->body)]);
     }
 
     /** কভারেজ: "ওয়েবসাইটে দেখাবে" চালু এলাকা, আর ম্যাপের বৃত্ত */

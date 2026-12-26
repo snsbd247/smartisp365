@@ -6,27 +6,14 @@ import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, csrf, formErrors } from '@/api/client'
 import DateText from '@/components/DateText'
 import SiteContent from '@/components/site/SiteContent'
-import { useCompany } from '@/hooks/useCompany'
-import { usePageTitle } from '@/hooks/usePageTitle'
 import { withNulls } from '@/utils/form'
 import ContactInfo from './ContactInfo'
 import NotFound from './NotFound'
+import { Eyebrow, Page } from './parts'
 import { useConnectionOptions } from './useConnectionOptions'
-import { useCoverage, useSite, useSitePage, useSitePosts } from './useSite'
+import { useContent, useCoverage, useSite, useSitePage, useSitePosts } from './useSite'
 
 const CoverageMap = lazy(() => import('@/components/site/CoverageMap'))
-
-function Wrap({ title, width = 860, children }) {
-  usePageTitle(title)
-  return (
-    <main style={{ maxWidth: width, margin: '0 auto', padding: '32px 16px 56px' }}>
-      <Typography.Title level={2} style={{ marginTop: 0 }}>
-        {title}
-      </Typography.Title>
-      {children}
-    </main>
-  )
-}
 
 export function PostCard({ post }) {
   return (
@@ -53,7 +40,8 @@ export function SitePage({ type }) {
   if (error) return error.response?.status === 404 ? <NotFound /> : <Result status="warning" title={apiErrorMessage(error)} />
   if (!data) return <Skeleton active style={{ maxWidth: 860, margin: '32px auto', padding: '0 16px' }} />
   return (
-    <Wrap title={data.title}>
+    <Page title={data.title} text={data.has_excerpt ? data.excerpt : null}>
+      <div style={{ maxWidth: 860, margin: '0 auto' }}>
       {type === 'post' && (
         <Typography.Paragraph type="secondary">
           <DateText value={data.published_at} withTime={false} />
@@ -61,7 +49,8 @@ export function SitePage({ type }) {
       )}
       {data.image && <img src={data.image} alt="" style={{ width: '100%', borderRadius: 8, marginBottom: 16 }} />}
       <SiteContent html={data.html} />
-    </Wrap>
+      </div>
+    </Page>
   )
 }
 
@@ -70,7 +59,7 @@ export function Blog() {
   const [page, setPage] = useState(1)
   const { data, error } = useSitePosts(page)
   return (
-    <Wrap title={t('website.nav.blog')} width={1120}>
+    <Page name="blog">
       {error && <Result status="warning" title={apiErrorMessage(error)} />}
       {!data && !error && <Skeleton active />}
       {data?.data.length === 0 && <Empty description={t('website.noPosts')} />}
@@ -82,7 +71,7 @@ export function Blog() {
         ))}
       </Row>
       {data && <Pagination align="center" style={{ marginTop: 24 }} current={page} total={data.meta.total} pageSize={12} hideOnSinglePage onChange={setPage} />}
-    </Wrap>
+    </Page>
   )
 }
 
@@ -99,9 +88,11 @@ export function Faq() {
   const { t } = useTranslation()
   const { data } = useSite()
   return (
-    <Wrap title={t('website.nav.faq')}>
+    <Page name="faq">
+      <div style={{ maxWidth: 860, margin: '0 auto' }}>
       {!data ? <Skeleton active /> : data.faqs.length ? <FaqList faqs={data.faqs} /> : <Empty description={t('website.noFaqs')} />}
-    </Wrap>
+      </div>
+    </Page>
   )
 }
 
@@ -117,7 +108,7 @@ export function Coverage() {
     .filter((z) => z.areas.length)
 
   return (
-    <Wrap title={t('website.nav.coverage')} width={1120}>
+    <Page name="coverage">
       {error && <Result status="warning" title={apiErrorMessage(error)} />}
       {!data && !error && <Skeleton active />}
       {data && (
@@ -167,7 +158,7 @@ export function Coverage() {
           )}
         </>
       )}
-    </Wrap>
+    </Page>
   )
 }
 
@@ -222,24 +213,27 @@ function ContactForm() {
 }
 
 export function Contact() {
-  const { t } = useTranslation()
-  const company = useCompany()
+  const c = useContent()('contact')
   const { data } = useSite()
   return (
-    <Wrap title={t('website.nav.contact')} width={1000}>
-      <Row gutter={[24, 24]}>
-        <Col xs={24} md={data?.contact_form ? 10 : 24}>
-          <Typography.Paragraph style={{ fontSize: 16 }}>{t('website.contactText')}</Typography.Paragraph>
-          <ContactInfo company={company} />
-        </Col>
+    <Page name="contact" cta={false}>
+      <div className="w-contact" style={data?.contact_form ? undefined : { gridTemplateColumns: '1fr' }}>
+        <aside className="w-info">
+          <Eyebrow>{c.eyebrow}</Eyebrow>
+          <h2>{c.title}</h2>
+          <div style={{ whiteSpace: 'pre-line' }}>{c.text}</div>
+          <ContactInfo hours={c.hours} />
+        </aside>
         {data?.contact_form && (
-          <Col xs={24} md={14}>
-            <Card title={t('website.writeUs')}>
-              <ContactForm />
-            </Card>
-          </Col>
+          <div className="w-form">
+            <h2>{c.form_title}</h2>
+            <p className="w-lead" style={{ marginBottom: 20 }}>
+              {c.form_text}
+            </p>
+            <ContactForm />
+          </div>
         )}
-      </Row>
-    </Wrap>
+      </div>
+    </Page>
   )
 }

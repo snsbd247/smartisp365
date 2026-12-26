@@ -15,6 +15,7 @@ import { useAction } from '@/hooks/useAction'
 import { withNulls } from '@/utils/form'
 import ImageField from './ImageField'
 import PageForm from './PageForm'
+import SiteTexts from './SiteTexts'
 
 const CoverageMap = lazy(() => import('@/components/site/CoverageMap'))
 const KEY = ['studio', 'cms']
@@ -240,9 +241,6 @@ function SiteSettings({ settings, manage }) {
     <Card style={{ maxWidth: 720 }}>
       <Alert type="info" showIcon title={t('cms.settingsHelp')} style={{ marginBottom: 16 }} />
       <Form form={form} layout="vertical" initialValues={settings} disabled={!manage} onFinish={(v) => save(withNulls(v))}>
-        <Form.Item name="hero_title" label={t('cms.heroTitle')}>
-          <Input maxLength={120} placeholder={t('website.heroTitle')} />
-        </Form.Item>
         <Form.Item name="contact_form" label={t('cms.contactForm')} valuePropName="checked">
           <Switch />
         </Form.Item>
@@ -277,6 +275,7 @@ export default function Cms() {
 
   const required = [{ required: true, whitespace: true, message: t('login.required') }]
   const items = [
+    { key: 'texts', label: t('cms.texts'), children: <SiteTexts schema={data.schema} content={data.content} manage={manage} /> },
     { key: 'pages', label: t('cms.pages'), children: <Pages type="page" manage={manage} /> },
     { key: 'posts', label: t('cms.posts'), children: <Pages type="post" manage={manage} /> },
     {
@@ -370,7 +369,7 @@ export default function Cms() {
           </Button>
         }
       />
-      <Tabs activeKey={params.get('tab') || 'pages'} onChange={(tab) => setParams({ tab }, { replace: true })} destroyOnHidden items={items} />
+      <Tabs activeKey={params.get('tab') || 'texts'} onChange={(tab) => setParams({ tab }, { replace: true })} destroyOnHidden items={items} />
     </>
   )
 }

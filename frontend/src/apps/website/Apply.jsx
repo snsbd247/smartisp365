@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { App, Button, Card, Form, Input, Result, Skeleton, Typography } from 'antd'
+import { App, Button, Form, Input, Result, Skeleton } from 'antd'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, csrf, formErrors } from '@/api/client'
 import ApplyFields from '@/components/field/ApplyFields'
 import { useCompany } from '@/hooks/useCompany'
-import { usePageTitle } from '@/hooks/usePageTitle'
 import { withNulls } from '@/utils/form'
+import { Page } from './parts'
 import { useConnectionOptions } from './useConnectionOptions'
 
 // /apply — নতুন কানেকশনের আবেদন (?package=ID দিলে প্যাকেজ আগে থেকে বাছা)
 export default function Apply() {
   const { t } = useTranslation()
-  usePageTitle(t('website.applyTitle'))
   const { message } = App.useApp()
   const company = useCompany()
   const [params] = useSearchParams()
@@ -58,13 +57,6 @@ export default function Apply() {
     body = <Result status="info" title={t('website.applyClosed')} subTitle={hotline && `${t('website.contact.hotline')}: ${hotline}`} />
   } else {
     body = (
-      <>
-        <Typography.Title level={3} style={{ marginTop: 0, textAlign: 'center' }}>
-          {t('website.applyTitle')}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ textAlign: 'center' }}>
-          {t('website.applyHelp')}
-        </Typography.Paragraph>
         <Form
           form={form}
           layout="vertical"
@@ -83,13 +75,12 @@ export default function Apply() {
             {t('field.submitRequest')}
           </Button>
         </Form>
-      </>
     )
   }
 
   return (
-    <div style={{ maxWidth: 560, margin: '32px auto', padding: '0 16px' }}>
-      <Card>{body}</Card>
-    </div>
+    <Page name="apply">
+      <div className="w-form w-form-narrow">{body}</div>
+    </Page>
   )
 }
