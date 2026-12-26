@@ -2,9 +2,10 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// প্রোডাকশনে অ্যাপ চলে http://<host>/smartisp এ (Apache Alias → backend/public)।
+// অফিসের পিসিতে অ্যাপ চলে http://<host>/smartisp এ (Apache Alias → backend/public)।
 // build আউটপুট যায় backend/public/app এ, Laravel সেখান থেকে index.html দেয়।
-const APP_PATH = '/smartisp'
+// ডোমেইনের গোড়ায় (https://smartispapp.com) বসাতে deploy/cpanel/deploy.sh এ দুটো env দেয়: APP_BASE_PATH=/ ও APP_OUT_DIR।
+const APP_PATH = (process.env.APP_BASE_PATH ?? '/smartisp').replace(/\/+$/, '')
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => {
@@ -20,7 +21,7 @@ export default defineConfig(({ command }) => {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
     build: {
-      outDir: '../backend/public/app',
+      outDir: process.env.APP_OUT_DIR || '../backend/public/app',
       emptyOutDir: true,
     },
     server: {
