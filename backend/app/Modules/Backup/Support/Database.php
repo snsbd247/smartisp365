@@ -9,9 +9,9 @@ class Database
 {
     /**
      * এদের শুধু কাঠামো যায়, ডাটা না। ব্যাকআপ চলার সময়ের lock রিস্টোর হলে পরের ব্যাকআপ আটকে যেত,
-     * আর পুরোনো লগিন সেশন ফিরিয়ে আনারও দরকার নেই।
+     * আর পুরোনো লগিন সেশন ফিরিয়ে আনারও দরকার নেই। BTRC লগ অনেক বড়, সেগুলোর আলাদা আর্কাইভ আছে (logs:archive)।
      */
-    private const STRUCTURE_ONLY = ['cache', 'cache_locks', 'sessions'];
+    private const STRUCTURE_ONLY = ['cache', 'cache_locks', 'sessions', 'nat_logs', 'syslogs'];
 
     /** @param  callable(string): void  $sink */
     public function dump(callable $sink): void

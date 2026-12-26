@@ -36,3 +36,4 @@ require app_path('Modules/Gis/routes.php');
 require app_path('Modules/Hrm/routes.php');
 require app_path('Modules/Cms/routes.php');
 require app_path('Modules/Integration/routes.php');
+require app_path('Modules/Btrc/routes.php');

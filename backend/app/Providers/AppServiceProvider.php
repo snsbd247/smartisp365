@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Modules\Accounts\Services\AutoPoster;
+use App\Modules\Btrc\Services\Store\ClickHouseStore;
+use App\Modules\Btrc\Services\Store\DatabaseStore;
+use App\Modules\Btrc\Services\Store\LogStore;
+use App\Modules\Btrc\Support\BtrcSettings;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\LoginRecorder;
 use App\Modules\Network\Services\RouterSync;
@@ -16,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // BTRC লগ কোথায় থাকবে: MySQL বা ClickHouse (সেটিংস থেকে)
+        $this->app->bind(LogStore::class, fn ($app) => $app->make(BtrcSettings::get('store') === 'clickhouse' ? ClickHouseStore::class : DatabaseStore::class));
     }
 
     public function boot(): void

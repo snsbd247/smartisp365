@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Btrc\Http\Middleware\EnsureLogAccess;
 use App\Modules\Core\Http\Middleware\EnsurePanel;
 use App\Modules\Integration\Http\Middleware\AuthenticateApiClient;
 use App\Modules\Monitoring\Support\DatabaseWatch;
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'api/v1', // architecture.md §৫
     )
-    ->withCommands([__DIR__.'/../app/Modules/Core/Console', __DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console', __DIR__.'/../app/Modules/Billing/Console', __DIR__.'/../app/Modules/Support/Console', __DIR__.'/../app/Modules/Notification/Console', __DIR__.'/../app/Modules/Payment/Console', __DIR__.'/../app/Modules/Accounts/Console', __DIR__.'/../app/Modules/Network/Console', __DIR__.'/../app/Modules/Olt/Console'])
+    ->withCommands([__DIR__.'/../app/Modules/Core/Console', __DIR__.'/../app/Modules/Backup/Console', __DIR__.'/../app/Modules/Monitoring/Console', __DIR__.'/../app/Modules/Billing/Console', __DIR__.'/../app/Modules/Support/Console', __DIR__.'/../app/Modules/Notification/Console', __DIR__.'/../app/Modules/Payment/Console', __DIR__.'/../app/Modules/Accounts/Console', __DIR__.'/../app/Modules/Network/Console', __DIR__.'/../app/Modules/Olt/Console', __DIR__.'/../app/Modules/Btrc/Console'])
     ->withMiddleware(function (Middleware $middleware): void {
         // SPA (একই ডোমেইন) → Sanctum session cookie auth; SANCTUM_STATEFUL_DOMAINS দেখুন
         $middleware->statefulApi();
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'panel' => EnsurePanel::class,
             'api.client' => AuthenticateApiClient::class,
+            'btrc' => EnsureLogAccess::class,
         ]);
 
         // আগে লগিন/প্যানেল যাচাই, তারপর route model binding — না হলে লগিন ছাড়াই 404/401 দেখে id আছে কি না বোঝা যেত

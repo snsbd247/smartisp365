@@ -78,6 +78,11 @@ class FakeRouter extends RouterConnector implements RouterClient
 
             return [['ret' => $id]];
         }
+        if (! isset($attrs['.id']) && $verb === 'set') { // একটাই জিনিস, যেমন /ip/traffic-flow
+            $rows[0] = array_map(self::norm(...), $attrs) + ($rows[0] ?? []);
+
+            return [];
+        }
         foreach ($rows as $i => $row) {
             if ($row['.id'] === $attrs['.id']) {
                 match ($verb) {

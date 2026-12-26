@@ -69,12 +69,12 @@ export const menuTree = [
   {
     key: 'btrc', label: 'menu.btrc', icon: <SafetyCertificateOutlined />,
     children: [
-      { key: '/studio/btrc/lookup', label: 'menu.ipLookup', phase: 4 },
-      { key: '/studio/btrc/customer', label: 'menu.customerLog', phase: 4 },
-      { key: '/studio/btrc/nat-blocks', label: 'menu.natBlocks', phase: 4 },
-      { key: '/studio/btrc/sources', label: 'menu.logSources', phase: 4 },
-      { key: '/studio/btrc/archive', label: 'menu.logArchive', phase: 4 },
-      { key: '/studio/btrc/audit', label: 'menu.logAudit', phase: 4 },
+      { key: '/studio/btrc/lookup', label: 'menu.ipLookup', phase: 4, perm: 'btrc.search' },
+      { key: '/studio/btrc/customer', label: 'menu.customerLog', phase: 4, perm: 'btrc.search' },
+      { key: '/studio/btrc/nat-blocks', label: 'menu.natBlocks', phase: 4, perm: 'btrc.view' },
+      { key: '/studio/btrc/sources', label: 'menu.logSources', phase: 4, perm: 'btrc.view' },
+      { key: '/studio/btrc/archive', label: 'menu.logArchive', phase: 4, perm: 'btrc.view' },
+      { key: '/studio/btrc/audit', label: 'menu.logAudit', phase: 4, perm: 'btrc.search' },
     ],
   },
   {

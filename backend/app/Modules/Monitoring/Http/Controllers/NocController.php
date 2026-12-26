@@ -4,6 +4,7 @@ namespace App\Modules\Monitoring\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Backup\Services\BackupService;
+use App\Modules\Btrc\Services\LogMonitor;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\CustomerService;
@@ -60,7 +61,7 @@ class NocController extends Controller
                 'overdue' => WorkOrder::whereIn('status', WorkOrder::ACTIVE)->where('scheduled_at', '<', now())->count()] : null,
             'server' => $user->can('health.view') ? $this->server() : null,
             'backup' => $user->can('backup.view') ? ['last_success_at' => $backups->lastSuccess()?->started_at->toIso8601String(), 'is_stale' => $backups->isStale()] : null,
-            'logs' => null, // BTRC লগ (ধাপ ১০) এখনো চালু হয়নি
+            'logs' => $user->can('btrc.view') && ! $user->branch_id ? app(LogMonitor::class)->status() : null,
         ]);
     }
 

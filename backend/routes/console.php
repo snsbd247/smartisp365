@@ -41,6 +41,11 @@ Schedule::command('network:poll')->everyMinute()->withoutOverlapping(10);
 Schedule::command('devices:poll')->everyMinute()->withoutOverlapping(10);
 Schedule::command('devices:prune')->dailyAt('02:40')->withoutOverlapping(60);
 
+// BTRC লগ (ধাপ ১০)। লগ নেওয়ার প্রোগ্রাম (logs:listen) আলাদা চলে
+Schedule::command('logs:check')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('logs:archive')->dailyAt('00:20')->withoutOverlapping(600);
+Schedule::command('logs:verify')->weeklyOn(6, '05:00')->withoutOverlapping(600);
+
 // NOC এর ২৪ ঘণ্টার গ্রাফ (ধাপ ১১)
 Schedule::command('noc:sample')->everyFiveMinutes()->withoutOverlapping(10);
 

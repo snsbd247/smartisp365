@@ -74,7 +74,7 @@ export default function Noc() {
 function Board({ data }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
-  const { customers, onu, tickets, field, server, backup } = data
+  const { customers, onu, tickets, field, server, backup, logs } = data
   const bad = token.colorError
   const down = (list) => list.filter((d) => d.status === 'offline').length
   const network = [...data.routers.map((r) => ({ ...r, type: 'router' })), ...data.devices]
@@ -212,7 +212,7 @@ function Board({ data }) {
         </Col>
       )}
 
-      {(server || backup) && (
+      {(server || backup || logs) && (
         <Col xs={24} xl={12}>
           <Card size="small" title={t('noc.system')}>
             <Line ok={server?.is_current && !checks.length} label={t('noc.server')}>
@@ -223,7 +223,11 @@ function Board({ data }) {
                 {backup.last_success_at ? <DateText value={backup.last_success_at} /> : t('noc.noBackup')}
               </Line>
             )}
-            <Line label={t('noc.logs')}>{t('noc.logsNotYet')}</Line>
+            {logs && (
+              <Line ok={logs.enabled && logs.running && !logs.alerts} label={t('noc.logs')}>
+                {!logs.enabled ? t('btrc.off') : !logs.running ? t('btrc.notRunning') : logs.alerts ? t('btrc.hasAlerts', { count: logs.alerts }) : t('noc.allOk')}
+              </Line>
+            )}
           </Card>
         </Col>
       )}

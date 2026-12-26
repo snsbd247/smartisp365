@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Services;
 
+use App\Modules\Btrc\Services\SessionCorrelator;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\NetworkSession;
@@ -157,6 +158,7 @@ class RouterPoller
 
         DB::transaction(function () use ($router, $online, $usage, $now, $services, $vouchers) {
             $open = NetworkSession::where('router_id', $router->id)->whereNull('ended_at')->get()->keyBy(fn ($s) => "{$s->type}|".mb_strtolower($s->name)."|{$s->session_key}");
+            $open = $this->adopt($open, $online);
             $ended = $open->diffKeys($online);
             foreach ($ended->modelKeys() ? array_chunk($ended->modelKeys(), 500) : [] as $ids) {
                 NetworkSession::whereIn('id', $ids)->update(['ended_at' => $now]);
@@ -205,6 +207,22 @@ class RouterPoller
             $this->activate($vouchers, $online, $now);
             $router->forceFill(['online_count' => count($online)] + ($usage ? ['usage_at' => $now] : []))->saveQuietly();
         });
+    }
+
+    /** syslog থেকে আগেই জানা সেশনে (SessionCorrelator) রাউটারের সেশন আইডি বসানো, যাতে একই লগিন দুইবার না ওঠে */
+    private function adopt(Collection $open, array $online): Collection
+    {
+        foreach ($open->where('session_key', SessionCorrelator::KEY) as $old => $session) {
+            foreach ($online as $key => $r) {
+                if (! $open->has($key) && str_starts_with($key, "{$session->type}|".mb_strtolower($session->name).'|') && $r['ip'] === $session->ip) {
+                    $session->update(['session_key' => mb_substr($r['key'], 0, 60)]);
+                    $open->forget($old)->put($key, $session);
+                    break;
+                }
+            }
+        }
+
+        return $open;
     }
 
     /**

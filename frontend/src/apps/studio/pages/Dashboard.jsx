@@ -29,10 +29,16 @@ import AlertList from '../components/AlertList'
 const CUSTOMER_STATUSES = ['active', 'suspended', 'pending', 'free', 'left']
 const INVOICE_STATUSES = ['unpaid', 'partial', 'paid', 'cancelled']
 
+function logStatus(logs, t) {
+  if (!logs?.enabled) return { status: logs ? t('btrc.off') : '—' }
+  if (!logs.running) return { status: t('btrc.notRunning'), color: 'error' }
+  return logs.alerts ? { status: t('btrc.hasAlerts', { count: logs.alerts }), color: 'error' } : { status: t('noc.allOk'), color: 'success' }
+}
+
 // কাস্টমার, টাকা, এলাকা, রিসেলার, অ্যালার্ট ও ব্যাকআপের অবস্থা; অনুমতি না থাকলে ওই অংশ দেখায় না।
 export default function Dashboard() {
   const { t } = useTranslation()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const { data: stats, error } = useQuery({
     queryKey: ['studio', 'dashboard'],
     queryFn: async () => (await api.get('/studio/dashboard')).data.data,
@@ -47,6 +53,13 @@ export default function Dashboard() {
   })
   const { data: backup } = useBackupStatus({ enabled: can('backup.view') })
   const { data: alerts } = useActiveAlerts(can('health.view'))
+  const { data: btrc } = useQuery({
+    queryKey: ['studio', 'btrc-sources'],
+    queryFn: async () => (await api.get('/studio/btrc/sources')).data.data,
+    enabled: can('btrc.view') && !user?.branch_id,
+    refetchInterval: 60_000,
+    retry: false,
+  })
 
   const { customers, billing, tickets, network, onu } = stats ?? {}
   const byStatus = customers?.by_status ?? {}
@@ -81,7 +94,7 @@ export default function Dashboard() {
 
   const systemStatus = [
     { key: 'lastBackup', status: <DateText value={backup?.last_success_at} />, color: backup?.last_success_at && (backup.is_stale ? 'error' : 'success') },
-    { key: 'logIngestion', status: '—' },
+    { key: 'logIngestion', ...logStatus(btrc?.status, t) },
   ]
 
   return (
