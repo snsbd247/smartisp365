@@ -13,6 +13,7 @@ import {
   IdcardOutlined,
   GlobalOutlined,
   BarChartOutlined,
+  LineChartOutlined,
   SettingOutlined,
 } from '@ant-design/icons'
 import { Badge, Space } from 'antd'
@@ -21,6 +22,7 @@ import { Badge, Space } from 'antd'
 // key = route path (সব /studio এর নিচে)। `perm` = যে অনুমতি ছাড়া মেনু ও পেজ দেখা যাবে না (backend Permissions.php)।
 export const menuTree = [
   { key: '/studio/dashboard', label: 'menu.dashboard', icon: <DashboardOutlined />, phase: 1 },
+  { key: '/studio/executive', label: 'menu.executive', icon: <LineChartOutlined />, phase: 10, perm: 'reports.view' },
   {
     key: 'customers', label: 'menu.customers', icon: <TeamOutlined />,
     children: [
@@ -124,7 +126,7 @@ export const menuTree = [
       { key: '/studio/hrm/payroll', label: 'menu.payroll', phase: 10, perm: 'payroll.view' },
     ],
   },
-  { key: '/studio/cms', label: 'menu.cms', icon: <GlobalOutlined />, phase: 10 },
+  { key: '/studio/cms', label: 'menu.cms', icon: <GlobalOutlined />, phase: 10, perm: 'cms.view' },
   { key: '/studio/reports', label: 'menu.reports', icon: <BarChartOutlined />, phase: 2, perm: 'reports.view' },
   {
     key: 'settings', label: 'menu.settings', icon: <SettingOutlined />,
@@ -137,6 +139,7 @@ export const menuTree = [
       { key: '/studio/settings/tickets', label: 'menu.ticketSettings', phase: 8, perm: 'settings.manage' },
       { key: '/studio/settings/sms', label: 'menu.smsSettings', phase: 5, perm: 'settings.manage' },
       { key: '/studio/settings/gateways', label: 'menu.gateways', phase: 5, perm: 'settings.manage' },
+      { key: '/studio/settings/integrations', label: 'menu.integrations', phase: 10, perm: 'settings.manage' },
       { key: '/studio/settings/backup', label: 'menu.backup', phase: 1, perm: 'backup.view' },
       { key: '/studio/settings/health', label: 'menu.health', phase: 1, perm: 'health.view' },
       { key: '/studio/settings/audit-log', label: 'menu.auditLog', phase: 1, perm: 'audit.view' },

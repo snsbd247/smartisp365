@@ -66,13 +66,61 @@ html[data-theme='dark'] .print-modal a {
   }
 }
 
-@media (max-width: 640px) {
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f5f7fa;
+}
+
+/* flex এর ভেতরে margin auto দিলে চওড়া কমে যায়, তাই */
+.site > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.site > footer {
+  margin-top: auto;
+}
+
+.site-banner {
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 3 / 1;
+  min-height: 200px;
+  max-height: 480px;
+  width: 100%;
+  background: #0d2b4e center / cover;
+}
+
+.site-banner-text {
+  width: 100%;
+  padding: 48px 24px 32px;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+}
+
+.site-banner-text h2,
+.site-banner-text p {
+  margin: 0;
+}
+
+/* ছোট স্ক্রিনে মেনু ভাঁজ করা, "বিল দিন" সেই মেনুতে */
+.ant-btn.site-menu {
+  display: none;
+}
+
+@media (max-width: 900px) {
   .site-nav {
     display: none !important;
   }
+
+  .ant-btn.site-menu {
+    display: inline-flex;
+  }
 }
 
-/* ছোট স্ক্রিনে হেডারের "বিল দিন" বোতাম লুকানো (হিরোতে বড় বোতাম আছে) */
 @media (max-width: 640px) {
   .site-pay {
     display: none;

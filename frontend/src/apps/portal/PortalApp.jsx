@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import MobileShell from '@/components/MobileShell'
+import PortalManifest from './PortalManifest'
 import PortalBills from './PortalBills'
 import PortalHome from './PortalHome'
 import PortalPay, { PortalPayResult } from './PortalPay'
@@ -28,6 +29,8 @@ function Shell() {
 export default function PortalApp() {
   return (
     <PanelProvider panel="customer">
+      {/* ফোনের হোম স্ক্রিনে অ্যাপ হিসেবে বসানো (HTTPS এ) */}
+      <PortalManifest />
       <Routes>
         {/* গেটওয়ে থেকে ফেরা — সেশন না থাকলেও ফল দেখা যায় */}
         <Route path="pay/result" element={<PortalPayResult />} />

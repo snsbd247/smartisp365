@@ -13,6 +13,9 @@ use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Backup\Models\Backup;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Cms\Models\CmsBanner;
+use App\Modules\Cms\Models\CmsFaq;
+use App\Modules\Cms\Models\CmsPage;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
@@ -27,6 +30,7 @@ use App\Modules\Hrm\Models\LeaveRequest;
 use App\Modules\Hrm\Models\LeaveType;
 use App\Modules\Hrm\Models\PayrollRun;
 use App\Modules\Hrm\Models\SalaryAdjustment;
+use App\Modules\Integration\Models\ApiClient;
 use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductCategory;
@@ -101,6 +105,10 @@ class AuditLog extends Model
         'employee_advance' => EmployeeAdvance::class,
         'salary_adjustment' => SalaryAdjustment::class,
         'payroll_run' => PayrollRun::class,
+        'cms_page' => CmsPage::class,
+        'cms_banner' => CmsBanner::class,
+        'cms_faq' => CmsFaq::class,
+        'api_client' => ApiClient::class,
     ];
 
     protected $guarded = [];

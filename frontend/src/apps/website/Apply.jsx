@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, csrf, formErrors } from '@/api/client'
 import ApplyFields from '@/components/field/ApplyFields'
 import { useCompany } from '@/hooks/useCompany'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { withNulls } from '@/utils/form'
 import { useConnectionOptions } from './useConnectionOptions'
 
 // /apply — নতুন কানেকশনের আবেদন (?package=ID দিলে প্যাকেজ আগে থেকে বাছা)
 export default function Apply() {
   const { t } = useTranslation()
+  usePageTitle(t('website.applyTitle'))
   const { message } = App.useApp()
   const company = useCompany()
   const [params] = useSearchParams()

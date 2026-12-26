@@ -1,27 +1,22 @@
-import { Link, Route, Routes } from 'react-router-dom'
-import { Button, Card, Col, Result, Row, Typography } from 'antd'
-import {
-  CreditCardOutlined,
-  CustomerServiceOutlined,
-  EnvironmentOutlined,
-  FacebookOutlined,
-  LoginOutlined,
-  MailOutlined,
-  PhoneOutlined,
-  ThunderboltOutlined,
-  WalletOutlined,
-  WifiOutlined,
-} from '@ant-design/icons'
+import { useEffect } from 'react'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Button, Card, Carousel, Col, Dropdown, Row, Typography } from 'antd'
+import { CreditCardOutlined, CustomerServiceOutlined, LoginOutlined, MenuOutlined, ThunderboltOutlined, WalletOutlined, WifiOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import { useCompany } from '@/hooks/useCompany'
 import { money, speed } from '@/utils/money'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import Apply from './Apply'
+import ContactInfo from './ContactInfo'
 import Hotspot, { Unpaid } from './Hotspot'
+import NotFound from './NotFound'
 import QuickPay, { QuickPayResult } from './QuickPay'
+import { Blog, Contact, Coverage, Faq, FaqList, PostCard, SitePage } from './SitePages'
 import { useConnectionOptions } from './useConnectionOptions'
+import { useSite } from './useSite'
 
-// domainname.com/ — ওয়েবসাইট (ফেজ ১: প্রাথমিক হোম পেজ, ফেজ ১০: পূর্ণ CMS)
+// domainname.com/ — ওয়েবসাইট (লেখা, ব্যানার, FAQ ও কভারেজ আসে Studio → ওয়েবসাইট থেকে)
 // নিয়ম: এখানে শুধু কাস্টমার লগিন (/login) ও Quick Pay (/pay) এর লিংক থাকবে; /studio, /staff, /reseller এর লিংক থাকবে না।
 const YEAR = new Date().getFullYear()
 
@@ -35,6 +30,15 @@ const features = [
 function Header() {
   const { t } = useTranslation()
   const company = useCompany()
+  const { data: site } = useSite()
+  const links = [
+    { to: '/#packages', label: t('website.nav.packages') },
+    { to: '/coverage', label: t('website.nav.coverage') },
+    ...(site?.menu ?? []).map((p) => ({ to: `/page/${encodeURIComponent(p.slug)}`, label: p.title })),
+    site?.posts.length > 0 && { to: '/blog', label: t('website.nav.blog') },
+    site?.faqs.length > 0 && { to: '/faq', label: t('website.nav.faq') },
+    { to: '/contact', label: t('website.nav.contact') },
+  ].filter(Boolean)
   return (
     <header
       style={{
@@ -52,12 +56,17 @@ function Header() {
           {company.name}
         </Link>
         <nav style={{ display: 'flex', gap: 16, marginLeft: 16, flexWrap: 'wrap' }} className="site-nav">
-          <a href="#packages">{t('website.nav.packages')}</a>
-          <a href="#features">{t('website.nav.features')}</a>
-          <a href="#contact">{t('website.nav.contact')}</a>
+          {links.map((l) => (
+            <Link key={l.to} to={l.to}>
+              {l.label}
+            </Link>
+          ))}
         </nav>
         <div style={{ flex: 1 }} />
         <LanguageSwitch />
+        <Dropdown trigger={['click']} menu={{ items: [...links, { to: '/pay', label: t('website.payBill') }].map((l) => ({ key: l.to, label: <Link to={l.to}>{l.label}</Link> })) }}>
+          <Button className="site-menu" icon={<MenuOutlined />} aria-label={t('website.menu')} />
+        </Dropdown>
         {/* ছোট স্ক্রিনে লুকানো — সেখানে হিরোতেই বড় বোতাম আছে */}
         <Link to="/pay" className="site-pay">
           <Button icon={<WalletOutlined />}>{t('website.payBill')}</Button>
@@ -82,39 +91,6 @@ function Section({ id, title, children, alt }) {
         {children}
       </div>
     </section>
-  )
-}
-
-// কোম্পানি সেটিংসে যা দেওয়া আছে শুধু সেগুলো দেখায়
-function ContactInfo({ company }) {
-  const { t } = useTranslation()
-  const rows = [
-    [<PhoneOutlined key="i" />, 'hotline', company.hotline, `tel:${company.hotline}`],
-    [<PhoneOutlined key="i" />, 'phone', company.phone, `tel:${company.phone}`],
-    [<MailOutlined key="i" />, 'email', company.email, `mailto:${company.email}`],
-    [<FacebookOutlined key="i" />, 'facebook', company.facebook_url, company.facebook_url],
-    [<EnvironmentOutlined key="i" />, 'address', company.address],
-  ].filter(([, , value]) => value)
-
-  if (!rows.length) return null
-  return (
-    <Card style={{ maxWidth: 560, margin: '0 auto' }}>
-      {rows.map(([icon, key, value, href]) => (
-        <div key={key} style={{ display: 'flex', gap: 12, padding: '8px 0', fontSize: 16 }}>
-          <span style={{ color: '#1565C0' }}>{icon}</span>
-          <Typography.Text type="secondary" style={{ minWidth: 80 }}>
-            {t(`website.contact.${key}`)}
-          </Typography.Text>
-          {href ? (
-            <a href={href} style={{ wordBreak: 'break-word' }} {...(key === 'facebook' && { target: '_blank', rel: 'noreferrer' })}>
-              {value}
-            </a>
-          ) : (
-            <span style={{ whiteSpace: 'pre-line' }}>{value}</span>
-          )}
-        </div>
-      ))}
-    </Card>
   )
 }
 
@@ -151,12 +127,56 @@ function Packages() {
   )
 }
 
+// ব্যানারের ছবি (Studio → ওয়েবসাইট → ব্যানার)
+function Banners({ items }) {
+  if (!items?.length) return null
+  return (
+    <Carousel autoplay={{ dotDuration: true }} autoplaySpeed={5000} arrows={items.length > 1}>
+      {items.map((b) => {
+        const slide = (
+          <div className="site-banner" style={{ backgroundImage: `url("${b.image}")` }}>
+            {(b.title || b.subtitle) && (
+              <div className="site-banner-text">
+                {b.title && <h2>{b.title}</h2>}
+                {b.subtitle && <p>{b.subtitle}</p>}
+              </div>
+            )}
+          </div>
+        )
+        if (!b.link_url) return <div key={b.id}>{slide}</div>
+        return <div key={b.id}>{b.link_url.startsWith('/') ? <Link to={b.link_url}>{slide}</Link> : <a href={b.link_url}>{slide}</a>}</div>
+      })}
+    </Carousel>
+  )
+}
+
+function Footer() {
+  const { t } = useTranslation()
+  const company = useCompany()
+  return (
+    <footer style={{ background: '#0D2B4E', color: 'rgba(255,255,255,.8)', padding: '24px 20px', textAlign: 'center' }}>
+      © {YEAR} {company.name} · {t('website.rights')}
+    </footer>
+  )
+}
+
 function Home() {
   const { t } = useTranslation()
   const { data: options } = useConnectionOptions()
   const company = useCompany()
+  const { data: site } = useSite()
+  const { hash } = useLocation()
+  usePageTitle(null)
+
+  // হেডারের "প্যাকেজ" লিংক অন্য পাতা থেকেও ঠিক জায়গায় নামায় (প্যাকেজ আসার পর)
+  const ready = !!options
+  useEffect(() => {
+    if (hash && ready) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+  }, [hash, ready])
+
   return (
     <>
+      <Banners items={site?.banners} />
       <section
         style={{
           background: 'linear-gradient(135deg, #0D47A1 0%, #1565C0 55%, #00838F 100%)',
@@ -166,18 +186,18 @@ function Home() {
         }}
       >
         <Typography.Title style={{ color: '#fff', fontSize: 'clamp(28px, 5vw, 48px)', margin: 0 }}>
-          {t('website.heroTitle')}
+          {site?.hero_title || t('website.heroTitle')}
         </Typography.Title>
         <Typography.Paragraph style={{ color: 'rgba(255,255,255,.9)', fontSize: 18, maxWidth: 640, margin: '16px auto 32px' }}>
           {company.tagline || t('website.heroText')}
         </Typography.Paragraph>
         <Row gutter={[12, 12]} justify="center">
           <Col>
-            <a href="#packages">
+            <Link to="/#packages">
               <Button size="large" style={{ minWidth: 180 }}>
                 {t('website.seePackages')}
               </Button>
-            </a>
+            </Link>
           </Col>
           {options?.form && (
             <Col>
@@ -223,40 +243,46 @@ function Home() {
         <Packages />
       </Section>
 
+      {site?.posts.length > 0 && (
+        <Section id="news" title={t('website.nav.blog')}>
+          <Row gutter={[16, 16]} justify="center">
+            {site.posts.map((p) => (
+              <Col key={p.id} xs={24} sm={12} lg={8}>
+                <PostCard post={p} />
+              </Col>
+            ))}
+          </Row>
+        </Section>
+      )}
+
+      {site?.faqs.length > 0 && (
+        <Section id="faq" title={t('website.nav.faq')}>
+          <div style={{ maxWidth: 860, margin: '0 auto' }}>
+            <FaqList faqs={site.faqs.slice(0, 6)} />
+          </div>
+        </Section>
+      )}
+
       <Section id="contact" title={t('website.nav.contact')}>
         <Typography.Paragraph style={{ textAlign: 'center', fontSize: 16 }}>{t('website.contactText')}</Typography.Paragraph>
         <ContactInfo company={company} />
       </Section>
-
-      <footer style={{ background: '#0D2B4E', color: 'rgba(255,255,255,.8)', padding: '24px 20px', textAlign: 'center' }}>
-        © {YEAR} {company.name} · {t('website.rights')}
-      </footer>
     </>
-  )
-}
-
-function NotFound() {
-  const { t } = useTranslation()
-  return (
-    <Result
-      status="404"
-      title="404"
-      subTitle={t('website.notFound')}
-      extra={
-        <Link to="/">
-          <Button type="primary">{t('website.goHome')}</Button>
-        </Link>
-      }
-    />
   )
 }
 
 export default function WebsiteApp() {
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fa' }}>
+    <div className="site">
       <Header />
       <Routes>
         <Route index element={<Home />} />
+        <Route path="page/:slug" element={<SitePage type="page" />} />
+        <Route path="blog" element={<Blog />} />
+        <Route path="blog/:slug" element={<SitePage type="post" />} />
+        <Route path="faq" element={<Faq />} />
+        <Route path="coverage" element={<Coverage />} />
+        <Route path="contact" element={<Contact />} />
         <Route path="apply" element={<Apply />} />
         <Route path="pay" element={<QuickPay />} />
         <Route path="pay/result" element={<QuickPayResult />} />
@@ -264,6 +290,7 @@ export default function WebsiteApp() {
         <Route path="unpaid" element={<Unpaid />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <Footer />
     </div>
   )
 }

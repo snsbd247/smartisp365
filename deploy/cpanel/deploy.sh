@@ -18,7 +18,7 @@ mkdir -p "$P/web"
 git -C "$ROOT" archive HEAD backend deploy/cpanel | tar -x -C "$P"
 mv "$P/deploy/cpanel/htaccess" "$P/htaccess"
 mv "$P/deploy/cpanel/remote.sh" "$P/remote.sh"
-cp "$P/deploy/cpanel/index.php" "$P/backend/public/favicon.ico" "$P/backend/public/robots.txt" "$P/web/"
+cp "$P/deploy/cpanel/index.php" "$P/backend/public/favicon.ico" "$P/web/"
 rm -rf "$P/deploy" "$P/backend/tests"
 
 (cd "$P/backend" && "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-scripts --quiet) &

@@ -7,7 +7,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * সব অ্যালার্টের এক জায়গা: raise() → resolve() → flush() (Telegram)।
+ * সব অ্যালার্টের এক জায়গা: raise() → resolve() → flush() (Telegram ও ইমেইল)।
  * একই key এর সমস্যা চলতে থাকলে নতুন অ্যালার্ট হয় না। বার্তা না গেলে (নেট নেই) পরের flush এ আবার চেষ্টা।
  */
 class AlertCenter
@@ -16,7 +16,7 @@ class AlertCenter
 
     private const PER_MESSAGE = 15; // Telegram এর এক বার্তায় ৪০৯৬ অক্ষর
 
-    public function __construct(private Telegram $telegram) {}
+    public function __construct(private Telegram $telegram, private OfficeMail $mail) {}
 
     public function raise(string $key, string $type, string $severity, string $message): Alert
     {
@@ -55,7 +55,7 @@ class AlertCenter
     /** যেসব খবর এখনো যায়নি সেগুলো এক বার্তায় পাঠায় */
     public function flush(): void
     {
-        if (! $this->telegram->configured()) {
+        if (! $this->telegram->configured() && ! $this->mail->configured()) {
             return;
         }
         Cache::lock('alerts.flush', 60)->get(function () {
@@ -65,7 +65,13 @@ class AlertCenter
                 ->orWhere(fn ($q) => $q->where('status', 'resolved')->whereNull('resolve_notified_at')->where('resolved_at', '>', now()->subDay()))
                 ->orderBy('opened_at')->limit(self::PER_MESSAGE)->get();
 
-            if ($pending->isEmpty() || ! $this->telegram->send($pending->map(fn (Alert $alert) => $this->line($alert))->implode("\n\n"))) {
+            if ($pending->isEmpty()) {
+                return;
+            }
+            // যেকোনো একটায় গেলেই জানানো হয়েছে ধরা হয়
+            $text = $pending->map(fn (Alert $alert) => $this->line($alert))->implode("\n\n");
+            $sent = array_filter([$this->telegram->send($text), $this->mail->toOffice('সার্ভার ও সেবার অ্যালার্ট', $text)]);
+            if (! $sent) {
                 return;
             }
             foreach ($pending as $alert) {

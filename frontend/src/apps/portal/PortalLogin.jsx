@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PanelProvider } from '@/auth/AuthContext'
 import LoginPage from '@/components/LoginPage'
+import PortalManifest from './PortalManifest'
 
 // /login — কাস্টমার লগিন (কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড, SMS চালু থাকলে মোবাইলে কোড দিয়েও)
 // পাসওয়ার্ড ভুলে গেলে কোড দিয়ে ঢুকে প্রোফাইল থেকে নতুন পাসওয়ার্ড; লগিন ছাড়া বিল দিতে Quick Pay (/pay)
@@ -9,6 +10,7 @@ export default function PortalLogin() {
   const { t } = useTranslation()
   return (
     <PanelProvider panel="customer">
+      <PortalManifest />
       <LoginPage
         title="login.customerTitle"
         loginLabel="login.customerIdOrMobile"

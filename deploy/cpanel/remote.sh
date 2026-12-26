@@ -68,6 +68,7 @@ php artisan event:cache >/dev/null
 
 # ওয়েবের অংশ; আগের build এর ফাইল ৩০ দিন থাকে, যাতে খোলা ট্যাব না ভাঙে
 cp -r "$NEW/web/." "$WEB/"
+rm -f "$WEB/robots.txt" # এখন Laravel থেকে যায় (routes/web.php)
 find "$WEB/app" -type f -mtime +30 -delete
 PHPBLOCK=$(sed -n '/^# php -- BEGIN cPanel/,/^# php -- END cPanel/p' "$WEB/.htaccess" 2>/dev/null || true)
 { cat "$NEW/htaccess"; echo; echo "$PHPBLOCK"; } > "$WEB/.htaccess.new" && mv "$WEB/.htaccess.new" "$WEB/.htaccess"

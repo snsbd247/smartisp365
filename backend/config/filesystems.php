@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // ব্যক্তিগত ফাইল শুধু অনুমতি যাচাই করা API থেকে যায়
             'throw' => false,
             'report' => false,
         ],

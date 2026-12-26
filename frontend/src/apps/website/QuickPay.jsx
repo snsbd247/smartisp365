@@ -6,6 +6,7 @@ import api, { apiErrorMessage, clearFormErrors, csrf, formErrors } from '@/api/c
 import PayForm from '@/components/payment/PayForm'
 import { usePayOptions } from '@/components/payment/payApi'
 import PayResult from '@/components/payment/PayResult'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { money } from '@/utils/money'
 
 function Frame({ title, help, children, footer = true }) {
@@ -37,6 +38,7 @@ function Frame({ title, help, children, footer = true }) {
 // /pay — Quick Pay: লগিন ছাড়া কাস্টমার আইডি দিয়ে বিল (নাম ঢাকা দেখায়, যাতে ভুল আইডিতে না যায়)
 export default function QuickPay() {
   const { t } = useTranslation()
+  usePageTitle(t('website.payOnline'))
   const { message } = App.useApp()
   const [params] = useSearchParams()
   const [form] = Form.useForm()

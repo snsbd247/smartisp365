@@ -32,6 +32,7 @@ final class Permissions
         'gis' => ['gis.view', 'gis.manage'],
         'hrm' => ['hrm.view', 'hrm.manage'],
         'payroll' => ['payroll.view', 'payroll.manage', 'payroll.approve'],
+        'cms' => ['cms.view', 'cms.manage'],
         'backup' => ['backup.view', 'backup.manage'],
         'health' => ['health.view', 'health.manage'],
     ];
@@ -46,7 +47,7 @@ final class Permissions
         'manager' => ['settings.view', 'branches.view', 'branches.manage', 'users.view', 'customers.view', 'customers.manage', 'kyc.view', 'kyc.manage',
             'packages.view', 'packages.manage', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view',
             'tickets.view', 'tickets.manage', 'sms.view', 'sms.send', 'portal.manage', 'inventory.view', 'inventory.manage', 'accounts.view', 'network.view', 'network.manage',
-            'field.view', 'field.manage', 'outages.view', 'outages.manage', 'gis.view', 'gis.manage', 'hrm.view', 'hrm.manage'],
+            'field.view', 'field.manage', 'outages.view', 'outages.manage', 'gis.view', 'gis.manage', 'hrm.view', 'hrm.manage', 'cms.view', 'cms.manage'],
         'accountant' => ['branches.view', 'customers.view', 'packages.view', 'billing.view', 'billing.collect', 'billing.manage', 'resellers.view', 'resellers.manage', 'reports.view',
             'inventory.view', 'inventory.manage', 'accounts.view', 'accounts.manage', 'hrm.view', 'payroll.view', 'payroll.manage'],
         'support' => ['branches.view', 'customers.view', 'customers.manage', 'packages.view', 'billing.view', 'tickets.view', 'tickets.manage', 'sms.view', 'inventory.view', 'network.view',

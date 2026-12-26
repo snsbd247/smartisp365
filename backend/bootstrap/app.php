@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Middleware\EnsurePanel;
+use App\Modules\Integration\Http\Middleware\AuthenticateApiClient;
 use App\Modules\Monitoring\Support\DatabaseWatch;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -9,8 +10,15 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Env;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+// Windows এর Apache এক প্রসেসে অনেক অনুরোধ চালায়; putenv সবার মধ্যে ভাগ হয়ে যায়,
+// তাই চাপের সময় একটা অনুরোধ অন্যটার .env মান হারিয়ে ৫০০ দিত।
+if (PHP_SAPI === 'apache2handler') {
+    Env::disablePutenv();
+}
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'panel' => EnsurePanel::class,
+            'api.client' => AuthenticateApiClient::class,
         ]);
 
         // আগে লগিন/প্যানেল যাচাই, তারপর route model binding — না হলে লগিন ছাড়াই 404/401 দেখে id আছে কি না বোঝা যেত

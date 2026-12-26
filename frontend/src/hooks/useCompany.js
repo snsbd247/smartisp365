@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { API_ORIGIN } from '@/config'
+import { setTitle } from '@/utils/title'
 
 export const COMPANY_KEY = ['public-company']
 
@@ -20,7 +21,7 @@ export function useCompany() {
   const name = data?.name || t('app.name')
 
   useEffect(() => {
-    document.title = name
+    setTitle({ company: name })
   }, [name])
 
   return { ...data, name, logo: logoUrl(data?.logo_version) }

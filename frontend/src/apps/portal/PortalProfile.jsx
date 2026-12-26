@@ -7,6 +7,7 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import ChangePasswordForm from '@/components/ChangePasswordForm'
 import FormDrawer from '@/components/FormDrawer'
+import InstallApp from '@/components/InstallApp'
 import { money, speed } from '@/utils/money'
 
 // প্যাকেজ বদলের অনুরোধ → অফিসে টিকেট যায়, অফিস যোগাযোগ করে বদলে দেয়
@@ -102,6 +103,7 @@ export default function PortalProfile() {
           {t('portal.infoHelp')}
         </Typography.Paragraph>
       </Card>
+      <InstallApp />
       <PackageCard />
       <Card title={t(user.has_password === false ? 'portal.setPassword' : 'profile.changePassword')}>
         {user.has_password === false && <Alert type="info" showIcon title={t('portal.setPasswordHelp')} style={{ marginBottom: 16 }} />}

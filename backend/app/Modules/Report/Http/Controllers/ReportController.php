@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Core\Support\Xlsx;
+use App\Modules\Report\Services\ExecutiveReport;
 use App\Modules\Report\Services\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,12 @@ class ReportController extends Controller
         $data['rows'] = array_slice($data['rows'], 0, self::SCREEN_ROWS);
 
         return $this->ok($data);
+    }
+
+    /** মালিকের ড্যাশবোর্ড */
+    public function executive(Request $request, ExecutiveReport $report): JsonResponse
+    {
+        return $this->ok($report->build($request->user()));
     }
 
     public function export(Request $request, string $report): BinaryFileResponse

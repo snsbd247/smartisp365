@@ -50,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('pay-status', fn (Request $request) => Limit::perMinute(240)->by('pay-status|'.$request->ip())->response($tooMany));
         RateLimiter::for('device', fn (Request $request) => Limit::perMinute(120)->by('device|'.$request->ip())->response($tooMany));
 
+        // বাইরের সফটওয়্যারের API
+        RateLimiter::for('ext', fn (Request $request) => Limit::perMinute(120)->by('ext|'.$request->ip())->response($tooMany));
+
         // লাইভ গতির গ্রাফ: প্রতি ২–৩ সেকেন্ডে এক বিন্দু
         RateLimiter::for('live', fn (Request $request) => Limit::perMinute(90)->by('live|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))->response($tooMany));
 

@@ -1,0 +1,31 @@
+/* CMS এর লেখা (Markdown থেকে আসা HTML) */
+.site-content {
+  font-size: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.site-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.site-content table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.site-content th,
+.site-content td {
+  border: 1px solid #d9d9d9;
+  padding: 6px 12px;
+}
+
+.site-content blockquote {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 4px solid #1565c0;
+  opacity: 0.8;
+}

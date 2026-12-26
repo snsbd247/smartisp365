@@ -16,7 +16,7 @@ function KindIcon({ kind }) {
   if (kind === 'connection_request') return <UserAddOutlined />
   if (kind?.startsWith('approval')) return <AuditOutlined />
   if (kind?.startsWith('leave')) return <CalendarOutlined />
-  if (kind?.startsWith('sms')) return <MessageOutlined />
+  if (kind?.startsWith('sms') || kind === 'contact_message') return <MessageOutlined />
   return <BellOutlined />
 }
 

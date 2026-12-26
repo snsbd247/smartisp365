@@ -8,7 +8,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Notification\Models\NotificationLog;
 use App\Modules\Support\Models\Ticket;
 
-/** মালিকের জন্য প্রতিদিনের সারাংশ Telegram এ (settings group `notification`) */
+/** মালিকের জন্য প্রতিদিনের সারাংশ Telegram ও ইমেইলে (settings group `notification`) */
 class DailySummary
 {
     public const DEFAULTS = [
@@ -16,7 +16,7 @@ class DailySummary
         'daily_summary_time' => '21:00',  // কখন পাঠাবে
     ];
 
-    public function __construct(private Telegram $telegram) {}
+    public function __construct(private Telegram $telegram, private OfficeMail $mail) {}
 
     public static function settings(): array
     {
@@ -28,14 +28,15 @@ class DailySummary
     {
         $settings = self::settings();
 
-        return $settings['daily_summary'] && $this->telegram->configured()
+        return $settings['daily_summary'] && ($this->telegram->configured() || $this->mail->configured())
             && now()->format('H:i') >= $settings['daily_summary_time']
             && Setting::get(Telegram::GROUP, 'daily_summary_sent') !== today()->toDateString();
     }
 
     public function send(): bool
     {
-        if (! $this->telegram->send($this->text())) {
+        $text = $this->text();
+        if (! array_filter([$this->telegram->send($text), $this->mail->toOffice('আজকের সারাংশ '.today()->format('d-m-Y'), $text)])) {
             return false;
         }
         Setting::withoutEvents(fn () => Setting::put(Telegram::GROUP, 'daily_summary_sent', today()->toDateString()));

@@ -6,6 +6,7 @@ import { DollarOutlined, FieldTimeOutlined, InboxOutlined, ScheduleOutlined, Sea
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import LoginPage from '@/components/LoginPage'
+import InstallApp from '@/components/InstallApp'
 import MobileShell from '@/components/MobileShell'
 import NotificationBell from '@/components/NotificationBell'
 import ProfileCard from '@/components/ProfileCard'
@@ -45,6 +46,7 @@ function Profile() {
           {t('hr.myHr')}
         </Button>
       </Link>
+      <InstallApp />
       <ProfileCard
         items={[
           ['profile.name', user.name],
