@@ -410,26 +410,23 @@ id, onu_id, at, status, rx_power, olt_rx_power
 
 ## ৮. GIS / Fiber Topology
 
-### map_nodes [SD]
-id, branch_id, type (pop / olt / joint_box / splitter_box / pole / ofc_box / customer_point), name, lat, lng, address, meta (json), status
+### map_nodes [SD] ✔ (ধাপ ১২)
+branch_id null (ফাঁকা = সব ব্রাঞ্চ দেখে), type (pop / olt / joint_box / splitter / pole / other), name, lat, lng, address, notes, network_device_id null (OLT হলে; এক OLT এক জায়গায়), created_by
 
-### fiber_cables [SD]
-id, code, from_node_id, to_node_id, core_count (2–48), cable_type, length_m, path (json — GeoJSON LineString), installed_at, status
+### fiber_cables [SD] ✔ (ধাপ ১২)
+branch_id, name, core_count (১–২৮৮), from_node_id, to_node_id, path json (শুধু মাঝের বাঁক `[[lat,lng],…]`; দুই মাথা জায়গা থেকে আসে), length_m null (ফাঁকা = ম্যাপ মেপে), status (active / cut / planned), notes, created_by
 
-### fiber_cores
-id, fiber_cable_id, core_no, color (blue / orange / green / brown / slate / white / red / black / yellow / violet / rose / aqua), status (free / used / damaged / reserved), notes
-unique(fiber_cable_id, core_no)
+### fiber_cores ✔ (ধাপ ১২)
+fiber_cable_id, number, status (ok / reserved / broken), note · unique(fiber_cable_id, number) · রঙ নম্বর থেকেই (TIA-598), "ব্যবহারে" জোড়া থেকেই
 
-### splices
-id, map_node_id, core_a_id, core_b_id, loss_db null, spliced_at
+### splitters ✔ (ধাপ ১২)
+map_node_id, name, ratio (2 / 4 / 8 / 16 / 32 / 64), notes
 
-### splitters
-id, map_node_id, ratio (1:2 / 1:4 / 1:8 / 1:16 / 1:32), input_core_id null, olt_port (network_device_id + `onus.port`) null, parent_splitter_port_id null (cascade), level
+### splices ✔ / splice_ends ✔ (ধাপ ১২)
+splices: map_node_id, note, created_by · splice_ends: splice_id, map_node_id, end_key · unique(map_node_id, end_key)
+`end_key`: `core:ID`, `pon:PORT`, `sin:SPLITTER`, `sout:SPLITTER:PORT`, `svc:CUSTOMER_SERVICE`। এক জোড়া = ঠিক দুই মাথা; কাস্টমার পুরো ম্যাপে এক জায়গাতেই।
 
-### splitter_ports
-id, splitter_id, port_no, output_core_id null, customer_service_id null, onu_id null, status
-
-**Path Trace** = customer_service → onu / splitter_port → splitter → input_core → splices → ... → olt_pon_port → olt
+**লাইনের রাস্তা** = `svc` → জোড়া → `sout` → `sin` → `core` → ক্যাবলের অন্য মাথা → … → `pon` (`Gis/Services/FiberGraph`)
 
 ---
 
@@ -748,3 +745,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.5 | ধাপ ৮ এর migration `2026_12_24_200000`: ৮টা নতুন টেবিল — `routers`, `network_sessions`, `service_usage_daily`, `ip_pools`, `ip_assignments`, `hotspot_vouchers`, `hotspot_voucher_batches`, `hotspot_voucher_sales`; `customer_services` এ ৭টা কলাম। খসড়ার তুলনায়: রাউটারে `mode` যোগ, `is_radius_enabled` নেই (RADIUS ধাপ ১০ এ), ভাউচারের বিক্রি আলাদা টেবিলে |
 | 2026-12-23 | v1.6 | ধাপ ৯ এর migration `2026_12_24_300000`: ৪টা নতুন টেবিল — `network_devices`, `network_ports`, `onus`, `onu_signals`। খসড়ার তুলনায়: `olts` এর বদলে OLT ও switch এক টেবিলে; `olt_pon_ports` নেই (`onus.port` থেকে গোনা হয়); ইতিহাস ClickHouse এর বদলে MySQL এ; Telnet/SSH এর ঘর নেই |
 | 2026-12-23 | v1.7 | ধাপ ১১ এর migration `2026_12_24_400000`: ৭টা নতুন টেবিল — `connection_requests`, `work_orders`, `work_order_photos`, `field_events`, `outages`, `outage_customers`, `noc_samples` ও `stock_movements.work_order_id` কলাম; SMS টেমপ্লেট `request_received` (চালু), `visit_scheduled` (বন্ধ)। permission `field.view/manage`, `outages.view/manage`। |
+| 2026-12-26 | v1.8 | ধাপ ১২ এর migration `2026_12_24_500000`: ৬টা নতুন টেবিল — `map_nodes`, `fiber_cables`, `fiber_cores`, `splitters`, `splices`, `splice_ends`। খসড়ার তুলনায়: `splitter_ports` নেই, সব জোড়া এক নিয়মে `splice_ends` এ; কাস্টমারের জায়গা `customers.lat/lng` এ। permission `gis.view/manage`। |

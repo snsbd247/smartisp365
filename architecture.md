@@ -157,7 +157,7 @@ backend/app/Modules/
 ├── Olt/           # OLT, ONU ও switch ✔ (ধাপ ৯): Support/OnuProfiles (ব্র্যান্ড অনুযায়ী SNMP ঘর), Services/Snmp, DevicePoller, OnuPoller, OnuReader, OnuLinker, MacTable; Jobs (`network` কিউ)
 ├── BtrcLog/       # Collector bridge, Lookup, Archive, NAT port-block
 ├── Field/         # মাঠের কাজ ✔ (ধাপ ১১): Services/RequestService (আবেদন), WorkOrderService (কাজের একমাত্র পথ), OutageService, FieldView, FieldSettings; Studio, স্টাফ ও ওয়েবসাইটের কন্ট্রোলার
-├── Gis/           # MapNode, FiberCable, Core, Splice, Splitter, Trace
+├── Gis/           # ম্যাপ ও ফাইবার ✔ (ধাপ ১২): Services/FiberService (ক্যাবল, কোর, জোড়ার একমাত্র পথ), FiberGraph (রাস্তা ও কারা আক্রান্ত), GisView, Support/GisSettings
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets)
 ├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
 ├── Accounts/      # অ্যাকাউন্টস ✔ (ধাপ ৭): Services/Journal (জার্নালের একমাত্র পথ), AutoPoster (বিল, পেমেন্ট, স্টক ইত্যাদির অটো জার্নাল), MoneyRouter (মাধ্যম → হিসাব), VoucherService, Wallets, DedicatedBilling, AccountReports
@@ -392,6 +392,15 @@ frontend/src/
 | `staff/work-orders`, `/{id}/checkin·otp·failed·photos·note·materials·complete` · `staff/connection-requests` | নিজের নামে দেওয়া কাজ, নিজের জমা দেওয়া আবেদন |
 | `GET public/connection-options` · `POST public/connection-requests` | লগিন ছাড়া; rate limit, বট ফাঁদ, একই নম্বরে একটাই খোলা আবেদন |
 
+### ম্যাপ ও ফাইবার API (ধাপ ১২)
+| API | অনুমতি |
+|---|---|
+| `GET studio/gis/map · nodes/{id} · cables(/{id}) · splitters · settings` | `gis.view` (কাস্টমারের পিন ও নাম `customers.view` থাকলে) |
+| `GET studio/gis/trace/{service}` · `impact?type=node·cable·core·splitter·pon&id=&port=` | `gis.view` + `customers.view` |
+| `POST/PUT/DELETE studio/gis/nodes, cables, splitters` · `nodes/{id}/splices·through·splitters` · `cables/{id}/split` · `cores/{id}` · `DELETE splices/{id}` | `gis.manage` |
+| `PUT studio/gis/customers/{id}/location` · `PUT studio/gis/settings` | `customers.manage` · `settings.manage` |
+| `GET/POST staff/gis/nodes` · `GET staff/gis/trace/{service}` · `PUT staff/customers/{id}/location` | টেকনিশিয়ান ও ফিল্ড স্টাফ (রাস্তা সব স্টাফ দেখে) |
+
 ---
 
 ## ৬. ডিভাইস ইন্টিগ্রেশন লেয়ার
@@ -585,6 +594,15 @@ devices:poll → PollDevice জব (network কিউ) → DevicePoller (সং�
 OTP: আসল SMS চালু ও সেটিংসে থাকলেই লাগে; কারণ লিখে বাদ দেওয়া যায় (অফিস দেখে)
 সমস্যার খবর: কাস্টমারের তালিকা খোলার সময় জমা হয় → পোর্টাল হোমে দেখায় → BulkSms (ইচ্ছা হলে)
 জায়গা: Core/Support/Location (এলাকা→জোন→ব্রাঞ্চ মেলানো, ব্রাঞ্চ একটাই হলে সেটাই, দূরত্ব)
+```
+
+### ণ) ফাইবারের রাস্তা (ধাপ ১২)
+```
+FiberGraph: সব জোড়া মেমোরিতে → svc থেকে PON পর্যন্ত হেঁটে যাওয়া; end = pon | open (মাঝে জোড়া নেই) | loop | none
+হিসাবের সিগন্যাল = PON এর আলো − (ফাইবার ০.৩৫ dB/কিমি + জোড়া ০.১ dB + স্প্লিটার ৩.৭–২০.৫ dB); সেটিংস থেকে বদলায়
+কারা আক্রান্ত = যাদের রাস্তা জিনিসটার উপর দিয়ে যায় → Outage scope_type=map
+অবস্থা: রাউটারের অনলাইন আগে, না থাকলে ONU এর status
+ক্যাবল ভাগ: নতুন কোরগুলো একই নম্বরে জোড়া থাকে, তাই কারও লাইন কাটে না
 ```
 
 ---
