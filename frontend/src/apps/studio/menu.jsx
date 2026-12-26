@@ -58,10 +58,10 @@ export const menuTree = [
   {
     key: 'gis', label: 'menu.gis', icon: <EnvironmentOutlined />,
     children: [
-      { key: '/studio/gis/map', label: 'menu.networkMap', phase: 7 },
-      { key: '/studio/gis/cables', label: 'menu.fiberCables', phase: 7 },
-      { key: '/studio/gis/splitters', label: 'menu.splitters', phase: 7 },
-      { key: '/studio/gis/diagram', label: 'menu.diagram', phase: 7 },
+      { key: '/studio/gis/map', label: 'menu.networkMap', phase: 7, perm: 'gis.view' },
+      { key: '/studio/gis/cables', label: 'menu.fiberCables', phase: 7, perm: 'gis.view' },
+      { key: '/studio/gis/splitters', label: 'menu.splitters', phase: 7, perm: 'gis.view' },
+      { key: '/studio/gis/diagram', label: 'menu.diagram', phase: 7, perm: 'gis.view' },
     ],
   },
   {

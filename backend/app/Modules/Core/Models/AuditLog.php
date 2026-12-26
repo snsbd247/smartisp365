@@ -18,6 +18,9 @@ use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
 use App\Modules\Field\Models\Outage;
+use App\Modules\Gis\Models\FiberCable;
+use App\Modules\Gis\Models\MapNode;
+use App\Modules\Gis\Models\Splitter;
 use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductCategory;
@@ -83,6 +86,9 @@ class AuditLog extends Model
         'voucher_batch' => HotspotVoucherBatch::class,
         'voucher_sale' => HotspotVoucherSale::class,
         'outage' => Outage::class,
+        'map_node' => MapNode::class,
+        'fiber_cable' => FiberCable::class,
+        'splitter' => Splitter::class,
     ];
 
     protected $guarded = [];

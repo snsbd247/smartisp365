@@ -52,7 +52,7 @@ class StaffController extends Controller
 
         return $this->ok($this->summary($customer) + [
             'alt_mobile' => $customer->alt_mobile,
-            'address' => $customer->address,
+            'address' => $customer->address, 'lat' => $customer->lat, 'lng' => $customer->lng,
             'zone' => $customer->zone?->name,
             'services' => $customer->services->map(fn ($s) => [
                 'id' => $s->id, 'package' => $s->package->name, 'username' => $s->username, 'status' => $s->status,

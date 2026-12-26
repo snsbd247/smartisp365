@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, Empty, Segmented, Space, Typography } from 'antd'
-import { EnvironmentOutlined, UserAddOutlined } from '@ant-design/icons'
+import { EnvironmentOutlined, PushpinOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
+import { useAuth } from '@/auth/AuthContext'
 import DateText from '@/components/DateText'
 import StatusTag from '@/components/StatusTag'
 import { OrderFlags, ScheduleText, UrgentTag, WorkTypeTag } from '@/components/field/tags'
@@ -17,6 +18,8 @@ export default function Tasks() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [done, setDone] = useState(false)
+  const { user } = useAuth()
+  const canMap = user?.roles?.some((r) => ['technician', 'field_staff'].includes(r))
   const params = done ? { done: 1 } : {}
   const { data, error, isLoading } = useQuery({
     queryKey: ['staff', 'tickets', done],
@@ -35,9 +38,12 @@ export default function Tasks() {
         <Typography.Title level={4} style={{ margin: 0 }}>
           {t('staff.tasks')}
         </Typography.Title>
-        <Button icon={<UserAddOutlined />} onClick={() => navigate('/staff/new-connection')}>
-          {t('field.newConnection')}
-        </Button>
+        <Space>
+          {canMap && <Button icon={<PushpinOutlined />} aria-label={t('gis.addPoint')} title={t('gis.addPoint')} onClick={() => navigate('/staff/map-point')} />}
+          <Button icon={<UserAddOutlined />} onClick={() => navigate('/staff/new-connection')}>
+            {t('field.newConnection')}
+          </Button>
+        </Space>
       </div>
       <Segmented
         block

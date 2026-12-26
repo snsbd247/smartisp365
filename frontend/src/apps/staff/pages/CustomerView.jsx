@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, InputNumber, Radio, Result, Skeleton, Space, Tag, Typography } from 'antd'
 import { ArrowLeftOutlined, DollarOutlined, PhoneOutlined, ToolOutlined } from '@ant-design/icons'
@@ -17,6 +17,9 @@ import ReceiptModal from '@/apps/studio/pages/billing/ReceiptModal'
 import RowList from '../components/RowList'
 import { useMyStock } from '../useMyStock'
 import { InstallForm } from './MyStock'
+
+// ম্যাপের কোড আলাদা ফাইলে, শুধু দরকারে নামে
+const CustomerPlace = lazy(() => import('../components/CustomerPlace'))
 
 const METHODS = ['cash', 'bkash', 'nagad']
 
@@ -156,6 +159,10 @@ export default function CustomerView() {
           ))
         )}
       </Card>
+
+      <Suspense fallback={null}>
+        <CustomerPlace customer={c} />
+      </Suspense>
 
       {c.recent_payments.length > 0 && (
         <Card title={t('staff.recentPayments')} style={{ marginTop: 16 }} styles={{ body: { padding: 0 } }}>

@@ -11,6 +11,7 @@ import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import OnlineTag from '@/components/OnlineTag'
 import StatusTag from '@/components/StatusTag'
+import TraceButton from '@/components/gis/TraceButton'
 import { useAction } from '@/hooks/useAction'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { useRouters } from '@/hooks/useRouters'
@@ -106,6 +107,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
               {routers?.length > 0 && <ServiceNetwork service={s} />}
               <ServiceOnu service={s} />
               <Space wrap style={{ marginTop: 12 }}>
+                {can('gis.view') && <TraceButton service={s} />}
                 {manage && <Button onClick={() => setEditing(s)}>{t('common.edit')}</Button>}
                 {manage && s.username && <Button onClick={() => showPassword(s)}>{t('cust.showPassword')}</Button>}
                 {can('billing.manage') && customer.status !== 'free' && customer.status !== 'left' && (

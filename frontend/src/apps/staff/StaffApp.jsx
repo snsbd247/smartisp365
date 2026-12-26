@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { DollarOutlined, InboxOutlined, ScheduleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
@@ -15,9 +16,11 @@ import Tasks from './pages/Tasks'
 import TicketView from './pages/TicketView'
 import WorkOrderView from './pages/WorkOrderView'
 
+const MapPoint = lazy(() => import('./pages/MapPoint'))
+
 // UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · আমার মাল · প্রোফাইল
 const tabs = [
-  { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks', also: ['/staff/tickets', '/staff/work-orders', '/staff/new-connection'] },
+  { path: '/staff/home', icon: <ScheduleOutlined />, label: 'staff.tasks', also: ['/staff/tickets', '/staff/work-orders', '/staff/new-connection', '/staff/map-point'] },
   { path: '/staff/collection', icon: <DollarOutlined />, label: 'staff.collection' },
   { path: '/staff/search', icon: <SearchOutlined />, label: 'staff.search', also: ['/staff/customers'] },
   { path: '/staff/stock', icon: <InboxOutlined />, label: 'inv.staffTab' },
@@ -75,6 +78,7 @@ export default function StaffApp() {
           <Route path="tickets/:id" element={<TicketView />} />
           <Route path="work-orders/:id" element={<WorkOrderView />} />
           <Route path="new-connection" element={<NewConnection />} />
+          <Route path="map-point" element={<Suspense fallback={null}><MapPoint /></Suspense>} />
           <Route path="collection" element={<Collection />} />
           <Route path="search" element={<Search />} />
           <Route path="stock" element={<MyStock />} />
