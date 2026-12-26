@@ -27,9 +27,9 @@ final class ExecutiveReport
         // দিনভিত্তিক গুনে PHP তে মাসে জোড়া (MySQL ও sqlite এ একই)
         $daily = fn ($query, string $day, string $value) => $this->byMonth($query->selectRaw("{$day} AS day, {$value} AS v")->groupByRaw($day)->toBase()->get());
         $joined = 'COALESCE(connection_date, DATE(created_at))';
-        $new = $daily(Customer::whereRaw("{$joined} >= ?", [$start->toDateString()]), $joined, 'COUNT(*)');
+        $new = $daily(Customer::where('status', '!=', 'hotspot')->whereRaw("{$joined} >= ?", [$start->toDateString()]), $joined, 'COUNT(*)');
         $left = $daily(Customer::where('status', 'left')->where('left_at', '>=', $start->toDateString()), 'left_at', 'COUNT(*)');
-        $running = Customer::where('status', '!=', 'left')->count();
+        $running = Customer::whereNotIn('status', Customer::NOT_MONTHLY)->count();
         $billed = $paid = [];
         if ($money) {
             $period = 'COALESCE(period_start, DATE(created_at))';

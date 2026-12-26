@@ -9,6 +9,7 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Models\Zone;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Network\Http\Controllers\RouterController;
 use App\Modules\Network\Models\HotspotVoucher;
@@ -491,7 +492,7 @@ class NetworkTest extends TestCase
         $hour = $this->package('WiFi ১ দিন', 'hotspot', ['validity' => 1, 'validity_unit' => 'day', 'price' => 15, 'is_public' => true]);
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/v1/public/hotspot')->assertOk()->assertJsonPath('data.enabled', false);
-        $body = ['package_id' => $hour->id, 'mobile' => '+8801711-222333', 'gateway' => 'test', 'login' => 'http://10.5.50.1:80/login'];
+        $body = ['package_id' => $hour->id, 'name' => 'রহিম', 'mobile' => '+8801711-222333', 'gateway' => 'test', 'login' => 'http://10.5.50.1:80/login'];
         $this->postJson('/api/v1/public/hotspot/buy', $body)->assertStatus(409);
         Setting::put('network', 'voucher_online', true);
         Setting::put('network', 'voucher_router_id', $router->id);
@@ -506,6 +507,12 @@ class NetworkTest extends TestCase
         $this->assertSame('sold', $voucher->status);
         $this->getJson("/api/v1/public/pay/status/{$ref}")->assertOk()->assertJson(['data' => ['status' => 'success', 'purpose' => 'hotspot', 'voucher' => ['code' => $voucher->code, 'ready' => true, 'login' => 'http://10.5.50.1:80/login']]]);
         $this->assertNotNull($this->fake->find(self::HOST, '/ip/hotspot/user', 'name', $voucher->code));
+
+        // সাথে সাথে কাস্টমার আইডি ও পোর্টাল: পেজে ও SMS এ আইডি, পাসওয়ার্ড (মোবাইল), কোড
+        $customer = Customer::sole();
+        $this->assertSame(['hotspot', 'রহিম', '01711222333', $router->branch_id], [$customer->status, $customer->name, $customer->mobile, $customer->branch_id]);
+        $this->getJson("/api/v1/public/pay/status/{$ref}")->assertJsonPath('data.account', ['new' => true, 'code' => $customer->code, 'password' => '01711222333', 'sms' => false]);
+        $this->assertStringContainsString("আইডি {$customer->code}, পাসওয়ার্ড 01711222333", NotificationLog::sole()->body);
         $this->assertStringContainsString($voucher->code, NotificationLog::where('to', '8801711222333')->orWhere('to', '01711222333')->sole()->body);
         $this->assertSame(1, JournalEntry::where('source', 'like', 'hv:%')->count());
 
@@ -514,9 +521,35 @@ class NetworkTest extends TestCase
         foreach (['http://evil.example/login', 'http://8.8.8.8/login', 'http://10.5.50.1@evil.example/login', 'javascript:alert(1)', 'http://10.5.50.1/other', null] as $bad) {
             $ref = $this->postJson('/api/v1/public/hotspot/buy', ['login' => $bad] + $body)->assertOk()->json('data.ref');
             $this->get("/api/v1/pay/callback/test/{$ref}?status=success")->assertRedirect();
-            $this->getJson("/api/v1/public/pay/status/{$ref}")->assertOk()->assertJsonPath('data.voucher.login', null);
+            // আগের আইডিতেই যোগ হয়, আর সেই আইডি পেজে দেখায় না
+            $this->getJson("/api/v1/public/pay/status/{$ref}")->assertOk()->assertJsonPath('data.voucher.login', null)->assertJsonPath('data.account', ['new' => false, 'code' => null, 'password' => null, 'sms' => false]);
         }
         $this->assertSame(1, NotificationLog::count());
+        $this->assertSame(1, Customer::count());
+        $this->postJson('/api/v1/public/hotspot/buy', ['name' => ''] + $body)->assertUnprocessable()->assertJsonValidationErrors('name');
+
+        // পোর্টালে নিজের কোড; Studio তে আলাদা ধরন, মাসিক গোনায় নেই
+        $this->actingAs($customer, 'customer');
+        $this->getJson('/api/v1/customer/home')->assertOk()->assertJsonPath('data.customer.status', 'hotspot')->assertJsonPath('data.wifi_codes', 7);
+        $this->getJson('/api/v1/customer/vouchers')->assertOk()->assertJsonPath('meta.total', 7)->assertJsonPath('data.6.code', $voucher->code);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/customer/vouchers')->assertUnauthorized();
+        $this->actingAs(User::factory()->create()->assignRole('admin'), 'web');
+        $this->getJson(self::API.'/customers')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson(self::API.'/customers?filter[status]=hotspot')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson(self::API.'/customers?filter[search]=01711222333')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson(self::API."/customers/{$customer->id}/vouchers")->assertOk()->assertJsonPath('meta.total', 7);
+        $this->getJson(self::API.'/network/voucher-sales')->assertOk()->assertJsonPath('data.0.customer.code', $customer->code);
+        $this->getJson(self::API.'/dashboard')->assertOk()->assertJsonPath('data.customers.new_this_month', 0);
+
+        // নিজে পাসওয়ার্ড বসালে মোবাইল নম্বর আর পাঠানো হয় না; মাসিক লাইন নিলে সাধারণ কাস্টমার
+        $customer->forceFill(['portal_password' => 'secret-pass-1'])->save();
+        SmsTemplate::where('key', 'hotspot_code')->update(['is_active' => true]);
+        $ref = $this->postJson('/api/v1/public/hotspot/buy', $body)->assertOk()->json('data.ref');
+        $this->get("/api/v1/pay/callback/test/{$ref}?status=success")->assertRedirect();
+        $this->assertStringContainsString('আপনার দেওয়া পাসওয়ার্ড', NotificationLog::latest('id')->first()->body);
+        app(BillingService::class)->syncCustomerStatus($customer->refresh());
+        $this->assertSame('pending', $customer->refresh()->status);
 
         // লগিন পেজ থেকে ফেরার ঠিকানা যায়, আর চালু গেটওয়ের পেজ লগিনের আগেই খোলে
         $page = RouterScripts::loginPage($router, 'http://localhost');

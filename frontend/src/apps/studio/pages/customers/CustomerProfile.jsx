@@ -24,6 +24,7 @@ import CustomerTickets from '../support/CustomerTickets'
 import CustomerWork from '../support/CustomerWork'
 import { SmsLogTable } from '../sms/SmsLogs'
 import CustomerFormModal from './CustomerFormModal'
+import CustomerVouchers from './CustomerVouchers'
 import EditCustomerDrawer from './EditCustomerDrawer'
 import { MobileVerify, SendSmsModal } from './CustomerSms'
 import FinalSettlement from './FinalSettlement'
@@ -61,7 +62,7 @@ export default function CustomerProfile() {
   const actions = [
     { key: 'portal', label: t('cust.portal'), onClick: () => setDrawer('portal') },
     ...['active', 'free', 'left']
-      .filter((s) => (s === 'active' ? ['free', 'left'].includes(customer.status) : s !== customer.status))
+      .filter((s) => (s === 'free' && customer.status === 'hotspot' ? false : s === 'active' ? ['free', 'left'].includes(customer.status) : s !== customer.status))
       .map((s) => ({ key: s, label: t(`cust.makeStatus.${s}`), danger: s === 'left', onClick: () => changeStatus(s) })),
     {
       key: 'delete',
@@ -91,6 +92,7 @@ export default function CustomerProfile() {
       label: `${t('cust.connections')} (${customer.services.length})`,
       children: <ServicesTab customer={customer} openNew={params.has('connect')} onOpened={() => setParams({ tab: 'services' }, { replace: true })} />,
     },
+    (customer.status === 'hotspot' || customer.wifi_codes > 0) && { key: 'wifi', label: `${t('hotspot.codes')} (${customer.wifi_codes ?? 0})`, children: <CustomerVouchers customerId={customer.id} /> },
     seesBills && { key: 'invoices', label: t('menu.invoices'), children: <InvoiceTable customerId={customer.id} /> },
     seesBills && { key: 'payments', label: t('bill.payments'), children: <PaymentTable customerId={customer.id} /> },
     seesBills && { key: 'ledger', label: t('bill.ledger'), children: <Ledger customerId={customer.id} /> },

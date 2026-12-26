@@ -9,6 +9,31 @@ import DateText from '@/components/DateText'
 import { money } from '@/utils/money'
 import { GatewayName } from './PayForm'
 
+// কোড কেনার সাথে তৈরি হওয়া পোর্টালের আইডি ও পাসওয়ার্ড। এই মোবাইলে আগেই আইডি থাকলে তা এখানে দেখানো হয় না, SMS এ যায়।
+function Account({ account }) {
+  const { t } = useTranslation()
+  if (!account.code) return <Alert type="info" style={{ marginTop: 12, textAlign: 'left' }} title={t(account.sms ? 'hotspot.addedToOldSms' : 'hotspot.addedToOld')} />
+  return (
+    <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(128,128,128,.3)' }}>
+      <div>{t('hotspot.yourAccount')}</div>
+      {[
+        ['portal.customerId', account.code],
+        ['login.password', account.password],
+      ].map(([label, value]) => (
+        <div key={label} style={{ fontSize: 16, marginTop: 4 }}>
+          {t(label)}:{' '}
+          <Typography.Text copyable strong style={{ fontSize: 18, fontFamily: 'monospace' }}>
+            {value}
+          </Typography.Text>
+        </div>
+      ))}
+      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+        {t(account.sms ? 'hotspot.accountHelpSms' : 'hotspot.accountHelp')}
+      </Typography.Text>
+    </div>
+  )
+}
+
 const WAIT_MS = 180_000 // এতক্ষণ ৪ সেকেন্ড পরপর দেখা; তারপর অফিসের যাচাইয়ের (প্রতি ৫ মিনিটে) উপর ছেড়ে দেওয়া
 
 // গেটওয়ে থেকে ফেরার পর ফলাফল (পোর্টাল ও Quick Pay) — ref দিয়ে লগিন ছাড়াই
@@ -77,10 +102,18 @@ export default function PayResult({ refId, actions, retryTo }) {
         {data.voucher.package} · {data.voucher.validity} {t(`pkg.units.${data.voucher.validity_unit}`)}
       </div>
       <Alert type={data.voucher.ready ? 'success' : 'info'} style={{ marginTop: 12, textAlign: 'left' }} title={t(data.voucher.ready ? 'hotspot.codeReady' : 'hotspot.codeWait')} />
+      {data.account && <Account account={data.account} />}
       {data.voucher.ready && data.voucher.login && (
         <Button type="primary" size="large" block style={{ marginTop: 12 }} href={`${data.voucher.login}#code=${data.voucher.code}`}>
           {t('hotspot.connectNow')}
         </Button>
+      )}
+      {data.account && (
+        <Link to="/login" state={{ login: data.account.code }}>
+          <Button size="large" block style={{ marginTop: 8 }}>
+            {t('hotspot.openPortal')}
+          </Button>
+        </Link>
       )}
     </div>
   )
@@ -96,7 +129,7 @@ export default function PayResult({ refId, actions, retryTo }) {
   )
 
   if (data.status === 'success') {
-    return view({ status: 'success', title: t('pay.success'), subTitle: t(data.purpose === 'hotspot' ? 'hotspot.paid' : 'pay.successHelp') }, actions(true))
+    return view({ status: 'success', title: t('pay.success'), subTitle: t(data.purpose === 'hotspot' ? 'hotspot.paid' : 'pay.successHelp') }, actions(!data.account))
   }
 
   if (data.status === 'initiated') {

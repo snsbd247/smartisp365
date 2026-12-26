@@ -48,7 +48,7 @@ final class OutageService
             'map' => [mb_substr((string) ($scope['label'] ?? 'ম্যাপ থেকে বাছা'), 0, 200), fn ($q) => $q->whereIn('id', $scope['customer_ids'] ?? [])],
         };
 
-        return [Customer::query()->where('status', '!=', 'left')->where(fn (Builder $q) => $where($q))->orderBy('id'), $label];
+        return [Customer::query()->whereNotIn('status', Customer::NOT_MONTHLY)->where(fn (Builder $q) => $where($q))->orderBy('id'), $label];
     }
 
     public function open(array $data, User $by): Outage

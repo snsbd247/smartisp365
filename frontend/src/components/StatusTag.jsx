@@ -24,6 +24,12 @@ const COLORS = {
   resolved: 'success',
   closed: 'default',
   completed: 'success',
+  // শুধু অনলাইনে WiFi কোড কেনা কাস্টমার
+  hotspot: 'cyan',
+  // ভাউচার
+  unused: 'default',
+  sold: 'processing',
+  expired: 'default',
 }
 
 export default function StatusTag({ status, label }) {

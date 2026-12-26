@@ -131,7 +131,7 @@ class MfsInbox
     private static function byMobile(string $mobile): ?Customer
     {
         $local = substr($mobile, 2);
-        $found = Customer::whereIn('mobile', [$local, $mobile, '+'.$mobile])->where('status', '!=', 'left')->limit(2)->get();
+        $found = Customer::whereIn('mobile', [$local, $mobile, '+'.$mobile])->whereNotIn('status', Customer::NOT_MONTHLY)->limit(2)->get();
 
         return $found->count() === 1 ? $found->first() : null;
     }

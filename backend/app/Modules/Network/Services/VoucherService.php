@@ -2,6 +2,8 @@
 
 namespace App\Modules\Network\Services;
 
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Services\CustomerRegistrar;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\HotspotVoucherBatch;
 use App\Modules\Network\Models\HotspotVoucherSale;
@@ -20,7 +22,7 @@ class VoucherService
 
     private const LENGTH = 8;
 
-    public function __construct(private SmsService $sms) {}
+    public function __construct(private SmsService $sms, private CustomerRegistrar $registrar) {}
 
     public function generate(array $data, ?int $userId): HotspotVoucherBatch
     {
@@ -61,22 +63,35 @@ class VoucherService
         });
     }
 
-    /** অনলাইন পেমেন্ট সফল → নতুন ভাউচার, SMS এ কোড (OnlinePaymentService::complete এর transaction এর ভেতরে) */
+    /** অনলাইন পেমেন্ট সফল → নতুন ভাউচার ও কাস্টমার আইডি, SMS এ কোড, আইডি ও পাসওয়ার্ড (OnlinePaymentService::complete এর transaction এর ভেতরে) */
     public function sellOnline(GatewayTransaction $trx): HotspotVoucher
     {
         $meta = $trx->meta['hotspot'];
         $package = Package::withTrashed()->findOrFail($meta['package_id']);
         $voucher = HotspotVoucher::create(['code' => self::codes(1)[0], 'package_id' => $package->id, 'router_id' => $meta['router_id'],
             'price' => $trx->amount, 'status' => 'unused', 'sync_status' => 'pending']);
-        $this->record([$voucher->id], ['amount' => $trx->amount, 'method' => $trx->gateway, 'buyer_mobile' => $meta['mobile'], 'gateway_transaction_id' => $trx->id,
-            'branch_id' => Router::withoutGlobalScopes()->whereKey($meta['router_id'])->value('branch_id')]);
+        $branch = Router::withoutGlobalScopes()->whereKey($meta['router_id'])->value('branch_id');
+        $customer = $this->buyer($meta, $branch);
+        $this->record([$voucher->id], ['amount' => $trx->amount, 'method' => $trx->gateway, 'buyer_name' => $meta['name'] ?? null, 'buyer_mobile' => $meta['mobile'],
+            'gateway_transaction_id' => $trx->id, 'branch_id' => $branch, 'customer_id' => $customer->id, 'new_customer' => $customer->wasRecentlyCreated]);
         RouterSync::dispatch($voucher->router_id);
         if ($template = SmsService::template('hotspot_code')) {
-            $body = SmsService::fill($template->body, ['wifi_code' => $voucher->code, 'package' => $package->name]);
-            DB::afterCommit(fn () => $this->sms->send($meta['mobile'], $body, ['template_key' => 'hotspot_code']));
+            $body = SmsService::fill($template->body, ['wifi_code' => $voucher->code, 'package' => $package->name, 'user_id' => $customer->code,
+                'password' => $customer->portal_password === null ? $meta['mobile'] : 'আপনার দেওয়া পাসওয়ার্ড']);
+            DB::afterCommit(fn () => $this->sms->send($meta['mobile'], $body, ['customer_id' => $customer->id, 'template_key' => 'hotspot_code']));
         }
 
         return $voucher;
+    }
+
+    /** এই মোবাইলের আগের আইডি (আগে Hotspot, না থাকলে মাসিক কাস্টমার), না থাকলে নতুন; পাসওয়ার্ড মোবাইল নম্বর */
+    private function buyer(array $meta, ?int $branch): Customer
+    {
+        $old = Customer::withoutGlobalScopes()->whereNull('deleted_at')->where('mobile', $meta['mobile'])->where('status', '!=', 'left')->where('portal_enabled', true)
+            ->orderByRaw("CASE WHEN status = 'hotspot' THEN 0 ELSE 1 END")->orderBy('id')->first();
+
+        return $old ?? $this->registrar->create(['name' => $meta['name'] ?? 'WiFi কাস্টমার', 'mobile' => $meta['mobile'], 'branch_id' => $branch,
+            'status' => 'hotspot', 'connection_date' => today()]);
     }
 
     public static function package(int $id): Package

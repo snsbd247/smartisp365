@@ -3,6 +3,7 @@
 namespace App\Modules\Customer\Http\Resources;
 
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Network\Models\HotspotVoucher;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -44,6 +45,7 @@ class CustomerResource extends JsonResource
                 'temp_extend_until' => $s->temp_extend_until?->isFuture() ? $s->temp_extend_until->toIso8601String() : null,
                 'temp_extend_used' => $s->temp_extend_until !== null, // বিল পরিশোধের আগে আবার দিতে billing.manage লাগে
             ]),
+            'wifi_codes' => HotspotVoucher::whereRelation('sale', 'customer_id', $this->id)->count(),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

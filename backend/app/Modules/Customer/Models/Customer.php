@@ -129,6 +129,9 @@ class Customer extends Authenticatable
      * পোর্টালে থাকা যাবে কি না (ছেড়ে যাওয়া কাস্টমার বা বন্ধ করা পোর্টাল নয়)।
      * পাসওয়ার্ড লাগে শুধু পাসওয়ার্ড দিয়ে লগিনে; মোবাইলের কোড (OTP) দিয়েও ঢোকা যায় (ধাপ ৪)।
      */
+    /** মাসিক কাস্টমারের গোনা ও রিপোর্টে যারা পড়ে না: ছেড়ে যাওয়া, আর শুধু অনলাইনে WiFi কোড কেনা (Hotspot) */
+    public const NOT_MONTHLY = ['left', 'hotspot'];
+
     public function canUsePortal(): bool
     {
         return $this->portal_enabled && $this->status !== 'left';

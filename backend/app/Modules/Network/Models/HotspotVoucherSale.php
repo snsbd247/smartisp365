@@ -4,6 +4,7 @@ namespace App\Modules\Network\Models;
 
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Traits\Auditable;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,12 +18,18 @@ class HotspotVoucherSale extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'float', 'date' => 'date'];
+        return ['amount' => 'float', 'date' => 'date', 'new_customer' => 'boolean'];
     }
 
     public function vouchers(): HasMany
     {
         return $this->hasMany(HotspotVoucher::class, 'sale_id');
+    }
+
+    /** অনলাইনে কেনা হলে; বাকি বিক্রিতে ফাঁকা */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class)->withoutGlobalScopes();
     }
 
     public function creator(): BelongsTo

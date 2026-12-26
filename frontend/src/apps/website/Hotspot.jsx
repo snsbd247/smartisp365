@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { App, Button, Card, Form, Input, Result, Skeleton, Typography } from 'antd'
 import { WifiOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
@@ -14,6 +14,7 @@ export default function Hotspot() {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [params] = useSearchParams()
+  const { state } = useLocation() // পোর্টালের "আবার কিনুন" থেকে নাম ও মোবাইল
   const router = params.get('router') || undefined
   const [form] = Form.useForm()
   const [busy, setBusy] = useState(false)
@@ -40,9 +41,12 @@ export default function Hotspot() {
   else if (!data.enabled || !data.packages.length) body = <Result status="info" title={t('hotspot.closed')} subTitle={t('hotspot.closedHelp')} />
   else {
     body = (
-      <Form form={form} layout="vertical" requiredMark={false} onFinish={submit} initialValues={{ gateway: data.gateways.length === 1 ? data.gateways[0].name : undefined }}>
+      <Form form={form} layout="vertical" requiredMark={false} onFinish={submit} initialValues={{ name: state?.name, mobile: state?.mobile, gateway: data.gateways.length === 1 ? data.gateways[0].name : undefined }}>
         <Form.Item name="package_id" label={t('hotspot.pick')} rules={[{ required: true, message: t('hotspot.pickRequired') }]}>
           <PackagePicker packages={data.packages} />
+        </Form.Item>
+        <Form.Item name="name" label={t('hotspot.name')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
+          <Input size="large" maxLength={150} autoComplete="name" />
         </Form.Item>
         <Form.Item name="mobile" label={t('net.mobile')} extra={t('hotspot.mobileHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
           <Input size="large" inputMode="tel" maxLength={16} placeholder="01XXXXXXXXX" />

@@ -51,7 +51,7 @@ export default function Customers({ recharge }) {
                 ]}
               />
             ) : (
-              <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} value={filters.status} onChange={(status) => set({ status })} options={CUSTOMER_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))} />
+              <Select allowClear style={{ width: 160 }} placeholder={t('common.status')} value={filters.status} onChange={(status) => set({ status })} options={CUSTOMER_STATUSES.filter((value) => value !== 'hotspot').map((value) => ({ value, label: t(`status.${value}`) }))} />
             )}
           </>
         }

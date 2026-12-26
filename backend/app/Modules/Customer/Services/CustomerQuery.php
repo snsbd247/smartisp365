@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /** কাস্টমার তালিকা, বকেয়া তালিকা ও Excel export এর একই ফিল্টার */
 class CustomerQuery
 {
-    public const STATUSES = ['active', 'suspended', 'pending', 'free', 'left'];
+    public const STATUSES = ['active', 'suspended', 'pending', 'free', 'left', 'hotspot'];
 
     private const SORTS = ['code', 'name', 'balance', 'created_at'];
 
@@ -41,6 +41,10 @@ class CustomerQuery
 
         foreach (['status', 'kyc_status', 'branch_id', 'zone_id', 'reseller_id'] as $column) {
             $query->when($filter[$column] ?? null, fn ($q, $value) => $q->where($column, $value));
+        }
+        // শুধু WiFi কোড কেনা কাস্টমার মাসিক তালিকায় মেশে না; স্ট্যাটাস বাছলে, খুঁজলে বা আইডি দিলে আসে
+        if (empty($filter['status']) && empty($filter['ids']) && empty($filter['due']) && trim($filter['search'] ?? '') === '') {
+            $query->where('status', '!=', 'hotspot');
         }
         $query->when($filter['area_id'] ?? null, fn ($q, $id) => $q->whereIn('area_id', fn ($a) => $a->select('id')->from('areas')->where('id', $id)->orWhere('parent_id', $id)));
         $query->when($filter['ids'] ?? null, fn ($q, $ids) => $q->whereIn('id', $ids));

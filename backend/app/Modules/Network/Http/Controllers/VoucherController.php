@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\MoneyRouter;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Support\Rules;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\HotspotVoucherBatch;
@@ -64,10 +65,11 @@ class VoucherController extends Controller
 
     public function sales(Request $request): JsonResponse
     {
-        $page = HotspotVoucherSale::with(['creator:id,name', 'vouchers.package:id,name'])->when($request->user()->branch_id, fn ($q, $b) => $q->where('branch_id', $b))->latest('id')->paginate($this->perPage($request));
+        $page = HotspotVoucherSale::with(['creator:id,name', 'customer:id,code', 'vouchers.package:id,name'])->when($request->user()->branch_id, fn ($q, $b) => $q->where('branch_id', $b))->latest('id')->paginate($this->perPage($request));
 
         return $this->ok($page->getCollection()->map(fn (HotspotVoucherSale $s) => $s->only(['id', 'sale_no', 'quantity', 'amount', 'method', 'buyer_name', 'buyer_mobile', 'note']) + [
             'date' => $s->date->toDateString(), 'creator' => $s->creator?->name, 'online' => $s->gateway_transaction_id !== null, 'package' => $s->vouchers->first()?->package->name,
+            'customer' => $s->customer?->only(['id', 'code']),
         ]), '', ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()]);
     }
 
@@ -147,18 +149,42 @@ class VoucherController extends Controller
     {
         $request->merge(['mobile' => Rules::mobile($request->input('mobile'))]);
         $data = $request->validate([
-            'package_id' => ['required', 'integer'], 'mobile' => ['required', Rules::MOBILE], 'gateway' => ['required', 'string', 'max:20'], 'base' => ['nullable', 'string', 'max:255'], 'login' => ['nullable', 'string', 'max:200'],
-        ], ['mobile.required' => 'মোবাইল নম্বর দিন', 'mobile.regex' => 'সঠিক মোবাইল নম্বর দিন', 'gateway.required' => 'কীভাবে দেবেন বাছুন']);
+            'package_id' => ['required', 'integer'], 'name' => ['required', 'string', 'max:150'], 'mobile' => ['required', Rules::MOBILE], 'gateway' => ['required', 'string', 'max:20'], 'base' => ['nullable', 'string', 'max:255'], 'login' => ['nullable', 'string', 'max:200'],
+        ], ['name.required' => 'আপনার নাম দিন', 'mobile.required' => 'মোবাইল নম্বর দিন', 'mobile.regex' => 'সঠিক মোবাইল নম্বর দিন', 'gateway.required' => 'কীভাবে দেবেন বাছুন']);
         $router = $this->shopRouter($request);
         if (! NetworkSettings::get('voucher_online') || ! $router) {
             return $this->fail('অনলাইনে ভাউচার বিক্রি এখন বন্ধ', 409);
         }
         $package = VoucherService::package($data['package_id']);
         abort_unless($package->is_public && $package->price > 0, 404);
-        [$trx, $url] = $payments->startVoucher(['package_id' => $package->id, 'package' => $package->name, 'router_id' => $router->id, 'mobile' => $data['mobile'], 'login' => self::loginUrl($data['login'] ?? null)],
+        [$trx, $url] = $payments->startVoucher(['package_id' => $package->id, 'package' => $package->name, 'router_id' => $router->id, 'name' => trim($data['name']), 'mobile' => $data['mobile'], 'login' => self::loginUrl($data['login'] ?? null)],
             $package->price, $data['gateway'], OnlinePaymentService::safeBase($data['base'] ?? null, $request), $request->ip());
 
         return $this->ok(['url' => $url, 'ref' => $trx->ref]);
+    }
+
+    /** Studio: কাস্টমারের কেনা কোড */
+    public function ofCustomer(Request $request, Customer $customer): JsonResponse
+    {
+        return $this->bought($request, $customer->id);
+    }
+
+    /** পোর্টাল → আমার WiFi কোড */
+    public function mine(Request $request): JsonResponse
+    {
+        return $this->bought($request, $request->user()->id);
+    }
+
+    private function bought(Request $request, int $customerId): JsonResponse
+    {
+        $page = HotspotVoucher::with(['package', 'sale:id,date'])->whereRelation('sale', 'customer_id', $customerId)->latest('id')->paginate($this->perPage($request));
+
+        return $this->ok($page->getCollection()->map(fn (HotspotVoucher $v) => [
+            'id' => $v->id, 'code' => $v->code, 'price' => $v->price, 'router_id' => $v->router_id, 'package' => $v->package?->name,
+            'validity' => $v->package?->validity, 'validity_unit' => $v->package?->validity_unit,
+            'status' => $v->status === 'active' && $v->expires_at?->isPast() ? 'expired' : $v->status, 'bought_at' => $v->created_at?->toIso8601String(),
+            'activated_at' => $v->activated_at?->toIso8601String(), 'expires_at' => $v->expires_at?->toIso8601String(),
+        ]), '', ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()]);
     }
 
     /** লগিন পেজের লিংকে রাউটার থাকে (?router=), না হলে সেটিংসের টা */

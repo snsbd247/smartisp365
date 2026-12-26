@@ -1,5 +1,6 @@
 export const CONNECTION_TYPES = ['pppoe', 'hotspot', 'dhcp', 'static']
-export const CUSTOMER_STATUSES = ['active', 'suspended', 'pending', 'free', 'left']
+// hotspot = শুধু অনলাইনে WiFi কোড কেনে; মাসিক কাস্টমারের গোনায় আসে না
+export const CUSTOMER_STATUSES = ['active', 'suspended', 'pending', 'free', 'left', 'hotspot']
 export const KYC_STATUSES = ['pending', 'verified', 'rejected']
 export const DOCUMENT_TYPES = ['nid_front', 'nid_back', 'photo', 'agreement', 'other']
 export const PAYMENT_METHODS = ['cash', 'bkash', 'nagad', 'bank']

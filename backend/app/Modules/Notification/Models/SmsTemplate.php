@@ -23,7 +23,7 @@ class SmsTemplate extends Model
         'visit_scheduled' => ['name', 'date', 'staff', 'work', 'company', 'hotline'],
         'bill_link' => ['name', 'code', 'invoice', 'amount', 'due', 'link', 'company', 'hotline'], // তালিকা থেকে নিজে পাঠালে (BillLink)
         'receipt_link' => ['name', 'code', 'receipt', 'amount', 'due', 'link', 'company', 'hotline'],
-        'hotspot_code' => ['wifi_code', 'package', 'company', 'hotline'],
+        'hotspot_code' => ['wifi_code', 'package', 'user_id', 'password', 'company', 'hotline'],
         'otp' => ['otp', 'company'],
     ];
 

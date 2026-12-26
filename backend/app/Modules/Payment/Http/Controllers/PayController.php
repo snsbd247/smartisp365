@@ -7,6 +7,9 @@ use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Support\CustomerLogin;
 use App\Modules\Network\Models\HotspotVoucher;
+use App\Modules\Network\Models\HotspotVoucherSale;
+use App\Modules\Notification\Services\SmsService;
+use App\Modules\Notification\Services\SmsSettings;
 use App\Modules\Payment\Models\GatewayTransaction;
 use App\Modules\Payment\Services\GatewaySettings;
 use App\Modules\Payment\Services\OnlinePaymentService;
@@ -116,6 +119,7 @@ class PayController extends Controller
             'due' => $trx->status === 'success' && $trx->customer ? max(0.0, (float) $trx->customer->balance) : null,
             'purpose' => $trx->purpose,
             'voucher' => $trx->purpose === 'hotspot' && $trx->status === 'success' ? self::voucher($trx) : null,
+            'account' => $trx->purpose === 'hotspot' && $trx->status === 'success' ? self::account($trx) : null,
             'error' => in_array($trx->status, ['failed', 'cancelled', 'expired'], true) ? $trx->error : null,
         ]);
     }
@@ -127,6 +131,22 @@ class PayController extends Controller
 
         return $voucher ? ['code' => $voucher->code, 'package' => $voucher->package->name, 'validity' => $voucher->package->validity, 'validity_unit' => $voucher->package->validity_unit,
             'ready' => $voucher->sync_status === 'synced', 'login' => $trx->meta['hotspot']['login'] ?? null] : null;
+    }
+
+    /**
+     * WiFi কোড কেনার পর পোর্টালের আইডি। এই কেনাতেই তৈরি হলে তবেই আইডি ও পাসওয়ার্ড দেখানো হয়;
+     * আগের আইডিতে যোগ হলে শুধু SMS এ যায়, যাতে অন্যের নম্বর লিখে তার আইডি জানা না যায়।
+     */
+    private static function account(GatewayTransaction $trx): ?array
+    {
+        $sale = HotspotVoucherSale::with('customer')->where('gateway_transaction_id', $trx->id)->first();
+        if (! $sale?->customer) {
+            return null;
+        }
+        $show = $sale->new_customer && $sale->customer->portal_password === null;
+
+        return ['new' => $sale->new_customer, 'code' => $show ? $sale->customer->code : null, 'password' => $show ? $sale->customer->mobile : null,
+            'sms' => SmsSettings::live() && SmsService::template('hotspot_code') !== null];
     }
 
     /** টেস্ট গেটওয়ের পেজ — "সফল / ব্যর্থ / বাতিল" (শুধু PAYMENT_TEST_GATEWAY=true হলে) */

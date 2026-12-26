@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, Button, Col, Form, Input, InputNumber, Row, Select, Space, Tabs, Tag, Typography } from 'antd'
 import { PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -112,11 +113,18 @@ export default function Vouchers() {
       <PageHeader
         title={t('menu.vouchers')}
         extra={
-          manage && (
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen({ type: 'new' })}>
-              {t('net.newVouchers')}
-            </Button>
-          )
+          <Space wrap>
+            {can('customers.view') && (
+              <Link to="/studio/customers?status=hotspot">
+                <Button>{t('hotspot.customers')}</Button>
+              </Link>
+            )}
+            {manage && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen({ type: 'new' })}>
+                {t('net.newVouchers')}
+              </Button>
+            )}
+          </Space>
         }
       />
       <Tabs
@@ -186,6 +194,17 @@ function CodeList({ batch, validity, manage }) {
   )
 }
 
+function BuyerName({ sale }) {
+  const text = [sale.buyer_name, sale.buyer_mobile].filter(Boolean).join(' · ') || '—'
+  return sale.customer ? (
+    <>
+      {text} (<Link to={`/studio/customers/${sale.customer.id}`}>{sale.customer.code}</Link>)
+    </>
+  ) : (
+    text
+  )
+}
+
 function Sales() {
   const { t } = useTranslation()
   return (
@@ -200,7 +219,7 @@ function Sales() {
         { title: t('net.quantity'), dataIndex: 'quantity', align: 'right' },
         { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: money },
         { title: t('net.method'), dataIndex: 'method', render: (v, s) => <Space size={4}>{t(`bill.methods.${v}`, v)}{s.online && <Tag color="blue">{t('net.onlineSale')}</Tag>}</Space> },
-        { title: t('net.buyer'), key: 'buyer', render: (_, s) => [s.buyer_name, s.buyer_mobile].filter(Boolean).join(' · ') || '—' },
+        { title: t('net.buyer'), key: 'buyer', render: (_, s) => <BuyerName sale={s} /> },
         { title: t('net.soldBy'), dataIndex: 'creator', render: (v) => v || '—' },
       ]}
     />

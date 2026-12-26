@@ -14,6 +14,9 @@ Route::middleware('throttle:public')->group(function () {
     Route::post('public/hotspot/buy', [VoucherController::class, 'buy']);
 });
 
+// পোর্টাল → আমার WiFi কোড
+Route::middleware('panel:customer')->get('customer/vouchers', [VoucherController::class, 'mine']);
+
 Route::middleware('panel:studio')->prefix('studio')->group(function () {
     Route::get('network/routers/options', [RouterController::class, 'options']); // কানেকশনের ফর্মে; শুধু নাম
 
@@ -26,6 +29,8 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('kick', [SessionController::class, 'kick']);
         Route::post('resync', [SessionController::class, 'resync']);
     });
+
+    Route::get('customers/{customer}/vouchers', [VoucherController::class, 'ofCustomer'])->whereNumber('customer')->middleware('can:customers.view');
 
     Route::prefix('network')->group(function () {
         Route::middleware('can:network.view')->group(function () {

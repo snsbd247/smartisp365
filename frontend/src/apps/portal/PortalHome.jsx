@@ -22,6 +22,7 @@ import StatusTag from '@/components/StatusTag'
 import { formatBytes } from '@/utils/formatBytes'
 import { money, speed } from '@/utils/money'
 import { DOWN, UP } from '@/utils/network'
+import WifiCodes from './WifiCodes'
 
 const MEDIA_ICONS = { movie: <PlayCircleOutlined />, ftp: <CloudServerOutlined />, live_tv: <DesktopOutlined />, other: <LinkOutlined /> }
 
@@ -129,6 +130,7 @@ export default function PortalHome() {
   if (!data) return <Skeleton active />
 
   const { customer, balance, services, company } = data
+  const hotspot = customer.status === 'hotspot' // মাসিক লাইন নেই, শুধু WiFi কোড কেনে
   const hotline = company.hotline || company.phone
 
   return (
@@ -157,7 +159,9 @@ export default function PortalHome() {
         {t('portal.greeting', { name: customer.name })}
       </Typography.Title>
 
-      <Card style={{ marginBottom: 12 }}>
+      {(hotspot || data.wifi_codes > 0) && <WifiCodes customer={customer} />}
+
+      {!hotspot && (<Card style={{ marginBottom: 12 }}>
         <Row gutter={[16, 16]} align="middle">
           <Col span={14}>
             <Statistic
@@ -185,31 +189,31 @@ export default function PortalHome() {
             {t('portal.payOffline')}
           </Typography.Paragraph>
         )}
-      </Card>
+      </Card>)}
 
       {services.map((s) => (
         <ServiceCard key={s.id} service={s} />
       ))}
 
       <Row gutter={12} style={{ marginBottom: 12 }}>
-        <Col span={12}>
+        {!hotspot && <Col span={12}>
           <Button block size="large" icon={<FileTextOutlined />} onClick={() => navigate('/account/bills')}>
             {t('portal.bills')}
             {data.open_invoices > 0 && ` (${data.open_invoices})`}
           </Button>
-        </Col>
-        <Col span={12}>
+        </Col>}
+        <Col span={hotspot ? 24 : 12}>
           <Button block size="large" icon={<CustomerServiceOutlined />} onClick={() => navigate('/account/support')}>
             {t('portal.support')}
             {data.open_tickets > 0 && ` (${data.open_tickets})`}
           </Button>
         </Col>
-        <Col span={24} style={{ marginTop: 12 }}>
+        {!hotspot && <Col span={24} style={{ marginTop: 12 }}>
           <Button block size="large" icon={<SwapOutlined />} onClick={() => navigate('/account/requests')}>
             {t('sreq.homeButton')}
             {data.open_requests > 0 && ` (${data.open_requests})`}
           </Button>
-        </Col>
+        </Col>}
       </Row>
 
       <NoticeBoard notices={data.notices} style={{ marginBottom: 12 }} />

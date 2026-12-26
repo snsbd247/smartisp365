@@ -61,7 +61,7 @@ final class GisView
             'cables' => FiberCable::with(['from', 'to'])->orderBy('name')->get()->map(fn (FiberCable $c) => $c->only(['id', 'name', 'status', 'core_count', 'from_node_id', 'to_node_id'])
                 + ['line' => $c->line(), 'meters' => $c->meters(), 'used' => $used[$c->id] ?? 0] + $count($loads['cables'][$c->id] ?? [])),
             'customers' => $customers ? $this->pins($services, $states, $graph->services()) : [],
-            'no_location' => $customers ? Customer::where('status', '!=', 'left')->whereNull('lat')->count() : 0,
+            'no_location' => $customers ? Customer::whereNotIn('status', Customer::NOT_MONTHLY)->whereNull('lat')->count() : 0,
             'settings' => GisSettings::all(),
         ];
     }

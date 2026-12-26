@@ -40,7 +40,7 @@ final class ReportService
     ];
 
     /** Excel এ বাংলা লেবেল (স্ক্রিনে frontend নিজের ভাষায় দেখায়) */
-    public const STATUS_LABELS = ['active' => 'সক্রিয়', 'suspended' => 'স্থগিত', 'pending' => 'অপেক্ষমাণ', 'left' => 'বন্ধ',
+    public const STATUS_LABELS = ['active' => 'সক্রিয়', 'suspended' => 'স্থগিত', 'pending' => 'অপেক্ষমাণ', 'left' => 'বন্ধ', 'hotspot' => 'Hotspot',
         'free' => 'ফ্রি', 'disabled' => 'বন্ধ', 'inactive' => 'নিষ্ক্রিয়',
         'open' => 'খোলা', 'in_progress' => 'কাজ চলছে', 'resolved' => 'সমাধান হয়েছে', 'closed' => 'বন্ধ'];
 
@@ -173,7 +173,7 @@ final class ReportService
     private function areas(array $p): array
     {
         [$from, $to] = $this->period($p);
-        $customers = Customer::where($this->customerFilter($p))->with(['zone:id,name', 'area:id,name,zone_id'])
+        $customers = Customer::where($this->customerFilter($p))->where('status', '!=', 'hotspot')->with(['zone:id,name', 'area:id,name,zone_id'])
             ->get(['id', 'zone_id', 'area_id', 'status', 'balance']);
         $billed = $this->billedByCustomer($p, $from, $to);
         $paid = $this->paidByCustomer($p, $from, $to);
@@ -305,7 +305,7 @@ final class ReportService
         $dateKey = $left ? 'left_at' : 'connection_date';
         $start = $from->toDateString();
         $end = $to->copy()->addDay()->toDateString(); // শেষ দিনসহ
-        $newQuery = fn () => Customer::where($this->customerFilter($p))
+        $newQuery = fn () => Customer::where($this->customerFilter($p))->where('status', '!=', 'hotspot')
             ->whereRaw('COALESCE(connection_date, DATE(created_at)) >= ? AND COALESCE(connection_date, DATE(created_at)) < ?', [$start, $end]);
         $leftQuery = fn () => Customer::where($this->customerFilter($p))->where('status', 'left')->where('left_at', '>=', $start)->where('left_at', '<', $end);
         $newCount = $newQuery()->count();

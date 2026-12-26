@@ -58,7 +58,7 @@ class DailySummary
             '',
             '💰 আজ কালেকশন: ৳'.CustomerNotifier::money((clone $payments)->sum('amount')).' ('.(clone $payments)->count().'টি)'.($methods ? "\n   {$methods}" : ''),
             '📅 এই মাসে: ৳'.CustomerNotifier::money($month),
-            '👤 নতুন কাস্টমার: '.Customer::where('created_at', '>=', $today)->count().' · ছেড়ে গেছে: '.Customer::where('left_at', '>=', $today->toDateString())->count(),
+            '👤 নতুন কাস্টমার: '.Customer::where('created_at', '>=', $today)->where('status', '!=', 'hotspot')->count().' · ছেড়ে গেছে: '.Customer::where('left_at', '>=', $today->toDateString())->count(),
             '🔴 বকেয়া: ৳'.CustomerNotifier::money(Customer::where('balance', '>', 0)->sum('balance')).' ('.Customer::where('balance', '>', 0)->count().' জন)'
                 .' · বন্ধ: '.Customer::where('status', 'suspended')->count().' জন',
             '🎫 খোলা টিকেট: '.Ticket::whereIn('status', Ticket::ACTIVE)->count().' (সময় পার '.Ticket::whereIn('status', Ticket::ACTIVE)->whereNotNull('sla_breached_at')->count().')'

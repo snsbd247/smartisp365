@@ -9,6 +9,7 @@ use App\Modules\Btrc\Services\ArchiveService;
 use App\Modules\Btrc\Services\LookupService;
 use App\Modules\Btrc\Services\SourceService;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Services\CustomerRegistrar;
 use App\Modules\Demo\Services\DemoWorld;
 use App\Modules\Gis\Models\FiberCable;
 use App\Modules\Gis\Models\FiberCore;
@@ -31,7 +32,7 @@ final class Network
 {
     private const BOX = 8;
 
-    public function __construct(private DemoWorld $w, private VoucherService $vouchers, private FiberService $fiber, private SourceService $sources, private ArchiveService $archives, private LookupService $lookups) {}
+    public function __construct(private DemoWorld $w, private VoucherService $vouchers, private FiberService $fiber, private SourceService $sources, private ArchiveService $archives, private LookupService $lookups, private CustomerRegistrar $registrar) {}
 
     public function build(): void
     {
@@ -59,6 +60,9 @@ final class Network
                 continue;
             }
             $sale = $this->vouchers->sell(['batch_id' => $batch->id, 'quantity' => mt_rand(1, 3), 'method' => 'cash', 'money_account_id' => $this->w->money('cash')->id, 'buyer_name' => $this->w->pick([null, 'দোকান: মায়ের দোয়া', 'পথচারী'])], $this->w->users['support']->id);
+            if ($key === 'hot1' && $this->w->chance(45)) { // ওয়েবসাইট থেকে কেনা: কাস্টমার আইডিসহ
+                $sale->update($this->buyer());
+            }
             foreach (HotspotVoucher::where('sale_id', $sale->id)->get() as $v) {
                 if (! $this->w->chance(85)) {
                     continue;
@@ -68,6 +72,17 @@ final class Network
                 $on->lte($this->w->now) && $v->forceFill(['status' => $off->lt($this->w->now) ? 'expired' : 'active', 'activated_at' => $on, 'expires_at' => $off, 'mac_address' => $this->w->mac('5E:21:0A')])->saveQuietly();
             }
         }
+    }
+
+    /** @return array<string, mixed> */
+    private function buyer(): array
+    {
+        [$n, $name] = $this->w->pick([[901, 'সোহান মিয়া'], [902, 'তানিয়া আক্তার'], [903, 'রাকিব হাসান'], [904, 'মিম খাতুন']]);
+        $new = ! isset($this->w->things["hotspot.{$n}"]);
+        $customer = $this->w->things["hotspot.{$n}"] ??= $this->registrar->create(['name' => $name, 'mobile' => $this->w->mobile($n), 'branch_id' => $this->w->things['router.2']->branch_id,
+            'status' => 'hotspot', 'connection_date' => today()]);
+
+        return ['customer_id' => $customer->id, 'new_customer' => $new, 'buyer_name' => $name, 'buyer_mobile' => $customer->mobile];
     }
 
     // ── শেষ অবস্থা ────────────────────────────────────────

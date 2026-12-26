@@ -15,6 +15,7 @@ use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Services\OutageService;
 use App\Modules\Network\Http\Controllers\SessionController;
+use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Payment\Services\GatewaySettings;
 use App\Modules\Portal\Models\MediaServer;
 use App\Modules\Portal\Models\PortalNotice;
@@ -45,6 +46,7 @@ class PortalController extends Controller
             'open_invoices' => Invoice::where('customer_id', $customer->id)->whereIn('status', Invoice::OPEN)->count(),
             'open_tickets' => Ticket::where('customer_id', $customer->id)->whereIn('status', Ticket::ACTIVE)->count(),
             'open_requests' => ServiceRequest::where('customer_id', $customer->id)->whereIn('status', ServiceRequest::ACTIVE)->count(),
+            'wifi_codes' => HotspotVoucher::whereRelation('sale', 'customer_id', $customer->id)->count(),
             'marquee' => $notices->where('type', 'marquee')->map(fn ($n) => $n->title)->values(),
             'notices' => $notices->where('type', 'notice')->map(fn ($n) => [
                 'id' => $n->id, 'title' => $n->title, 'body' => $n->body, 'at' => ($n->starts_at ?? $n->created_at)?->toIso8601String(),

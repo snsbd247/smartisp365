@@ -117,10 +117,10 @@ class DashboardController extends Controller
     {
         return [
             'by_status' => Customer::selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status'),
-            'new_this_month' => Customer::where('connection_date', '>=', now()->startOfMonth()->toDateString())->where('status', '!=', 'left')->count(),
+            'new_this_month' => Customer::where('connection_date', '>=', now()->startOfMonth()->toDateString())->whereNotIn('status', Customer::NOT_MONTHLY)->count(),
             'left_this_month' => Customer::where('status', 'left')->where('left_at', '>=', now()->startOfMonth()->toDateString())->count(),
             'expiring_3_days' => CustomerService::where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(3)->endOfDay()])->count(),
-            'kyc_pending' => Customer::where('kyc_status', 'pending')->where('status', '!=', 'left')->count(),
+            'kyc_pending' => Customer::where('kyc_status', 'pending')->whereNotIn('status', Customer::NOT_MONTHLY)->count(),
         ];
     }
 
@@ -170,7 +170,7 @@ class DashboardController extends Controller
     /** এলাকাভিত্তিক অবস্থা: বেশি বকেয়া/স্থগিত আগে */
     private function areas(bool $money): array
     {
-        $rows = Customer::where('status', '!=', 'left')
+        $rows = Customer::whereNotIn('status', Customer::NOT_MONTHLY)
             ->selectRaw("area_id, COUNT(*) AS total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
                 SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended, SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END) AS due")
             ->groupBy('area_id')->get();
@@ -234,7 +234,7 @@ class DashboardController extends Controller
                 'to' => '/studio/customers?status=suspended'],
         ];
         if ($user->can('kyc.view')) {
-            $items[] = ['key' => 'kyc_pending', 'count' => Customer::where('kyc_status', 'pending')->where('status', '!=', 'left')->count(),
+            $items[] = ['key' => 'kyc_pending', 'count' => Customer::where('kyc_status', 'pending')->whereNotIn('status', Customer::NOT_MONTHLY)->count(),
                 'to' => '/studio/customers/kyc'];
         }
         if ($user->can('billing.view')) {

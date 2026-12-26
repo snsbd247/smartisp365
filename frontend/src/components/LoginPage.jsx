@@ -176,7 +176,7 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
             </Button>
           </Form>
         ) : (
-          <Form key="login" layout="vertical" onFinish={onLogin} requiredMark={false} size={size}>
+          <Form key="login" layout="vertical" onFinish={onLogin} initialValues={{ login: location.state?.login ?? undefined }} requiredMark={false} size={size}>
             <Form.Item
               name="login"
               label={t(loginLabel)}

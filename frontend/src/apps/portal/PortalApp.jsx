@@ -23,7 +23,9 @@ const tabs = [
 function Shell() {
   const { t } = useTranslation()
   const { user } = useAuth()
-  return <MobileShell tabs={tabs} subtitle={`${t('portal.customerId')}: ${user?.code}`} />
+  // শুধু WiFi কোড কেনা কাস্টমারের বিল নেই
+  const shown = user?.status === 'hotspot' ? tabs.filter((tab) => tab.path !== '/account/bills') : tabs
+  return <MobileShell tabs={shown} subtitle={`${t('portal.customerId')}: ${user?.code}`} />
 }
 
 // /account/* — কাস্টমার পোর্টাল (লগিন /login এ, PortalLogin): হোম, বিল ও পেমেন্ট, অনলাইনে পরিশোধ, অভিযোগ, প্রোফাইল
