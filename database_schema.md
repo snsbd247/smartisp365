@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-23 · ভার্সন: v1.6 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-26 · ভার্সন: v2.8 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -207,7 +207,7 @@ Index: (reseller_id, id), (reseller_id, type, created_at)
 | lat, lng | decimal(10,7) null | GPS |
 | kyc_status | varchar(20) | pending / verified / rejected |
 | mobile_verified_at | datetime null | OTP দিয়ে যাচাই (ধাপ ৪); Studio তে মোবাইল বদলালে null হয় |
-| status | varchar(20) | active / suspended / left / free / pending |
+| status | varchar(20) | active / suspended / left / free / pending / hotspot (শুধু অনলাইনে WiFi কোড কেনে; `Customer::NOT_MONTHLY`, মাসিক গোনা ও রিপোর্টে আসে না, লাইন নিলে নিজে বদলে যায়) |
 | balance | decimal(12,2) default 0, index | + = বকেয়া, − = অগ্রিম; শুধু `BillingService` বদলায় |
 | connection_date | date | |
 | left_at | date null index | কবে বন্ধ (left) হয়েছে; ফিরলে null। পুরোনোদের জন্য শেষ পরিবর্তনের দিন বসানো |
@@ -354,7 +354,7 @@ index(status, expires_at), (sync_status, router_id)
 id, package_id, router_id, quantity, prefix, price, note, created_by
 
 ### hotspot_voucher_sales ✔
-id, sale_no (HV-YYMM-0001), branch_id, quantity, amount, method, money_account_id, buyer_name, buyer_mobile, gateway_transaction_id (unique, অনলাইনে কেনা), date, note, created_by
+id, customer_id null ও new_customer bool (অনলাইনে কিনলে; এই কেনাতেই আইডি তৈরি হলে true), sale_no (HV-YYMM-0001), branch_id, quantity, amount, method, money_account_id, buyer_name, buyer_mobile, gateway_transaction_id (unique, অনলাইনে কেনা), date, note, created_by
 
 ---
 
@@ -398,7 +398,7 @@ id, branch_id, type (switch / server / ap / other), name, host, snmp_version, sn
 
 ### network_devices [SD] ✔ (ধাপ ৯)
 OLT, switch ও অন্য SNMP ডিভাইস এক টেবিলে।
-id, type (olt / switch / other), branch_id null, name, host, snmp_port, snmp_version (1 / 2c), community [ENC], write_community [ENC] null (শুধু ONU রিবুটে), profile null (OLT এর ব্র্যান্ড, `OnuProfiles`), profile_custom json null (নিজে বসানো OID), is_active, notes, status (unknown / online / offline), sys_name, sys_descr, uptime_seconds, onu_total, onu_online, fail_count, last_error, onu_error, last_seen_at, last_checked_at, ports_at, onu_at
+id, type (olt / switch / other), branch_id null, name, host, snmp_port, snmp_version (1 / 2c / 3), community [ENC], write_community [ENC] null (শুধু ONU রিবুটে), snmp_v3 [ENC] json null (user, auth, auth_key, priv, priv_key, write), profile null (OLT এর ব্র্যান্ড, `OnuProfiles`), profile_custom json null (নিজে বসানো OID), is_active, notes, status (unknown / online / offline), sys_name, sys_descr, uptime_seconds, onu_total, onu_online, fail_count, last_error, onu_error, last_seen_at, last_checked_at, last_trap_at (ডিভাইস শেষ কবে নিজে খবর পাঠিয়েছে), ports_at, onu_at
 
 ### network_ports ✔ (ধাপ ৯)
 id, network_device_id, if_index, name, alias, admin_up, oper_up, speed_mbps, watch (বন্ধ হলে অ্যালার্ট), in_octets, out_octets, in_bps, out_bps, counted_at, changed_at
@@ -479,8 +479,12 @@ number (WO000123), branch/zone/area/reseller_id, type (survey / installation / r
 ### work_order_photos ✔ (ধাপ ১১)
 work_order_id, name, path (এনক্রিপ্টেড ফাইল), mime, size, uploaded_by, created_at
 
+### service_requests ✔ (ধাপ ১৫)
+পোর্টাল থেকে কাস্টমারের অনুরোধ। number (SR000123), branch/zone/area/reseller_id, customer_id, customer_service_id, type (package / transfer), status (pending / approved / completed / rejected / cancelled), note (কাস্টমারের), from_package_id, to_package_id, old_fee, new_fee, old_address, new_address, new_zone_id, new_area_id, lat, lng, preferred_date, charge, invoice_id, work_order_id, reply (অফিসের কথা, কাস্টমার দেখে), decided_by, decided_at, closed_at, ip
+index(status, id), (customer_service_id, type, status)
+
 ### field_events ✔ (ধাপ ১১)
-subject_type (request / order), subject_id, type (created / status / assigned / scheduled / checkin / failed / surveyed / photo / note), user_id, old_value, new_value, note, created_at
+subject_type (request / order / service), subject_id, type (created / status / assigned / scheduled / checkin / failed / surveyed / photo / note), user_id, old_value, new_value, note, created_at
 
 ### outages ✔ / outage_customers ✔ (ধাপ ১১)
 branch_id, kind (fault / planned), title, message, scope_type (branch / zone / area / router / device / pon / map), scope json, scope_label, starts_at, expected_at, resolved_at, resolution, affected, created_by, resolved_by · কাস্টমারের তালিকা খোলার সময়ই `outage_customers` এ লেখা হয়
@@ -494,8 +498,8 @@ branch_id (null = সব মিলিয়ে), at, online, offline, in_bps, ou
 
 ### sms_templates ✔
 id, key null unique, name, body, is_active, timestamps
-- key থাকলে অটো SMS: `bill_created`, `payment_received`, `expiry_reminder`, `service_suspended`, `service_reactivated`, `ticket_created`, `ticket_resolved`, `otp` (migration এ আসে; টিকেটের দুটো শুরুতে বন্ধ); key null = নিজের বানানো, বাল্কে ব্যবহারের জন্য
-- লেখায় চলক: {name} {code} {due} {expiry} {package} {amount} {invoice} {receipt} {due_date} {days} {ticket} {otp} {company} {hotline}
+- key থাকলে অটো SMS: `bill_created`, `payment_received`, `expiry_reminder`, `service_suspended`, `service_reactivated`, `ticket_created`, `ticket_resolved`, `otp`, `bill_link`, `receipt_link`, `hotspot_code` (migration এ আসে; টিকেটের দুটো শুরুতে বন্ধ); key null = নিজের বানানো, বাল্কে ব্যবহারের জন্য
+- লেখায় চলক: {name} {code} {due} {expiry} {package} {amount} {invoice} {receipt} {due_date} {days} {ticket} {otp} {company} {hotline}; `hotspot_code` এ {wifi_code} {package} {user_id} {password}
 - অটো টেমপ্লেট মোছা যায় না; `otp` বন্ধ করা যায় না
 
 ### sms_batches ✔
@@ -775,3 +779,6 @@ CREATE TABLE syslog (
 | 2026-12-26 | v2.3 | migration `2026_12_28_100000`: `routers.auth/radius_secret/lan_interface`; FreeRADIUS এর ৮টা টেবিল (`nas`, `radcheck`, `radreply`, `radusergroup`, `radgroupcheck`, `radgroupreply`, `radacct`, `radpostauth`)। খসড়ার তুলনায় আলাদা `radius` ডাটাবেস নেই; settings `network.arp_lock` |
 | 2026-12-26 | v2.4 | নতুন টেবিল নেই; settings `demo.manifest` (ডেমো তথ্যের আগের ও পরের শেষ id, বদলানো সেটিংস, ছবি) |
 | 2026-12-26 | v2.5 | migration `2026_12_29_100000`: নতুন `trash_items`; `employees.photo`; SMS টেমপ্লেট `bill_link`, `receipt_link` |
+| 2026-12-26 | v2.6 | migration `2026_12_30_100000`: `network_devices.snmp_v3`, `last_trap_at`; SMS টেমপ্লেট `hotspot_code`; settings `telegram.muted_alerts` (কোন ধরনের ঘটনায় Telegram যাবে না) |
+| 2026-12-26 | v2.7 | ধাপ ১৫খ, migration `2026_12_31_100000`: নতুন `service_requests`; `field_events.subject_type` এ `service` |
+| 2026-12-26 | v2.8 | ধাপ ১৫গ, migration `2026_12_31_200000`: `hotspot_voucher_sales.customer_id`, `new_customer`; `customers.status` এ `hotspot`; `hotspot_code` টেমপ্লেটে আইডি ও পাসওয়ার্ড (লেখা না বদলানো থাকলে) |

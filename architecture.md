@@ -1,6 +1,6 @@
 # Smart ISP 365 — Architecture
 
-সর্বশেষ আপডেট: 2026-12-19
+সর্বশেষ আপডেট: 2026-12-26
 
 ---
 
@@ -125,7 +125,7 @@ http://<host>/smartisp/...
 | Database | MySQL 8, ClickHouse, Redis |
 | MikroTik | RouterOS API — নিজেদের ছোট client (`Network/Services/RouterOs/ApiClient`, plain ও SSL, v6/v7) |
 | RADIUS (ঐচ্ছিক) | FreeRADIUS 3, অ্যাপের ডাটাবেসেই `rad*` ও `nas` টেবিল; সীমিত MySQL ইউজার |
-| OLT/Switch | SNMP v1/v2c — নিজেদের ছোট client (`Olt/Services/Snmp/UdpSnmpClient`, PHP এক্সটেনশন লাগে না); পরে Telnet/SSH (`phpseclib`) |
+| OLT/Switch | SNMP v1/v2c/v3 — নিজেদের ছোট client (`Olt/Services/Snmp/UdpSnmpClient`, PHP এক্সটেনশন লাগে না); SNMP Trap শোনে `devices:traps`; পরে Telnet/SSH (`phpseclib`) |
 | লগ | নিজেদের কালেক্টর `logs:listen` (syslog, NetFlow v9/IPFIX), chrony (NTP) |
 | Payment | bKash, Nagad, SSLCommerz/aamarPay |
 | Notify | BD SMS Gateway, Email (SMTP), Telegram Bot |
@@ -178,7 +178,7 @@ backend/app/Modules/
 ├── Hrm/           # কর্মচারী, হাজিরা, ছুটি, বেতন ✔ (ধাপ ১৩): Services/AttendanceService, LeaveService, PayrollService
 ├── Cms/           # ওয়েবসাইট ✔ (ধাপ ১৪): Support/SiteSettings, SiteContent (সাইটের অংশ ও ঘরের তালিকা), Markdown (নিরাপদ HTML); Services/Seo (title, meta, JSON-LD, sitemap, robots)
 ├── Integration/   # বাইরের সফটওয়্যারের API ✔ (ধাপ ১৪): ApiClient (টোকেন), AuthenticateApiClient (`api.client`), ExtController, ApiCatalog (ডকস)
-├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদলের অনুরোধ), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
+├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদল ও লাইন সরানোর অনুরোধ, WiFi কোড), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
 └── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪)
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
@@ -342,13 +342,13 @@ frontend/src/
 | `GET studio/sms/logs` (filter: status, template_key, batch_id, customer_id, search, from, to) · `GET studio/sms/summary` (আজ ও এই মাস, অবস্থা ধরে সংখ্যা ও ভাগ; live, driver) · `GET studio/sms/batches` · `GET studio/sms/templates` | `sms.view` |
 | `POST studio/sms/preview` ও `POST studio/sms/send` {mode = customers/numbers/customer, body, filter (কাস্টমার তালিকার ফিল্টার + `due`), numbers, customer_id} · `POST studio/sms/batches/{id}/cancel` | `sms.send` |
 | `GET/PUT studio/sms-settings` · `POST studio/sms-settings/test` · `GET studio/sms-settings/balance` · `POST/PUT/DELETE studio/sms-templates` | `settings.manage` |
-| `PUT studio/telegram/summary` {daily_summary, daily_summary_time, send_now} | `health.manage` |
+| `PUT studio/telegram/summary` {daily_summary, daily_summary_time, send_now} · `PUT studio/telegram/events` {muted[]} (কোন ধরনের খবর Telegram এ যাবে না) | `health.manage` |
 | `POST studio/customers/{id}/mobile-otp` · `POST studio/customers/{id}/mobile-verify` {code} | `customers.manage` |
 | `GET/POST/PUT/DELETE studio/portal-notices` · `POST/PUT/DELETE studio/media-servers` | `portal.manage` (সার্ভার শুধু হেড অফিসের ইউজার) |
 | `GET {studio,staff,reseller}/notifications` (meta.unread) · `POST {studio,staff,reseller}/notifications/read` {id?} | নিজের |
 | `GET reseller/notices` | রিসেলার |
 | `GET customer/auth/options` → {otp} · `POST customer/auth/otp` {login} · `POST customer/auth/otp/login` {login, code} | লগিন ছাড়া (`throttle:login`) |
-| `GET customer/home` · `invoices`, `invoices/{id}` · `payments`, `payments/{id}` · `ledger` · `packages` · `POST customer/package-request` · `GET/POST customer/tickets` · `GET customer/tickets/options`, `tickets/{id}` · `POST customer/tickets/{id}/comments`, `/reopen`, `/rating` · `GET customer/ticket-files/{id}` | কাস্টমার, শুধু নিজের |
+| `GET customer/home` · `invoices`, `invoices/{id}` · `payments`, `payments/{id}` · `ledger` · `vouchers` · `GET customer/requests`, `requests/options` · `POST customer/requests/{package, transfer}`, `requests/{id}/cancel` · `POST customer/alt-mobile` · `GET/POST customer/tickets` · `GET customer/tickets/options`, `tickets/{id}` · `POST customer/tickets/{id}/comments`, `/reopen`, `/rating` · `GET customer/ticket-files/{id}` | কাস্টমার, শুধু নিজের |
 
 - **`SmsService::send($to, $body, $meta, now: false)`:** নম্বর ঠিক করে (8801XXXXXXXXX) লগ বানায় → `SendSms` job (`notifications` কিউ)। `now: true` (OTP) সাথে সাথে পাঠায়। টেস্ট মোডে (`log` ড্রাইভার) status `test`। `meta.log_body` দিলে লগে সেই লেখা থাকে (OTP ঢাকতে)
 - **গেটওয়ে:** `Services/Sms/SmsGateway` interface → `LogGateway`, `BulkSmsBdGateway`, `SmsNetBdGateway`, `CustomGateway` (সবাই `HttpGateway` থেকে)। নতুন প্রোভাইডার = নতুন ক্লাস + `SmsSettings::DRIVERS`
@@ -500,9 +500,24 @@ billing:run (প্রতি ঘণ্টার ৫ মিনিটে) ✔
 
 ### গ) Hotspot ভাউচার কেনা
 ```
-Hotspot লগিন পেজ → প্যাকেজ বাছাই → পেমেন্ট → ভাউচার জেনারেট
-   → Hotspot user তৈরি (MikroTik/RADIUS) → SMS + স্ক্রিনে কোড → অটো লগিন
+Hotspot লগিন পেজ (?router=&login=) বা ওয়েবসাইট → /hotspot: প্যাকেজ, নাম, মোবাইল → পেমেন্ট সফল
+   → VoucherService::sellOnline: ভাউচার + কাস্টমার (ওই মোবাইলের আগের আইডি, না থাকলে নতুন, status = hotspot)
+   → Hotspot user তৈরি (MikroTik/RADIUS) → ফলাফলের পেজে ও SMS এ কোড, আইডি, পাসওয়ার্ড
+   → [এখনই কানেক্ট করুন] = রাউটারের লগিন পেজ#code=... → কোড নিজে বসে লগিন
 ```
+- পেমেন্ট সফল না হলে কাস্টমার তৈরি হয় না। আগের আইডিতে যোগ হলে `pay/status` এর `account.code` ফাঁকা থাকে; আইডি শুধু SMS এ যায়
+- `login` ঠিকানা শুধু private IP এর `/login` হলে নেওয়া হয়, যাতে কোড বাইরের সাইটে না যায়
+- `hotspot` স্ট্যাটাসের কাস্টমার মাসিক গোনা, রিপোর্ট, বাল্ক SMS ও ডিফল্ট তালিকায় আসে না (`Customer::NOT_MONTHLY`, `CustomerQuery`); খুঁজলে বা স্ট্যাটাস বাছলে আসে
+
+### গ২) পোর্টালের লগিন ও অনুরোধ (ধাপ ১৫)
+- **লগিন:** আইডি = কাস্টমার আইডি (`2` লিখলেও `000002`), পাসওয়ার্ড = মোবাইল নম্বর, যতক্ষণ `portal_password` ফাঁকা; নিজে বা অফিস দিলে সেটাই চলে। মোবাইল নম্বর আইডি হিসেবে চলে শুধু SMS কোডের লগিনে
+- **PPPoE:** ইউজারনেম না দিলে কাস্টমার আইডি (দ্বিতীয় লাইন `000123-2`), পাসওয়ার্ড মোবাইল নম্বর; চালু লাইনে কিছু বদলায় না
+```
+অনুরোধ (service_requests, pending) → Studio /service-requests
+  package:  অনুমোদন → প্যাকেজ বদল → completed; নতুন দাম পরের বিল থেকে
+  transfer: অনুমোদন (চার্জ থাকলে আলাদা বিল) → ওয়ার্ক অর্ডার "shifting" → কাজ শেষ → ঠিকানা, এলাকা ও ম্যাপ বদল → completed
+```
+- API: `GET studio/service-requests`, `/{id}` (`field.view`) · `POST /{id}/{approve, reschedule, reject}` (প্যাকেজ `customers.manage`, লাইন সরানো `field.manage`)
 
 ### ঘ) BTRC লগ Lookup
 ```
@@ -641,6 +656,7 @@ radius:sync (প্রতি মিনিট): radacct → SessionCorrelator →
 
 ### ড) OLT, ONU ও switch (ধাপ ৯)
 ```
+devices:traps (ঐচ্ছিক, UDP 1162) → চেনা ডিভাইসের trap এলে সাথে সাথে ↓
 devices:poll → PollDevice জব (network কিউ) → DevicePoller (সংযোগ, পোর্ট) → OnuPoller → OnuReader (প্রোফাইল অনুযায়ী পড়ে) → OnuLinker
 নতুন ব্র্যান্ড: OnuProfiles এ এক এন্ট্রি (index এর ধরন, প্রতি তথ্যের OID, গুণ/যোগ, নম্বরের মানে); কোডের আর কোথাও বদল লাগে না
 সরাসরি (কিউ ছাড়া) শুধু ছোট পড়া: পরীক্ষা, এক ONU মাপা, পোর্টের লাইভ গতি, MAC, probe, walk, ping
