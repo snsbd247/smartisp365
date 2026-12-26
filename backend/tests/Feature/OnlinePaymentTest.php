@@ -320,6 +320,12 @@ class OnlinePaymentTest extends TestCase
             ->assertJsonPath('data.gateway_label', 'টেস্ট পেমেন্ট')->assertJsonPath('data.error', null);
         $this->getJson('/api/v1/public/pay/status/OPNOTFOUND1')->assertNotFound();
 
+        // নিজের পোর্টালে লগিন থাকলে স্লিপে পুরো নাম, অন্য কাস্টমার দেখলে ঢাকা
+        $this->asCustomer($karim);
+        $this->getJson("/api/v1/public/pay/status/{$ref}")->assertJsonPath('data.customer.name', 'করিম উদ্দিন');
+        $this->asCustomer($this->customer('রহিম', '01711111112'));
+        $this->getJson("/api/v1/public/pay/status/{$ref}")->assertJsonPath('data.customer.name', 'ক***ম উ***ন');
+
         // Studio: অনলাইন ট্রানজেকশন, সারাংশ, পেমেন্টে online চিহ্ন
         $this->asAdmin();
         $this->getJson(self::API.'/online-payments')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.status', 'success')

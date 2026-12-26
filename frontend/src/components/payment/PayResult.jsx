@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Descriptions, Result, Skeleton, Typography } from 'antd'
-import { ClockCircleOutlined, LoadingOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Descriptions, Result, Skeleton, Typography } from 'antd'
+import { ClockCircleOutlined, DownloadOutlined, LoadingOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import DateText from '@/components/DateText'
+import { useCompany } from '@/hooks/useCompany'
 import { money } from '@/utils/money'
 import { GatewayName } from './PayForm'
+import { downloadSlip } from './slipPdf'
 
 // কোড কেনার সাথে তৈরি হওয়া পোর্টালের আইডি ও পাসওয়ার্ড। এই মোবাইলে আগেই আইডি থাকলে তা এখানে দেখানো হয় না, SMS এ যায়।
 function Account({ account }) {
@@ -31,6 +33,31 @@ function Account({ account }) {
         {t(account.sms ? 'hotspot.accountHelpSms' : 'hotspot.accountHelp')}
       </Typography.Text>
     </div>
+  )
+}
+
+// সফল বিল পেমেন্টের স্লিপ (PDF) — ব্রাউজারেই তৈরি হয়
+function SlipButton({ data }) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const company = useCompany()
+  const [busy, setBusy] = useState(false)
+
+  async function download() {
+    setBusy(true)
+    try {
+      await downloadSlip({ company, data, t })
+    } catch {
+      message.error(t('pay.slipFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Button type="primary" size="large" block icon={<DownloadOutlined />} loading={busy} onClick={download} style={{ maxWidth: 440, height: 52 }}>
+      {t('pay.slip')}
+    </Button>
   )
 }
 
@@ -80,7 +107,7 @@ export default function PayResult({ refId, actions, retryTo }) {
       style={{ maxWidth: 440, margin: '0 auto' }}
       items={[
         { key: 'amount', label: t('pay.amount'), children: <b>{money(data.amount)}</b> },
-        { key: 'method', label: t('pay.method'), children: <GatewayName gateway={data.gateway} label={data.gateway_label} sandbox={data.sandbox} /> },
+        { key: 'method', label: t('bill.method'), children: <GatewayName gateway={data.gateway} label={data.gateway_label} sandbox={data.sandbox} /> },
         data.customer && { key: 'customer', label: t('portal.customerId'), children: `${data.customer.code} · ${data.customer.name}` },
         data.trx_id && { key: 'trx', label: 'TrxID', children: data.trx_id },
         data.receipt_no && { key: 'receipt', label: t('pay.receipt'), children: data.receipt_no },
@@ -129,7 +156,14 @@ export default function PayResult({ refId, actions, retryTo }) {
   )
 
   if (data.status === 'success') {
-    return view({ status: 'success', title: t('pay.success'), subTitle: t(data.purpose === 'hotspot' ? 'hotspot.paid' : 'pay.successHelp') }, actions(!data.account))
+    const bill = data.purpose !== 'hotspot'
+    return view(
+      { status: 'success', title: t('pay.success'), subTitle: t(bill ? 'pay.successHelp' : 'hotspot.paid') },
+      <>
+        {bill && <SlipButton data={data} />}
+        {actions(!bill && !data.account)}
+      </>,
+    )
   }
 
   if (data.status === 'initiated') {

@@ -94,7 +94,7 @@ class PayController extends Controller
     }
 
     /** ফলাফলের পেজ (পোর্টাল ও Quick Pay) — ref এলোমেলো, তাই লগিন ছাড়াই */
-    public function status(string $ref): JsonResponse
+    public function status(Request $request, string $ref): JsonResponse
     {
         // অফিসের কেউ লগিন থাকলেও (অন্য ব্রাঞ্চ) কাস্টমার যেন বাদ না পড়ে
         $trx = GatewayTransaction::withoutGlobalScopes()->with(['customer' => fn ($q) => $q->withoutGlobalScopes(), 'payment' => fn ($q) => $q->withoutGlobalScopes()])
@@ -102,6 +102,9 @@ class PayController extends Controller
         if (! $trx) {
             return $this->fail('পেমেন্ট পাওয়া যায়নি', 404);
         }
+
+        // নিজের পোর্টালে লগিন থাকলে পুরো নাম (স্লিপেও), না থাকলে ঢাকা
+        $self = $trx->customer_id && $request->user('customer')?->id === $trx->customer_id;
 
         return $this->ok([
             'ref' => $trx->ref,
@@ -115,7 +118,7 @@ class PayController extends Controller
             'receipt_no' => $trx->payment?->receipt_no,
             'paid_at' => $trx->completed_at?->toIso8601String(),
             'created_at' => $trx->created_at?->toIso8601String(),
-            'customer' => $trx->customer ? ['code' => $trx->customer->code, 'name' => self::mask($trx->customer->name)] : null,
+            'customer' => $trx->customer ? ['code' => $trx->customer->code, 'name' => $self ? $trx->customer->name : self::mask($trx->customer->name)] : null,
             'due' => $trx->status === 'success' && $trx->customer ? max(0.0, (float) $trx->customer->balance) : null,
             'purpose' => $trx->purpose,
             'voucher' => $trx->purpose === 'hotspot' && $trx->status === 'success' ? self::voucher($trx) : null,
