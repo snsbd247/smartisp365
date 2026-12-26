@@ -124,7 +124,7 @@ http://<host>/smartisp/...
 | Backend | Laravel 12 (PHP 8.2+), Sanctum, spatie/laravel-permission, Reverb, Horizon, laravel-excel, dompdf |
 | Database | MySQL 8, ClickHouse, Redis |
 | MikroTik | RouterOS API — নিজেদের ছোট client (`Network/Services/RouterOs/ApiClient`, plain ও SSL, v6/v7) |
-| RADIUS | FreeRADIUS 3 + MySQL (আলাদা `radius` ডাটাবেস) |
+| RADIUS (ঐচ্ছিক) | FreeRADIUS 3, অ্যাপের ডাটাবেসেই `rad*` ও `nas` টেবিল; সীমিত MySQL ইউজার |
 | OLT/Switch | SNMP v1/v2c — নিজেদের ছোট client (`Olt/Services/Snmp/UdpSnmpClient`, PHP এক্সটেনশন লাগে না); পরে Telnet/SSH (`phpseclib`) |
 | লগ | নিজেদের কালেক্টর `logs:listen` (syslog, NetFlow v9/IPFIX), chrony (NTP) |
 | Payment | bKash, Nagad, SSLCommerz/aamarPay |
@@ -149,7 +149,7 @@ smartisp365/
 ├── backend/                 # Laravel 12 API
 ├── frontend/                # React (Admin, Portal, Tech App, Hotspot, Website)
 └── deploy/
-    ├── ubuntu/              # নিজের সার্ভার: setup.sh (একবার), deploy.sh, remote.sh ✔ (আসল Ubuntu তে এখনো চালানো হয়নি)
+    ├── ubuntu/              # নিজের সার্ভার: setup.sh (একবার), radius.sh (ঐচ্ছিক), deploy.sh, remote.sh ✔ (আসল Ubuntu তে এখনো চালানো হয়নি)
     ├── windows/             # install-scheduler.ps1 (প্রতি মিনিটে schedule:run), install-log-collector.ps1 (BTRC লগ) ✔
     ├── backup/              # ব্যাকআপ চালু করা ও উদ্ধারের নির্দেশনা ✔
     └── cpanel/              # cPanel deploy গাইড
@@ -523,7 +523,7 @@ backup:run --due (প্রতি ৫ মিনিটে দেখে; এই �
 - **যা dump এ ডাটা ছাড়া যায়:** `cache`, `cache_locks`, `sessions` (চলতি ব্যাকআপের lock রিস্টোর হলে পরেরটা আটকে যেত)।
 - **রিস্টোর শুধু কমান্ড লাইনে** (`backup:restore`); ওয়েবে রাখা হয়নি। চলতি ডাটাবেসে করলে নাম টাইপ করতে হয় আর আগে একটা নিরাপত্তা কপি নেয়।
 - **Drive scope** `drive.file`: অ্যাপ শুধু নিজের বানানো ফাইল দেখতে পায়। সংযোগের তথ্য `storage/app/rclone.conf` (git এ নেই, ওয়েব থেকে বন্ধ)।
-- RADIUS ডাটাবেস ফেজ ৩ এ তৈরি হলে dump এ যোগ করতে হবে।
+- RADIUS এর টেবিল অ্যাপের ডাটাবেসেই, তাই ব্যাকআপে নিজেই থাকে।
 - **API** (`/api/v1/studio/backups`): `GET /`, `GET status` (`backup.view`); `POST /`, `GET {id}/download` (`backup.manage`); `POST key`, `POST key/reveal` (সুপার এডমিন + পাসওয়ার্ড)।
 
 ### চ) সার্ভার হেলথ ও অ্যালার্ট
@@ -617,6 +617,19 @@ Firewall rule নিজে থেকে বসে না; স্ক্রিপ�
 টেস্ট: FakeRouter (মেমোরিতে), router-simulator.php (TCP: `php tests/Support/router-simulator.php 18728 data.json`)
 ```
 
+**FreeRADIUS (ফেজ ৩ এর বাকি; ঐচ্ছিক)**
+```
+routers.auth = local | radius (শুধু PPPoE ও Hotspot; DHCP/Static সব সময় API দিয়ে)
+SyncRouter → MikrotikDriver::radius() → RadiusStore (radcheck, radreply) → রাউটারের একই নামের ইউজার মোছা
+  আগে দেখা হয়: রাউটারে RADIUS চালু কি না, আর মোছার আগে সার্ভার সাড়া দেয় কি না (RadiusServer, Status-Server); না হলে failed, লাইন যেমন ছিল থাকে
+বন্ধ = Auth-Type Reject + লাইন কাটা; "বিল বকেয়া" = sisp-unpaid তালিকা + 512k; গতি বদল = লাইন কেটে আবার কানেক্ট
+radius:sync (প্রতি মিনিট): radacct → SessionCorrelator → network_sessions; সার্ভার বন্ধ হলে অ্যালার্ট radius:down; ৩০ দিনের পুরোনো সারি মোছা
+রাউটার যোগ/বদল → `nas` → radius.sh এর cron FreeRADIUS restart করে (nas শুধু চালুর সময় পড়া হয়)
+```
+- **পাসওয়ার্ড:** PPPoE NT hash এ (তাই CHAP চলে না, MS-CHAP/PAP চলে); Hotspot ও ভাউচার খোলা, কারণ Hotspot CHAP এ আসল পাসওয়ার্ড লাগে; `nas.secret` ও খোলা (FreeRADIUS নিজে পড়ে)। এই টেবিল শুধু অ্যাপ ও `smartisp_radius` ইউজার পড়তে পারে। লগিনের চেষ্টার পাসওয়ার্ড রাখা হয় না
+- **.env:** `RADIUS_STATUS_SECRET` (radius.sh বসায়)। না থাকলে Studio তে RADIUS বাছা যায় না
+- **IP–MAC binding (`network.arp_lock`):** Static কানেকশনের IP ও MAC `/ip/arp` এ স্থির সারি। এমন সারি ডিভাইস বন্ধ থাকলেও "complete" দেখায়, তাই এগুলোর অনলাইন ঠিক হয় queue এর কাউন্টার শেষ কয়েক মিনিটে (কমপক্ষে ৫) বেড়েছে কি না দেখে
+
 ### ড) OLT, ONU ও switch (ধাপ ৯)
 ```
 devices:poll → PollDevice জব (network কিউ) → DevicePoller (সংযোগ, পোর্ট) → OnuPoller → OnuReader (প্রোফাইল অনুযায়ী পড়ে) → OnuLinker
@@ -696,6 +709,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | বাদ পড়া জার্নাল তোলা (`accounts:sync`) ✔ | প্রতি ১০ মিনিট |
 | ডেডিকেটেড ও মাসিক ভেন্ডর বিল (`accounts:monthly`) ✔ | দৈনিক 01:30 (মাসের বিল একবারই হয়) |
 | রাউটার: অনলাইন তালিকা, স্বাস্থ্য, ব্যবহার, ভাউচারের মেয়াদ (`network:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ২ ও ৫ মিনিট পরপর পড়ে |
+| RADIUS এর হিসাব থেকে সেশন, সার্ভার চালু কি না (`radius:sync`) ✔ | প্রতি মিনিট |
 | রাউটারের queue worker (`network`) ✔ | প্রতি মিনিট |
 | OLT ও switch: সংযোগ, পোর্ট, ONU ও সিগন্যাল (`devices:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ৫ ও ১৫ মিনিট পরপর পড়ে |
 | পুরোনো সিগন্যাল ও সরানো ONU মোছা (`devices:prune`) ✔ | দৈনিক 02:40 |

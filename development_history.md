@@ -15,6 +15,19 @@
 
 ---
 
+## 2026-12-26 — FreeRADIUS ও IP–MAC binding (ফেজ ৩ এর বাকি)
+- **ফেজ:** ৩
+- **কী করা হয়েছে:** প্রতি রাউটারে লগিন রাউটারে না RADIUS এ তা বাছা; ইউজার, গতি, বন্ধ/চালু, ভাউচার ও MAC লক RADIUS এ লেখা; accounting থেকে ঠিক সেকেন্ডে সেশন; সার্ভার বন্ধের অ্যালার্ট; শেষ ব্যর্থ লগিন প্রোফাইলে; Static কানেকশনে IP–MAC বাঁধা; Ubuntu তে FreeRADIUS বসানোর স্ক্রিপ্ট
+- **পরিবর্তিত ফাইল:** নতুন `Network/Services/RadiusStore.php`, `RadiusServer.php`, `Network/Console/RadiusSync.php`, `deploy/ubuntu/radius.sh`, `tests/Feature/RadiusTest.php`; বদলেছে `MikrotikDriver`, `RouterSync`, `RouterPoller`, `RouterScripts`, `RouterAudit`, `Router`, `RouterController`, `SessionController`, `Routers.jsx`, `ServiceNetwork.jsx`
+- **ডাটাবেস:** migration `2026_12_28_100000` লোকাল আসল ডাটাবেসে চালানো
+- **টেস্ট:** ২৩৬টা ফিচার টেস্ট পাস (`RadiusTest` ৭টা, Status-Server প্যাকেট RFC 5997 এর নমুনার সাথে মেলানো); lint, pint পরিষ্কার; ব্রাউজারে রাউটারের ফর্ম, স্ক্রিপ্ট ও সেটিংস
+- **পরবর্তী কাজ:** সব মডিউলে ডেমো তথ্য (`demo:seed` / `demo:clear`), তারপর একবারে লাইভ সার্ভারে। ফেজ ৬ এর বাকি (ONU authorize, VLAN, SNMP Trap/v3) মালিকের OLT মডেল পেলে
+- **সমস্যা/নোট:**
+  - আসল FreeRADIUS বা রাউটারে চালানো হয়নি; `radius.sh` এর শুধু লেখার ভুল দেখা হয়েছে (`bash -n`)। queries.conf ও টেবিল FreeRADIUS 3.2.5 এর মূল ফাইলের সাথে মেলানো
+  - ধাপ ১০ এর সময়ের "সব ফিচার টেস্ট" এর তালিকায় `BtrcTest` ছিল না (আলাদা চালানো হয়েছিল); এখন একসাথে চলে ও পাস
+
+---
+
 ## 2026-12-26 — ধাপ ১০: BTRC লগ (ফেজ ৪) ও Ubuntu সার্ভারের স্ক্রিপ্ট
 - **ফেজ:** ৪
 - **কী করা হয়েছে:** syslog ও NAT লগ (NetFlow v9/IPFIX) নেওয়ার কালেক্টর; Public IP + পোর্ট + সময় থেকে কাস্টমার; কাস্টমার ধরে লগ; নির্দিষ্ট পোর্টের NAT ও স্ক্রিপ্ট; দৈনিক আর্কাইভ ও SHA-256 চেইন; মাসিক রিপোর্ট; 2FA কোড ও মোছা যায় না এমন সার্চ অডিট; অ্যালার্ট; Windows ও Ubuntu এর স্ক্রিপ্ট

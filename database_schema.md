@@ -6,7 +6,7 @@
 
 ## ০. কনভেনশন
 
-- ডাটাবেস: `smartisp` (অ্যাপ, MySQL 8, utf8mb4), `radius` (FreeRADIUS, MySQL), `smartisp_logs` (ClickHouse)
+- ডাটাবেস: `smartisp` (অ্যাপ ও FreeRADIUS এর টেবিল, MySQL 8, utf8mb4), `smartisp_logs` (ClickHouse)
 - প্রাইমারি কী: `id BIGINT UNSIGNED AUTO_INCREMENT`
 - সব টেবিলে `created_at`, `updated_at`; প্রয়োজনমতো `deleted_at` (soft delete) — নিচে **[SD]** চিহ্ন
 - টাকা: `DECIMAL(12,2)`
@@ -357,7 +357,7 @@ id, sale_no (HV-YYMM-0001), branch_id, quantity, amount, method, money_account_i
 ## ৬. Network
 
 ### routers [SD] ✔ (ধাপ ৮)
-id, branch_id null (null = সব ব্রাঞ্চ), name, host, api_port, use_ssl, username, password [ENC], mode (monitor / control), is_active, ppp_base_profile, hotspot_server, dhcp_server, notes
+id, branch_id null (null = সব ব্রাঞ্চ), name, host, api_port, use_ssl, username, password [ENC], mode (monitor / control), auth (local / radius), radius_secret [ENC] null, is_active, ppp_base_profile, hotspot_server, dhcp_server, lan_interface null, notes
 অবস্থা: status (unknown / online / offline), identity, model, ros_version, serial, cpu_load, memory_free, memory_total, uptime, online_count, fail_count, last_error, last_seen_at, last_checked_at, usage_at
 
 ### network_sessions ✔
@@ -382,9 +382,11 @@ id, branch_id, type (switch / server / ap / other), name, host, snmp_version, sn
 ### device_alerts
 আলাদা টেবিল লাগবে না; §২ক এর `alerts` ব্যবহার হবে।
 
-### radius ডাটাবেস (FreeRADIUS স্ট্যান্ডার্ড)
-`nas`, `radcheck`, `radreply`, `radgroupcheck`, `radgroupreply`, `radusergroup`, `radacct`, `radpostauth`
-— অ্যাপ `customer_services` থেকে অটো সিঙ্ক করবে।
+### FreeRADIUS এর টেবিল ✔ (migration `2026_12_28_100000`, অ্যাপের ডাটাবেসেই)
+ঘরের নাম FreeRADIUS 3.2 এর নিজের; শুধু `auth = radius` রাউটারে ব্যবহার হয়, `RadiusStore` লেখে।
+- `radcheck`, `radreply`: username, attribute, op, value · `radusergroup`: username, groupname (প্যাকেজের `radius_group`), priority · `radgroupcheck`, `radgroupreply`: এডমিন চাইলে হাতে
+- `nas`: রাউটার (shortname `sisp-<id>`, secret খোলা) · `radpostauth`: লগিনের ফল (pass সব সময় খালি)
+- `radacct`: accounting + নিজেদের ঘর `sync_state` (0 নতুন, 1 শুরু তোলা, 2 শেষও); ৩০ দিন থাকে, আসল রেকর্ড `network_sessions` এ
 
 ---
 
@@ -766,3 +768,4 @@ CREATE TABLE syslog (
 | 2026-12-26 | v2.0 | ধাপ ১৪ এর migration `2026_12_26_100000`: ৫টা নতুন টেবিল — `cms_pages`, `cms_banners`, `cms_faqs`, `contact_messages`, `api_clients`। খসড়ার তুলনায়: `cms_posts` নেই (`cms_pages.type`)। settings গ্রুপ `website`, `mail`; permission `cms.view/manage` |
 | 2026-12-26 | v2.1 | migration `2026_12_26_200000`: `packages.features/is_popular/show_on_home`, `media_servers.on_website`; settings `website.content` (আগের `hero_title` এখানে এসেছে), `company.whatsapp` |
 | 2026-12-26 | v2.2 | ধাপ ১০ এর migration `2026_12_27_100000`: `log_sources`, `nat_logs`, `syslogs`, `nat_plans`, `log_lookups`, `log_archives`। খসড়ার তুলনায়: `nat_port_blocks` এর বদলে `nat_plans`; ClickHouse এ `session_log` নেই (`network_sessions` ও `ip_assignments` ব্যবহার হয়); settings গ্রুপ `btrc`; permission `btrc.view/search/manage` |
+| 2026-12-26 | v2.3 | migration `2026_12_28_100000`: `routers.auth/radius_secret/lan_interface`; FreeRADIUS এর ৮টা টেবিল (`nas`, `radcheck`, `radreply`, `radusergroup`, `radgroupcheck`, `radgroupreply`, `radacct`, `radpostauth`)। খসড়ার তুলনায় আলাদা `radius` ডাটাবেস নেই; settings `network.arp_lock` |
