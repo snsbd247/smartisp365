@@ -63,10 +63,10 @@ id, zone_id, parent_id (null = মূল এলাকা, অন্যথা স
 ### settings
 id, group (company/billing/sms/payment/backup/btrc/...), key, value (json), is_encrypted
 unique(group, key)
-`company` গ্রুপের key: name, tagline, phone, hotline, email, address, website_url, facebook_url, btrc_license, bin, logo_path, form_terms (কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা; পাবলিক API তে যায় না)
+`company` গ্রুপের key: name, tagline, phone, hotline, email, whatsapp, address, website_url, facebook_url, btrc_license, bin, logo_path, form_terms (কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা; পাবলিক API তে যায় না)
 `billing` গ্রুপের key: `Billing/Support/BillingSettings::DEFAULTS` এ (auto_invoice, invoice_days_before, auto_suspend, new_connection_days, first_bill, renew_from, vat_percent, waiver_approval_above, temp_extend_max_days)
 `tickets` গ্রুপের key (ধাপ ৩): `Support/Services/TicketSettings::DEFAULTS` এ — sla_urgent ২, sla_high ৬, sla_medium ২৪, sla_low ৭২ (ঘণ্টা), auto_close_days ৩ (০ = নিজে বন্ধ হবে না)
-`website` গ্রুপের key (ধাপ ১৪): `Cms/Support/SiteSettings::DEFAULTS` এ — hero_title, seo_title, seo_description, google_verification, contact_form, coverage_note, coverage_spots
+`website` গ্রুপের key (ধাপ ১৪): `Cms/Support/SiteSettings::DEFAULTS` এ — content (সাইটের সব লেখা, ছবি ও রং: `{ভাষা: {অংশ: {ঘর: মান}}}`, শুধু বদলানো ঘর; ঘরের তালিকা `Cms/Support/SiteContent::SCHEMA`), seo_title, seo_description, google_verification, contact_form, coverage_note, coverage_spots
 `mail` গ্রুপের key (ধাপ ১৪): `Notification/Services/OfficeMail::DEFAULTS` এ — enabled, host, port, encryption, username, from_address, from_name, alert_to; পাসওয়ার্ড এনক্রিপ্টেড
 
 ### audit_logs
@@ -154,6 +154,8 @@ id, checked_at (index), cpu_percent, memory_percent, results (json: সব চ�
 | connection_type | varchar(20) | pppoe / hotspot / dhcp / static |
 | download_kbps, upload_kbps | int | |
 | burst_config | json null | burst limit/threshold/time |
+| features | json null | ওয়েবসাইটের কার্ডের সুবিধার তালিকা; খালি হলে সাইটের সাধারণ তালিকা |
+| is_popular, show_on_home | boolean | "জনপ্রিয়" চিহ্ন; হোম পেজে দেখাবে কি না |
 | price | decimal | |
 | validity | smallint default 1 | কত একক |
 | validity_unit | varchar(10) | month / day / hour |
@@ -524,7 +526,7 @@ index: (mobile, purpose, id)
 id, title, body null, type (notice / marquee), panel (portal / reseller / both), branch_id null, zone_id null, area_id null (সব null = সবাই; জোন/এলাকা দিলে ব্রাঞ্চ নিজে বসে), starts_at null, ends_at null, is_active, created_by null, timestamps
 
 ### media_servers ✔
-id, name, url, type (movie / ftp / live_tv / other), note null, sort, is_active, timestamps
+id, name, url, type (movie / ftp / live_tv / other), note null, sort, is_active, on_website (ওয়েবসাইটের উপরের পট্টি ও ফুটারে দেখাবে; শুরুতে বন্ধ), timestamps
 - পুরো কোম্পানির জন্য একটাই তালিকা (ব্রাঞ্চ নেই), তাই শুধু হেড অফিসের ইউজার বদলাতে পারেন
 
 ### notifications ✔ (Laravel স্ট্যান্ডার্ড)
@@ -764,3 +766,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-26 | v1.8 | ধাপ ১২ এর migration `2026_12_24_500000`: ৬টা নতুন টেবিল — `map_nodes`, `fiber_cables`, `fiber_cores`, `splitters`, `splices`, `splice_ends`। খসড়ার তুলনায়: `splitter_ports` নেই, সব জোড়া এক নিয়মে `splice_ends` এ; কাস্টমারের জায়গা `customers.lat/lng` এ। permission `gis.view/manage`। |
 | 2026-12-26 | v1.9 | ধাপ ১৩ এর migration `2026_12_24_600000`: ১১টা নতুন টেবিল — `departments`, `designations`, `employees`, `leave_types`, `leave_requests`, `attendances`, `hrm_holidays`, `employee_advances`, `salary_adjustments`, `payroll_runs`, `payslips`; ২টা হিসাবের খাত। খসড়ার তুলনায়: `salary_components` ও `employee_salary_components` এর বদলে `employees.salary_items`; `commissions` টেবিল নেই, কমিশন বেতনের সময় পেমেন্ট ও কাজ থেকে হিসাব হয় |
 | 2026-12-26 | v2.0 | ধাপ ১৪ এর migration `2026_12_26_100000`: ৫টা নতুন টেবিল — `cms_pages`, `cms_banners`, `cms_faqs`, `contact_messages`, `api_clients`। খসড়ার তুলনায়: `cms_posts` নেই (`cms_pages.type`)। settings গ্রুপ `website`, `mail`; permission `cms.view/manage` |
+| 2026-12-26 | v2.1 | migration `2026_12_26_200000`: `packages.features/is_popular/show_on_home`, `media_servers.on_website`; settings `website.content` (আগের `hero_title` এখানে এসেছে), `company.whatsapp` |

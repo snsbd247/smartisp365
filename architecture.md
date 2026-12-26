@@ -179,7 +179,7 @@ backend/app/Modules/
 ├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
 ├── Accounts/      # অ্যাকাউন্টস ✔ (ধাপ ৭): Services/Journal (জার্নালের একমাত্র পথ), AutoPoster (বিল, পেমেন্ট, স্টক ইত্যাদির অটো জার্নাল), MoneyRouter (মাধ্যম → হিসাব), VoucherService, Wallets, DedicatedBilling, AccountReports
 ├── Hrm/           # কর্মচারী, হাজিরা, ছুটি, বেতন ✔ (ধাপ ১৩): Services/AttendanceService, LeaveService, PayrollService
-├── Cms/           # ওয়েবসাইট ✔ (ধাপ ১৪): Support/SiteSettings, Markdown (নিরাপদ HTML); Services/Seo (title, meta, JSON-LD, sitemap, robots)
+├── Cms/           # ওয়েবসাইট ✔ (ধাপ ১৪): Support/SiteSettings, SiteContent (সাইটের অংশ ও ঘরের তালিকা), Markdown (নিরাপদ HTML); Services/Seo (title, meta, JSON-LD, sitemap, robots)
 ├── Integration/   # বাইরের সফটওয়্যারের API ✔ (ধাপ ১৪): ApiClient (টোকেন), AuthenticateApiClient (`api.client`), ExtController, ApiCatalog (ডকস)
 ├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদলের অনুরোধ), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
 └── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪)
@@ -439,6 +439,7 @@ frontend/src/
 | `ext/me · packages · customers(/{code})(/invoices) · payments · connection-requests` | টোকেন (`Authorization: Bearer`), টোকেনের নিজের ক্ষমতা; মিনিটে ১২০টা |
 
 - **টোকেন:** ডাটাবেসে শুধু SHA-256; তৈরির সময় একবারই দেখায়। IP সীমা ও মেয়াদ দেওয়া যায়। পড়ার বাইরে শুধু সংযোগের আবেদন পাঠানো যায়; NID বা পাসওয়ার্ড যায় না
+- **সাইটের লেখা:** কোন অংশে কোন ঘর আছে তা `Cms/Support/SiteContent::SCHEMA` তে; শুরুর লেখা `frontend/src/components/site/defaults.js` এ। ডাটাবেসে শুধু মালিকের বদলানো ঘর থাকে; Studio এর ফর্ম schema থেকে নিজে তৈরি হয়। নতুন ঘর যোগ করতে schema, `defaults.js` ও i18n `cms.f.*` তিন জায়গায় দিতে হয়। সাইটের কম্পোনেন্ট `apps/website/` এ, ডিজাইন `website.css` এ (সব class `w-` দিয়ে শুরু)
 - **SEO:** `routes/web.php` এর সব পাতায় `Cms/Services/Seo` সার্ভারেই title, meta ও লেখা বসায়; লগিন প্যানেল `noindex`; অজানা ঠিকানায় 404। `robots.txt` ও `sitemap.xml` Laravel থেকে, তাই `public/robots.txt` রাখা যাবে না
 - **লেখা:** Markdown; ভেতরের HTML ট্যাগ লেখা হিসেবে দেখায়, চলে না
 - **ইমেইল:** `AlertCenter` ও `DailySummary` Telegram আর ইমেইলের যেটা চালু সেখানে পাঠায় (`SendOfficeMail` কিউ জব)
