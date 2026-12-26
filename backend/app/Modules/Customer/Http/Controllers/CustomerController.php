@@ -131,10 +131,13 @@ class CustomerController extends Controller
         $data = $request->validate([
             'portal_enabled' => ['required', 'boolean'],
             'password' => ['nullable', Password::min(6)],
+            'use_mobile' => ['sometimes', 'boolean'], // আবার মোবাইল নম্বরই পাসওয়ার্ড
         ]);
         $customer->portal_enabled = $data['portal_enabled'];
         if (! empty($data['password'])) {
             $customer->portal_password = $data['password'];
+        } elseif (! empty($data['use_mobile'])) {
+            $customer->portal_password = null;
         }
         $customer->save();
 

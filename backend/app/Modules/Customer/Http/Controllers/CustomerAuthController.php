@@ -8,6 +8,7 @@ use App\Modules\Core\Services\LoginRecorder;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Http\Resources\CustomerSelfResource;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Support\CustomerLogin;
 use App\Modules\Notification\Services\OtpService;
 use App\Modules\Notification\Services\SmsService;
 use App\Modules\Notification\Services\SmsSettings;
@@ -17,12 +18,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
-/** কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি বা মোবাইল + পাসওয়ার্ড, অথবা মোবাইলে আসা কোড (OTP; SMS প্রোভাইডার বসানো থাকলে)। */
+/** কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি + পাসওয়ার্ড (নিজে না বদলালে মোবাইল নম্বর), অথবা মোবাইলে আসা কোড (OTP; SMS প্রোভাইডার বসানো থাকলে)। */
 class CustomerAuthController extends Controller
 {
     use ApiResponse;
 
-    private const INVALID = 'কাস্টমার আইডি/মোবাইল বা পাসওয়ার্ড সঠিক নয়';
+    private const INVALID = 'কাস্টমার আইডি বা পাসওয়ার্ড সঠিক নয়';
 
     public function login(Request $request): JsonResponse
     {
@@ -31,23 +32,17 @@ class CustomerAuthController extends Controller
             'password' => ['required', 'string', 'max:255'],
             'remember' => ['sometimes', 'boolean'],
         ], [
-            'login.required' => 'কাস্টমার আইডি বা মোবাইল নম্বর দিন',
+            'login.required' => 'কাস্টমার আইডি দিন',
             'password.required' => 'পাসওয়ার্ড দিন',
         ]);
 
         $login = trim($data['login']);
-        $customer = Customer::where('code', $login)->first();
-
-        if (! $customer) {
-            $byMobile = Customer::where('mobile', $login)->limit(2)->get();
-            if ($byMobile->count() > 1) {
-                return $this->fail('এই মোবাইলে একাধিক অ্যাকাউন্ট আছে। কাস্টমার আইডি দিয়ে লগিন করুন।', 422,
-                    ['login' => ['এই মোবাইলে একাধিক অ্যাকাউন্ট আছে। কাস্টমার আইডি দিয়ে লগিন করুন।']]);
-            }
-            $customer = $byMobile->first();
+        $customer = CustomerLogin::find($login);
+        if (! $customer && SmsService::normalize($login)) { // নম্বরটা আমাদের কারও কি না তা জানানো হয় না
+            return $this->fail('মোবাইল নম্বর নয়, কাস্টমার আইডি দিন (যেমন 000123)। আইডি বিলে ও SMS এ লেখা থাকে।', 422, ['login' => ['কাস্টমার আইডি দিন']]);
         }
 
-        if (! $customer || ! $customer->portal_password || ! Hash::check($data['password'], $customer->portal_password)) {
+        if (! $customer || ! $customer->portalPasswordIs($data['password'])) {
             AuditLogger::log('customer_login_failed', $customer, [], ['login' => $login], null);
             LoginRecorder::record($request, 'portal', 'failed', null, $customer);
 
@@ -158,7 +153,7 @@ class CustomerAuthController extends Controller
     {
         $customer = Auth::guard('customer')->user();
         $data = $request->validate([
-            // কোড (OTP) দিয়ে ঢোকা কাস্টমারের আগে পাসওয়ার্ড না থাকলে বর্তমান পাসওয়ার্ড লাগে না
+            // নিজের পাসওয়ার্ড না থাকলে (এখন মোবাইল নম্বরই পাসওয়ার্ড) বর্তমান পাসওয়ার্ড লাগে না
             'current_password' => [$customer->portal_password === null ? 'nullable' : 'required', 'string'],
             'password' => ['required', 'confirmed', Password::min(6)],
         ], [

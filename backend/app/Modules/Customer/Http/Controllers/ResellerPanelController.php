@@ -22,6 +22,7 @@ use App\Modules\Customer\Services\CustomerQuery;
 use App\Modules\Customer\Services\CustomerRegistrar;
 use App\Modules\Customer\Services\ResellerService;
 use App\Modules\Customer\Support\CustomerForm;
+use App\Modules\Customer\Support\CustomerLogin;
 use App\Modules\Customer\Support\ServiceForm;
 use App\Modules\Package\Models\Package;
 use Illuminate\Http\JsonResponse;
@@ -101,7 +102,7 @@ class ResellerPanelController extends Controller
 
         $customer = DB::transaction(function () use ($registrar, $data, $connection, $reseller) {
             $customer = $registrar->create(['reseller_id' => $reseller->id, 'connection_date' => today()] + $data);
-            $this->billing->openService($customer, $connection, today(), 'full', dueDays: 0);
+            $this->billing->openService($customer, CustomerLogin::fillService($connection, $customer), today(), 'full', dueDays: 0);
 
             return $customer;
         });

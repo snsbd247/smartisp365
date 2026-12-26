@@ -59,12 +59,12 @@ export default function CustomerNew() {
             {login && (
               <>
                 <Col xs={24} md={8}>
-                  <Form.Item name="username" label={t('cust.username')} rules={required}>
-                    <Input maxLength={100} autoComplete="off" />
+                  <Form.Item name="username" label={t('cust.username')} extra={t('cust.usernameAuto')}>
+                    <Input maxLength={100} placeholder={t('portal.customerId')} autoComplete="off" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  <Form.Item name="password" label={t('login.password')} rules={required}>
+                  <Form.Item name="password" label={t('login.password')} extra={t('cust.passwordAuto')}>
                     <Input.Password maxLength={100} autoComplete="new-password" />
                   </Form.Item>
                 </Col>

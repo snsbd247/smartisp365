@@ -284,7 +284,7 @@ class CustomerBillingTest extends TestCase
     {
         $customer = $this->customer();
         $url = self::API."/customers/{$customer->id}/services";
-        $this->postJson($url, $this->servicePayload(['username' => null]))->assertUnprocessable()->assertJsonValidationErrors('username');
+        $this->postJson($url, $this->servicePayload(['username' => 'ফাঁকা নয়']))->assertUnprocessable()->assertJsonValidationErrors('username');
         $this->postJson($url, $this->servicePayload(['first_bill' => 'none']))->assertUnprocessable()->assertJsonValidationErrors('expiry_date');
         $this->postJson($url, $this->servicePayload(['discount' => 1001]))->assertUnprocessable()->assertJsonValidationErrors('discount');
         $service = $this->service($customer, ['username' => 'rahim', 'mac_address' => 'aa-bb-cc-dd-ee-ff']);

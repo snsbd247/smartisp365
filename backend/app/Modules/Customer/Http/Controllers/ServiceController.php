@@ -10,6 +10,7 @@ use App\Modules\Core\Services\Trash;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Support\CustomerLogin;
 use App\Modules\Customer\Support\ServiceForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class ServiceController extends Controller
         if ($customer->status === 'left') {
             return $this->fail('কাস্টমার কানেকশন ছেড়ে গেছে। আগে স্ট্যাটাস সক্রিয় করুন।', 409);
         }
-        $data = ServiceForm::validate($request);
+        $data = CustomerLogin::fillService(ServiceForm::validate($request), $customer);
         $first = $request->validate([
             'start_date' => ['required', 'date_format:Y-m-d'],
             'first_bill' => ['required', 'in:full,prorated,none'],

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** কানেকশনের ফর্ম: Studio ও রিসেলার প্যানেলে একই নিয়ম */
+/** কানেকশনের ফর্ম: Studio ও রিসেলার প্যানেলে একই নিয়ম। নতুন লাইনে ফাঁকা ইউজারনেম ও পাসওয়ার্ড CustomerLogin বসায় */
 final class ServiceForm
 {
     public static function validate(Request $request, ?CustomerService $service = null): array
@@ -22,8 +22,8 @@ final class ServiceForm
 
         $data = $request->validate([
             'package_id' => ['required', 'integer', Rule::exists('packages', 'id')->whereNull('deleted_at')],
-            'username' => [$login ? 'required' : 'nullable', 'string', 'max:100', Rules::USERNAME, Rule::unique('customer_services')->ignore($service)],
-            'password' => [$login && ! $service ? 'required' : 'nullable', 'string', 'max:100'],
+            'username' => [$login && $service ? 'required' : 'nullable', 'string', 'max:100', Rules::USERNAME, Rule::unique('customer_services')->ignore($service)],
+            'password' => ['nullable', 'string', 'max:100'],
             'ip_address' => [$type === 'static' ? 'required' : 'nullable', 'ip', Rule::unique('customer_services')->whereNull('deleted_at')->ignore($service)],
             'mac_address' => ['nullable', Rules::MAC],
             'monthly_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],

@@ -9,15 +9,17 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Zone;
 use App\Modules\Core\Support\BranchScope;
 use App\Modules\Core\Traits\Auditable;
+use App\Modules\Customer\Support\Rules;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
  * কাস্টমার (database_schema.md §৩)। কাস্টমার পোর্টালে (`/login`) guard `customer` দিয়ে লগিন করে;
- * পাসওয়ার্ড থাকে `portal_password` কলামে।
+ * পাসওয়ার্ড থাকে `portal_password` কলামে; null হলে পাসওয়ার্ড = মোবাইল নম্বর (CustomerLogin)।
  */
 class Customer extends Authenticatable
 {
@@ -61,6 +63,14 @@ class Customer extends Authenticatable
     public function getAuthPassword(): ?string
     {
         return $this->portal_password;
+    }
+
+    /** নিজে পাসওয়ার্ড না দিয়ে থাকলে মোবাইল নম্বরটাই পাসওয়ার্ড */
+    public function portalPasswordIs(string $password): bool
+    {
+        return $this->portal_password !== null
+            ? Hash::check($password, $this->portal_password)
+            : $this->mobile && hash_equals((string) Rules::mobile($this->mobile), (string) Rules::mobile($password));
     }
 
     /** সার্চের জন্য NID এর চিহ্ন। শুধু sha256 হলে সব সম্ভাব্য নম্বর ট্রাই করে বের করা যেত, তাই APP_KEY সহ। */

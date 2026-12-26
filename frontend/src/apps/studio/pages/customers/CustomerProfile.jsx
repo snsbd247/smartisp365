@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Card, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
+import { Alert, Button, Card, Checkbox, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
 import { DownOutlined, EditOutlined, LinkOutlined, MessageOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -190,7 +190,7 @@ function Overview({ customer }) {
     ['cust.connectionDate', customer.connection_date && <DateText value={customer.connection_date} withTime={false} />],
     ['menu.resellers', customer.reseller],
     ['cust.referrer', customer.referrer],
-    ['cust.portal', t(customer.portal_enabled && customer.has_portal_password ? 'profile.on' : 'cust.portalNotSet')],
+    ['cust.portal', t(!customer.portal_enabled ? 'cust.portalNotSet' : customer.has_portal_password ? 'cust.portalOwn' : 'cust.portalMobile')],
     ['cust.notes', customer.notes && <span style={{ whiteSpace: 'pre-wrap' }}>{customer.notes}</span>],
   ]
   return (
@@ -253,6 +253,11 @@ function PortalDrawer({ customer, onClose }) {
       >
         <Input.Password autoComplete="new-password" />
       </Form.Item>
+      {customer.has_portal_password && (
+        <Form.Item name="use_mobile" valuePropName="checked">
+          <Checkbox>{t('cust.portalUseMobile', { mobile: customer.mobile })}</Checkbox>
+        </Form.Item>
+      )}
     </FormDrawer>
   )
 }

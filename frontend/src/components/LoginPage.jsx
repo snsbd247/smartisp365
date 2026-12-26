@@ -11,7 +11,7 @@ import FullPageSpin from './FullPageSpin'
 import LanguageSwitch from './LanguageSwitch'
 
 // কোড দিয়ে লগিন (কাস্টমার পোর্টাল): আইডি/মোবাইল → মোবাইলে ৬ অঙ্কের কোড → লগিন
-function OtpForm({ run, submitting, loginLabel, loginPlaceholder, onBack }) {
+function OtpForm({ run, submitting, onBack }) {
   const { t } = useTranslation()
   const { sendOtp, otpLogin } = useAuth()
   const [sent, setSent] = useState(null) // { login, to }
@@ -47,8 +47,8 @@ function OtpForm({ run, submitting, loginLabel, loginPlaceholder, onBack }) {
     </Form>
   ) : (
     <Form key="otp-login" layout="vertical" onFinish={({ login: id }) => send(id)} requiredMark={false} size="large">
-      <Form.Item name="login" label={t(loginLabel)} extra={t('login.otpHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
-        <Input prefix={<UserOutlined />} placeholder={loginPlaceholder} autoComplete="username" autoFocus />
+      <Form.Item name="login" label={t('login.customerIdOrMobile')} extra={t('login.otpHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
+        <Input prefix={<UserOutlined />} placeholder="01XXXXXXXXX" autoComplete="username" autoFocus />
       </Form.Item>
       <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
         {t('login.otpSend')}
@@ -63,7 +63,7 @@ function OtpForm({ run, submitting, loginLabel, loginPlaceholder, onBack }) {
 // চারটি লগিন পেজ একই ডিজাইনের (UI.md "লগিন পেজের নিয়ম")।
 // কোনো লগিন পেজে অন্য প্যানেলের লিংক থাকবে না।
 // otp = কাস্টমার পোর্টাল: SMS চালু থাকলে "মোবাইলে কোড দিয়ে লগিন"
-export default function LoginPage({ title, loginLabel, loginPlaceholder, background, footer, large, otp = false }) {
+export default function LoginPage({ title, loginLabel, loginPlaceholder, background, footer, large, otp = false, passwordHelp }) {
   const { t } = useTranslation()
   const { user, loading, paths, login, verifyTwoFactor } = useAuth()
   const location = useLocation()
@@ -143,8 +143,6 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
           <OtpForm
             run={run}
             submitting={submitting}
-            loginLabel={loginLabel}
-            loginPlaceholder={loginPlaceholder}
             onBack={() => {
               setError(null)
               setWithOtp(false)
@@ -186,7 +184,7 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
             >
               <Input prefix={<UserOutlined />} placeholder={loginPlaceholder} autoComplete="username" autoFocus />
             </Form.Item>
-            <Form.Item name="password" label={t('login.password')} rules={[{ required: true, message: t('login.required') }]}>
+            <Form.Item name="password" label={t('login.password')} extra={passwordHelp && t(passwordHelp)} rules={[{ required: true, message: t('login.required') }]}>
               <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
             </Form.Item>
             <Button type="primary" htmlType="submit" block size="large" loading={submitting}>

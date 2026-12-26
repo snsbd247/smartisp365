@@ -256,13 +256,13 @@ function ServiceFields({ customer, service, options }) {
           {login && (
             <Row gutter={12}>
               <Col span={12}>
-                <Form.Item name="username" label={t('cust.username')} rules={required}>
-                  <Input maxLength={100} autoComplete="off" />
+                <Form.Item name="username" label={t('cust.username')} extra={isNew && t('cust.usernameAuto')} rules={isNew ? [] : required}>
+                  <Input maxLength={100} placeholder={customer.code} autoComplete="off" />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="password" label={t('login.password')} extra={!isNew && t('cust.keepPassword')} rules={isNew ? required : []}>
-                  <Input.Password maxLength={100} autoComplete="new-password" />
+                <Form.Item name="password" label={t('login.password')} extra={t(isNew ? 'cust.passwordAuto' : 'cust.keepPassword')}>
+                  <Input.Password maxLength={100} placeholder={isNew ? customer.mobile : ''} autoComplete="new-password" />
                 </Form.Item>
               </Col>
             </Row>
