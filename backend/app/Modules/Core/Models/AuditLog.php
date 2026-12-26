@@ -21,6 +21,12 @@ use App\Modules\Field\Models\Outage;
 use App\Modules\Gis\Models\FiberCable;
 use App\Modules\Gis\Models\MapNode;
 use App\Modules\Gis\Models\Splitter;
+use App\Modules\Hrm\Models\Employee;
+use App\Modules\Hrm\Models\EmployeeAdvance;
+use App\Modules\Hrm\Models\LeaveRequest;
+use App\Modules\Hrm\Models\LeaveType;
+use App\Modules\Hrm\Models\PayrollRun;
+use App\Modules\Hrm\Models\SalaryAdjustment;
 use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductCategory;
@@ -89,6 +95,12 @@ class AuditLog extends Model
         'map_node' => MapNode::class,
         'fiber_cable' => FiberCable::class,
         'splitter' => Splitter::class,
+        'employee' => Employee::class,
+        'leave_type' => LeaveType::class,
+        'leave_request' => LeaveRequest::class,
+        'employee_advance' => EmployeeAdvance::class,
+        'salary_adjustment' => SalaryAdjustment::class,
+        'payroll_run' => PayrollRun::class,
     ];
 
     protected $guarded = [];

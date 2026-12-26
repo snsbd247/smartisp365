@@ -5,6 +5,7 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import ChangePasswordForm from '@/components/ChangePasswordForm'
 import DateText from '@/components/DateText'
+import MyHr from '@/components/hr/MyHr'
 import LoginStatusTag from '../components/LoginStatusTag'
 import TwoFactorCard from '../components/TwoFactorCard'
 
@@ -42,6 +43,9 @@ export default function Profile() {
         </Col>
         <Col xs={24} lg={12}>
           <RecentLogins />
+        </Col>
+        <Col xs={24} lg={12}>
+          <MyHr base="/studio/me/hr" quiet />
         </Col>
       </Row>
     </>

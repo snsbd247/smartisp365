@@ -11,7 +11,7 @@ export const MONEY_METHODS = ['cash', 'bank', 'bkash', 'nagad', 'rocket', 'upay'
 export const VOUCHER_TYPES = ['expense', 'income', 'transfer', 'journal', 'refund']
 export const VOUCHER_COLORS = { expense: 'red', income: 'green', transfer: 'blue', journal: 'purple', refund: 'orange' }
 export const VOUCHER_STATUSES = ['approved', 'pending', 'rejected', 'cancelled']
-export const ENTRY_TYPES = ['invoice', 'payment', 'reversal', 'waiver', 'refund', 'reseller', 'vendor', 'purchase', 'stock', 'sale', 'deposit', 'expense', 'income', 'transfer', 'journal', 'settlement', 'opening']
+export const ENTRY_TYPES = ['invoice', 'payment', 'reversal', 'waiver', 'refund', 'reseller', 'vendor', 'purchase', 'stock', 'sale', 'deposit', 'expense', 'income', 'transfer', 'journal', 'settlement', 'payroll', 'opening']
 
 export const DAY = 'YYYY-MM-DD'
 export const today = () => dayjs().format(DAY)

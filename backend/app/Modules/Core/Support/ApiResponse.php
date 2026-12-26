@@ -29,6 +29,12 @@ trait ApiResponse
         return response()->json($body, $status);
     }
 
+    /** ->through() দিয়ে সাজানো পেজিনেটেড তালিকা */
+    protected function paged(LengthAwarePaginator $page): JsonResponse
+    {
+        return $this->ok($page->items(), '', ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()]);
+    }
+
     /** পেজিনেটেড তালিকা; $resource = JsonResource ক্লাস */
     protected function paginated(LengthAwarePaginator $page, string $resource): JsonResponse
     {

@@ -11,6 +11,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Core\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\Reseller;
+use App\Modules\Hrm\Models\Employee;
 use App\Modules\Inventory\Models\Vendor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -325,6 +326,7 @@ class AccountReports
                 'reseller' => Reseller::withoutGlobalScopes()->whereIn('id', $ids)->pluck('name', 'id'),
                 'vendor' => Vendor::whereIn('id', $ids)->pluck('name', 'id'),
                 'dedicated' => DedicatedClient::whereIn('id', $ids)->pluck('name', 'id'),
+                'employee' => Employee::withoutGlobalScopes()->whereIn('id', $ids)->pluck('name', 'id'),
                 default => collect(),
             };
             foreach ($found as $id => $name) {

@@ -33,3 +33,4 @@ require app_path('Modules/Network/routes.php');
 require app_path('Modules/Olt/routes.php');
 require app_path('Modules/Field/routes.php');
 require app_path('Modules/Gis/routes.php');
+require app_path('Modules/Hrm/routes.php');

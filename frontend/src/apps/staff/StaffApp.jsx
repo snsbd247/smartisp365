@@ -1,6 +1,8 @@
 import { Suspense, lazy } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { DollarOutlined, InboxOutlined, ScheduleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Button } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { DollarOutlined, FieldTimeOutlined, InboxOutlined, ScheduleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import LoginPage from '@/components/LoginPage'
@@ -16,6 +18,7 @@ import Tasks from './pages/Tasks'
 import TicketView from './pages/TicketView'
 import WorkOrderView from './pages/WorkOrderView'
 
+const MyHrPage = lazy(() => import('./pages/MyHrPage'))
 const MapPoint = lazy(() => import('./pages/MapPoint'))
 
 // UI.md §৬: নিচে ট্যাব বার — আজকের কাজ · কালেকশন · কাস্টমার সার্চ · আমার মাল · প্রোফাইল
@@ -24,7 +27,7 @@ const tabs = [
   { path: '/staff/collection', icon: <DollarOutlined />, label: 'staff.collection' },
   { path: '/staff/search', icon: <SearchOutlined />, label: 'staff.search', also: ['/staff/customers'] },
   { path: '/staff/stock', icon: <InboxOutlined />, label: 'inv.staffTab' },
-  { path: '/staff/profile', icon: <UserOutlined />, label: 'common.profile' },
+  { path: '/staff/profile', icon: <UserOutlined />, label: 'common.profile', also: ['/staff/hr'] },
 ]
 
 function Shell() {
@@ -33,16 +36,24 @@ function Shell() {
 }
 
 function Profile() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   return (
-    <ProfileCard
-      items={[
-        ['profile.name', user.name],
-        ['login.mobile', user.mobile],
-        ['profile.role', user.role_labels?.join(', ')],
-        ['profile.branch', user.branch?.name],
-      ]}
-    />
+    <>
+      <Link to="/staff/hr">
+        <Button block size="large" type="primary" icon={<FieldTimeOutlined />} style={{ marginBottom: 16 }}>
+          {t('hr.myHr')}
+        </Button>
+      </Link>
+      <ProfileCard
+        items={[
+          ['profile.name', user.name],
+          ['login.mobile', user.mobile],
+          ['profile.role', user.role_labels?.join(', ')],
+          ['profile.branch', user.branch?.name],
+        ]}
+      />
+    </>
   )
 }
 
@@ -79,6 +90,7 @@ export default function StaffApp() {
           <Route path="work-orders/:id" element={<WorkOrderView />} />
           <Route path="new-connection" element={<NewConnection />} />
           <Route path="map-point" element={<Suspense fallback={null}><MapPoint /></Suspense>} />
+          <Route path="hr" element={<Suspense fallback={null}><MyHrPage /></Suspense>} />
           <Route path="collection" element={<Collection />} />
           <Route path="search" element={<Search />} />
           <Route path="stock" element={<MyStock />} />

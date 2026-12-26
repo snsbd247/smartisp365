@@ -118,10 +118,10 @@ export const menuTree = [
   {
     key: 'hrm', label: 'menu.hrm', icon: <IdcardOutlined />,
     children: [
-      { key: '/studio/hrm/employees', label: 'menu.employees', phase: 10 },
-      { key: '/studio/hrm/attendance', label: 'menu.attendance', phase: 10 },
-      { key: '/studio/hrm/leave', label: 'menu.leave', phase: 10 },
-      { key: '/studio/hrm/payroll', label: 'menu.payroll', phase: 10 },
+      { key: '/studio/hrm/employees', label: 'menu.employees', phase: 10, perm: 'hrm.view' },
+      { key: '/studio/hrm/attendance', label: 'menu.attendance', phase: 10, perm: 'hrm.view' },
+      { key: '/studio/hrm/leave', label: 'menu.leave', phase: 10, perm: 'hrm.view' },
+      { key: '/studio/hrm/payroll', label: 'menu.payroll', phase: 10, perm: 'payroll.view' },
     ],
   },
   { key: '/studio/cms', label: 'menu.cms', icon: <GlobalOutlined />, phase: 10 },

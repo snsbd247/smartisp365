@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge, Button, Empty, Popover, Spin, Typography, theme } from 'antd'
-import { AuditOutlined, BellOutlined, CustomerServiceOutlined, MessageOutlined, ToolOutlined, UserAddOutlined } from '@ant-design/icons'
+import { AuditOutlined, BellOutlined, CalendarOutlined, CustomerServiceOutlined, MessageOutlined, ToolOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -15,6 +15,7 @@ function KindIcon({ kind }) {
   if (kind === 'work_order') return <ToolOutlined />
   if (kind === 'connection_request') return <UserAddOutlined />
   if (kind?.startsWith('approval')) return <AuditOutlined />
+  if (kind?.startsWith('leave')) return <CalendarOutlined />
   if (kind?.startsWith('sms')) return <MessageOutlined />
   return <BellOutlined />
 }

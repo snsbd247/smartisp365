@@ -28,7 +28,7 @@ class VoucherService
     private const NEEDS_APPROVAL = ['expense', 'journal'];
 
     /** যে খাতের ব্যালেন্স অন্য লেজারের যোগফল (কাস্টমার, সাপ্লায়ার, স্টক...), তাই হাতে লেখা যায় না */
-    public const CONTROL = ['wallets', 'receivable', 'dedicated_receivable', 'inventory', 'payable', 'reseller_balance', 'deposits'];
+    public const CONTROL = ['wallets', 'receivable', 'dedicated_receivable', 'inventory', 'payable', 'reseller_balance', 'deposits', 'staff_advance', 'salary_payable'];
 
     public function __construct(private Journal $journal, private Wallets $wallets) {}
 
