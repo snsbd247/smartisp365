@@ -84,6 +84,23 @@ http://<host>/smartisp/...
 - **একই MySQL এ অন্য প্রজেক্ট:** এই পিসির MySQL এ অন্য প্রজেক্টের টেস্ট (বারবার টেবিল বানানো/মোছা) চললে এই সাইটের query মাঝে মাঝে ১০০–৩০০ms আটকে যায়।
 - **সতর্কতা:** ডেভে MariaDB 10.4, প্রোডাকশনে MySQL 8। MySQL 8-only ফিচার (যেমন functional index, `CHECK` এর কিছু আচরণ) এড়িয়ে চলতে হবে, অথবা দুটোতেই টেস্ট করতে হবে।
 
+### লাইভ সার্ভার (cPanel, smartispapp.com)
+- cPanel + CloudLinux, PHP 8.2, MariaDB 10.11। সার্ভারে composer, node, rsync, rclone নেই, তাই প্যাকেজ লোকালে তৈরি হয়ে SSH এ যায়
+- কোড ওয়েব ফোল্ডারের বাইরে:
+
+```
+~/smartisp/releases/<সময়>/backend   # প্রতিটি সংস্করণ (শেষ ৩টা থাকে)
+~/smartisp/current                   # চালু সংস্করণের symlink
+~/smartisp/shared/{.env,storage}     # সব সংস্করণে একই, শুধু মালিকের পড়ার অনুমতি
+~/public_html                        # index.php, .htaccess, app/ (frontend), favicon, robots
+```
+
+- নতুন সংস্করণ বসানো (Git Bash, আগে commit করতে হবে): `DEPLOY_HOST=user@server bash deploy/cpanel/deploy.sh`। এতে migration ও RoleSeeder চলে, cache তৈরি হয়; `.env` ও ডাটা বদলায় না
+- frontend এখানে ডোমেইনের গোড়া থেকে চলে (`APP_BASE_PATH=/`); লোকাল build আগের মতো `/smartisp`
+- cron প্রতি মিনিটে `schedule:run` চালায়; কিউ এর কাজও শিডিউলার থেকে চলে
+- `public_html/.htaccess` এ cPanel এর নিজের PHP ব্লক রেখে দেওয়া হয়; `.env`, `.git` এর মতো ফাইল 403
+- সীমা: rclone না থাকায় Google Drive ব্যাকআপ এখানে এখনো চলে না; MikroTik/OLT এ এই সার্ভারের IP থেকে ঢোকার পথ লাগবে; BTRC লগ সার্ভার এখানে চলবে না
+
 ## ২. লোকাল সার্ভার হার্ডওয়্যার
 
 | অংশ | সর্বনিম্ন | সুপারিশকৃত |

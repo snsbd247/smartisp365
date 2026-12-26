@@ -36,6 +36,7 @@
 - Apache ও MySQL Windows service হিসেবে অটো চালু থাকে
 - প্রজেক্ট: `F:\web\htdocs\SmartISP365` · URL: http://localhost/smartisp (পাবলিক: http://103.154.48.25/smartisp)
 - Frontend পরিবর্তনের পর `cd frontend && npm run build` চালালে /smartisp এ দেখা যাবে
+- লাইভ: https://smartispapp.com (cPanel)। deploy: commit এর পর `DEPLOY_HOST=user@server bash deploy/cpanel/deploy.sh`; সার্ভারের পাসওয়ার্ড কোথাও লেখা যাবে না। বিস্তারিত `architecture.md` §১
 - রুটের `.htaccess` গার্ড সরানো যাবে না (না হলে `.env` ও `.git` ওয়েবে খোলা হয়ে যাবে)
 - বিস্তারিত: `architecture.md` §১ "ডেভেলপমেন্ট এনভায়রনমেন্ট" ও "Apache এ কীভাবে চলে"
 - Bash টুলে `php` PATH এ নাও থাকতে পারে → `/f/web/php/php.exe artisan ...` ব্যবহার করুন (cwd `backend`)
