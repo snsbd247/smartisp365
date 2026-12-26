@@ -20,9 +20,12 @@ use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterException;
 use App\Modules\Network\Services\RouterOs\RouterUnreachable;
 use App\Modules\Network\Services\RouterPoller;
+use App\Modules\Network\Services\RouterScripts;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Models\NotificationLog;
+use App\Modules\Notification\Models\SmsTemplate;
 use App\Modules\Package\Models\Package;
+use App\Modules\Payment\Services\GatewaySettings;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -488,7 +491,7 @@ class NetworkTest extends TestCase
         $hour = $this->package('WiFi ১ দিন', 'hotspot', ['validity' => 1, 'validity_unit' => 'day', 'price' => 15, 'is_public' => true]);
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/v1/public/hotspot')->assertOk()->assertJsonPath('data.enabled', false);
-        $body = ['package_id' => $hour->id, 'mobile' => '+8801711-222333', 'gateway' => 'test'];
+        $body = ['package_id' => $hour->id, 'mobile' => '+8801711-222333', 'gateway' => 'test', 'login' => 'http://10.5.50.1:80/login'];
         $this->postJson('/api/v1/public/hotspot/buy', $body)->assertStatus(409);
         Setting::put('network', 'voucher_online', true);
         Setting::put('network', 'voucher_router_id', $router->id);
@@ -501,10 +504,29 @@ class NetworkTest extends TestCase
         $this->get("/api/v1/pay/callback/test/{$ref}?status=success")->assertRedirect(); // দুবার এলেও এক কোড
         $voucher = HotspotVoucher::sole();
         $this->assertSame('sold', $voucher->status);
-        $this->getJson("/api/v1/public/pay/status/{$ref}")->assertOk()->assertJson(['data' => ['status' => 'success', 'purpose' => 'hotspot', 'voucher' => ['code' => $voucher->code, 'ready' => true]]]);
+        $this->getJson("/api/v1/public/pay/status/{$ref}")->assertOk()->assertJson(['data' => ['status' => 'success', 'purpose' => 'hotspot', 'voucher' => ['code' => $voucher->code, 'ready' => true, 'login' => 'http://10.5.50.1:80/login']]]);
         $this->assertNotNull($this->fake->find(self::HOST, '/ip/hotspot/user', 'name', $voucher->code));
         $this->assertStringContainsString($voucher->code, NotificationLog::where('to', '8801711222333')->orWhere('to', '01711222333')->sole()->body);
         $this->assertSame(1, JournalEntry::where('source', 'like', 'hv:%')->count());
+
+        // বাইরের ঠিকানায় কোড পাঠানো যায় না; টেমপ্লেট বন্ধ রাখলে SMS যায় না
+        SmsTemplate::where('key', 'hotspot_code')->update(['is_active' => false]);
+        foreach (['http://evil.example/login', 'http://8.8.8.8/login', 'http://10.5.50.1@evil.example/login', 'javascript:alert(1)', 'http://10.5.50.1/other', null] as $bad) {
+            $ref = $this->postJson('/api/v1/public/hotspot/buy', ['login' => $bad] + $body)->assertOk()->json('data.ref');
+            $this->get("/api/v1/pay/callback/test/{$ref}?status=success")->assertRedirect();
+            $this->getJson("/api/v1/public/pay/status/{$ref}")->assertOk()->assertJsonPath('data.voucher.login', null);
+        }
+        $this->assertSame(1, NotificationLog::count());
+
+        // লগিন পেজ থেকে ফেরার ঠিকানা যায়, আর চালু গেটওয়ের পেজ লগিনের আগেই খোলে
+        $page = RouterScripts::loginPage($router, 'http://localhost');
+        $this->assertStringContainsString("/hotspot?router={$router->id}&amp;login=http://$(server-address)/login", $page);
+        $this->assertStringContainsString('location.hash', $page);
+        $this->assertStringNotContainsString('sisp: payment', json_encode(RouterScripts::all($router, 'http://localhost')));
+        foreach (['bkash_enabled' => true, 'bkash_username' => 'u', 'bkash_app_key' => 'k', 'bkash_password' => 'p', 'bkash_app_secret' => 's'] as $key => $value) {
+            Setting::put('payment', $key, $value, in_array($key, GatewaySettings::SECRETS, true));
+        }
+        $this->assertStringContainsString('dst-host=*.bka.sh', collect(RouterScripts::all($router, 'http://localhost'))->firstWhere('key', 'hotspot')['text']);
     }
 
     // ── ব্যবস্থাপনা ও অনুমতি ─────────────────────────────────

@@ -24,6 +24,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->whereNumber('alert');
         Route::get('telegram', [TelegramController::class, 'show']);
         Route::put('telegram', [TelegramController::class, 'update']);
+        Route::put('telegram/events', [TelegramController::class, 'events']);
         Route::post('telegram/test', [TelegramController::class, 'test'])->middleware('throttle:sensitive');
         Route::put('telegram/summary', [SmsSettingsController::class, 'summary'])->middleware('throttle:sensitive');
     });

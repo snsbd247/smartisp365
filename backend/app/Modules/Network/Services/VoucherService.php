@@ -71,8 +71,10 @@ class VoucherService
         $this->record([$voucher->id], ['amount' => $trx->amount, 'method' => $trx->gateway, 'buyer_mobile' => $meta['mobile'], 'gateway_transaction_id' => $trx->id,
             'branch_id' => Router::withoutGlobalScopes()->whereKey($meta['router_id'])->value('branch_id')]);
         RouterSync::dispatch($voucher->router_id);
-        $id = $voucher->id;
-        DB::afterCommit(fn () => $this->sms->send($meta['mobile'], "আপনার WiFi কোড: {$voucher->code} ({$package->name})। ইউজারনেম ও পাসওয়ার্ড দুটোই এই কোড।", ['ref_type' => 'hotspot_voucher', 'ref_id' => $id]));
+        if ($template = SmsService::template('hotspot_code')) {
+            $body = SmsService::fill($template->body, ['wifi_code' => $voucher->code, 'package' => $package->name]);
+            DB::afterCommit(fn () => $this->sms->send($meta['mobile'], $body, ['template_key' => 'hotspot_code']));
+        }
 
         return $voucher;
     }

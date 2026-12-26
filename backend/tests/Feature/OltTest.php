@@ -11,6 +11,7 @@ use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Inventory\Models\InventorySerial;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Notification\Models\Alert;
+use App\Modules\Olt\Jobs\PollDevice;
 use App\Modules\Olt\Jobs\RebootOnu;
 use App\Modules\Olt\Models\NetworkDevice;
 use App\Modules\Olt\Models\NetworkPort;
@@ -20,13 +21,18 @@ use App\Modules\Olt\Services\DevicePoller;
 use App\Modules\Olt\Services\OnuReader;
 use App\Modules\Olt\Services\Snmp\Ber;
 use App\Modules\Olt\Services\Snmp\SnmpConnector;
+use App\Modules\Olt\Services\Snmp\SnmpException;
 use App\Modules\Olt\Services\Snmp\SnmpUnreachable;
 use App\Modules\Olt\Services\Snmp\UdpSnmpClient;
+use App\Modules\Olt\Services\Snmp\Usm;
+use App\Modules\Olt\Services\TrapListener;
 use App\Modules\Olt\Support\OnuProfiles;
 use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakeSnmp;
 use Tests\TestCase;
 
@@ -420,5 +426,103 @@ class OltTest extends TestCase
             }
         }
         @unlink($file);
+    }
+
+    public function test_snmp_v3_users_over_the_real_protocol(): void
+    {
+        // RFC 3414 A.3 এর উদাহরণ
+        $engine = hex2bin('000000000000000000000002');
+        $this->assertSame('526f5eed9fcce26f8964c2930787d82b', bin2hex(Usm::key('md5', 'maplesyrup', $engine)));
+        $this->assertSame('6695febc9288e36282235fc7151f128497b38f3f', bin2hex(Usm::key('sha1', 'maplesyrup', $engine)));
+
+        $file = tempnam(sys_get_temp_dir(), 'snmp');
+        file_put_contents($file, json_encode(['1.3.6.1.2.1.1.1.0' => 'SIM OLT', '1.3.6.1.2.1.1.5.0' => 'OLT-V3', '1.3.6.1.4.1.9.1.1' => 7, '1.3.6.1.4.1.9.1.2' => 8]));
+        foreach ([[null, null], ['md5', null], ['md5', 'des'], ['sha', 'aes'], ['sha256', 'aes']] as [$auth, $priv]) {
+            $port = random_int(20000, 60000);
+            $flag = 'v3=isp:'.($auth ? "{$auth}:auth-pass" : ':').':'.($priv ? "{$priv}:priv-pass" : ':');
+            $process = proc_open([PHP_BINARY, base_path('tests/Support/snmp-simulator.php'), (string) $port, $file, $flag], [1 => ['pipe', 'w'], 2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'w']], $pipes);
+            try {
+                $this->assertSame("ready\n", fgets($pipes[1]));
+                $config = ['user' => 'isp', 'auth' => $auth, 'auth_key' => 'auth-pass', 'priv' => $priv, 'priv_key' => 'priv-pass'];
+                $open = fn (array $change = []) => new UdpSnmpClient('127.0.0.1', $port, '3', '', 0.5, $change + $config);
+                $client = $open();
+                $this->assertSame(['1.3.6.1.2.1.1.1.0' => 'SIM OLT', '1.3.6.1.9.9' => null], $client->get(['1.3.6.1.2.1.1.1.0', '1.3.6.1.9.9']));
+                $this->assertSame([7, 8], array_values($client->walk('1.3.6.1.4.1.9.1')));
+                $open()->setInteger('1.3.6.1.4.1.9.1.1', 5);
+                $this->assertSame("set 1.3.6.1.4.1.9.1.1 = 5\n", fgets($pipes[1]));
+                $wrong = ['এই নামে' => ['user' => 'nobody']] + ($auth ? ['auth পাসওয়ার্ড' => ['auth_key' => 'wrong-pass']] : []) + ($priv ? ['privacy পাসওয়ার্ড' => ['priv_key' => 'wrong-pass'], 'চালু নেই' => ['priv' => null]] : []);
+                foreach ($wrong as $reason => $change) {
+                    try {
+                        $open($change)->get(['1.3.6.1.2.1.1.1.0']);
+                        $this->fail("{$reason}: ঢুকতে দিয়েছে");
+                    } catch (SnmpException $e) {
+                        $this->assertStringContainsString($reason, $e->getMessage());
+                    }
+                }
+                if ($priv === 'aes' && $auth === 'sha') { // ফর্ম থেকে; পাসওয়ার্ড কোথাও ফেরত আসে না
+                    $this->app->instance(SnmpConnector::class, new SnmpConnector);
+                    $v3 = ['user' => 'isp', 'auth' => 'sha', 'auth_key' => 'auth-pass', 'priv' => 'aes', 'priv_key' => 'priv-pass', 'write' => true];
+                    $body = ['type' => 'switch', 'name' => 'SW', 'host' => '127.0.0.1', 'snmp_port' => $port, 'snmp_version' => '3', 'snmp_v3' => $v3];
+                    $this->postJson(self::API.'/network/devices/test', $body)->assertOk()->assertJsonPath('data.name', 'OLT-V3');
+                    $this->postJson(self::API.'/network/devices', ['snmp_v3' => ['auth_key' => null] + $v3] + $body)->assertJsonValidationErrors('snmp_v3.auth_key');
+                    $this->postJson(self::API.'/network/devices', ['snmp_v3' => ['auth' => null] + $v3] + $body)->assertJsonValidationErrors('snmp_v3.auth');
+                    $this->postJson(self::API.'/network/devices', ['snmp_v3' => null] + $body)->assertStatus(422);
+                    $res = $this->postJson(self::API.'/network/devices', $body)->assertCreated()->assertJsonPath('data.snmp_v3', ['user' => 'isp', 'auth' => 'sha', 'priv' => 'aes', 'write' => true])->assertJsonPath('data.has_write', true);
+                    $this->assertStringNotContainsString('-pass', $res->getContent());
+                    $device = NetworkDevice::findOrFail($res->json('data.id'));
+                    $this->assertStringNotContainsString('auth-pass', (string) DB::table('network_devices')->value('snmp_v3'));
+                    $this->assertStringNotContainsString('auth-pass', AuditLog::all()->toJson());
+                    // পাসওয়ার্ড ফাঁকা রাখলে আগেরটাই থাকে
+                    $keep = ['snmp_v3' => ['user' => 'isp', 'auth' => 'sha', 'priv' => 'aes'], 'name' => 'SW2'] + $body;
+                    $this->putJson(self::API."/network/devices/{$device->id}", $keep)->assertOk()->assertJsonPath('data.has_write', false);
+                    $this->assertSame(['auth-pass', 'priv-pass'], [$device->refresh()->snmp_v3['auth_key'], $device->snmp_v3['priv_key']]);
+                    // v2c তে ফিরতে community লাগে
+                    $this->putJson(self::API."/network/devices/{$device->id}", ['snmp_version' => '2c'] + $body)->assertJsonValidationErrors('community');
+                    $this->putJson(self::API."/network/devices/{$device->id}", ['snmp_version' => '2c', 'community' => 'public'] + $body)->assertOk()->assertJsonPath('data.snmp_v3', null);
+                }
+            } finally {
+                proc_terminate($process);
+                proc_close($process);
+            }
+        }
+        @unlink($file);
+    }
+
+    public function test_a_trap_makes_the_device_be_read_at_once(): void
+    {
+        Queue::fake();
+        $olt = $this->olt(['host' => '10.9.0.1']);
+        $this->olt(['host' => '10.9.0.2', 'is_active' => false]);
+        $listener = new TrapListener;
+        $listener->reload();
+        $bind = [['1.3.6.1.6.3.1.1.4.1.0', Ber::OID, '1.3.6.1.6.3.1.1.5.3']];
+        $trap = Ber::message('2c', 'public', 0xA7, 5, $bind);
+        foreach ([[$trap, '10.9.0.9'], [$trap, '10.9.0.2'], ['<34>syslog', '10.9.0.1']] as [$packet, $from]) {
+            $this->assertNull($listener->receive($packet, $from));
+        }
+        $listener->dispatch();
+        Queue::assertNothingPushed();
+        $this->assertNull($olt->refresh()->last_trap_at);
+
+        $this->assertNull($listener->receive($trap, '10.9.0.1'));
+        $this->assertNull($listener->receive($trap, '10.9.0.1'));
+        $listener->dispatch();
+        Queue::assertPushed(PollDevice::class, fn ($job) => $job->deviceId === $olt->id && $job->full);
+        $this->assertNotNull($olt->refresh()->last_trap_at);
+
+        // INFORM এ জবাব যায়; এক মিনিটের মধ্যে আবার পড়া হয় না, কিন্তু খবরটা হারায় না
+        $reply = Ber::parse($listener->receive(Ber::message('2c', 'public', Ber::INFORM, 6, $bind), '10.9.0.1'));
+        $this->assertSame([Ber::RESPONSE, 6], [$reply['pdu'], $reply['id']]);
+        $listener->dispatch();
+        Queue::assertPushed(PollDevice::class, 1);
+        $this->travel(1201)->seconds(); // আগের Job এর unique lock (নকল queue তে Job শেষ হয় না)
+        $listener->dispatch();
+        Queue::assertPushed(PollDevice::class, 2);
+
+        $this->artisan('devices:traps', ['--seconds' => 1])->expectsOutputToContain('বন্ধ আছে')->assertSuccessful();
+        $settings = $this->getJson(self::API.'/network/olt-settings')->json('data');
+        $port = random_int(20000, 60000);
+        $this->putJson(self::API.'/network/olt-settings', ['traps' => true, 'trap_port' => $port] + $settings)->assertOk()->assertJsonPath('data.traps', true);
+        $this->artisan('devices:traps', ['--host' => '127.0.0.1', '--seconds' => 1])->expectsOutputToContain((string) $port)->assertSuccessful();
     }
 }

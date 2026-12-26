@@ -173,7 +173,7 @@ class OnuController extends Controller
 
     private static function canReboot(Onu $onu): bool
     {
-        return ! $onu->removed_at && $onu->device?->is_active && $onu->device->write_community && isset($onu->device->onuProfile()['reboot']);
+        return ! $onu->removed_at && $onu->device?->is_active && $onu->device->writable() && isset($onu->device->onuProfile()['reboot']);
     }
 
     private static function limits(): array

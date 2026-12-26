@@ -14,7 +14,7 @@ import { useFilters } from '@/hooks/useFilters'
 import { rangeOf } from '@/utils/range'
 
 const LOG_COLORS = { queued: 'default', sent: 'success', failed: 'error', test: 'processing' }
-const TEMPLATE_KEYS = ['bill_created', 'payment_received', 'expiry_reminder', 'service_suspended', 'service_reactivated', 'ticket_created', 'ticket_resolved', 'bill_link', 'receipt_link', 'otp']
+const TEMPLATE_KEYS = ['bill_created', 'payment_received', 'expiry_reminder', 'service_suspended', 'service_reactivated', 'ticket_created', 'ticket_resolved', 'bill_link', 'receipt_link', 'hotspot_code', 'otp']
 
 export function LogStatus({ status }) {
   const { t } = useTranslation()

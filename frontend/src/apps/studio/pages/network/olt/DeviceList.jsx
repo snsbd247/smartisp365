@@ -50,6 +50,7 @@ function DeviceCard({ device: d, manage, onOpen }) {
     ['net.address', `${d.host}:${d.snmp_port}`],
     ['olt.brand', olt ? d.profile_label : d.sys_descr],
     ['net.uptime', d.uptime_seconds !== null && duration(d.uptime_seconds, t)],
+    ['olt.lastTrap', d.last_trap_at && <DateText value={d.last_trap_at} />],
     ['net.lastSeen', d.last_seen_at && <DateText key="d" value={d.last_seen_at} />],
     olt && ['olt.readAt', d.onu_at && <DateText key="o" value={d.onu_at} />],
   ].filter(Boolean)

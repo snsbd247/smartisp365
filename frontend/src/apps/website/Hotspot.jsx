@@ -25,7 +25,7 @@ export default function Hotspot() {
     setBusy(true)
     try {
       await csrf()
-      const res = await api.post('/public/hotspot/buy', { ...values, router, base: appBase() }, { skipAuthEvent: true })
+      const res = await api.post('/public/hotspot/buy', { ...values, router, login: params.get('login') || undefined, base: appBase() }, { skipAuthEvent: true })
       window.location.assign(res.data.data.url)
     } catch (e) {
       form.setFields(formErrors(e))

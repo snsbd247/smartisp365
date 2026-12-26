@@ -5,6 +5,7 @@ namespace App\Modules\Network\Services;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Network\Models\Router;
 use App\Modules\Network\Support\NetworkSettings;
+use App\Modules\Payment\Services\GatewaySettings;
 
 /**
  * রাউটারে একবার হাতে চালানোর স্ক্রিপ্ট ও Hotspot লগিন পেজ। Firewall আমরা নিজে বদলাই না — এডমিন দেখে Winbox Terminal এ পেস্ট করেন।
@@ -46,7 +47,7 @@ final class RouterScripts
                 RSC],
             ['key' => 'hotspot', 'text' => <<<RSC
                 /ip hotspot walled-garden ip add action=accept dst-address={$server} comment="sisp: voucher shop"
-                RSC],
+                RSC.self::paymentHosts()],
             $router->radius() ? ['key' => 'radius', 'text' => self::radius($router, $server)] : null,
             NetworkSettings::get('arp_lock') ? ['key' => 'arp', 'text' => <<<RSC
                 /ip dhcp-server set [find] add-arp=yes
@@ -73,6 +74,20 @@ final class RouterScripts
             RSC;
     }
 
+    /** চালু গেটওয়ের পেজ লগিনের আগেই খুলতে দেওয়া, না হলে WiFi দিয়ে টাকা দেওয়া যায় না */
+    private static function paymentHosts(): string
+    {
+        $hosts = ['bkash' => ['*.bka.sh', '*.bkash.com'], 'nagad' => ['*.mynagad.com', '*.nagad.com.bd'], 'sslcommerz' => ['*.sslcommerz.com']];
+        $lines = '';
+        foreach (NetworkSettings::get('voucher_online') ? array_column(GatewaySettings::available(), 'name') : [] as $gateway) {
+            foreach ($hosts[$gateway] ?? [] as $host) {
+                $lines .= "\n/ip hotspot walled-garden add action=allow dst-host={$host} comment=\"sisp: payment\"";
+            }
+        }
+
+        return $lines;
+    }
+
     /** রাউটারের Files → hotspot/login.html এর জায়গায় */
     public static function loginPage(Router $router, string $base): string
     {
@@ -80,7 +95,7 @@ final class RouterScripts
         $company = Setting::group('company');
         $name = e($company['name'] ?? config('app.name'));
         $hotline = e($company['hotline'] ?? $company['phone'] ?? '');
-        $shop = NetworkSettings::get('voucher_online') ? "<a class=\"buy\" href=\"http://{$server}{$path}/hotspot?router={$router->id}\">অনলাইনে কোড কিনুন</a>" : '';
+        $shop = NetworkSettings::get('voucher_online') ? "<a class=\"buy\" href=\"http://{$server}{$path}/hotspot?router={$router->id}&amp;login=http://\$(server-address)/login\">অনলাইনে কোড কিনুন</a>" : '';
 
         // $(…) গুলো RouterOS এর নিজের ভেরিয়েবল। HTTP-PAP দিলে পাসওয়ার্ড খোলা যায়, তাই CHAP থাকলে md5.js দিয়ে ঢাকা হয়।
         return <<<HTML
@@ -132,6 +147,13 @@ final class RouterScripts
               $(endif)
               f.username.value=user;f.password.value=pass;
               return true;
+            }
+            // অনলাইনে কোড কেনার পর ওয়েবসাইট এখানে #code=... সহ পাঠায়
+            var bought=/^#code=([A-Za-z0-9]{4,30})$/.exec(location.hash);
+            if(bought&&!document.querySelector('.err')){
+              var f=document.forms['login'];
+              f.username.value=bought[1];
+              if(go(f))f.submit();
             }
             </script>
             </body>

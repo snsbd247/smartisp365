@@ -5,7 +5,7 @@ namespace App\Modules\Payment\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Support\ApiResponse;
-use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Support\CustomerLogin;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Payment\Models\GatewayTransaction;
 use App\Modules\Payment\Services\GatewaySettings;
@@ -36,7 +36,7 @@ class PayController extends Controller
     public function lookup(Request $request): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:30']], ['code.required' => 'কাস্টমার আইডি দিন']);
-        $customer = self::findByCode($data['code']);
+        $customer = CustomerLogin::find($data['code']);
         if (! $customer) {
             return $this->fail('এই আইডিতে কোনো কাস্টমার পাওয়া যায়নি', 404, ['code' => ['এই আইডিতে কোনো কাস্টমার পাওয়া যায়নি']]);
         }
@@ -47,7 +47,7 @@ class PayController extends Controller
     public function quickPay(Request $request): JsonResponse
     {
         $data = $this->validatePay($request, ['code' => ['required', 'string', 'max:30']]);
-        $customer = self::findByCode($data['code']);
+        $customer = CustomerLogin::find($data['code']);
         if (! $customer) {
             return $this->fail('এই আইডিতে কোনো কাস্টমার পাওয়া যায়নি', 404, ['code' => ['এই আইডিতে কোনো কাস্টমার পাওয়া যায়নি']]);
         }
@@ -126,7 +126,7 @@ class PayController extends Controller
         $voucher = HotspotVoucher::with('package')->whereRelation('sale', 'gateway_transaction_id', $trx->id)->first();
 
         return $voucher ? ['code' => $voucher->code, 'package' => $voucher->package->name, 'validity' => $voucher->package->validity, 'validity_unit' => $voucher->package->validity_unit,
-            'ready' => $voucher->sync_status === 'synced'] : null;
+            'ready' => $voucher->sync_status === 'synced', 'login' => $trx->meta['hotspot']['login'] ?? null] : null;
     }
 
     /** টেস্ট গেটওয়ের পেজ — "সফল / ব্যর্থ / বাতিল" (শুধু PAYMENT_TEST_GATEWAY=true হলে) */
@@ -166,15 +166,6 @@ class PayController extends Controller
             'gateway' => ['required', 'string', 'max:20'],
             'base' => ['nullable', 'string', 'max:255'],
         ], ['amount.required' => 'টাকার পরিমাণ দিন', 'gateway.required' => 'কীভাবে দেবেন বাছুন']);
-    }
-
-    /** কাস্টমার আইডি — "123" লিখলে 000123 ও খোঁজা হয় */
-    private static function findByCode(string $code): ?Customer
-    {
-        $code = trim($code);
-        $codes = array_unique([$code, strtoupper($code), ctype_digit($code) && strlen($code) < 6 ? str_pad($code, 6, '0', STR_PAD_LEFT) : $code]);
-
-        return Customer::whereIn('code', $codes)->first();
     }
 
     /** নাম ঢেকে দেখানো: "করিম উদ্দিন" → "ক***ম উ***ন" */

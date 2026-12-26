@@ -2,7 +2,7 @@
 
 namespace App\Modules\Olt\Services\Snmp;
 
-/** SNMP v1/v2c, UDP তে। প্যাকেট হারালে আবার পাঠায়; GETBULK না বুঝলে GETNEXT দিয়ে চলে। */
+/** SNMP v1, v2c ও v3, UDP তে। প্যাকেট হারালে আবার পাঠায়; GETBULK না বুঝলে GETNEXT দিয়ে চলে। */
 class UdpSnmpClient implements SnmpClient
 {
     private const RETRIES = 2;
@@ -20,8 +20,15 @@ class UdpSnmpClient implements SnmpClient
 
     private bool $bulkWorks = false;
 
-    public function __construct(string $host, int $port, private string $version, private string $community, private float $timeout = 3)
+    private ?Usm $usm;
+
+    private bool $signed;
+
+    /** @param  ?array  $v3  v3 এর ইউজার ও পাসওয়ার্ড (Usm) */
+    public function __construct(string $host, int $port, private string $version, private string $community, private float $timeout = 3, ?array $v3 = null)
     {
+        $this->usm = $version === '3' ? new Usm($v3 ?? ['user' => '']) : null;
+        $this->signed = $this->usm && ! empty($v3['auth']);
         $address = str_contains($host, ':') ? "[{$host}]" : $host;
         $socket = @stream_socket_client("udp://{$address}:{$port}", $code, $error, 5);
         if (! $socket) {
@@ -93,7 +100,7 @@ class UdpSnmpClient implements SnmpClient
     {
         $r = $this->request(Ber::SET, [[$oid, Ber::INTEGER, $value]]);
         if ($r['a'] !== 0) {
-            throw new SnmpException('ডিভাইস কমান্ড নেয়নি (SNMP ত্রুটি '.$r['a'].')। লেখার community ঠিক আছে কি না দেখুন।');
+            throw new SnmpException('ডিভাইস কমান্ড নেয়নি (SNMP ত্রুটি '.$r['a'].')। লেখার community (v3 হলে ইউজারের অনুমতি) ঠিক আছে কি না দেখুন।');
         }
     }
 
@@ -105,33 +112,65 @@ class UdpSnmpClient implements SnmpClient
     private function request(int $pdu, array $binds, int $a = 0, int $b = 0): array
     {
         $id = ++$this->id;
-        $message = Ber::message($this->version, $this->community, $pdu, $id, $binds, $a, $b);
-        for ($try = 0; $try <= ($pdu === Ber::SET ? 0 : self::RETRIES); $try++) {
-            @fwrite($this->socket, $message);
-            $end = microtime(true) + $this->timeout;
-            while (($left = $end - microtime(true)) > 0) {
-                $read = [$this->socket];
-                $none = null;
-                if (! @stream_select($read, $none, $none, (int) $left, (int) (($left - (int) $left) * 1e6))) {
-                    break;
+        $body = Ber::pdu($pdu, $id, $binds, $a, $b);
+        $lost = $reports = 0;
+        while (true) {
+            $discover = $this->usm && ! $this->usm->ready();
+            @fwrite($this->socket, match (true) {
+                $discover => $this->usm->discover($id),
+                $this->usm !== null => $this->usm->wrap($id, $body),
+                default => Ber::message($this->version, $this->community, $pdu, $id, $binds, $a, $b),
+            });
+            $r = $this->receive($id);
+            if ($r && $r['pdu'] === Ber::RESPONSE) {
+                return $r;
+            }
+            if ($r) { // v3: ডিভাইসের পরিচয় বা ঘড়ি জানা গেল, অনুরোধ নেওয়া হয়নি; তাই SET ও আবার পাঠানো নিরাপদ
+                $this->usm->learn($r);
+                if (++$reports > 3) {
+                    throw new SnmpException('ডিভাইস সাড়া দিয়েছে, কিন্তু SNMP v3 অনুরোধ নিচ্ছে না');
                 }
-                $data = @stream_socket_recvfrom($this->socket, 65535);
-                if ($data === false || $data === '') { // Windows: পোর্ট বন্ধ থাকলে সাথে সাথে ব্যর্থ
-                    usleep(50000);
-
-                    continue;
-                }
-                try {
-                    $r = Ber::parse($data);
-                } catch (SnmpException) {
-                    continue;
-                }
-                if ($r['id'] === $id && $r['pdu'] === Ber::RESPONSE) { // আগের চেষ্টার দেরিতে আসা উত্তর বাদ
-                    return $r;
-                }
+            } elseif (++$lost > ($pdu === Ber::SET && ! $discover ? 0 : self::RETRIES)) {
+                break;
             }
         }
 
-        throw new SnmpUnreachable('ডিভাইস সাড়া দিচ্ছে না। IP, SNMP চালু কি না, community আর ফায়ারওয়াল দেখুন।');
+        throw new SnmpUnreachable('ডিভাইস সাড়া দিচ্ছে না। IP, SNMP চালু কি না, community (v3 হলে ইউজার) আর ফায়ারওয়াল দেখুন।');
+    }
+
+    /** এই অনুরোধের উত্তর; সময়ের মধ্যে না এলে null */
+    private function receive(int $id): ?array
+    {
+        $end = microtime(true) + $this->timeout;
+        while (($left = $end - microtime(true)) > 0) {
+            $read = [$this->socket];
+            $none = null;
+            if (! @stream_select($read, $none, $none, (int) $left, (int) (($left - (int) $left) * 1e6))) {
+                break;
+            }
+            $data = @stream_socket_recvfrom($this->socket, 65535);
+            if ($data === false || $data === '') { // Windows: পোর্ট বন্ধ থাকলে সাথে সাথে ব্যর্থ
+                usleep(50000);
+
+                continue;
+            }
+            try {
+                $r = $this->usm ? $this->usm->open($data) : Ber::parse($data);
+            } catch (SnmpException) {
+                continue;
+            }
+            // আগের চেষ্টার দেরিতে আসা উত্তর বাদ
+            if (($r['id'] === $id && $r['pdu'] === Ber::RESPONSE && $this->trusted($r)) || ($this->usm && $r['msg_id'] === $id && $r['pdu'] === Ber::REPORT)) {
+                return $r;
+            }
+        }
+
+        return null;
+    }
+
+    /** v3 এ পাসওয়ার্ড দেওয়া থাকলে স্বাক্ষর ছাড়া উত্তর নেওয়া হয় না */
+    private function trusted(array $r): bool
+    {
+        return ! $this->signed || ($r['flags'] & 1) === 1;
     }
 }

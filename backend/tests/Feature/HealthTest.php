@@ -171,6 +171,35 @@ class HealthTest extends TestCase
         $this->assertCount(2, $this->sent());
     }
 
+    public function test_owner_picks_which_alerts_are_sent(): void
+    {
+        $this->telegram();
+        // কোডে যত ধরনের অ্যালার্ট আছে সব কোনো না কোনো ভাগে থাকতে হবে, না হলে বন্ধ করা যায় না
+        $known = array_merge(...array_values(AlertCenter::EVENTS));
+        foreach (File::allFiles(app_path('Modules')) as $file) {
+            preg_match_all("/->raise\\((?:\"[^\"]*\"|'[^']*'|\\\$\\w+|\\\$this->alertKey\\(\\\$ticket\\)), '(\\w+)'/", $file->getContents(), $m);
+            $this->assertSame([], array_diff($m[1], $known), $file->getFilename());
+        }
+
+        $admin = User::factory()->create()->assignRole('admin');
+        $this->actingAs($admin, 'web');
+        $this->getJson('/api/v1/studio/telegram')->assertOk()->assertJsonPath('data.muted', [])->assertJsonPath('data.events', array_keys(AlertCenter::EVENTS));
+        $this->putJson('/api/v1/studio/telegram/events', ['muted' => ['signal', 'nope']])->assertStatus(422);
+        $this->putJson('/api/v1/studio/telegram/events', ['muted' => ['signal']])->assertOk()->assertJsonPath('data.muted', ['signal']);
+
+        $center = $this->app->make(AlertCenter::class);
+        $center->raise('a', 'onu_low_signal', 'warning', 'সিগন্যাল খারাপ');
+        $center->raise('b', 'disk', 'critical', 'ডিস্ক পূর্ণ');
+        $center->flush();
+        $this->assertCount(1, $this->sent());
+        $this->assertStringNotContainsString('সিগন্যাল', $this->sent()[0]);
+        $this->assertSame(2, Alert::active()->count()); // Studio তে ঠিকই থাকে
+
+        $this->putJson('/api/v1/studio/telegram/events', ['muted' => []])->assertOk();
+        $center->flush();
+        $this->assertStringContainsString('সিগন্যাল খারাপ', $this->sent()[1]);
+    }
+
     public function test_one_broken_check_does_not_stop_the_others_or_close_alerts(): void
     {
         $this->probe->disk = 95;

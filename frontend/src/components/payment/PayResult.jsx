@@ -77,6 +77,11 @@ export default function PayResult({ refId, actions, retryTo }) {
         {data.voucher.package} · {data.voucher.validity} {t(`pkg.units.${data.voucher.validity_unit}`)}
       </div>
       <Alert type={data.voucher.ready ? 'success' : 'info'} style={{ marginTop: 12, textAlign: 'left' }} title={t(data.voucher.ready ? 'hotspot.codeReady' : 'hotspot.codeWait')} />
+      {data.voucher.ready && data.voucher.login && (
+        <Button type="primary" size="large" block style={{ marginTop: 12 }} href={`${data.voucher.login}#code=${data.voucher.code}`}>
+          {t('hotspot.connectNow')}
+        </Button>
+      )}
     </div>
   )
 

@@ -14,6 +14,6 @@ class SnmpConnector
             throw new SnmpUnreachable('এটা ডেমো ডিভাইস, তাই আসল সংযোগ করা হয় না।');
         }
 
-        return new UdpSnmpClient($device->host, $device->snmp_port, $device->snmp_version, (string) ($write ? $device->write_community : $device->community), $timeout);
+        return new UdpSnmpClient($device->host, $device->snmp_port, $device->snmp_version, (string) ($write ? $device->write_community : $device->community), $timeout, $device->snmp_v3);
     }
 }

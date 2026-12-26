@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { App, Button, Card, Divider, Form, Input, Skeleton, Space, Switch, Tag, TimePicker, Typography } from 'antd'
+import { App, Button, Card, Checkbox, Divider, Form, Input, Skeleton, Space, Switch, Tag, TimePicker, Typography } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
@@ -47,6 +47,42 @@ function DailySummary({ summary, configured }) {
           {t('telegram.summaryNow')}
         </Button>
       </Space>
+    </>
+  )
+}
+
+// কোন ধরনের খবর যাবে; বাদ দিলেও Studio এর অ্যালার্ট তালিকায় থাকে
+function AlertEvents({ events, muted }) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const [on, setOn] = useState(events.filter((e) => !muted.includes(e)))
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    setBusy(true)
+    try {
+      const res = await api.put('/studio/telegram/events', { muted: events.filter((e) => !on.includes(e)) })
+      message.success(res.data.message)
+      queryClient.invalidateQueries({ queryKey: KEY })
+    } catch (e) {
+      message.error(apiErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Divider style={{ margin: '16px 0 12px' }} />
+      <Typography.Text strong>{t('telegram.eventsTitle')}</Typography.Text>
+      <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
+        {t('telegram.eventsHelp')}
+      </Typography.Paragraph>
+      <Checkbox.Group value={on} onChange={setOn} options={events.map((value) => ({ value, label: t(`telegram.events.${value}`) }))} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8, marginBottom: 12 }} />
+      <Button onClick={save} loading={busy}>
+        {t('common.save')}
+      </Button>
     </>
   )
 }
@@ -106,6 +142,7 @@ export default function TelegramCard() {
         </Form>
       )}
       {data?.summary && can('health.manage') && <DailySummary summary={data.summary} configured={data.configured} />}
+      {data?.events && can('health.manage') && <AlertEvents events={data.events} muted={data.muted} />}
     </Card>
   )
 }

@@ -193,6 +193,7 @@ EOF
     worker notifications "queue:work redis --queue=notifications --sleep=2 --tries=3 --timeout=3550 --max-time=3600" 1 60
     worker default "queue:work redis --queue=backup,default --sleep=3 --tries=1 --timeout=7200 --max-time=3600" 1 120
     worker logs "logs:listen" 1 20
+    worker traps "devices:traps" 1 20
 } > /etc/supervisor/conf.d/smartisp.conf
 cat > /etc/cron.d/smartisp <<EOF
 * * * * * smartisp [ -e $APP/current ] && cd $APP/current/backend && /usr/bin/php artisan schedule:run >/dev/null 2>&1
@@ -236,7 +237,7 @@ ufw default deny incoming >/dev/null
 ufw allow OpenSSH >/dev/null
 [ -n "${TUNNEL_TOKEN:-}" ] || ufw allow 'Nginx Full' >/dev/null
 for net in $LAN; do
-    ufw allow from "$net" to any port 5140,2055,123 proto udp >/dev/null # syslog, NAT লগ, সময় (NTP)
+    ufw allow from "$net" to any port 5140,2055,1162,123 proto udp >/dev/null # syslog, NAT লগ, SNMP Trap, সময় (NTP)
     ufw allow from "$net" to any port 80,443 proto tcp >/dev/null
 done
 ufw --force enable >/dev/null

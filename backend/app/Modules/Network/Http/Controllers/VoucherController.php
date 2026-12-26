@@ -147,7 +147,7 @@ class VoucherController extends Controller
     {
         $request->merge(['mobile' => Rules::mobile($request->input('mobile'))]);
         $data = $request->validate([
-            'package_id' => ['required', 'integer'], 'mobile' => ['required', Rules::MOBILE], 'gateway' => ['required', 'string', 'max:20'], 'base' => ['nullable', 'string', 'max:255'],
+            'package_id' => ['required', 'integer'], 'mobile' => ['required', Rules::MOBILE], 'gateway' => ['required', 'string', 'max:20'], 'base' => ['nullable', 'string', 'max:255'], 'login' => ['nullable', 'string', 'max:200'],
         ], ['mobile.required' => 'মোবাইল নম্বর দিন', 'mobile.regex' => 'সঠিক মোবাইল নম্বর দিন', 'gateway.required' => 'কীভাবে দেবেন বাছুন']);
         $router = $this->shopRouter($request);
         if (! NetworkSettings::get('voucher_online') || ! $router) {
@@ -155,7 +155,7 @@ class VoucherController extends Controller
         }
         $package = VoucherService::package($data['package_id']);
         abort_unless($package->is_public && $package->price > 0, 404);
-        [$trx, $url] = $payments->startVoucher(['package_id' => $package->id, 'package' => $package->name, 'router_id' => $router->id, 'mobile' => $data['mobile']],
+        [$trx, $url] = $payments->startVoucher(['package_id' => $package->id, 'package' => $package->name, 'router_id' => $router->id, 'mobile' => $data['mobile'], 'login' => self::loginUrl($data['login'] ?? null)],
             $package->price, $data['gateway'], OnlinePaymentService::safeBase($data['base'] ?? null, $request), $request->ip());
 
         return $this->ok(['url' => $url, 'ref' => $trx->ref]);
@@ -167,6 +167,16 @@ class VoucherController extends Controller
         $routers = Router::withoutGlobalScope('branch')->where('is_active', true)->where('mode', 'control'); // শুধু দেখা মোডে কোড রাউটারে যায় না
 
         return ($request->integer('router') ? (clone $routers)->find($request->integer('router')) : null) ?? $routers->find(NetworkSettings::get('voucher_router_id'));
+    }
+
+    /** রাউটারের লগিন পেজ (কেনার পর এক চাপে ঢোকার জন্য); শুধু ভেতরের IP, যাতে লিংক বদলে কোড অন্য কোথাও নেওয়া না যায় */
+    private static function loginUrl(?string $url): ?string
+    {
+        if (! preg_match('#^http://((?:\d{1,3}\.){3}\d{1,3})(:\d{1,5})?/login$#', (string) $url, $m)) {
+            return null;
+        }
+
+        return filter_var($m[1], FILTER_VALIDATE_IP) && ! filter_var($m[1], FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE) ? $url : null;
     }
 
     private static function packages(bool $public = false)

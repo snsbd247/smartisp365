@@ -30,7 +30,7 @@ systemctl reload php8.3-fpm
 artisan "$B" up >/dev/null
 supervisorctl reread >/dev/null && supervisorctl update >/dev/null
 artisan "$B" queue:restart >/dev/null # চলতি কাজ শেষ করে নতুন কোডে চালু হয়
-supervisorctl restart 'smartisp-logs:*' >/dev/null
+supervisorctl restart 'smartisp-logs:*' 'smartisp-traps:*' >/dev/null || true # পুরোনো সার্ভারে traps নেই
 
 find "$APP/releases" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort | head -n -3 | xargs -r rm -rf
 curl -fsS -o /dev/null -w "up → %{http_code}\n" -H "Host: $(sed -n 's#^APP_URL=https\?://##p' "$APP/shared/.env")" -H 'X-Forwarded-Proto: https' http://127.0.0.1/up || true

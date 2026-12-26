@@ -39,6 +39,10 @@ export default function OltSettings({ onClose }) {
         <Switch />
       </Form.Item>
       {number('history_days', { min: 7, max: 730, suffix: t('net.unitDay') })}
+      <Form.Item name="traps" label={t('olt.set.traps')} valuePropName="checked" extra={t('olt.set.trapsHelp')}>
+        <Switch />
+      </Form.Item>
+      {number('trap_port', { min: 1, max: 65535 }, t('olt.set.trapPortHelp'))}
     </FormDrawer>
   )
 }

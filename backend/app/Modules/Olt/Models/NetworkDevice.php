@@ -19,9 +19,9 @@ class NetworkDevice extends Model
 
     public const TYPES = ['olt', 'switch', 'other'];
 
-    protected $fillable = ['branch_id', 'type', 'name', 'host', 'snmp_port', 'snmp_version', 'community', 'write_community', 'profile', 'profile_custom', 'is_active', 'notes'];
+    protected $fillable = ['branch_id', 'type', 'name', 'host', 'snmp_port', 'snmp_version', 'community', 'write_community', 'snmp_v3', 'profile', 'profile_custom', 'is_active', 'notes'];
 
-    protected $hidden = ['community', 'write_community'];
+    protected $hidden = ['community', 'write_community', 'snmp_v3'];
 
     protected static function booted(): void
     {
@@ -35,8 +35,8 @@ class NetworkDevice extends Model
 
     protected function casts(): array
     {
-        return ['community' => 'encrypted', 'write_community' => 'encrypted', 'profile_custom' => 'array', 'is_active' => 'boolean',
-            'last_seen_at' => 'datetime', 'last_checked_at' => 'datetime', 'ports_at' => 'datetime', 'onu_at' => 'datetime'];
+        return ['community' => 'encrypted', 'write_community' => 'encrypted', 'snmp_v3' => 'encrypted:array', 'profile_custom' => 'array', 'is_active' => 'boolean',
+            'last_seen_at' => 'datetime', 'last_checked_at' => 'datetime', 'ports_at' => 'datetime', 'onu_at' => 'datetime', 'last_trap_at' => 'datetime'];
     }
 
     public function branch(): BelongsTo
@@ -52,6 +52,12 @@ class NetworkDevice extends Model
     public function onus(): HasMany
     {
         return $this->hasMany(Onu::class);
+    }
+
+    /** ONU রিস্টার্টের মতো কমান্ড দেওয়ার তথ্য আছে কি না */
+    public function writable(): bool
+    {
+        return $this->snmp_version === '3' ? ! empty($this->snmp_v3['write']) : (bool) $this->write_community;
     }
 
     public function onuProfile(): ?array

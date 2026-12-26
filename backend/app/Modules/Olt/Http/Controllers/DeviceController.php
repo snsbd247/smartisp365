@@ -16,6 +16,7 @@ use App\Modules\Olt\Services\MacTable;
 use App\Modules\Olt\Services\OnuReader;
 use App\Modules\Olt\Services\Snmp\SnmpConnector;
 use App\Modules\Olt\Services\Snmp\SnmpException;
+use App\Modules\Olt\Services\Snmp\Usm;
 use App\Modules\Olt\Support\OltSettings;
 use App\Modules\Olt\Support\OnuProfiles;
 use Illuminate\Http\JsonResponse;
@@ -89,7 +90,7 @@ class DeviceController extends Controller
             $data['write_community'] = null;
         }
         $device->fill($data);
-        if ($device->isDirty(['host', 'snmp_port', 'type'])) {
+        if ($device->isDirty(['host', 'snmp_port', 'snmp_version', 'type'])) {
             $device->forceFill(['status' => 'unknown', 'fail_count' => 0, 'last_error' => null, 'ports_at' => null, 'onu_at' => null]);
         }
         $device->save();
@@ -261,6 +262,7 @@ class DeviceController extends Controller
             'device_minutes' => ['required', 'integer', 'between:1,60'], 'onu_minutes' => ['required', 'integer', 'between:5,240'],
             'signal_good' => ['required', 'numeric', 'between:-40,0'], 'signal_bad' => ['required', 'numeric', 'between:-40,0', 'lt:signal_good'],
             'mass_down' => ['required', 'integer', 'between:2,100'], 'signal_alert' => ['required', 'boolean'], 'history_days' => ['required', 'integer', 'between:7,730'],
+            'traps' => ['sometimes', 'boolean'], 'trap_port' => ['sometimes', 'integer', 'between:1,65535'],
         ], ['signal_bad.lt' => 'খারাপ সিগনালের সীমা ভালো সিগনালের সীমার চেয়ে কম হতে হবে']);
         $old = OltSettings::all();
         $changed = array_filter($data, fn ($value, $key) => $value != $old[$key], ARRAY_FILTER_USE_BOTH);
@@ -305,10 +307,17 @@ class DeviceController extends Controller
     private function validated(Request $request, ?NetworkDevice $device = null): array
     {
         $olt = $request->input('type') === 'olt';
+        $v3 = $request->input('snmp_version') === '3';
+        $saved = $device?->snmp_v3 ?? [];
         $data = $request->validate([
             'type' => ['required', Rule::in(NetworkDevice::TYPES)], 'name' => ['required', 'string', 'max:100'], 'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
-            'host' => ['required', 'string', 'max:100', self::HOST], 'snmp_port' => ['required', 'integer', 'between:1,65535'], 'snmp_version' => ['required', 'in:1,2c'],
-            'community' => [$device ? 'nullable' : 'required', 'string', 'max:100'], 'write_community' => ['nullable', 'string', 'max:100'],
+            'host' => ['required', 'string', 'max:100', self::HOST], 'snmp_port' => ['required', 'integer', 'between:1,65535'], 'snmp_version' => ['required', 'in:1,2c,3'],
+            'community' => [$v3 || (string) $device?->community !== '' ? 'nullable' : 'required', 'string', 'max:100'], 'write_community' => ['nullable', 'string', 'max:100'],
+            'snmp_v3' => ['exclude_unless:snmp_version,3', 'required', 'array:user,auth,auth_key,priv,priv_key,write'], 'snmp_v3.user' => ['required_if:snmp_version,3', 'string', 'max:32'],
+            'snmp_v3.auth' => ['nullable', 'required_with:snmp_v3.priv', Rule::in(array_keys(Usm::AUTH))], 'snmp_v3.priv' => ['nullable', Rule::in(Usm::PRIV)],
+            'snmp_v3.auth_key' => ['nullable', 'string', 'min:8', 'max:100', Rule::requiredIf($v3 && $request->filled('snmp_v3.auth') && empty($saved['auth_key']))],
+            'snmp_v3.priv_key' => ['nullable', 'string', 'min:8', 'max:100', Rule::requiredIf($v3 && $request->filled('snmp_v3.priv') && empty($saved['priv_key']))],
+            'snmp_v3.write' => ['nullable', 'boolean'],
             'profile' => [$olt ? 'required' : 'nullable', Rule::in(array_keys(OnuProfiles::all()))],
             'profile_custom' => ['nullable', 'array:index,fields,reboot'],
             'profile_custom.index' => ['required_with:profile_custom', Rule::in(OnuProfiles::INDEXES)],
@@ -320,7 +329,18 @@ class DeviceController extends Controller
             'profile_custom.reboot' => ['nullable', 'array:oid,value'],
             'profile_custom.reboot.oid' => ['required_with:profile_custom.reboot', 'string', 'max:200', self::OID], 'profile_custom.reboot.value' => ['required_with:profile_custom.reboot', 'integer'],
             'is_active' => ['sometimes', 'boolean'], 'notes' => ['nullable', 'string', 'max:500'],
-        ], ['host.regex' => 'IP বা হোস্টের নাম দিন', 'profile.required' => 'OLT এর ব্র্যান্ড বাছুন', 'profile_custom.fields.*.oid.regex' => 'OID সংখ্যা ও ডট দিয়ে লিখুন, যেমন 1.3.6.1.4.1…']);
+        ], ['host.regex' => 'IP বা হোস্টের নাম দিন', 'profile.required' => 'OLT এর ব্র্যান্ড বাছুন', 'profile_custom.fields.*.oid.regex' => 'OID সংখ্যা ও ডট দিয়ে লিখুন, যেমন 1.3.6.1.4.1…',
+            'snmp_v3.user.required_if' => 'ইউজারের নাম দিন', 'snmp_v3.auth.required_with' => 'privacy চালু করতে auth ও লাগে',
+            'snmp_v3.auth_key.required' => 'auth পাসওয়ার্ড দিন', 'snmp_v3.priv_key.required' => 'privacy পাসওয়ার্ড দিন',
+            'snmp_v3.auth_key.min' => 'কমপক্ষে ৮ অক্ষর', 'snmp_v3.priv_key.min' => 'কমপক্ষে ৮ অক্ষর']);
+        if ($v3) {
+            $new = $data['snmp_v3'];
+            $data['snmp_v3'] = ['user' => $new['user'], 'auth' => $new['auth'] ?? null, 'priv' => $new['priv'] ?? null, 'write' => ! empty($new['write']),
+                'auth_key' => empty($new['auth']) ? null : ($new['auth_key'] ?? $saved['auth_key']), 'priv_key' => empty($new['priv']) ? null : ($new['priv_key'] ?? $saved['priv_key'])];
+            $data['community'] ??= $device ? null : '';
+        } else {
+            $data['snmp_v3'] = null;
+        }
         if (! $olt) {
             $data['profile'] = $data['profile_custom'] = null;
         } elseif (! empty($data['profile_custom'])) {
@@ -344,9 +364,10 @@ class DeviceController extends Controller
     {
         return $d->only(['id', 'type', 'name', 'host', 'snmp_port', 'snmp_version', 'profile', 'profile_custom', 'is_active', 'branch_id', 'notes',
             'status', 'sys_name', 'sys_descr', 'uptime_seconds', 'onu_total', 'onu_online', 'last_error', 'onu_error']) + [
-                'branch' => $d->branch?->name, 'profile_label' => $d->onuProfile()['label'] ?? null, 'has_write' => (bool) $d->write_community,
-                'can_reboot' => $d->write_community && isset($d->onuProfile()['reboot']),
-                'last_seen_at' => $d->last_seen_at?->toIso8601String(), 'last_checked_at' => $d->last_checked_at?->toIso8601String(), 'onu_at' => $d->onu_at?->toIso8601String(),
+                'branch' => $d->branch?->name, 'profile_label' => $d->onuProfile()['label'] ?? null, 'has_write' => $d->writable(),
+                'snmp_v3' => $d->snmp_v3 ? array_intersect_key($d->snmp_v3, array_flip(['user', 'auth', 'priv', 'write'])) : null,
+                'can_reboot' => $d->writable() && isset($d->onuProfile()['reboot']),
+                'last_seen_at' => $d->last_seen_at?->toIso8601String(), 'last_checked_at' => $d->last_checked_at?->toIso8601String(), 'onu_at' => $d->onu_at?->toIso8601String(), 'last_trap_at' => $d->last_trap_at?->toIso8601String(),
             ];
     }
 }

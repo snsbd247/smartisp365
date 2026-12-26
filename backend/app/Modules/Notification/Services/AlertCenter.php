@@ -2,6 +2,7 @@
 
 namespace App\Modules\Notification\Services;
 
+use App\Modules\Core\Models\Setting;
 use App\Modules\Notification\Models\Alert;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +13,23 @@ use Illuminate\Support\Facades\Cache;
  */
 class AlertCenter
 {
+    /** কোন খবর Telegram ও ইমেইলে যাবে তা এই ভাগ ধরে বাছা যায়; তালিকার বাইরের ধরন সবসময় যায় */
+    public const EVENTS = [
+        'server' => ['server_down', 'database', 'web', 'cpu', 'memory', 'disk', 'connections', 'clock', 'queue', 'failed_jobs'],
+        'internet' => ['internet'],
+        'backup' => ['backup', 'backup_failed', 'backup_upload', 'restore_test'],
+        'billing' => ['billing', 'accounts', 'online_payment'],
+        'router' => ['router_offline', 'radius_down'],
+        'olt' => ['device_offline', 'port_down', 'pon_down', 'onu_reboot_failed'],
+        'signal' => ['onu_low_signal'],
+        'ticket' => ['ticket'],
+        'inventory' => ['inventory'],
+        'btrc' => ['btrc_log'],
+    ];
+
+    /** settings group `notification`: যে ভাগগুলোর খবর পাঠানো বন্ধ */
+    public const MUTED = 'muted_alerts';
+
     private const REMIND_HOURS = 24;
 
     private const PER_MESSAGE = 15; // Telegram এর এক বার্তায় ৪০৯৬ অক্ষর
@@ -52,6 +70,12 @@ class AlertCenter
         ]);
     }
 
+    /** @return list<string> বন্ধ রাখা ভাগ */
+    public static function muted(): array
+    {
+        return array_values(array_intersect(array_keys(self::EVENTS), (array) Setting::get(Telegram::GROUP, self::MUTED)));
+    }
+
     /** যেসব খবর এখনো যায়নি সেগুলো এক বার্তায় পাঠায় */
     public function flush(): void
     {
@@ -59,10 +83,11 @@ class AlertCenter
             return;
         }
         Cache::lock('alerts.flush', 60)->get(function () {
-            $pending = Alert::query()
+            $muted = array_merge([], ...array_map(fn ($event) => self::EVENTS[$event], self::muted())); // Studio এর তালিকায় ঠিকই থাকে
+            $pending = Alert::whereNotIn('type', $muted)->where(fn ($any) => $any
                 ->where(fn ($q) => $q->active()->whereNull('notified_at'))
                 ->orWhere(fn ($q) => $q->where('status', 'open')->where('severity', Alert::CRITICAL)->where('notified_at', '<', now()->subHours(self::REMIND_HOURS)))
-                ->orWhere(fn ($q) => $q->where('status', 'resolved')->whereNull('resolve_notified_at')->where('resolved_at', '>', now()->subDay()))
+                ->orWhere(fn ($q) => $q->where('status', 'resolved')->whereNull('resolve_notified_at')->where('resolved_at', '>', now()->subDay())))
                 ->orderBy('opened_at')->limit(self::PER_MESSAGE)->get();
 
             if ($pending->isEmpty()) {

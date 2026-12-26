@@ -21,13 +21,15 @@ export default function DeviceDrawer({ device, onClose }) {
   const { data: profiles } = useQuery({ queryKey: ['studio', 'device-profiles'], queryFn: async () => (await api.get('/studio/network/device-profiles')).data.data, staleTime: Infinity, enabled: device.type === 'olt' })
   const isNew = !device.id
   const olt = device.type === 'olt'
+  const [version, setVersion] = useState(device.snmp_version ?? '2c')
   const required = [{ required: true, whitespace: true, message: t('login.required') }]
   if (olt && !profiles) return null
 
-  const body = ({ customize, custom, clear_write, ...values }) => ({ ...withNulls(values), type: values.type ?? 'olt', clear_write: !!clear_write, profile_custom: olt && (customize || values.profile === 'custom') ? toCustom(custom) : null })
+  const body = ({ customize, custom, clear_write, snmp_v3, ...values }) => ({ ...withNulls(values), ...(values.snmp_version === '3' && { snmp_v3: withNulls(snmp_v3 ?? {}) }), type: values.type ?? 'olt', clear_write: !!clear_write, profile_custom: olt && (customize || values.profile === 'custom') ? toCustom(custom) : null })
 
   return (
     <FormDrawer
+      onValuesChange={(changed) => changed.snmp_version && setVersion(changed.snmp_version)}
       size={olt ? 640 : 520}
       title={isNew ? t(olt ? 'olt.addOlt' : 'olt.addSwitch') : `${t('common.edit')} — ${device.name}`}
       initialValues={{ snmp_port: 161, snmp_version: '2c', ...device, community: undefined, customize: !!device.profile_custom, custom: fromCustom(device.profile_custom) }}
@@ -64,20 +66,28 @@ export default function DeviceDrawer({ device, onClose }) {
         </Col>
         <Col span={6}>
           <Form.Item name="snmp_version" label={t('olt.version')}>
-            <Select options={['2c', '1'].map((value) => ({ value, label: `v${value}` }))} />
+            <Select options={['2c', '1', '3'].map((value) => ({ value, label: `v${value}` }))} />
           </Form.Item>
         </Col>
       </Row>
-      <Form.Item name="community" label={t('olt.community')} extra={t(isNew ? 'olt.communityHelp' : 'olt.keepCommunity')} rules={isNew ? required : []}>
-        <Input.Password maxLength={100} autoComplete="new-password" />
+      <Form.Item noStyle dependencies={['snmp_version']}>
+        {({ getFieldValue }) =>
+          getFieldValue('snmp_version') === '3' ? (
+            <V3Fields saved={device.snmp_v3} olt={olt} required={required} />
+          ) : (
+            <Form.Item name="community" label={t('olt.community')} extra={t(isNew ? 'olt.communityHelp' : 'olt.keepCommunity')} rules={isNew || device.snmp_version === '3' ? required : []}>
+              <Input.Password maxLength={100} autoComplete="new-password" />
+            </Form.Item>
+          )
+        }
       </Form.Item>
       <TestButton id={device.id} body={body} />
-      {olt && (
+      {olt && version !== '3' && (
         <>
           <Form.Item name="write_community" label={t('olt.writeCommunity')} extra={t(device.has_write ? 'olt.keepCommunity' : 'olt.writeHelp')}>
             <Input.Password maxLength={100} autoComplete="new-password" />
           </Form.Item>
-          {device.has_write && (
+          {device.has_write && device.snmp_version !== '3' && (
             <Form.Item name="clear_write" valuePropName="checked">
               <Checkbox>{t('olt.clearWrite')}</Checkbox>
             </Form.Item>
@@ -99,6 +109,53 @@ export default function DeviceDrawer({ device, onClose }) {
       )}
       {olt && <ProfileFields profiles={profiles} />}
     </FormDrawer>
+  )
+}
+
+// SNMP v3: ইউজার, আর ডিভাইসে যেমন দেওয়া সেই অনুযায়ী auth ও privacy
+function V3Fields({ saved, olt, required }) {
+  const { t } = useTranslation()
+  const secret = (kind, on) => on && (
+    <Form.Item name={['snmp_v3', `${kind}_key`]} label={t(`olt.v3.${kind}Key`)} extra={saved?.[kind] ? t('olt.keepCommunity') : undefined} rules={saved?.[kind] ? [{ min: 8, message: t('olt.v3.min8') }] : [...required, { min: 8, message: t('olt.v3.min8') }]}>
+      <Input.Password maxLength={100} autoComplete="new-password" />
+    </Form.Item>
+  )
+  return (
+    <>
+      <Form.Item name={['snmp_v3', 'user']} label={t('olt.v3.user')} extra={t('olt.v3.userHelp')} rules={required}>
+        <Input maxLength={32} autoComplete="off" />
+      </Form.Item>
+      <Form.Item noStyle dependencies={[['snmp_v3', 'auth'], ['snmp_v3', 'priv']]}>
+        {({ getFieldValue }) => {
+          const auth = getFieldValue(['snmp_v3', 'auth'])
+          return (
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item name={['snmp_v3', 'auth']} label={t('olt.v3.auth')}>
+                  <Select allowClear placeholder={t('olt.v3.none')} options={[{ value: 'md5', label: 'MD5' }, { value: 'sha', label: 'SHA' }, { value: 'sha256', label: 'SHA-256' }]} />
+                </Form.Item>
+              </Col>
+              <Col span={12}>{secret('auth', auth)}</Col>
+              {auth && (
+                <>
+                  <Col span={12}>
+                    <Form.Item name={['snmp_v3', 'priv']} label={t('olt.v3.priv')}>
+                      <Select allowClear placeholder={t('olt.v3.none')} options={[{ value: 'aes', label: 'AES' }, { value: 'des', label: 'DES' }]} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>{secret('priv', getFieldValue(['snmp_v3', 'priv']))}</Col>
+                </>
+              )}
+            </Row>
+          )
+        }}
+      </Form.Item>
+      {olt && (
+        <Form.Item name={['snmp_v3', 'write']} valuePropName="checked">
+          <Checkbox>{t('olt.v3.write')}</Checkbox>
+        </Form.Item>
+      )}
+    </>
   )
 }
 

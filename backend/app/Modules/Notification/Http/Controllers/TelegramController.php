@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
+use App\Modules\Notification\Services\AlertCenter;
 use App\Modules\Notification\Services\DailySummary;
 use App\Modules\Notification\Services\Telegram;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Telegram অ্যালার্টের সেটিংস */
 class TelegramController extends Controller
@@ -22,6 +24,7 @@ class TelegramController extends Controller
             'configured' => $telegram->configured(),
             'chat_id' => Setting::get(Telegram::GROUP, 'telegram_chat_id'),
             'summary' => DailySummary::settings(), // রাতের দৈনিক সারাংশ
+            'events' => array_keys(AlertCenter::EVENTS), 'muted' => AlertCenter::muted(),
         ]);
     }
 
@@ -48,6 +51,17 @@ class TelegramController extends Controller
         ]);
 
         return $this->ok(null, 'Telegram সেটিংস সংরক্ষণ হয়েছে');
+    }
+
+    /** কোন ধরনের খবর Telegram ও ইমেইলে যাবে */
+    public function events(Request $request): JsonResponse
+    {
+        $muted = $request->validate(['muted' => ['present', 'array'], 'muted.*' => ['string', 'distinct', Rule::in(array_keys(AlertCenter::EVENTS))]])['muted'];
+        $old = AlertCenter::muted();
+        Setting::withoutEvents(fn () => Setting::put(Telegram::GROUP, AlertCenter::MUTED, $muted));
+        AuditLogger::log('settings_updated', null, [AlertCenter::MUTED => $old], ['group' => Telegram::GROUP, AlertCenter::MUTED => $muted]);
+
+        return $this->ok(['muted' => AlertCenter::muted()], 'সংরক্ষণ হয়েছে');
     }
 
     public function test(Telegram $telegram): JsonResponse

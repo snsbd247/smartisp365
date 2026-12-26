@@ -52,7 +52,7 @@ class OnlinePaymentService
     /**
      * Hotspot ভাউচার কেনা (কাস্টমার নয় এমন কেউ); সফল হলে VoucherService::sellOnline কোড বানায়।
      *
-     * @param  array{package_id: int, package: string, router_id: int, mobile: string}  $hotspot
+     * @param  array{package_id: int, package: string, router_id: int, mobile: string, login: ?string}  $hotspot
      * @return array{0: GatewayTransaction, 1: string}
      */
     public function startVoucher(array $hotspot, float $amount, string $gateway, string $base, ?string $ip): array

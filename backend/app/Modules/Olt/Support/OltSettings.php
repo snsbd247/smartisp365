@@ -17,6 +17,8 @@ final class OltSettings
         'mass_down' => 5,        // এক PON পোর্টে একসাথে এতগুলো বন্ধ হলে অ্যালার্ট
         'signal_alert' => true,  // খারাপ সিগন্যালের ONU থাকলে OLT প্রতি একটা অ্যালার্ট
         'history_days' => 90,    // সিগন্যালের ইতিহাস কত দিন
+        'traps' => false,        // ডিভাইস খবর (SNMP Trap) পাঠালে সাথে সাথে পড়া (devices:traps)
+        'trap_port' => 1162,     // ১৬২ এ শুনতে root লাগে
     ];
 
     public static function all(): array

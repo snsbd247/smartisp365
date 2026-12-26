@@ -2,7 +2,7 @@
 
 namespace App\Modules\Olt\Services\Snmp;
 
-/** SNMP v1/v2c বার্তার বাইট (ASN.1 BER)। PHP র snmp extension ছাড়াই চলে। */
+/** SNMP বার্তার বাইট (ASN.1 BER); v3 এর নিরাপত্তার অংশ Usm এ। PHP র snmp extension ছাড়াই চলে। */
 final class Ber
 {
     public const INTEGER = 0x02;
@@ -34,21 +34,31 @@ final class Ber
 
     public const SET = 0xA3;
 
+    public const INFORM = 0xA6;
+
+    /** v3: ডিভাইস অনুরোধ নেয়নি, কারণ জানাচ্ছে */
+    public const REPORT = 0xA8;
+
     public const BULK = 0xA5;
 
-    private const SEQUENCE = 0x30;
+    public const SEQUENCE = 0x30;
 
     /**
      * @param  list<array{0: string, 1: int, 2: int|string|null}>  $binds  [oid, type, value]
      * @param  int  $a  error-status, BULK এ non-repeaters
      * @param  int  $b  error-index, BULK এ max-repetitions
      */
-    public static function message(string $version, string $community, int $pdu, int $id, array $binds, int $a = 0, int $b = 0): string
+    public static function pdu(int $type, int $id, array $binds, int $a = 0, int $b = 0): string
     {
         $list = implode('', array_map(fn ($v) => self::tlv(self::SEQUENCE, self::value(self::OID, $v[0]).self::value($v[1], $v[2])), $binds));
 
-        return self::tlv(self::SEQUENCE, self::value(self::INTEGER, $version === '1' ? 0 : 1).self::value(self::STRING, $community)
-            .self::tlv($pdu, self::value(self::INTEGER, $id).self::value(self::INTEGER, $a).self::value(self::INTEGER, $b).self::tlv(self::SEQUENCE, $list)));
+        return self::tlv($type, self::value(self::INTEGER, $id).self::value(self::INTEGER, $a).self::value(self::INTEGER, $b).self::tlv(self::SEQUENCE, $list));
+    }
+
+    /** v1 ও v2c এর পুরো বার্তা */
+    public static function message(string $version, string $community, int $pdu, int $id, array $binds, int $a = 0, int $b = 0): string
+    {
+        return self::tlv(self::SEQUENCE, self::value(self::INTEGER, $version === '1' ? 0 : 1).self::value(self::STRING, $community).self::pdu($pdu, $id, $binds, $a, $b));
     }
 
     /**
@@ -63,7 +73,18 @@ final class Ber
         $at = 0;
         [, $version] = self::read($body, $at, self::INTEGER);
         [, $community] = self::read($body, $at, self::STRING);
-        [$pdu, $body] = self::read($body, $at);
+
+        return ['version' => self::int($version) === 0 ? '1' : '2c', 'community' => $community] + self::parsePdu($body, $at);
+    }
+
+    /**
+     * @return array{pdu: int, id: int, a: int, b: int, binds: list<array{0: string, 1: int, 2: int|string|null}>}
+     *
+     * @throws SnmpException
+     */
+    public static function parsePdu(string $data, int $at = 0): array
+    {
+        [$pdu, $body] = self::read($data, $at);
         $at = 0;
         [, $id] = self::read($body, $at, self::INTEGER);
         [, $a] = self::read($body, $at, self::INTEGER);
@@ -78,12 +99,11 @@ final class Ber
             $binds[] = [self::oid($oid), $type, self::decode($type, $value)];
         }
 
-        return ['version' => self::int($version) === 0 ? '1' : '2c', 'community' => $community, 'pdu' => $pdu,
-            'id' => self::int($id), 'a' => self::int($a), 'b' => self::int($b), 'binds' => $binds];
+        return ['pdu' => $pdu, 'id' => self::int($id), 'a' => self::int($a), 'b' => self::int($b), 'binds' => $binds];
     }
 
     /** @return array{0: int, 1: string} */
-    private static function read(string $s, int &$at, ?int $expect = null): array
+    public static function read(string $s, int &$at, ?int $expect = null): array
     {
         if (strlen($s) < $at + 2) {
             throw new SnmpException('SNMP উত্তর অসম্পূর্ণ');
@@ -108,7 +128,7 @@ final class Ber
         return [$type, $value];
     }
 
-    private static function tlv(int $type, string $value): string
+    public static function tlv(int $type, string $value): string
     {
         $n = strlen($value);
         $length = $n < 128 ? chr($n) : ($n < 256 ? "\x81".chr($n) : "\x82".pack('n', $n));
@@ -116,7 +136,7 @@ final class Ber
         return chr($type).$length.$value;
     }
 
-    private static function value(int $type, int|string|null $value): string
+    public static function value(int $type, int|string|null $value): string
     {
         return self::tlv($type, match ($type) {
             self::INTEGER, self::COUNTER32, self::GAUGE32, self::TICKS, self::COUNTER64 => self::integer((int) $value),
@@ -149,7 +169,7 @@ final class Ber
         return $bytes;
     }
 
-    private static function int(string $bytes): int
+    public static function int(string $bytes): int
     {
         if ($bytes === '') {
             return 0;
