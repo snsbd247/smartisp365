@@ -92,7 +92,7 @@ http://<host>/smartisp/...
 ~/smartisp/releases/<সময়>/backend   # প্রতিটি সংস্করণ (শেষ ৩টা থাকে)
 ~/smartisp/current                   # চালু সংস্করণের symlink
 ~/smartisp/shared/{.env,storage}     # সব সংস্করণে একই, শুধু মালিকের পড়ার অনুমতি
-~/public_html                        # index.php, .htaccess, app/ (frontend), favicon, robots
+~/public_html                        # index.php, .htaccess, app/ (frontend), favicon
 ```
 
 - নতুন সংস্করণ বসানো (Git Bash, আগে commit করতে হবে): `DEPLOY_HOST=user@server bash deploy/cpanel/deploy.sh`। এতে migration ও RoleSeeder চলে, cache তৈরি হয়; `.env` ও ডাটা বদলায় না
@@ -179,9 +179,10 @@ backend/app/Modules/
 ├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
 ├── Accounts/      # অ্যাকাউন্টস ✔ (ধাপ ৭): Services/Journal (জার্নালের একমাত্র পথ), AutoPoster (বিল, পেমেন্ট, স্টক ইত্যাদির অটো জার্নাল), MoneyRouter (মাধ্যম → হিসাব), VoucherService, Wallets, DedicatedBilling, AccountReports
 ├── Hrm/           # কর্মচারী, হাজিরা, ছুটি, বেতন ✔ (ধাপ ১৩): Services/AttendanceService, LeaveService, PayrollService
-├── Cms/           # Website
+├── Cms/           # ওয়েবসাইট ✔ (ধাপ ১৪): Support/SiteSettings, Markdown (নিরাপদ HTML); Services/Seo (title, meta, JSON-LD, sitemap, robots)
+├── Integration/   # বাইরের সফটওয়্যারের API ✔ (ধাপ ১৪): ApiClient (টোকেন), AuthenticateApiClient (`api.client`), ExtController, ApiCatalog (ডকস)
 ├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদলের অনুরোধ), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
-└── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); Email (ধাপ ১৪)
+└── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪)
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -201,7 +202,7 @@ frontend/src/
 │   ├── staff/      # স্টাফ অ্যাপ → /staff (StaffApp; pages/ Tasks (আজকের কাজ), TicketView, Search, CustomerView, Collection, MyStock (আমার মাল); components/RowList)
 │   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
-│   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp; ফেজ ১০ এ CMS + prerender)
+│   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp, SitePages; লেখা আসে CMS থেকে)
 ├── components/     # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
 │                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin, PrintModal (সবসময় লাইট থিম),
 │                   # ThemeModeProvider + ThemeToggle (লাইট/ডার্ক; `hooks/useThemeMode`),
@@ -427,6 +428,22 @@ frontend/src/
 | `POST studio/hrm/payroll · adjustments · advances` | `payroll.manage` |
 | `POST studio/hrm/payroll/{id}/approve·pay` · `payslips/{id}/unpay` | `payroll.approve` (ব্রাঞ্চের ইউজার নয়) |
 | `GET {studio·staff}/me/hr(/statement)` · `POST punch·leaves` | লগিন করা কর্মচারী, শুধু নিজেরটা |
+
+### ওয়েবসাইট, বাইরের API ও ইমেইল (ধাপ ১৪)
+| API | অনুমতি |
+|---|---|
+| `GET public/site · site/coverage · site/posts · site/{page·post}/{slug} · site/images/{file}` · `POST public/contact` | সবাই (rate limit সহ) |
+| `studio/cms/*` (pages, banners, faqs, messages, images, preview, settings) | দেখা `cms.view`, বদলানো `cms.manage` |
+| `studio/api-clients` · `studio/mail(/test)` | `settings.manage` (টোকেন: সব ব্রাঞ্চের ইউজার) |
+| `GET studio/reports/executive` | `reports.view` |
+| `ext/me · packages · customers(/{code})(/invoices) · payments · connection-requests` | টোকেন (`Authorization: Bearer`), টোকেনের নিজের ক্ষমতা; মিনিটে ১২০টা |
+
+- **টোকেন:** ডাটাবেসে শুধু SHA-256; তৈরির সময় একবারই দেখায়। IP সীমা ও মেয়াদ দেওয়া যায়। পড়ার বাইরে শুধু সংযোগের আবেদন পাঠানো যায়; NID বা পাসওয়ার্ড যায় না
+- **SEO:** `routes/web.php` এর সব পাতায় `Cms/Services/Seo` সার্ভারেই title, meta ও লেখা বসায়; লগিন প্যানেল `noindex`; অজানা ঠিকানায় 404। `robots.txt` ও `sitemap.xml` Laravel থেকে, তাই `public/robots.txt` রাখা যাবে না
+- **লেখা:** Markdown; ভেতরের HTML ট্যাগ লেখা হিসেবে দেখায়, চলে না
+- **ইমেইল:** `AlertCenter` ও `DailySummary` Telegram আর ইমেইলের যেটা চালু সেখানে পাঠায় (`SendOfficeMail` কিউ জব)
+- **Windows Apache:** `bootstrap/app.php` এ `apache2handler` হলে `putenv` বন্ধ। Apache এক প্রসেসে অনেক অনুরোধ চালায় বলে `.env` এর মান হারিয়ে মাঝে মাঝে ৫০০ আসত। **ডেভে `config:cache` চালাবেন না:** তখন টেস্টও আসল ডাটাবেসে চলবে
+- `storage/{path}` রুট বন্ধ (`filesystems.disks.local.serve = false`); ব্যক্তিগত ফাইল শুধু অনুমতি যাচাই করা API দিয়ে যায়
 
 ---
 

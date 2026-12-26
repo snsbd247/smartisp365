@@ -15,6 +15,21 @@
 
 ---
 
+## 2026-12-26 — ধাপ ১৪: ওয়েবসাইট, API, ইমেইল, মালিকের ড্যাশবোর্ড (ফেজ ১০খ)
+- **ফেজ:** ১০খ এর সফটওয়্যার অংশ
+- **কী করা হয়েছে:** ওয়েবসাইটের CMS (পাতা, ব্লগ, ব্যানার, FAQ, কভারেজ, যোগাযোগ) ও SEO, বাইরের API টোকেন ও ডকস, ইমেইলে অ্যালার্ট ও সারাংশ, মালিকের ড্যাশবোর্ড, PWA, Go-Live তালিকা ও স্টাফ গাইড
+- **ঠিক করা:** চাপের সময় Windows Apache এ মাঝে মাঝে ৫০০ এরর (`.env` এর মান হারাত); লাইব্রেরি `league/commonmark` এর নিরাপত্তা আপডেট; অব্যবহৃত `storage/{path}` রুট বন্ধ
+- **পরিবর্তিত ফাইল:**
+  - backend: `Cms/`, `Integration/`, `Notification/Services/OfficeMail`, `Report/Services/ExecutiveReport`, migration `2026_12_26_100000`, `routes/web.php`, `bootstrap/app.php`, `tests/Feature/WebsiteTest.php`
+  - frontend: `studio/pages/cms/`, `settings/Integrations.jsx`, `reports/Executive.jsx`, `website/`, `components/site/`, `InstallApp.jsx`
+  - `docs/go-live.md`, `docs/staff-guide.md`
+- **ডাটাবেস:** migration আসল ডাটাবেসে চালানো (৫টা নতুন টেবিল)
+- **টেস্ট:** সব টেস্ট পাস (২১৬টা, ইউনিটসহ, `WebsiteTest` ৮টা); lint, pint পরিষ্কার; i18n ৩৪৪৩/৩৪৪৩; build ঠিক; সাময়িক ডাটাবেসে ব্রাউজারে সব নতুন পাতা (মোবাইলেও)। লোকাল লোড টেস্ট: একসাথে ২৫ জন, ২০০০ অনুরোধে ব্যর্থ ০, ৯৫% ০.৪৫ সেকেন্ডের মধ্যে
+- **পরবর্তী কাজ:** `docs/go-live.md` ধরে তথ্য বসানো ও পাইলট; রিকভারি মহড়া (Google Drive যুক্ত হলে); ধাপ ১০ (BTRC) তথ্যের অপেক্ষায়
+- **সমস্যা/নোট:** `openspout` এর একটা নিরাপত্তা সতর্কতা রয়ে গেছে (বানানো Excel ফাইল দিয়ে মেমোরি শেষ করা); আপডেটে PHP 8.3 লাগে। ইমপোর্ট শুধু অনুমতি পাওয়া কর্মীরা করেন বলে ঝুঁকি কম। আসল SMTP ও আসল ফোনে PWA ইনস্টল পরীক্ষা হয়নি
+
+---
+
 ## 2026-12-26 — smartispapp.com এ প্রথম deploy
 - **ফেজ:** ১০খ এর cPanel deploy অংশ
 - **কী করা হয়েছে:** cPanel সার্ভারে বসানোর স্ক্রিপ্ট; প্রথম সংস্করণ চালু; ডাটাবেস, `.env`, সুপার এডমিন ও cron তৈরি

@@ -15,6 +15,8 @@ ISP ব্যবসার ফুল অটোমেশন সফটওয়্�
 | [UI.md](UI.md) | UI/UX ডিজাইন |
 | [development_history.md](development_history.md) | কাজের ইতিহাস |
 | [chat_history.md](chat_history.md) | চাহিদা ও সিদ্ধান্তের সারাংশ |
+| [docs/go-live.md](docs/go-live.md) | চালু করার তালিকা ও সার্ভার নষ্ট হলে করণীয় |
+| [docs/staff-guide.md](docs/staff-guide.md) | স্টাফ গাইড |
 
 ## ফোল্ডার
 - `backend/` — Laravel 12 API। চালাতে: `cd backend && composer install && cp .env.example .env && php artisan key:generate && php artisan migrate && php artisan serve`
