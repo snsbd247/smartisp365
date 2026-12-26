@@ -161,7 +161,7 @@ backend/app/Modules/
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets)
 ├── Inventory/     # ইনভেন্টরি ✔ (ধাপ ৬): Services/StockService (স্টকের একমাত্র পথ), PurchaseService, SaleService, DeviceService, WarehouseScope; Studio ও স্টাফ কন্ট্রোলার, রিপোর্ট
 ├── Accounts/      # অ্যাকাউন্টস ✔ (ধাপ ৭): Services/Journal (জার্নালের একমাত্র পথ), AutoPoster (বিল, পেমেন্ট, স্টক ইত্যাদির অটো জার্নাল), MoneyRouter (মাধ্যম → হিসাব), VoucherService, Wallets, DedicatedBilling, AccountReports
-├── Hrm/
+├── Hrm/           # কর্মচারী, হাজিরা, ছুটি, বেতন ✔ (ধাপ ১৩): Services/AttendanceService, LeaveService, PayrollService
 ├── Cms/           # Website
 ├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদলের অনুরোধ), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
 └── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); Email (ধাপ ১৪)
@@ -401,6 +401,16 @@ frontend/src/
 | `PUT studio/gis/customers/{id}/location` · `PUT studio/gis/settings` | `customers.manage` · `settings.manage` |
 | `GET/POST staff/gis/nodes` · `GET staff/gis/trace/{service}` · `PUT staff/customers/{id}/location` | টেকনিশিয়ান ও ফিল্ড স্টাফ (রাস্তা সব স্টাফ দেখে) |
 
+### HRM API (ধাপ ১৩)
+| API | অনুমতি |
+|---|---|
+| `GET studio/hrm/options · employees(/{id}) · attendance(/month) · holidays · leaves` | `hrm.view` (বেতনের ঘর `payroll.view` থাকলে) |
+| `POST/PUT/DELETE studio/hrm/employees · attendance(/import) · holidays · leaves(/{id}/approve·reject·cancel)` | `hrm.manage`; `PUT setup` এ `settings.manage` ও |
+| `GET studio/hrm/payroll(/{id}) · advances · adjustments · employees/{id}/statement` | `payroll.view` |
+| `POST studio/hrm/payroll · adjustments · advances` | `payroll.manage` |
+| `POST studio/hrm/payroll/{id}/approve·pay` · `payslips/{id}/unpay` | `payroll.approve` (ব্রাঞ্চের ইউজার নয়) |
+| `GET {studio·staff}/me/hr(/statement)` · `POST punch·leaves` | লগিন করা কর্মচারী, শুধু নিজেরটা |
+
 ---
 
 ## ৬. ডিভাইস ইন্টিগ্রেশন লেয়ার
@@ -604,6 +614,14 @@ FiberGraph: সব জোড়া মেমোরিতে → svc থেকে
 অবস্থা: রাউটারের অনলাইন আগে, না থাকলে ONU এর status
 ক্যাবল ভাগ: নতুন কোরগুলো একই নম্বরে জোড়া থাকে, তাই কারও লাইন কাটে না
 ```
+
+### ত) বেতন (ধাপ ১৩)
+1. `PayrollService::build(month)` সব ব্রাঞ্চের কর্মচারীর খসড়া বানায়; আবার চাপলে একই খসড়া নতুন করে হিসাব হয়। হিসাবে কিছু ওঠে না।
+2. `approve`: ব্রাঞ্চ ধরে জার্নাল (`payroll:{run}:{branch}`): বেতন খরচ ↑, "বেতন দেওয়া বাকি" ↑, "কর্মচারীর অগ্রিম" ↓। কর্মচারীরা খবর পান।
+3. `pay`: বাছা টাকার হিসাব থেকে (`payslip:{id}:{pay_no}`); `unpay` উল্টো এন্ট্রি করে, আবার দিলে `pay_no` বাড়ে।
+4. `cancel`: কাউকে টাকা দেওয়া না হলে পুরো তালিকা উল্টো হয়, অগ্রিম আগের জায়গায় ফেরে, একই মাসে নতুন তালিকা করা যায়।
+- কর্মচারীর স্টেটমেন্ট আলাদা টেবিল থেকে নয়, জার্নাল লাইনের পক্ষ `employee` থেকে।
+- হাজিরা (`AttendanceService`): দিনের প্রথম সময় ঢোকা, শেষ সময় বের হওয়া; হাতে ঠিক করা দিন মেশিনের ফাইলে বদলায় না। API: `/studio/hrm/*`, নিজের জন্য `/{studio|staff}/me/hr`।
 
 ---
 

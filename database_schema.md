@@ -639,37 +639,35 @@ id, customer_id, customer_service_id null, product_id, inventory_serial_id null,
 
 ## ১৩. HRM
 
+মডিউল `Hrm` (migration `2026_12_24_600000`)।
+
 ### departments · designations
-id, name
+id, name unique
 
 ### employees [SD]
-id, code, user_id null, branch_id, department_id, designation_id, name, mobile, nid [ENC], address, join_date, basic_salary, bank_account, status, device_user_id (ZKTeco)
+id, code unique (EMP-001, নিজে তৈরি), user_id null unique (লগিন), branch_id, department_id, designation_id, name, mobile, nid_number [ENC], address, emergency_contact, join_date, left_date, status (active / left), basic_salary, salary_items json (`[{name, type: earning/deduction, calc: fixed/percent, amount}]`), collection_percent, connection_bonus, bank_account [ENC], device_user_id unique (হাজিরা মেশিনের নম্বর), note
+- `users.employee_id` ব্যবহার হয় না; সম্পর্ক `employees.user_id` থেকে
 
 ### attendances
-id, employee_id, date, check_in, check_out, source (device / gps / manual), lat, lng, status (present / late / absent / leave)
-unique(employee_id, date)
+id, employee_id, date, check_in, check_out, status (present / late / absent / leave), source (device / gps / manual / leave), lat, lng, distance (অফিস থেকে মিটার), out_lat, out_lng, leave_request_id, note, updated_by
+unique(employee_id, date) · সারি না থাকলে হিসাবের সময় সাপ্তাহিক ছুটি / সরকারি ছুটি / অনুপস্থিত ধরা হয়
 
-### leave_types · leave_requests
-leave_types: id, name, days_per_year
-leave_requests: id, employee_id, leave_type_id, from, to, days, reason, status, approved_by
-
-### salary_components
-id, name, type (earning / deduction), calc (fixed / percent)
-
-### employee_salary_components
-id, employee_id, salary_component_id, amount
-
-### commissions
-id, employee_id, type (collection / new_connection), ref_type, ref_id, amount, payroll_run_id null
+### leave_types · leave_requests · hrm_holidays
+leave_types: id, name unique, days_per_year (0 = সীমা নেই), is_paid, is_active
+leave_requests: id, employee_id, leave_type_id, from_date, to_date, days (কাজের দিন), reason, status (pending / approved / rejected / cancelled), created_by, decided_by, decided_at, decision_note
+hrm_holidays: id, date unique, name
 
 ### employee_advances
-id, employee_id, amount, date, recovered, status
+id, employee_id, date, amount, monthly (মাসে কত কাটবে), recovered, status (open / closed / cancelled), money_account_id, note, created_by
 
-### payroll_runs
-id, month (YYYY-MM), status (draft / approved / paid), journal_entry_id
+### salary_adjustments
+id, employee_id, month (YYYY-MM), type (bonus / cut), amount, note, created_by
 
-### payslips
-id, payroll_run_id, employee_id, gross, deductions, commission, advance_recovery, net, breakdown (json)
+### payroll_runs · payslips
+payroll_runs: id, month, status (draft / approved / paid / cancelled), created_by, approved_by, approved_at
+payslips: id, payroll_run_id, employee_id, branch_id, gross, commission, deductions, advance_recovery, net, breakdown json (দিন, লাইন, কোন অগ্রিম থেকে কত), status (due / paid), money_account_id, paid_on, paid_by, pay_no · unique(payroll_run_id, employee_id)
+
+- হিসাবের নতুন খাত: `staff_advance` (কর্মচারীর অগ্রিম), `salary_payable` (বেতন দেওয়া বাকি); জার্নাল লাইনের পক্ষ `employee`
 
 ---
 
@@ -746,3 +744,4 @@ Retention: TTL Settings অনুযায়ী (BTRC নির্দেশন�
 | 2026-12-23 | v1.6 | ধাপ ৯ এর migration `2026_12_24_300000`: ৪টা নতুন টেবিল — `network_devices`, `network_ports`, `onus`, `onu_signals`। খসড়ার তুলনায়: `olts` এর বদলে OLT ও switch এক টেবিলে; `olt_pon_ports` নেই (`onus.port` থেকে গোনা হয়); ইতিহাস ClickHouse এর বদলে MySQL এ; Telnet/SSH এর ঘর নেই |
 | 2026-12-23 | v1.7 | ধাপ ১১ এর migration `2026_12_24_400000`: ৭টা নতুন টেবিল — `connection_requests`, `work_orders`, `work_order_photos`, `field_events`, `outages`, `outage_customers`, `noc_samples` ও `stock_movements.work_order_id` কলাম; SMS টেমপ্লেট `request_received` (চালু), `visit_scheduled` (বন্ধ)। permission `field.view/manage`, `outages.view/manage`। |
 | 2026-12-26 | v1.8 | ধাপ ১২ এর migration `2026_12_24_500000`: ৬টা নতুন টেবিল — `map_nodes`, `fiber_cables`, `fiber_cores`, `splitters`, `splices`, `splice_ends`। খসড়ার তুলনায়: `splitter_ports` নেই, সব জোড়া এক নিয়মে `splice_ends` এ; কাস্টমারের জায়গা `customers.lat/lng` এ। permission `gis.view/manage`। |
+| 2026-12-26 | v1.9 | ধাপ ১৩ এর migration `2026_12_24_600000`: ১১টা নতুন টেবিল — `departments`, `designations`, `employees`, `leave_types`, `leave_requests`, `attendances`, `hrm_holidays`, `employee_advances`, `salary_adjustments`, `payroll_runs`, `payslips`; ২টা হিসাবের খাত। খসড়ার তুলনায়: `salary_components` ও `employee_salary_components` এর বদলে `employees.salary_items`; `commissions` টেবিল নেই, কমিশন বেতনের সময় পেমেন্ট ও কাজ থেকে হিসাব হয় |
