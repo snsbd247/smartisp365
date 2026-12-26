@@ -3,6 +3,7 @@
 namespace App\Modules\Notification\Services;
 
 use App\Modules\Core\Models\Setting;
+use App\Modules\Demo\Support\Demo;
 use App\Modules\Notification\Jobs\SendSms;
 use App\Modules\Notification\Models\NotificationLog;
 use App\Modules\Notification\Models\SmsTemplate;
@@ -98,6 +99,11 @@ class SmsService
     public function deliver(NotificationLog $log, ?string $body = null): NotificationLog
     {
         if ($log->status !== 'queued') {
+            return $log;
+        }
+        if (Demo::mobile($log->to)) {
+            $log->update(['status' => 'test', 'provider' => 'demo', 'sent_at' => now()]);
+
             return $log;
         }
         $gateway = SmsSettings::gateway();

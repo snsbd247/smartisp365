@@ -6,6 +6,7 @@ use App\Modules\Btrc\Models\LogArchive;
 use App\Modules\Btrc\Models\LogSource;
 use App\Modules\Btrc\Services\Store\LogStore;
 use App\Modules\Btrc\Support\BtrcSettings;
+use App\Modules\Demo\Support\Demo;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Services\AlertCenter;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +28,7 @@ class LogMonitor
         foreach (LogSource::all() as $source) {
             // সদ্য যোগ হওয়া ডিভাইসকে সেটিং বসানোর সময় দেওয়া
             $new = $source->created_at->gt(now()->subHour());
-            $watch = $on && $running && $source->is_active && ! $new;
+            $watch = $on && $running && $source->is_active && ! $new && ! Demo::device($source->ip);
             $since = fn ($at) => $at ? 'শেষ এসেছে '.$at->format('d-m-Y H:i') : 'একবারও আসেনি';
             $noNat = $source->expects_nat && (! $source->nat_at || $source->nat_at->lt(now()->subMinutes($stale)));
             $quiet = ! $source->syslog_at || $source->syslog_at->lt(now()->subHours(self::SYSLOG_QUIET_HOURS));

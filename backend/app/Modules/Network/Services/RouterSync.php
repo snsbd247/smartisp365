@@ -3,6 +3,7 @@
 namespace App\Modules\Network\Services;
 
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Demo\Support\DemoDevices;
 use App\Modules\Network\Jobs\SyncRouter;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\IpAssignment;
@@ -77,6 +78,9 @@ class RouterSync
     public function run(Router $router): array
     {
         $result = ['done' => 0, 'failed' => 0];
+        if (DemoDevices::synced($router)) {
+            return $result;
+        }
         // নতুন রাউটারে যাওয়া কানেকশনের কাজ পুরোনো রাউটারেও আছে (আগের নাম মোছা); সেটা নতুনটার Job ই করে
         $services = CustomerService::withoutGlobalScopes()->with('package')->where('sync_status', 'pending')
             ->where(fn ($q) => $q->where('router_id', $router->id)->orWhere(fn ($w) => $w->whereNull('router_id')->where('router_state->router_id', $router->id)));

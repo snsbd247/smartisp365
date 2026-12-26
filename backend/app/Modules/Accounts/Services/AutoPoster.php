@@ -50,11 +50,32 @@ class AutoPoster
 
     public function __construct(private Journal $journal, private MoneyRouter $router) {}
 
+    /** @var list<Model>|null বড় ইমপোর্টে (demo:seed) জমিয়ে রাখা সারি; null = স্বাভাবিক নিয়ম */
+    private static ?array $held = null;
+
+    /** $work চলার সময় commit এর অপেক্ষা না করে postHeld() ডাকলে জার্নাল লেখা হয় (একসাথে সেভ, তাই অনেক দ্রুত) */
+    public static function holding(callable $work): mixed
+    {
+        self::$held = [];
+        try {
+            return $work();
+        } finally {
+            self::$held = null;
+        }
+    }
+
+    public function postHeld(): void
+    {
+        while (self::$held && $row = array_shift(self::$held)) {
+            $this->post($row);
+        }
+    }
+
     /** AppServiceProvider থেকে একবার */
     public static function listen(): void
     {
         foreach (self::SOURCES as $model) {
-            $model::saved(fn (Model $row) => DB::afterCommit(function () use ($row) {
+            $model::saved(fn (Model $row) => self::$held !== null ? self::$held[] = $row : DB::afterCommit(function () use ($row) {
                 try {
                     app(self::class)->post($row);
                 } catch (Throwable $e) {

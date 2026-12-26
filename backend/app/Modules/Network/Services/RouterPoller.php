@@ -4,6 +4,7 @@ namespace App\Modules\Network\Services;
 
 use App\Modules\Btrc\Services\SessionCorrelator;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Demo\Support\DemoDevices;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
@@ -30,6 +31,9 @@ class RouterPoller
 
     public function poll(Router $router): bool
     {
+        if (DemoDevices::router($router)) {
+            return true;
+        }
         try {
             $client = $this->connector->open($router);
         } catch (RouterException $e) {

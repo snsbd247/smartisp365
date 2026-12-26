@@ -169,6 +169,7 @@ backend/app/Modules/
 ├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts; Jobs (`network` কিউ); পরে Radius
 ├── Olt/           # OLT, ONU ও switch ✔ (ধাপ ৯): Support/OnuProfiles (ব্র্যান্ড অনুযায়ী SNMP ঘর), Services/Snmp, DevicePoller, OnuPoller, OnuReader, OnuLinker, MacTable; Jobs (`network` কিউ)
 ├── Btrc/          # BTRC লগ ✔ (ধাপ ১০): Services (Collector, FlowParser, SyslogParser, SessionCorrelator, LookupService, ArchiveService, SourceService, NatScript, LogMonitor), Services/Store (Database, ClickHouse), EnsureLogAccess (`btrc` middleware), Console (`logs:*`)
+├── Demo/          # ডেমো তথ্য ✔: Services (DemoSeeder, DemoWorld, DemoCleaner, Parts/*), Support (Demo, DemoDevices), Console (demo:seed, demo:clear)
 ├── Field/         # মাঠের কাজ ✔ (ধাপ ১১): Services/RequestService (আবেদন), WorkOrderService (কাজের একমাত্র পথ), OutageService, FieldView, FieldSettings; Studio, স্টাফ ও ওয়েবসাইটের কন্ট্রোলার
 ├── Gis/           # ম্যাপ ও ফাইবার ✔ (ধাপ ১২): Services/FiberService (ক্যাবল, কোর, জোড়ার একমাত্র পথ), FiberGraph (রাস্তা ও কারা আক্রান্ত), GisView, Support/GisSettings
 ├── Support/       # টিকেট ✔ (Models, Services/TicketService·TicketSettings·TicketView, Studio/স্টাফ/রিসেলার কন্ট্রোলার, Console/CheckTickets)
@@ -212,7 +213,7 @@ frontend/src/
 - **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এর `PAGES` ম্যাপে key → lazy component যোগ করুন। `perm` দিলে অনুমতি ছাড়া মেনু লুকানো থাকে আর সরাসরি URL এ 403 দেখায়।
 - **শেয়ার্ড কম্পোনেন্ট:** `DataTable` (সার্ভার পেজিনেশন + ফিল্টার), `FormDrawer` (ফর্ম + সার্ভারের 422 এরর), `PageHeader`, `StatusTag`, `DateText`; `hooks/useCompany` (কোম্পানির নাম/লোগো); `useAuth().can('users.manage')` — array দিলে যেকোনো একটা থাকলেই (`can(['users.view','audit.view'])`)।
 - **লাইট/ডার্ক মোড (ধাপ ২):** `StudioApp` ও `ResellerApp` এর `<Routes>` `ThemeModeProvider` দিয়ে মোড়ানো — ভেতরে আলাদা `ConfigProvider` (ডার্ক হলে `theme.js` এর `darkTheme`) ও `<AntApp>`, যাতে message/modal ও ডার্ক হয়। পছন্দ ব্রাউজারের localStorage এ (`smartisp.theme`), `<html data-theme>` এ বসে (`index.css` এ ডার্কের নিয়ম)। `PrintModal` সবসময় `lightTheme`। নতুন কোডে রঙ হাতে না লিখে antd token (`theme.useToken()`) ব্যবহার করুন।
-- **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে।
+- **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে। ডেমো তথ্য আসল ডাটাবেসেই বসে (§৭ থ)।
 - **বিল্ড:** `cd frontend && npm run build` → `backend/public/app` (Apache থেকে `/smartisp/...` এ দেখা যায়)।
 - **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`, তাই `php artisan serve` চালু রাখতে হবে)।
 - Windows এ `.env` ফাইল PowerShell দিয়ে লিখলে BOM যোগ হয়, তখন Vite ভেরিয়েবল পড়ে না। BOM ছাড়া UTF-8 এ লিখতে হবে।
@@ -669,6 +670,21 @@ FiberGraph: সব জোড়া মেমোরিতে → svc থেকে
 - হাজিরা (`AttendanceService`): দিনের প্রথম সময় ঢোকা, শেষ সময় বের হওয়া; হাতে ঠিক করা দিন মেশিনের ফাইলে বদলায় না। API: `/studio/hrm/*`, নিজের জন্য `/{studio|staff}/me/hr`।
 
 ---
+
+### থ) ডেমো তথ্য (মডিউল `Demo/`)
+```
+php artisan demo:seed [--months=6] [--password=]
+  শেষ id গুলো লেখা (settings `demo.manifest`) → DemoWorld: পুরোনো তারিখ থেকে আজ পর্যন্ত ঘড়ি ধরে Parts/* এর কাজ
+  → আসল সার্ভিস দিয়ে বিল, পেমেন্ট, রিসেলার, স্টক, বেতন, টিকেট, আবেদন …; তাই সব হিসাব মেলে → শেষ id আবার লেখা
+  মাঝপথে ভুল হলে নিজেই মুছে আগের অবস্থায় ফেরে; একজনও আসল কাস্টমার থাকলে চলে না
+php artisan demo:clear [--force]
+  মাঝের সব সারি + ডেমো কাস্টমার/ডিভাইসের নামে পরে হওয়া সারি ও জার্নাল + ফাইল মোছা, সেটিংস ফেরত
+```
+- **নিজের তথ্য থাকে:** ডেমোর পরে যোগ করা কাস্টমার, বিল ইত্যাদি মোছা হয় না; সেগুলো কোনো ডেমো প্যাকেজ, এলাকা, প্রোডাক্ট, রাউটার ব্যবহার করলে ওই জিনিসও থেকে যায়। মোছার আগে সংখ্যা দেখিয়ে জিজ্ঞেস করে
+- **বাইরে কিছু যায় না:** ডেমো ডিভাইসের IP `192.0.2.x`, মোবাইল `01300000xxx`, ইমেইল `@example.com`। `RouterConnector` ও `SnmpConnector` এই IP তে সংযোগ করে না, poller শুধু "এইমাত্র দেখা" লেখে (`DemoDevices`), `SmsService` এই নম্বরে আসল SMS পাঠায় না, অ্যালার্ট Telegram/ইমেইলে যায় না
+- **নতুন টেবিল বা মডিউল হলে** `Parts/` এ তথ্য যোগ করতে হবে; `DemoTest` ফাঁকা টেবিল ধরে ফেলে। অন্য টেবিলের id রাখা nullable কলাম যেটার মালিক গেলে সারিও যাবে, তা `DemoCleaner::OWNED` এ
+- ব্যাকআপের তালিকা ও সার্ভার হেলথে ডেমো নেই, কারণ সেগুলো আসল সার্ভারের অবস্থা দেখায়
+- `AutoPoster::holding()`: ডেমোতে জার্নাল আলাদা commit না করে একসাথে লেখা
 
 ## ৮. BTRC লগ সিস্টেম (ধাপ ১০ ✔, মডিউল `Btrc/`)
 

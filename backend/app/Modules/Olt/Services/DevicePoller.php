@@ -2,6 +2,7 @@
 
 namespace App\Modules\Olt\Services;
 
+use App\Modules\Demo\Support\DemoDevices;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Services\AlertCenter;
 use App\Modules\Olt\Models\NetworkDevice;
@@ -55,6 +56,9 @@ class DevicePoller
     /** $full = সময় না হলেও পোর্টের তালিকা ও ONU পড়া */
     public function poll(NetworkDevice $device, bool $full = false): bool
     {
+        if (DemoDevices::device($device)) {
+            return true;
+        }
         $client = null;
         try {
             $client = $this->connector->open($device);
