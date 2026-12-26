@@ -8,6 +8,7 @@ use App\Modules\Core\Support\Panel;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Field\Models\ConnectionRequest;
 use App\Modules\Field\Models\FieldEvent;
+use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Models\WorkOrder;
 use App\Modules\Notification\Services\Notify;
 use App\Modules\Notification\Services\OtpService;
@@ -37,8 +38,11 @@ final class WorkOrderService
 
     public function __construct(private OtpService $otp, private TicketService $tickets) {}
 
-    /** @param array<string, mixed> $data type, title, description, customer_id / ticket_id / contact_*, assigned_to, scheduled_at, is_urgent */
-    public function create(array $data, User $by, ?ConnectionRequest $request = null): WorkOrder
+    /**
+     * @param  array<string, mixed>  $data  type, title, description, customer_id / ticket_id / contact_*, assigned_to, scheduled_at, is_urgent
+     * @param  array<string, mixed>  $place  কাজটা কাস্টমারের এখনকার ঠিকানায় না হলে (লাইন সরানো): address, lat, lng, zone_id, area_id
+     */
+    public function create(array $data, User $by, ?ConnectionRequest $request = null, array $place = []): WorkOrder
     {
         $ticket = empty($data['ticket_id']) ? null : Ticket::findOrFail($data['ticket_id']);
         $customer = $request ? $request->customer : ($ticket?->customer_id ? Customer::findOrFail($ticket->customer_id)
@@ -57,8 +61,8 @@ final class WorkOrderService
         };
         $title = trim((string) ($data['title'] ?? '')) ?: ($ticket?->subject ?? WorkOrder::LABELS[$data['type']]);
 
-        return DB::transaction(function () use ($data, $by, $request, $ticket, $customer, $location, $contact, $title) {
-            $order = WorkOrder::create($location + $contact + [
+        return DB::transaction(function () use ($data, $by, $request, $ticket, $customer, $location, $contact, $title, $place) {
+            $order = WorkOrder::create($place + $location + $contact + [
                 'type' => $data['type'], 'title' => mb_substr($title, 0, 200), 'description' => trim((string) ($data['description'] ?? '')) ?: null,
                 'is_urgent' => (bool) ($data['is_urgent'] ?? false), 'status' => 'open', 'connection_request_id' => $request?->id, 'ticket_id' => $ticket?->id,
                 'customer_id' => $customer?->id, 'scheduled_at' => $data['scheduled_at'] ?? null, 'created_by' => $by->id,
@@ -227,6 +231,7 @@ final class WorkOrderService
             if ($request = $order->request) {
                 app(RequestService::class)->orderCompleted($request, $order, $by);
             }
+            app(ServiceRequestService::class)->orderCompleted($order, $by);
             $this->saveLocation($order);
             if ($order->ticket && $order->ticket->isActive()) {
                 $note = "ওয়ার্ক অর্ডার {$order->number}: ".trim($data['note']);
@@ -297,9 +302,14 @@ final class WorkOrderService
         return $user->panel() === Panel::STAFF ? "/staff/work-orders/{$order->id}" : "/studio/support/work-orders?id={$order->id}";
     }
 
-    public static function event(WorkOrder|ConnectionRequest $subject, string $type, ?User $by, ?string $old = null, ?string $new = null, ?string $note = null): void
+    public static function event(WorkOrder|ConnectionRequest|ServiceRequest $subject, string $type, ?User $by, ?string $old = null, ?string $new = null, ?string $note = null): void
     {
-        FieldEvent::create(['subject_type' => $subject instanceof WorkOrder ? 'order' : 'request', 'subject_id' => $subject->id, 'type' => $type, 'user_id' => $by?->id,
+        $kind = match (true) {
+            $subject instanceof WorkOrder => 'order',
+            $subject instanceof ServiceRequest => 'service',
+            default => 'request',
+        };
+        FieldEvent::create(['subject_type' => $kind, 'subject_id' => $subject->id, 'type' => $type, 'user_id' => $by?->id,
             'old_value' => $old === null ? null : mb_substr($old, 0, 150), 'new_value' => $new === null ? null : mb_substr($new, 0, 150),
             'note' => ($note = trim((string) $note)) === '' ? null : mb_substr($note, 0, 1000)]);
     }

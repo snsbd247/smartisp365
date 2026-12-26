@@ -2,6 +2,7 @@
 
 use App\Modules\Portal\Http\Controllers\NoticeController;
 use App\Modules\Portal\Http\Controllers\PortalController;
+use App\Modules\Portal\Http\Controllers\PortalRequestController;
 use App\Modules\Portal\Http\Controllers\PortalTicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,8 +14,12 @@ Route::middleware('panel:customer')->prefix('customer')->group(function () {
     Route::get('payments', [PortalController::class, 'payments']);
     Route::get('payments/{id}', [PortalController::class, 'payment'])->whereNumber('id');
     Route::get('ledger', [PortalController::class, 'ledger']);
-    Route::get('packages', [PortalController::class, 'packages']);
-    Route::post('package-request', [PortalController::class, 'packageRequest'])->middleware('throttle:sensitive');
+    Route::get('requests', [PortalRequestController::class, 'index']);
+    Route::get('requests/options', [PortalRequestController::class, 'options']);
+    Route::post('requests/package', [PortalRequestController::class, 'changePackage'])->middleware('throttle:sensitive');
+    Route::post('requests/transfer', [PortalRequestController::class, 'transfer'])->middleware('throttle:sensitive');
+    Route::post('requests/{id}/cancel', [PortalRequestController::class, 'cancel'])->whereNumber('id');
+    Route::post('alt-mobile', [PortalRequestController::class, 'altMobile'])->middleware('throttle:sensitive');
 
     Route::get('tickets', [PortalTicketController::class, 'index']);
     Route::get('tickets/options', [PortalTicketController::class, 'options']);

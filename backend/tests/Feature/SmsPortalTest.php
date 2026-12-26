@@ -292,13 +292,13 @@ class SmsPortalTest extends TestCase
         $this->assertNull($customer->refresh()->mobile_verified_at);
     }
 
-    public function test_portal_home_bills_tickets_and_package_request(): void
+    public function test_portal_home_bills_and_tickets(): void
     {
         $karim = $this->customer('Karim', '01711111111');
         $rahim = $this->customer('Rahim', '01811111111');
         $this->postJson(self::API."/customers/{$karim->id}/payments", ['amount' => 400, 'method' => 'cash'])->assertCreated();
         $plus = Package::create(['name' => 'Home 40', 'connection_type' => 'pppoe', 'download_kbps' => 40000, 'upload_kbps' => 40000,
-            'price' => 1500, 'validity' => 1, 'validity_unit' => 'month', 'status' => 'active']);
+            'price' => 1500, 'validity' => 1, 'validity_unit' => 'month', 'status' => 'active', 'is_public' => true]);
 
         // নোটিশ: এই এলাকার, অন্য জোনের, সবার জন্য স্ক্রল, মেয়াদ শেষ, রিসেলারের
         $other = Zone::create(['branch_id' => $this->branch->id, 'name' => 'মিরপুর']);
@@ -351,15 +351,8 @@ class SmsPortalTest extends TestCase
         $this->postJson("/api/v1/customer/tickets/{$ticket}/reopen", ['note' => 'আবার নেই'])->assertOk()->assertJsonPath('data.status', 'open');
         $this->getJson('/api/v1/customer/tickets/'.Ticket::create(['customer_id' => $rahim->id, 'subject' => 'x', 'sla_due_at' => now()])->id)->assertNotFound();
 
-        // প্যাকেজ বদলের অনুরোধ → অফিসের টিকেট; দ্বিতীয়বার নয়
-        $packages = $this->getJson('/api/v1/customer/packages')->assertOk()->json('data');
-        $service = $packages['services'][0]['id'];
-        $this->postJson('/api/v1/customer/package-request', ['customer_service_id' => $service, 'package_id' => $this->package->id])->assertUnprocessable();
-        $this->postJson('/api/v1/customer/package-request', ['customer_service_id' => $service, 'package_id' => $plus->id, 'note' => 'বেশি স্পিড চাই'])->assertCreated();
-        $request = Ticket::latest('id')->first();
-        $this->assertSame(['প্যাকেজ পরিবর্তন: Home 20 → Home 40', 'package_change', 'portal'], [$request->subject, $request->category->system_key, $request->source]);
-        $this->postJson('/api/v1/customer/package-request', ['customer_service_id' => $service, 'package_id' => $plus->id])->assertStatus(409);
-        $this->assertTrue($this->getJson('/api/v1/customer/packages')->json('data.services.0.request_open'));
+        // অনুরোধ CustomerPortalTest এ
+        $this->assertSame([$plus->id], array_column($this->getJson('/api/v1/customer/requests/options')->assertOk()->json('data.packages'), 'id'));
 
         // পোর্টাল বন্ধ করলে আর ঢোকা যায় না
         $karim->forceFill(['portal_enabled' => false])->save();

@@ -2,6 +2,7 @@
 
 use App\Modules\Field\Http\Controllers\ConnectionRequestController;
 use App\Modules\Field\Http\Controllers\OutageController;
+use App\Modules\Field\Http\Controllers\ServiceRequestController;
 use App\Modules\Field\Http\Controllers\StaffWorkOrderController;
 use App\Modules\Field\Http\Controllers\WorkOrderController;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,11 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::get('field/settings', [ConnectionRequestController::class, 'settings']);
         Route::get('connection-requests', [ConnectionRequestController::class, 'index']);
         Route::get('connection-requests/{connection}', [ConnectionRequestController::class, 'show'])->whereNumber('connection');
+        Route::get('service-requests', [ServiceRequestController::class, 'index']);
+        Route::get('service-requests/{service}', [ServiceRequestController::class, 'show'])->whereNumber('service');
+        foreach (['approve', 'reschedule', 'reject'] as $action) { // কে পারবে তা অনুরোধের ধরন ধরে, কন্ট্রোলারে
+            Route::post("service-requests/{service}/{$action}", [ServiceRequestController::class, $action])->whereNumber('service');
+        }
         Route::get('work-orders', [WorkOrderController::class, 'index']);
         Route::get('work-orders/options', [WorkOrderController::class, 'options']);
         Route::get('work-orders/report', [WorkOrderController::class, 'report']);

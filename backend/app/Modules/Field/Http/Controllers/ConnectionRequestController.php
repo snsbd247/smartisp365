@@ -11,6 +11,7 @@ use App\Modules\Core\Support\Location;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Support\Rules;
 use App\Modules\Field\Models\ConnectionRequest;
+use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Models\WorkOrder;
 use App\Modules\Field\Services\FieldSettings;
 use App\Modules\Field\Services\FieldView;
@@ -64,6 +65,7 @@ class ConnectionRequestController extends Controller
 
         return $this->ok([
             'requests' => $by->map(fn ($n) => (int) $n), 'requests_active' => (int) $by->only(ConnectionRequest::ACTIVE)->sum(),
+            'service_requests' => ServiceRequest::where('status', 'pending')->count(),
             'surveyed' => ConnectionRequest::where('status', 'survey')->whereNotNull('survey')->count(),
             'orders' => $orders()->count(), 'orders_unassigned' => $orders()->whereNull('assigned_to')->count(),
             'orders_overdue' => $orders()->where('scheduled_at', '<', now())->count(),

@@ -29,6 +29,7 @@ const PAGES = {
   '/studio/billing/online': lazy(() => import('./pages/billing/OnlinePayments')),
   '/studio/billing/mfs-inbox': lazy(() => import('./pages/billing/MfsInbox')),
   '/studio/connection-requests': lazy(() => import('./pages/support/ConnectionRequests')),
+  '/studio/service-requests': lazy(() => import('./pages/customers/ServiceRequests')),
   '/studio/support/work-orders': lazy(() => import('./pages/support/WorkOrders')),
   '/studio/support/outages': lazy(() => import('./pages/support/Outages')),
   '/studio/network/monitoring': lazy(() => import('./pages/network/Noc')),

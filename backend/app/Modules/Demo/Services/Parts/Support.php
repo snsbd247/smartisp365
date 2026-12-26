@@ -10,6 +10,7 @@ use App\Modules\Field\Models\ConnectionRequest;
 use App\Modules\Field\Models\WorkOrder;
 use App\Modules\Field\Services\OutageService;
 use App\Modules\Field\Services\RequestService;
+use App\Modules\Field\Services\ServiceRequestService;
 use App\Modules\Field\Services\WorkOrderService;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketCategory;
@@ -30,7 +31,7 @@ final class Support
 
     private const APPLICANTS = ['জসিম উদ্দিন', 'নাসরিন সুলতানা', 'আশরাফুল আলম', 'কাজী মাসুদ', 'শাহনাজ পারভীন', 'ওয়াহিদুজ্জামান', 'রিয়াজ মাহমুদ', 'হালিমা খাতুন', 'তৌহিদুল ইসলাম', 'মোস্তাফিজুর রহমান'];
 
-    public function __construct(private DemoWorld $w, private TicketService $tickets, private RequestService $requests, private WorkOrderService $orders, private OutageService $outages, private BillingService $billing, private Stock $stock) {}
+    public function __construct(private DemoWorld $w, private TicketService $tickets, private RequestService $requests, private WorkOrderService $orders, private OutageService $outages, private BillingService $billing, private Stock $stock, private ServiceRequestService $asks) {}
 
     public function build(): void
     {
@@ -49,6 +50,9 @@ final class Support
         foreach (self::APPLICANTS as $i => $name) {
             $at = $i < 6 ? $w->start->copy()->addDays(8 + (int) ($i * ($days - 20) / 6))->setTime(11, 10) : $w->now->copy()->subDays([5, 3, 1, 0][$i - 6])->subHours(4);
             $w->on($at, fn () => $this->apply($i, $name));
+        }
+        foreach ([[22, 'package', true], [12, 'transfer', true], [1, 'package', false], [0, 'transfer', false]] as $i => [$ago, $type, $decided]) {
+            $w->on($w->now->copy()->subDays($ago)->subHours(3), fn () => $this->portalRequest($i, $type, $decided));
         }
         $w->on($w->start->copy()->addDays(37)->setTime(14, 5), fn () => $this->outage(['kind' => 'fault', 'title' => 'সাভার বাজারে ফাইবার কাটা', 'message' => 'রাস্তার কাজে ফাইবার কেটেছে, মেরামত চলছে।', 'scope_type' => 'zone', 'scope' => ['id' => $w->things['area.0']->zone_id]], 5, 'নতুন ফাইবার জোড়া দেওয়া হয়েছে'));
         $w->on($w->now->copy()->subDays(13)->setTime(2, 0), fn () => $this->outage(['kind' => 'planned', 'title' => 'আশুলিয়া রাউটার আপগ্রেড', 'message' => 'রাত ২টা থেকে ৩টা লাইন বন্ধ থাকবে।', 'scope_type' => 'branch', 'scope' => ['id' => $w->things['branch.1']->id]], 1, 'আপগ্রেড শেষ'));
@@ -100,6 +104,29 @@ final class Support
             if ($ticket->status === 'resolved') {
                 $i % 3 !== 2 && $this->tickets->rate($ticket, [5, 4, 5, 3, 5, 2][$i % 6], $i % 6 === 5 ? 'আসতে দেরি হয়েছে' : null, $support);
                 $i % 2 && $this->tickets->changeStatus($ticket->fresh(), 'closed', $support);
+            }
+        });
+    }
+
+    /** কাস্টমার পোর্টাল থেকে প্যাকেজ বদল বা লাইন সরানোর অনুরোধ */
+    private function portalRequest(int $i, string $type, bool $decided): void
+    {
+        $w = $this->w;
+        $customer = Customer::withoutGlobalScopes()->with('services.package')->where('branch_id', $w->things['branch.0']->id)->where('status', 'active')->whereNull('reseller_id')
+            ->whereHas('services', fn ($q) => $q->withoutGlobalScopes()->where('connection_type', 'pppoe')->where('status', 'active'))->orderBy('id')->skip(4 + $i * 3)->first();
+        $line = $customer->services->firstWhere('connection_type', 'pppoe');
+        $request = $type === 'transfer'
+            ? $this->asks->transfer($customer, $line->id, ['address' => 'বাসা '.(40 + $i).', নতুন পাড়া, সাভার', 'preferred_date' => now()->addDays(2)->toDateString(), 'note' => 'মাসের শেষে বাসা বদলাচ্ছি'], null)
+            : $this->asks->changePackage($customer, $line->id, ServiceRequestService::packages(['pppoe'])->whereKeyNot($line->package_id)->orderByDesc('price')->value('id'), 'আরো বেশি গতি দরকার', null);
+        if (! $decided) {
+            return;
+        }
+        $w->on(now()->addMinutes(90), function () use ($request, $type) {
+            $support = $this->w->as($this->w->users['support']);
+            $technician = $this->w->users['technician'];
+            $this->asks->approve($request, $type === 'package' ? ['reply' => 'প্যাকেজ বদলে দেওয়া হয়েছে'] : ['charge' => 500, 'assigned_to' => $technician->id, 'scheduled_at' => now()->addDay()->setTime(11, 0)], $support);
+            if ($type === 'transfer') {
+                $this->visit($request->fresh()->order, $technician, 1200, null);
             }
         });
     }

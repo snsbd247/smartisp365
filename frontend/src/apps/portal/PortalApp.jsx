@@ -9,6 +9,7 @@ import PortalBills from './PortalBills'
 import PortalHome from './PortalHome'
 import PortalPay, { PortalPayResult } from './PortalPay'
 import PortalProfile from './PortalProfile'
+import PortalRequests from './PortalRequests'
 import PortalSupport from './PortalSupport'
 import PortalTicket from './PortalTicket'
 
@@ -44,6 +45,7 @@ export default function PortalApp() {
           <Route index element={<PortalHome />} />
           <Route path="bills" element={<PortalBills />} />
           <Route path="pay" element={<PortalPay />} />
+          <Route path="requests" element={<PortalRequests />} />
           <Route path="support" element={<PortalSupport />} />
           <Route path="support/:id" element={<PortalTicket />} />
           <Route path="profile" element={<PortalProfile />} />

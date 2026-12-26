@@ -8,6 +8,7 @@ import {
   LinkOutlined,
   PhoneOutlined,
   PlayCircleOutlined,
+  SwapOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -201,6 +202,12 @@ export default function PortalHome() {
           <Button block size="large" icon={<CustomerServiceOutlined />} onClick={() => navigate('/account/support')}>
             {t('portal.support')}
             {data.open_tickets > 0 && ` (${data.open_tickets})`}
+          </Button>
+        </Col>
+        <Col span={24} style={{ marginTop: 12 }}>
+          <Button block size="large" icon={<SwapOutlined />} onClick={() => navigate('/account/requests')}>
+            {t('sreq.homeButton')}
+            {data.open_requests > 0 && ` (${data.open_requests})`}
           </Button>
         </Col>
       </Row>

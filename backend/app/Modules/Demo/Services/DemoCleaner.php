@@ -268,7 +268,7 @@ final class DemoCleaner
         DB::table('sessions')->where(fn ($q) => $this->gone($q, 'user_id', 'users'))->delete();
         DB::table('outage_customers')->where(fn ($q) => $this->gone($q, 'customer_id', 'customers'))->orWhere(fn ($q) => $this->gone($q, 'outage_id', 'outages'))->delete();
         DB::table('notification_logs')->where('to', 'like', '88'.Demo::MOBILE.'%')->delete(); // ডেমো নম্বরে পাঠানো টেস্ট SMS
-        foreach (['order' => 'work_orders', 'request' => 'connection_requests'] as $type => $table) {
+        foreach (['order' => 'work_orders', 'request' => 'connection_requests', 'service' => 'service_requests'] as $type => $table) {
             DB::table('field_events')->where('subject_type', $type)->where(fn ($q) => $this->gone($q, 'subject_id', $table))->delete();
         }
         // ডেমোর পরে ডেমো জিনিসের নামে ওঠা অ্যালার্ট

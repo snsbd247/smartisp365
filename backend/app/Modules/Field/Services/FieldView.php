@@ -5,6 +5,7 @@ namespace App\Modules\Field\Services;
 use App\Modules\Field\Models\ConnectionRequest;
 use App\Modules\Field\Models\FieldEvent;
 use App\Modules\Field\Models\Outage;
+use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Models\WorkOrder;
 use App\Modules\Field\Models\WorkOrderPhoto;
 use App\Modules\Inventory\Models\StockMovement;
@@ -15,6 +16,8 @@ final class FieldView
     public const ORDER_RELATIONS = ['assignee:id,name', 'area:id,name', 'zone:id,name'];
 
     public const REQUEST_RELATIONS = ['area:id,name', 'zone:id,name', 'branch:id,name', 'package:id,name,price'];
+
+    public const SERVICE_RELATIONS = ['customer:id,code,name,mobile,address,status,branch_id', 'service:id,username,status,package_id', 'fromPackage:id,name', 'toPackage:id,name', 'newZone:id,name', 'newArea:id,name', 'order.assignee:id,name'];
 
     public static function order(WorkOrder $o): array
     {
@@ -66,6 +69,35 @@ final class FieldView
             'customer' => $r->customer ? $r->customer->only(['id', 'code', 'name', 'status']) + [
                 'services' => $r->customer->services->map(fn ($s) => ['id' => $s->id, 'package' => $s->package?->name, 'username' => $s->username, 'status' => $s->status])->values()] : null,
             'orders' => $r->orders->sortBy('id')->map(fn (WorkOrder $o) => self::order($o))->values(),
+            'timeline' => self::events($r->events),
+        ];
+    }
+
+    /** কাস্টমারের অনুরোধ; $portal = কাস্টমার নিজে দেখলে (অফিসের ভেতরের তথ্য বাদ) */
+    public static function service(ServiceRequest $r, bool $portal = false): array
+    {
+        $order = $r->order;
+
+        return $r->only(['id', 'number', 'type', 'status', 'note', 'old_fee', 'new_fee', 'old_address', 'new_address', 'lat', 'lng', 'charge', 'reply']) + [
+            'from' => $r->fromPackage?->name, 'to' => $r->toPackage?->name, 'username' => $r->service?->username,
+            'place' => implode(', ', array_filter([$r->newArea?->name, $r->newZone?->name])) ?: null,
+            'preferred_date' => $r->preferred_date?->toDateString(),
+            'visit' => $order ? ['status' => $order->status, 'scheduled_at' => $order->scheduled_at?->toIso8601String(), 'staff' => $order->assignee?->name] : null,
+            'created_at' => $r->created_at->toIso8601String(), 'decided_at' => $r->decided_at?->toIso8601String(), 'closed_at' => $r->closed_at?->toIso8601String(),
+        ] + ($portal ? [] : [
+            'customer' => $r->customer?->only(['id', 'code', 'name', 'mobile', 'address', 'status', 'branch_id']),
+            'new_zone_id' => $r->new_zone_id, 'new_area_id' => $r->new_area_id,
+            'permission' => ServiceRequestService::permission($r),
+        ]);
+    }
+
+    public static function serviceDetail(ServiceRequest $r): array
+    {
+        $r->loadMissing([...self::SERVICE_RELATIONS, 'decider', 'events.user', 'invoice', 'toPackage']);
+
+        return self::service($r) + [
+            'decided_by' => $r->decider?->name, 'order' => $r->order ? self::order($r->order) : null,
+            'invoice' => $r->invoice?->only(['id', 'number', 'total', 'due', 'status']),
             'timeline' => self::events($r->events),
         ];
     }

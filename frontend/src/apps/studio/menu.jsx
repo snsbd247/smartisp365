@@ -30,6 +30,7 @@ export const menuTree = [
       { key: '/studio/customers/new', label: 'menu.customerNew', phase: 2, perm: 'customers.manage' },
       { key: '/studio/customers/kyc', label: 'menu.kyc', phase: 2, perm: 'kyc.view' },
       { key: '/studio/connection-requests', label: 'menu.connectionRequests', phase: 8, perm: 'field.view' },
+      { key: '/studio/service-requests', label: 'menu.serviceRequests', phase: 8, perm: 'field.view' },
       { key: '/studio/resellers', label: 'menu.resellers', phase: 2, perm: 'resellers.view' },
     ],
   },

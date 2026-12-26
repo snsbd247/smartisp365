@@ -2,13 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Models\Zone;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Field\Models\WorkOrder;
+use App\Modules\Notification\Services\SmsSettings;
 use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -115,5 +121,133 @@ class CustomerPortalTest extends TestCase
         // Static এ ইউজারনেম লাগে না, বসেও না
         $static = $this->package('Static', 2000, 20000, ['connection_type' => 'static']);
         $this->assertNull(CustomerService::findOrFail($this->line($customer, ['package_id' => $static->id, 'ip_address' => '10.1.1.5'])->assertCreated()->json('data.id'))->username);
+    }
+
+    public function test_package_change_request(): void
+    {
+        $up = $this->package('Home 40', 1500, 40000, ['is_public' => true]);
+        $this->package('গোপন', 5000, 90000);
+        $this->package('ঘণ্টার', 10, 5000, ['is_public' => true, 'validity_unit' => 'hour', 'connection_type' => 'hotspot']);
+        $customer = $this->customer();
+        $id = $this->line($customer, ['monthly_fee' => 900, 'discount' => 100])->assertCreated()->json('data.id');
+        $other = $this->line($this->customer('01711000002'))->json('data.id');
+        $office = $this->staff('admin');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'customer');
+        $options = $this->getJson('/api/v1/customer/requests/options')->assertOk()->json('data');
+        $this->assertSame(['Home 40'], array_column($options['packages'], 'name'));
+        $this->assertEquals(800, $options['services'][0]['monthly']);
+        $ask = fn (int $line, int $package) => $this->postJson('/api/v1/customer/requests/package', ['customer_service_id' => $line, 'package_id' => $package, 'note' => 'বেশি গতি চাই']);
+        $ask($other, $up->id)->assertUnprocessable(); // অন্যের লাইন
+        $ask($id, $this->package->id)->assertUnprocessable();
+        $ask($id, $up->id)->assertCreated()->assertJsonPath('data.old_fee', 800)->assertJsonPath('data.new_fee', 1400)->assertJsonPath('data.number', 'SR000001')->assertJsonMissingPath('data.customer');
+        $ask($id, $up->id)->assertStatus(409);
+        $this->assertSame(['package'], $this->getJson('/api/v1/customer/requests/options')->json('data.services.0.open'));
+        // তুলে নিয়ে আবার দেওয়া যায়
+        $this->postJson('/api/v1/customer/requests/1/cancel')->assertOk();
+        $this->postJson('/api/v1/customer/requests/1/cancel')->assertStatus(409);
+        $ask($id, $up->id)->assertCreated();
+
+        $this->assertSame(1, $office->notifications()->where('data', 'like', '%SR000002%')->count());
+        $this->actingAs($office, 'web');
+        $this->getJson(self::API.'/field/counts')->assertJsonPath('data.service_requests', 1);
+        $this->getJson(self::API.'/service-requests')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.customer.code', '000001');
+        $this->postJson(self::API.'/service-requests/2/approve', ['reply' => 'হয়ে গেছে'])->assertOk()->assertJsonPath('data.status', 'completed')->assertJsonPath('data.timeline.1.new', 'completed');
+        $service = CustomerService::findOrFail($id);
+        $this->assertSame([$up->id, null, 100.0, '2027-01-10'], [$service->package_id, $service->monthly_fee, $service->discount, $service->expiry_at->toDateString()]);
+        $this->postJson(self::API.'/service-requests/2/approve')->assertStatus(409);
+        $this->assertSame(0, $customer->invoices()->count()); // নতুন দাম পরের বিল থেকে
+
+        // অনুমতি: টেকনিশিয়ান দেখে না, হিসাবরক্ষক সিদ্ধান্ত দিতে পারে না
+        $this->actingAs($customer, 'customer');
+        $down = $this->package('Home 10', 500, 10000, ['is_public' => true]);
+        $ask($id, $down->id)->assertCreated()->assertJsonPath('data.new_fee', 400);
+        $this->staff('accountant');
+        $this->postJson(self::API.'/service-requests/3/approve')->assertForbidden();
+        $this->actingAs($office, 'web');
+        $this->postJson(self::API.'/service-requests/3/reject', [])->assertUnprocessable();
+        $this->postJson(self::API.'/service-requests/3/reject', ['reason' => 'বকেয়া আছে'])->assertOk();
+        $this->actingAs($customer, 'customer');
+        $this->getJson('/api/v1/customer/requests')->assertJsonPath('meta.total', 3)->assertJsonPath('data.0.reply', 'বকেয়া আছে')->assertJsonPath('data.0.status', 'rejected');
+    }
+
+    public function test_line_transfer_from_request_to_new_address(): void
+    {
+        $zone = Zone::create(['branch_id' => $this->branch->id, 'name' => 'উত্তরা']);
+        $area = Area::create(['zone_id' => $zone->id, 'name' => 'সেক্টর ১০']);
+        $far = Zone::create(['branch_id' => Branch::create(['name' => 'খুলনা', 'code' => 'KHL'])->id, 'name' => 'সোনাডাঙ্গা']);
+        $customer = $this->customer(extra: ['lat' => 23.8, 'lng' => 90.3]);
+        $line = $this->line($customer)->json('data.id');
+        $tech = User::factory()->create(['branch_id' => $this->branch->id])->assignRole('technician');
+        $office = $this->staff('admin');
+
+        $ask = fn (array $extra = []) => $this->actingAs($customer, 'customer')->postJson('/api/v1/customer/requests/transfer', $extra + ['customer_service_id' => $line, 'address' => 'বাসা ৫, রোড ৭, উত্তরা', 'preferred_date' => '2026-12-15']);
+        $ask(['address' => ''])->assertJsonValidationErrors('address');
+        $ask(['preferred_date' => '2026-12-01'])->assertJsonValidationErrors('preferred_date');
+        $ask(['zone_id' => $far->id])->assertJsonValidationErrors('zone_id');
+        $id = $ask(['zone_id' => $zone->id, 'lat' => 23.87, 'lng' => 90.4])->assertCreated()->json('data.id');
+        $ask()->assertStatus(409);
+
+        $this->actingAs($office, 'web');
+        $this->postJson(self::API."/service-requests/{$id}/approve", ['charge' => 500, 'zone_id' => $zone->id, 'area_id' => $area->id, 'assigned_to' => $tech->id, 'scheduled_at' => '2026-12-15 10:00:00'])
+            ->assertOk()->assertJsonPath('data.status', 'approved')->assertJsonPath('data.invoice.total', 500)->assertJsonPath('data.place', 'সেক্টর ১০, উত্তরা');
+        $order = WorkOrder::sole();
+        $this->assertSame(['shifting', 'বাসা ৫, রোড ৭, উত্তরা', $area->id, 23.87, $tech->id], [$order->type, $order->address, $order->area_id, $order->lat, $order->assigned_to]);
+        $this->assertStringContainsString('মিরপুর', $order->description);
+        $this->assertSame('মিরপুর', $customer->refresh()->address); // কাজ শেষ না হওয়া পর্যন্ত আগেরটাই
+        $this->assertEquals(500, $customer->balance);
+
+        // টেকনিশিয়ানের কাজ বাতিল হলে নতুন কাজ খোলা যায়
+        $this->postJson(self::API."/service-requests/{$id}/reschedule")->assertStatus(409);
+        $this->postJson(self::API."/work-orders/{$order->id}/cancel", ['reason' => 'বৃষ্টি'])->assertOk();
+        $this->postJson(self::API."/service-requests/{$id}/reschedule", ['assigned_to' => $tech->id])->assertOk();
+        $order = WorkOrder::latest('id')->first();
+
+        $this->actingAs($customer, 'customer');
+        $this->getJson('/api/v1/customer/requests')->assertJsonPath('data.0.visit.staff', $tech->name)->assertJsonPath('data.0.charge', 500);
+        $this->actingAs($office, 'web');
+        $this->postJson(self::API."/work-orders/{$order->id}/complete", ['note' => 'নতুন বাসায় লাইন চালু'])->assertOk();
+        $customer->refresh();
+        $this->assertSame(['বাসা ৫, রোড ৭, উত্তরা', $zone->id, $area->id, 23.87], [$customer->address, $customer->zone_id, $customer->area_id, (float) $customer->lat]);
+        $this->getJson(self::API."/service-requests/{$id}")->assertJsonPath('data.status', 'completed');
+
+        // অনুমোদনের পরও বাতিল করা যায়: কাজ ও না-দেওয়া চার্জের বিল বাতিল হয়
+        $id = $ask(['address' => 'অন্য বাসা'])->assertCreated()->json('data.id');
+        $this->actingAs($office, 'web');
+        $this->postJson(self::API."/service-requests/{$id}/approve", ['charge' => 300])->assertOk();
+        $this->assertEquals(800, $customer->refresh()->balance);
+        $this->postJson(self::API."/service-requests/{$id}/reject", ['reason' => 'ওখানে লাইন নেই'])->assertOk()->assertJsonPath('data.invoice.status', 'cancelled')->assertJsonPath('data.order.status', 'cancelled');
+        $this->assertEquals(500, $customer->refresh()->balance);
+    }
+
+    public function test_customer_edits_only_the_secondary_mobile(): void
+    {
+        $customer = $this->customer();
+        $this->actingAs($customer, 'customer');
+        $save = fn (array $data) => $this->postJson('/api/v1/customer/alt-mobile', $data);
+        $save(['mobile' => '01711000001'])->assertUnprocessable();
+        $save(['mobile' => '123'])->assertUnprocessable();
+        $save(['mobile' => '+88 01911-222333', 'name' => 'অন্য নাম'])->assertOk()->assertJsonPath('data.user.alt_mobile', '01911222333');
+        $this->assertSame(['01911222333', 'করিম'], [$customer->refresh()->alt_mobile, $customer->name]);
+        $this->portalLogin('000001', '01911222333')->assertUnprocessable(); // পাসওয়ার্ড শুধু মূল নম্বর
+
+        // SMS চালু: নতুন নম্বরে কোড লাগে
+        Setting::put('sms', 'driver', 'bulksmsbd');
+        Setting::put('sms', 'api_key', 'x', true);
+        $sent = [];
+        Http::fake(function ($request) use (&$sent) {
+            $sent[] = $request['message'];
+
+            return Http::response(['response_code' => 202, 'message_id' => 'M1']);
+        });
+        $this->assertTrue(SmsSettings::live());
+        $this->actingAs($customer, 'customer');
+        $save(['mobile' => '01911222444'])->assertOk()->assertJsonPath('data.code_sent', true);
+        $this->assertSame('01911222333', $customer->refresh()->alt_mobile);
+        $save(['mobile' => '01911222444', 'code' => '000000'])->assertUnprocessable();
+        preg_match('/\d{6}/', end($sent), $m);
+        $save(['mobile' => '01911222444', 'code' => $m[0]])->assertOk();
+        $this->assertSame('01911222444', $customer->refresh()->alt_mobile);
     }
 }

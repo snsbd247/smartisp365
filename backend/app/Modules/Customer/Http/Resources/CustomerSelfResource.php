@@ -15,6 +15,7 @@ class CustomerSelfResource extends JsonResource
             'code' => $this->code,
             'name' => $this->name,
             'mobile' => $this->mobile,
+            'alt_mobile' => $this->alt_mobile,
             'email' => $this->email,
             'address' => $this->address,
             'status' => $this->status,

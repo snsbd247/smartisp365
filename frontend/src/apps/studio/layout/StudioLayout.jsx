@@ -84,6 +84,7 @@ export default function StudioLayout() {
             '/studio/billing/mfs-inbox': inbox && inbox.new + inbox.matched,
             '/studio/support/tickets': tickets?.unassigned,
             '/studio/connection-requests': field?.requests.new,
+            '/studio/service-requests': field?.service_requests,
             '/studio/support/work-orders': field?.orders_unassigned,
           })}
           onClick={({ key }) => navigate(key)}
