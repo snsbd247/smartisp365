@@ -90,7 +90,7 @@ export default function CustomerFormModal({ customer, autoPrint, onClose }) {
               {row(t('pkg.speed'), service && `${speed(service.speed[0])} / ${speed(service.speed[1])}`)}
               {row(t('cust.monthlyFee'), service && money(service.fee))}
               {row(t('common.type'), service && t(`pkg.types.${service.connection_type}`, service.connection_type))}
-              {row(t('cust.username'), service?.username)}
+              {row(t('cust.username'), service?.username && <span className="latin">{service.username}</span>)}
               {row(t('cust.connectionDate'), customer?.connection_date && dayjs(customer.connection_date).format('DD-MM-YYYY'))}
               {row(t('cust.billingDay'), service?.billing_day)}
             </tbody>

@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Http\Middleware;
 
 use App\Modules\Core\Support\Panel;
+use App\Modules\Customer\Models\Customer;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,16 @@ class EnsurePanel
                 Auth::guard('customer')->logout();
 
                 return $this->deny('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ', 403);
+            }
+            // পাসওয়ার্ড বদলালে (নিজে বা অফিস) অন্য ফোন ও ব্রাউজারের লগিন আর চলে না
+            if ($request->hasSession()) {
+                if (! hash_equals($request->session()->get(Customer::SESSION_KEY) ?? $customer->sessionMark(), $customer->sessionMark())) {
+                    Auth::guard('customer')->logout();
+                    $request->session()->invalidate();
+
+                    return $this->deny('পাসওয়ার্ড বদলানো হয়েছে, আবার লগিন করুন', 401);
+                }
+                $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark());
             }
             Auth::shouldUse('customer');
 

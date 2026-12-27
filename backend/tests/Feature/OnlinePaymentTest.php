@@ -287,7 +287,7 @@ class OnlinePaymentTest extends TestCase
         $this->assertSame(0, GatewayTransaction::count());
 
         [$ref, $url] = $this->portalPay($karim, 600, 'test');
-        $this->assertMatchesRegularExpression('/^OP261210[A-Z0-9]{6}$/', $ref);
+        $this->assertMatchesRegularExpression('/^OP261210[A-Z0-9]{12}$/', $ref);
         $this->assertSame(self::BASE."/api/v1/pay/test/{$ref}", $url);
         $trx = self::trx($ref);
         $this->assertSame(['initiated', 'portal', true, $karim->id, 600.0, "TEST-{$ref}"], [$trx->status, $trx->source, $trx->sandbox, $trx->customer_id, $trx->amount, $trx->gateway_payment_id]);
@@ -760,6 +760,8 @@ class OnlinePaymentTest extends TestCase
             ->assertJsonPath('data.status', 'matched'); // শুধু মোবাইলে মিল
         $send('01999888777', "You have received Tk 200.00 from 01999888777. Ref {$karim->code}. Fee Tk 0.00. Balance Tk 2,100.00. TrxID AUTO000003 at 10/12/2026 10:00")
             ->assertJsonPath('data.status', 'matched'); // ভুয়া প্রেরক
+        $send('', "You have received Tk 200.00 from 01999888777. Ref {$karim->code}. Fee Tk 0.00. Balance Tk 2,100.00. TrxID AUTO000004 at 10/12/2026 10:00")
+            ->assertJsonPath('data.status', 'matched'); // কে পাঠিয়েছে জানা নেই
 
         // নতুন টোকেন → পুরোনোটা বাতিল; ফোন বন্ধ → কিছু নেওয়া হয় না; মুছলেও SMS থাকে
         $this->asAdmin();
@@ -854,6 +856,19 @@ class OnlinePaymentTest extends TestCase
         $this->asGuest();
         $this->getJson('/api/v1/public/pay/options')->assertOk()
             ->assertJsonPath('data.gateways', [['name' => 'bkash', 'label' => 'bKash', 'sandbox' => true]])->assertJsonPath('data.min', 10);
+
+        // লাইভে স্যান্ডবক্স গেটওয়ে কাস্টমার পায় না (নকল টাকায় আসল বিল শোধ)
+        $this->app['env'] = 'production';
+        $this->getJson('/api/v1/public/pay/options')->assertOk()->assertJsonPath('data.gateways', []);
+        Setting::put('payment', 'bkash_sandbox', false);
+        $this->getJson('/api/v1/public/pay/options')->assertOk()->assertJsonPath('data.gateways.0.name', 'bkash');
+        Setting::put('payment', 'bkash_sandbox', true);
+        $this->app['env'] = 'testing';
+
+        // এক ব্রাঞ্চের ইউজার পুরো কোম্পানির গেটওয়ে বা SMS এর ফোন বদলাতে পারে না
+        $this->actingAsRole('admin', ['branch_id' => $this->branch->id]);
+        $this->putJson(self::API.'/payment-settings', [])->assertForbidden();
+        $this->postJson(self::API.'/mfs/devices', ['name' => 'ফোন'])->assertForbidden();
 
         // bKash এর "টেস্ট" বোতাম: টোকেন নেওয়া যায় কি না
         $bk = [];

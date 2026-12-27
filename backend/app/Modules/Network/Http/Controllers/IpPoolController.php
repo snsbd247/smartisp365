@@ -7,6 +7,7 @@ use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Network\Models\IpPool;
 use App\Modules\Network\Models\Router;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ class IpPoolController extends Controller
     {
         $used = $this->used();
 
-        return $this->ok(IpPool::with('router:id,name')->where(fn ($q) => $q->whereNull('router_id')->orWhereIn('router_id', Router::select('id')))->orderBy('type')->orderBy('name')->get()->map(function (IpPool $p) use ($used) {
+        return $this->ok($this->visible()->with('router:id,name')->orderBy('type')->orderBy('name')->get()->map(function (IpPool $p) use ($used) {
             [$first, $last] = self::range($p->cidr);
             $inside = array_filter($used, fn ($ip) => $ip >= $first && $ip <= $last);
 
@@ -39,6 +40,7 @@ class IpPoolController extends Controller
 
     public function update(Request $request, IpPool $pool): JsonResponse
     {
+        $this->visible()->findOrFail($pool->id);
         $pool->update($this->validated($request));
 
         return $this->ok(null, 'IP Pool আপডেট হয়েছে');
@@ -46,6 +48,7 @@ class IpPoolController extends Controller
 
     public function destroy(IpPool $pool): JsonResponse
     {
+        $this->visible()->findOrFail($pool->id);
         $pool->delete();
 
         return $this->ok(null, 'IP Pool মুছে ফেলা হয়েছে');
@@ -54,11 +57,18 @@ class IpPoolController extends Controller
     /** ব্লকের ভেতরে কাকে কোন IP দেওয়া */
     public function addresses(Request $request, IpPool $pool): JsonResponse
     {
+        $this->visible()->findOrFail($pool->id);
         [$first, $last] = self::range($pool->cidr);
         $rows = CustomerService::with('customer:id,code,name')->whereNotNull('ip_address')->get(['id', 'customer_id', 'ip_address', 'mac_address', 'connection_type', 'status', 'is_online'])
             ->filter(fn ($s) => ($ip = ip2long($s->ip_address)) !== false && $ip >= $first && $ip <= $last)->sortBy(fn ($s) => ip2long($s->ip_address))->values();
 
         return $this->ok($rows->map(fn ($s) => $s->only(['id', 'ip_address', 'mac_address', 'connection_type', 'status', 'is_online']) + ['customer' => $s->customer?->only(['id', 'code', 'name'])]));
+    }
+
+    /** রাউটার ছাড়া ও নিজের ব্রাঞ্চের রাউটারের Pool */
+    private function visible(): Builder
+    {
+        return IpPool::query()->where(fn ($q) => $q->whereNull('router_id')->orWhereIn('router_id', Router::select('id')));
     }
 
     private function validated(Request $request): array
@@ -67,6 +77,9 @@ class IpPoolController extends Controller
             'name' => ['required', 'string', 'max:100'], 'cidr' => ['required', 'string', 'max:50', 'regex:#^\d{1,3}(\.\d{1,3}){3}/\d{1,2}$#'], 'type' => ['required', Rule::in(IpPool::TYPES)],
             'router_id' => ['nullable', 'integer', Rule::exists('routers', 'id')->whereNull('deleted_at')], 'gateway' => ['nullable', 'ipv4'], 'notes' => ['nullable', 'string', 'max:300'],
         ], ['cidr.regex' => 'এভাবে লিখুন: 10.10.0.0/24']);
+        if (! empty($data['router_id']) && ! Router::whereKey($data['router_id'])->exists()) {
+            throw ValidationException::withMessages(['router_id' => 'রাউটার পাওয়া যায়নি']);
+        }
         [$ip, $bits] = explode('/', $data['cidr']);
         if (ip2long($ip) === false || $bits < 8 || $bits > 32) {
             throw ValidationException::withMessages(['cidr' => 'সঠিক IP ব্লক দিন (/8 থেকে /32)']);

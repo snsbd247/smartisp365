@@ -47,7 +47,8 @@ class GisController extends Controller
     /** জোড়া লাগানোর জন্য কাস্টমার খোঁজা */
     public function services(Request $request): JsonResponse
     {
-        $search = trim((string) $request->validate(['search' => ['nullable', 'string', 'max:100']])['search'] ?? '');
+        $request->validate(['search' => ['nullable', 'string', 'max:100']]);
+        $search = trim((string) $request->input('search'));
         if (mb_strlen($search) < 2) {
             return $this->ok([]);
         }

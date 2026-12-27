@@ -463,6 +463,7 @@ frontend/src/
 - `Core/Support/Translator`: `Translator::for('en')->text()`; আগে হুবহু, তারপর `{0}` থাকা ছাঁচ, তারপর টুকরো ধরে। `BanglaScript` ইংরেজি শব্দ বাংলা অক্ষরে লেখে ("SMS এর" → "এসএমএসের")
 - তালিকা: `lang/en/text.php` (বাংলা বার্তা → ইংরেজি), `lang/en/names.php` (সিস্টেমের নাম: হিসাবের খাত, ছুটির ধরন ইত্যাদি), `lang/bn/words.php` (ইংরেজি শব্দ → বাংলা অক্ষর), `lang/bn/validation.php` (ঘরের নাম)
 - **নতুন বাংলা বার্তা লিখলে `lang/en/text.php` এ তার ইংরেজি যোগ করতে হবে**; না করলে `TranslationTest` ফেল করে। নতুন API তে মানুষের লেখা ঘর থাকলে তার key `VERBATIM` এ আছে কি না দেখুন
+- তারিখের জায়গায় `{from}` `{to}` আর কাগজের নম্বরের জায়গায় `{docno}` লিখলে ছাঁচটা শুধু তারিখ বা নম্বরেই মেলে, মানুষের লেখার সাথে গুলিয়ে যায় না
 - Excel (`Xlsx`) ও যাচাইয়ের বার্তাও একই ভাষায়
 - **সংখ্যা:** বাংলায় ০-৯ দেখায় `SISP Bangla Digits` ফন্ট (`frontend/src/fonts/`, শুধু 0-9 এর ছবি); ভেতরের লেখা ASCII থাকে, তাই কপি, হিসাব ও Excel ঠিক থাকে। CSS এ ফন্টের নাম সোজা না লিখে `var(--font)` বা `var(--st-num)`
 - ভাষা বদলালে React Query এর জমা তথ্য মুছে নতুন ভাষায় আবার আনা হয় (`App.jsx`), পেজ রিলোড লাগে না
@@ -499,6 +500,7 @@ billing:run (প্রতি ঘণ্টার ৫ মিনিটে) ✔
    → expiry + grace পার হলে, বিল বাকি থাকলে → customer_services.status = suspended (suspend_reason = due)
        → [ফেজ ৩] SuspendServiceJob → MikroTik/RADIUS এ disable বা "unpaid" profile/address-list
        → [ফেজ ৫] SMS নোটিফিকেশন
+   → একজনে ত্রুটি হলে তাকে বাদ দিয়ে বাকিরা চলে; ত্রুটির আইডি অ্যালার্ট billing:run এ
 পেমেন্টে বিল শোধ হলে → মেয়াদ বাড়ে, বকেয়ার কারণে বন্ধ থাকলে আবার active
 ```
 
@@ -825,4 +827,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 - অনলাইন পেমেন্ট (ধাপ ৫): callback/IPN এর কথা বিশ্বাস না করে সবসময় গেটওয়ের API তে আবার যাচাই (bKash execute/query, Nagad verify, SSLCommerz validation API); অঙ্ক ও TrxID মেলানো, একই TrxID দুবার নয়; গেটওয়ের গোপন তথ্য এনক্রিপ্টেড; ফেরার ঠিকানা শুধু নিজের host
 - পার্সোনাল ইনবক্সের ফোন: আলাদা টোকেন (sha256 রাখা, একবারই দেখায়, audit log এ ঢাকা); অফিসিয়াল প্রেরক ছাড়া SMS "সন্দেহজনক"; শুরুতে সব হাতে অনুমোদন
 - ⚠ এখন HTTP তে public IP দিয়ে চলে — টোকেন ও পেমেন্টের তথ্য এনক্রিপ্ট না হয়ে যায়; আসল পেমেন্টের আগে ডোমেইন ও HTTPS (ধাপ ১৪ এর আগেই দরকার হলে আগে)
+- **পুরো কোম্পানির সেটিংস** (API টোকেন, পেমেন্ট গেটওয়ে, SMS ইনবক্সের ফোন) বদলাতে অনুমতির সাথে `User::seesWholeCompany()` লাগে; নতুন এমন সেটিংসেও এটা দিতে হবে
+- **পোর্টালের সেশন:** `Customer::setPortalPassword()` দিয়েই পাসওয়ার্ড বদলাতে হবে; `EnsurePanel` সেশনের `portal_mark` মিলিয়ে পুরোনো লগিন শেষ করে। স্টাফ ও Studio তে একই কাজ Sanctum `AuthenticateSession` করে
+- `APP_ENV=production` এ sandbox গেটওয়ে `GatewaySettings::available()` এ আসে না; গেটওয়ে অঙ্ক না জানালে পেমেন্ট যাচাইয়ের অপেক্ষায় থাকে
 - ব্যাকআপ encryption key সার্ভারের বাইরে নিরাপদে সংরক্ষণ

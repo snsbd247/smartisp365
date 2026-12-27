@@ -235,7 +235,7 @@ function OrderPrint({ id, onClose }) {
   const { t } = useTranslation()
   return (
     <PrintDoc
-      title={t('inv.orders')}
+      title={t('inv.orderTitle')}
       url={`/studio/inventory/purchases/${id}`}
       onClose={onClose}
       signs={[t('inv.vendorSign'), t('cust.companySign')]}

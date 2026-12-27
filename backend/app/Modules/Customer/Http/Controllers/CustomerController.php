@@ -157,9 +157,9 @@ class CustomerController extends Controller
         ]);
         $customer->portal_enabled = $data['portal_enabled'];
         if (! empty($data['password'])) {
-            $customer->portal_password = $data['password'];
+            $customer->setPortalPassword($data['password']);
         } elseif (! empty($data['use_mobile'])) {
-            $customer->portal_password = null;
+            $customer->setPortalPassword(null);
         }
         $customer->save();
 

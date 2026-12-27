@@ -95,7 +95,7 @@ export default function ServicesTab({ customer, openNew, onOpened }) {
                 size="small"
                 column={{ xs: 1, md: 2, xl: 3 }}
                 items={[
-                  ['cust.username', s.username],
+                  ['cust.username', s.username && <span className="latin">{s.username}</span>],
                   ['pkg.speed', s.speed.map(speed).join(' / ')],
                   ['cust.expiry', <DateText key="e" value={s.expiry_at} />],
                   ['cust.monthlyFee', `${money(s.fee)}${s.discount ? ` (${t('bill.discount')} ${money(s.discount)})` : ''}`],

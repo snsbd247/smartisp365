@@ -14,6 +14,7 @@ use App\Modules\Core\Models\Zone;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Notification\Models\Alert;
 use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -316,6 +317,29 @@ class CustomerBillingTest extends TestCase
         $this->assertSame(['2027-01-01', '2027-01-31'], [$next->period_start->toDateString(), $next->period_end->toDateString()]);
         $this->assertEquals(1000, $next->total);
         $this->assertSame('2026-12-31', $service->refresh()->expiry_at->toDateString());
+    }
+
+    public function test_one_failing_customer_does_not_stop_billing_for_the_rest(): void
+    {
+        $bad = $this->customer();
+        $good = $this->customer(['name' => 'করিম', 'mobile' => '01722222222']);
+        foreach ([$bad, $good] as $c) {
+            $this->service($c, ['first_bill' => 'none', 'expiry_date' => '2026-12-12']);
+        }
+        $broken = true;
+        Invoice::creating(function (Invoice $i) use ($bad, &$broken) {
+            throw_if($broken && $i->customer_id === $bad->id, new \RuntimeException('খারাপ তথ্য'));
+        });
+        $this->artisan('billing:run')->assertSuccessful();
+        $this->assertSame([$good->id], Invoice::pluck('customer_id')->all());
+        $alert = Alert::where('key', 'billing:run')->sole();
+        $this->assertSame('critical', $alert->severity);
+        $this->assertStringContainsString($bad->code, $alert->message);
+
+        $broken = false; // ঠিক হলে পরের বারে তার বিল হয়, সতর্কতাও সরে যায়
+        $this->artisan('billing:run')->assertSuccessful();
+        $this->assertSame(2, Invoice::count());
+        $this->assertSame('resolved', $alert->refresh()->status);
     }
 
     public function test_fixed_billing_day_at_month_end(): void

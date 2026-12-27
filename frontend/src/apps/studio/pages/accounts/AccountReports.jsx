@@ -215,7 +215,7 @@ export default function AccountReports() {
               {data.rows.map((row, i) => (
                 <tr key={i} style={row.kind ? { fontWeight: 700, background: row.kind === 'total' ? '#e6f0fa' : '#fafafa' } : undefined}>
                   {data.columns.map((c) => (
-                    <td key={c.key} className={c.type === 'money' ? 'num' : undefined}>
+                    <td key={c.key} className={c.type === 'money' ? 'num' : c.type === 'date' || c.key === 'entry_no' ? 'day' : undefined}>
                       {text(row, c)}
                     </td>
                   ))}

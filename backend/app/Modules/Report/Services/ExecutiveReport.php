@@ -52,7 +52,7 @@ final class ExecutiveReport
         $rows = array_reverse($rows);
 
         $tickets = Ticket::where('created_at', '>=', now()->subDays(30));
-        $solved = Ticket::where('resolved_at', '>=', now()->subDays(30))->get(['created_at', 'resolved_at', 'sla_breached_at']);
+        $solved = Ticket::where('resolved_at', '>=', now()->subDays(30))->toBase()->get(['created_at', 'resolved_at', 'sla_breached_at']);
         $areas = $this->reports->build('areas', [], $user)['rows'];
         $packages = $this->reports->build('packages', [], $user)['rows'];
         $hide = fn (array $list, array $keys) => $money ? $list : array_map(fn ($r) => array_diff_key($r, array_flip($keys)), $list);
@@ -62,7 +62,7 @@ final class ExecutiveReport
             'due' => $money ? round((float) Customer::where('balance', '>', 0)->sum('balance'), 2) : null,
             'support' => [
                 'opened' => (clone $tickets)->count(), 'solved' => $solved->count(),
-                'hours' => $solved->isEmpty() ? null : round($solved->avg(fn ($t) => $t->created_at->diffInMinutes($t->resolved_at)) / 60, 1),
+                'hours' => $solved->isEmpty() ? null : round($solved->avg(fn ($t) => strtotime($t->resolved_at) - strtotime($t->created_at)) / 3600, 1),
                 'late' => $solved->whereNotNull('sla_breached_at')->count(),
             ],
             'areas' => $hide(collect($areas)->sortByDesc($money ? 'collected' : 'customers')->take(10)->values()->all(), ['billed', 'collected', 'due']),

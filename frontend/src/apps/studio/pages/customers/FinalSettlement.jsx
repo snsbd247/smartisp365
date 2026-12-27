@@ -46,7 +46,7 @@ function SettlementPrint({ customer, data, onClose }) {
       <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16 }}>{t('cust.finalSettlement')}</div>
       <PrintRows
         rows={[
-          [t('menu.customers'), `${customer.name} (${customer.code})`, true],
+          [t('ticket.customer'), `${customer.name} (${customer.code})`, true],
           [t('login.mobile'), customer.mobile],
           [t('portal.address'), customer.address],
           [t('cust.leftAt'), data.left_at && <DateText key="l" value={data.left_at} withTime={false} />],

@@ -160,6 +160,7 @@ return [
     'জমা দেওয়ার মতো টাকা হাতে নেই' => 'There is no cash in hand to deposit',
     '{0} ৳{1} জমা দিচ্ছেন' => '{0} is depositing ৳{1}',
     '{0} এর হাতে আছে ৳{1}, এর বেশি জমা নেওয়া যায় না' => '{0} has ৳{1} in hand, a larger deposit cannot be taken',
+    '{0} এর জমা {docno}' => 'Deposit {docno} from {0}',
     '{0} এর জমা {1}' => 'Deposit {1} from {0}',
     'অফিসে জমা গ্রহণ হয়েছে (৳{0})' => 'The office accepted the deposit (৳{0})',
     'অফিসে জমা গ্রহণ হয়নি (৳{0})' => 'The office did not accept the deposit (৳{0})',
@@ -200,6 +201,7 @@ return [
     'ডাটাবেসের নামে শুধু ইংরেজি অক্ষর, সংখ্যা ও _ দেওয়া যাবে' => 'A database name can only have English letters, numbers and _',
     'ব্যাকআপ শুধু MySQL/MariaDB তে কাজ করে' => 'Backup works only with MySQL/MariaDB',
     '{0} চালানো যায়নি। .env এ BACKUP_MYSQL_BIN ঠিক আছে কি না দেখুন।' => 'Could not run {0}. Check BACKUP_MYSQL_BIN in .env.',
+    '{0} জনের বিল বা মেয়াদের কাজ হয়নি ({1}), বাকি সবার হয়েছে' => 'Billing or expiry failed for {0} customers ({1}); done for everyone else',
     'mysql মাঝপথে থেমে গেছে' => 'mysql stopped midway',
     '{0} ব্যর্থ (code {1})' => '{0} failed (code {1})',
     'Drive এ যাওয়া ফাইলের checksum মেলেনি' => 'The checksum of the file on Drive does not match',
@@ -249,6 +251,7 @@ return [
     'জমা টাকা ফেরত {0}{1}' => 'Refund of advance {0}{1}',
     'বিল {0}' => 'Bill {0}',
     '{0} ({1} থেকে {2})' => '{0} ({1} to {2})',
+    '{0} ({from} থেকে {to})' => '{0} ({from} to {to})',
     'ডিভাইস ভাড়া — {0}' => 'Device rent — {0}',
     'ডিভাইস' => 'Device',
     'এই TrxID দিয়ে আগেই পেমেন্ট নেওয়া হয়েছে' => 'A payment with this TrxID was already taken',
@@ -1658,4 +1661,11 @@ return [
     'নতুন ঠিকানা' => 'New address',
     'জুম' => 'Zoom',
     'এই ঘর' => 'This field',
+
+    // নিরাপত্তা পরীক্ষা (২৭ ডিসেম্বর ২০২৬)
+    'রাউটার পাওয়া যায়নি' => 'Router not found',
+    'গেটওয়ে টাকার অঙ্ক জানায়নি' => 'The gateway did not report the amount',
+    'পাসওয়ার্ড বদলানো হয়েছে, আবার লগিন করুন' => 'The password was changed, please log in again',
+    'API এর ঠিকানা বদলালে API key আবার দিন' => 'Enter the API key again when you change the API address',
+    'API key আবার দিন' => 'Enter the API key again',
 ];

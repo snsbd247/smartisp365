@@ -111,6 +111,7 @@ class MfsController extends Controller
 
     public function storeDevice(Request $request): JsonResponse
     {
+        abort_unless($request->user()->seesWholeCompany(), 403); // এই টোকেন দিয়ে সব ব্রাঞ্চের কাস্টমারের টাকা জমা হয়
         $data = $this->validateDevice($request);
         $device = new MfsDevice($data + ['created_by' => $request->user()->id]);
         $token = $device->issueToken();
@@ -121,22 +122,25 @@ class MfsController extends Controller
 
     public function updateDevice(Request $request, MfsDevice $device): JsonResponse
     {
+        abort_unless($request->user()->seesWholeCompany(), 403);
         $device->update($this->validateDevice($request) + $request->validate(['is_active' => ['sometimes', 'boolean']]));
 
         return $this->ok(self::device($device), 'সংরক্ষণ হয়েছে');
     }
 
     /** টোকেন হারালে বা ফোন বদলালে নতুন টোকেন — আগেরটা আর চলবে না */
-    public function tokenDevice(MfsDevice $device): JsonResponse
+    public function tokenDevice(Request $request, MfsDevice $device): JsonResponse
     {
+        abort_unless($request->user()->seesWholeCompany(), 403);
         $token = $device->issueToken();
         $device->save();
 
         return $this->ok(['device' => self::device($device), 'token' => $token], 'নতুন টোকেন তৈরি হয়েছে, আগেরটা আর চলবে না');
     }
 
-    public function destroyDevice(MfsDevice $device): JsonResponse
+    public function destroyDevice(Request $request, MfsDevice $device): JsonResponse
     {
+        abort_unless($request->user()->seesWholeCompany(), 403);
         $device->delete(); // আসা SMS গুলো থেকে যায়
 
         return $this->ok(null, 'ফোন মুছে ফেলা হয়েছে');

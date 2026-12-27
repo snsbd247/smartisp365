@@ -169,7 +169,8 @@ class MfsInbox
             return MfsMessage::where('wallet', $parsed['wallet'])->where('trx_id', $parsed['trx_id'])->firstOrFail(); // একই সময়ে দুবার এলে
         }
 
-        if ($status === 'matched' && $by === 'reference' && $trusted && GatewaySettings::get('inbox_auto_approve')) {
+        // প্রেরক না জানালে (কিছু অ্যাপ পাঠায় না) যে কেউ bKash সেজে SMS দিতে পারে, তাই তখন অফিস দেখে অনুমোদন করে
+        if ($status === 'matched' && $by === 'reference' && $trusted && $sender && GatewaySettings::get('inbox_auto_approve')) {
             $this->approve($message, $customer, null);
         }
 

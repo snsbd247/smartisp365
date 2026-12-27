@@ -277,6 +277,9 @@ function reportColumns(data, t) {
   }))
 }
 
+// টাকা ও সংখ্যা ডানে, তারিখ এক লাইনে; ইউজারনেম, আইপি ও ম্যাক হুবহু ইংরেজি অঙ্কে
+const cellClass = (c) => (NUMERIC.includes(c.type) ? 'num' : c.type === 'date' ? 'day' : ['username', 'ip_address', 'mac_address'].includes(c.key) ? 'latin' : undefined)
+
 function ReportPrint({ data, onClose }) {
   const { t } = useTranslation()
   const period = data.period
@@ -297,7 +300,7 @@ function ReportPrint({ data, onClose }) {
           ))}
         </div>
       )}
-      <table className="print-table">
+      <table className={`print-table${data.columns.length > 9 ? ' print-wide' : ''}`}>
         <thead>
           <tr>
             {data.columns.map((c) => (
@@ -311,7 +314,7 @@ function ReportPrint({ data, onClose }) {
           {data.rows.map((row, i) => (
             <tr key={i}>
               {data.columns.map((c) => (
-                <td key={c.key} className={NUMERIC.includes(c.type) ? 'num' : undefined}>
+                <td key={c.key} className={cellClass(c)}>
                   {formatValue(c.type, row[c.key], t)}
                 </td>
               ))}

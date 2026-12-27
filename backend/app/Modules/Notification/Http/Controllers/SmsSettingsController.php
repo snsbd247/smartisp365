@@ -52,6 +52,12 @@ class SmsSettingsController extends Controller
             return $this->fail('API key দিন', 422, ['api_key' => ['API key দিন']]);
         }
         $before = SmsSettings::all();
+        // অন্য ঠিকানায় পুরনো API key যেন চলে না যায় (ইমেইলের সেটিংসেও একই নিয়ম)
+        $host = fn (?string $url) => strtolower((string) parse_url((string) $url, PHP_URL_SCHEME).'://'.parse_url((string) $url, PHP_URL_HOST));
+        if ($data['driver'] === 'custom' && empty($data['api_key']) && SmsSettings::apiKey() !== null
+            && ($before['driver'] !== 'custom' || $host($data['custom_url']) !== $host($before['custom_url']))) {
+            return $this->fail('API এর ঠিকানা বদলালে API key আবার দিন', 422, ['api_key' => ['API key আবার দিন']]);
+        }
         Setting::withoutEvents(function () use ($data) {
             foreach (array_keys(SmsSettings::DEFAULTS) as $key) {
                 if (array_key_exists($key, $data)) {

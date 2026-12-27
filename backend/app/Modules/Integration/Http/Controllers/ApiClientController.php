@@ -66,7 +66,7 @@ class ApiClientController extends Controller
     /** টোকেন দিয়ে সব ব্রাঞ্চের তথ্য দেখা যায়, তাই ব্রাঞ্চ বা এলাকায় সীমিত ইউজার বানাতে পারে না */
     private function wholeCompany(Request $request): void
     {
-        abort_if($request->user()->branch_id || $request->user()->locationScope(), 403);
+        abort_unless($request->user()->seesWholeCompany(), 403);
     }
 
     private function data(Request $request): array

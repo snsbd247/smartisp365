@@ -135,8 +135,10 @@ class DashboardController extends Controller
     private function billing(): array
     {
         $paid = fn ($from) => round((float) Payment::where('status', 'verified')->where('paid_at', '>=', $from)->sum('amount'), 2);
+        // দিনে দিনে যোগ করে আনা, হাজার হাজার পেমেন্ট একটা একটা করে না
         $months = Payment::where('status', 'verified')->where('paid_at', '>=', now()->startOfMonth()->subMonths(5))
-            ->get(['paid_at', 'amount'])->groupBy(fn ($p) => $p->paid_at->format('Y-m'))->map(fn ($g) => round($g->sum('amount'), 2));
+            ->selectRaw('DATE(paid_at) AS day, SUM(amount) AS amount')->groupByRaw('DATE(paid_at)')->toBase()->get()
+            ->groupBy(fn ($r) => substr((string) $r->day, 0, 7))->map(fn ($g) => round((float) $g->sum('amount'), 2));
         $statuses = $this->monthInvoices()->selectRaw('status, COUNT(*) AS n, SUM(total) AS total')->groupBy('status')->get()
             ->mapWithKeys(fn ($r) => [$r->status => ['count' => (int) $r->n, 'total' => round((float) $r->total, 2)]]);
         $billed = $this->monthInvoices()->where('status', '!=', 'cancelled');

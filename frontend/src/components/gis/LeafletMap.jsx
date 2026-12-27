@@ -64,8 +64,9 @@ export default function LeafletMap({ settings, nodes = [], cables = [], customer
 
   useEffect(() => {
     const group = layers.current.customers.clearLayers()
+    // হাজার হাজার বিন্দু পাশাপাশি থাকলে সাদা কিনারা মিলে সব সাদা দেখায়, তখন কিনারা সরু
     customers.forEach((c) => {
-      L.circleMarker([c.lat, c.lng], { radius: 6, color: '#fff', weight: 1.5, fillColor: STATE_COLORS[c.state], fillOpacity: highlight && highlight.customer !== c.id ? 0.25 : 1, bubblingMouseEvents: false })
+      L.circleMarker([c.lat, c.lng], { ...(customers.length > 500 ? { radius: 5, weight: 0.4 } : { radius: 6, weight: 1.5 }), color: '#fff', fillColor: STATE_COLORS[c.state], fillOpacity: highlight && highlight.customer !== c.id ? 0.25 : 1, bubblingMouseEvents: false })
         .bindTooltip(textTip(`${c.code} ${c.name}`, labels?.customer(c)))
         .on('click', () => handlers.current.onCustomer?.(c))
         .addTo(group)

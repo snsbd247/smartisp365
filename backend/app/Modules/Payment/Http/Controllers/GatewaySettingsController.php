@@ -35,6 +35,7 @@ class GatewaySettingsController extends Controller
 
     public function update(Request $request): JsonResponse
     {
+        abort_unless($request->user()->seesWholeCompany(), 403);
         $text = ['nullable', 'string', 'max:200'];
         $data = $request->validate([
             'min_amount' => ['required', 'integer', 'between:1,1000'],

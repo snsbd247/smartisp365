@@ -65,7 +65,7 @@ export default function ProfileBar({ customer, service }) {
           </span>
           {service?.username && (
             <span>
-              <UserOutlined className="blue" /> {t(`pkg.types.${service.connection_type}`)}: <strong>{service.username}</strong> <Copy text={service.username} />
+              <UserOutlined className="blue" /> {t(`pkg.types.${service.connection_type}`)}: <strong className="latin">{service.username}</strong> <Copy text={service.username} />
             </span>
           )}
         </div>

@@ -165,7 +165,8 @@ class OnlinePaymentService
             }
 
             $problem = match (true) {
-                $result->amount !== null && abs($result->amount - $trx->amount) > 0.009 => "টাকার অঙ্ক মেলেনি (চাওয়া ৳{$trx->amount}, এসেছে ৳{$result->amount})",
+                $result->amount === null => 'গেটওয়ে টাকার অঙ্ক জানায়নি',
+                abs($result->amount - $trx->amount) > 0.009 => "টাকার অঙ্ক মেলেনি (চাওয়া ৳{$trx->amount}, এসেছে ৳{$result->amount})",
                 $result->trxId === null || $result->trxId === '' => 'গেটওয়ে TrxID দেয়নি',
                 GatewayTransaction::withoutGlobalScopes()->where('gateway', $trx->gateway)->where('gateway_trx_id', $result->trxId)->exists(),
                 Payment::withoutGlobalScopes()->where('method', $trx->gateway)->where('reference', $result->trxId)->where('status', 'verified')->exists() => "TrxID {$result->trxId} আগেই জমা হয়েছে",
@@ -216,9 +217,9 @@ class OnlinePaymentService
         return $parts['scheme'].'://'.$host.rtrim($parts['path'] ?? '', '/');
     }
 
-    /** OP + তারিখ + ৬টা এলোমেলো অক্ষর — অনুমান করা যায় না, ফলাফলের পেজে এটাই চাবি */
+    /** OP + তারিখ + ১২টা এলোমেলো অক্ষর — অনুমান করা যায় না, ফলাফলের পেজে এটাই চাবি (Nagad এ সর্বোচ্চ ২০ অক্ষর) */
     public static function newRef(): string
     {
-        return 'OP'.now()->format('ymd').strtoupper(Str::random(6));
+        return 'OP'.now()->format('ymd').strtoupper(Str::random(12));
     }
 }

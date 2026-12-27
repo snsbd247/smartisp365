@@ -7,7 +7,7 @@ export default function PrintRows({ rows }) {
         .map(([label, value, strong], i) => (
           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontWeight: strong ? 700 : 400 }}>
             <span>{label}</span>
-            <span style={{ textAlign: 'right' }}>{value}</span>
+            <span style={{ textAlign: 'right', whiteSpace: typeof value === 'string' && value.length < 24 ? 'nowrap' : undefined }}>{value}</span>
           </div>
         ))}
     </div>

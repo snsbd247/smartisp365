@@ -1871,7 +1871,7 @@ export default {
     addLine: 'আরেকটা প্রোডাক্ট', pickProduct: 'প্রোডাক্ট বাছুন', qtyRequired: 'পরিমাণ দিন', priceRequired: 'দাম দিন',
     pickSerials: 'সিরিয়াল বাছুন', pickWarehouseFirst: 'আগে গুদাম বাছুন', pickWarehouse: 'গুদাম বাছুন', serialCount: '{{n}}টা সিরিয়াল',
     serialsRequired: 'সিরিয়াল লিখুন', serialsHelp: 'এক লাইনে একটা: সিরিয়াল, ম্যাক (ম্যাক না থাকলে শুধু সিরিয়াল)', linesTotal: 'মোট',
-    orders: 'পারচেজ অর্ডার', order: 'অর্ডার', vendors: 'সাপ্লায়ার', vendor: 'সাপ্লায়ার', newOrder: 'নতুন কেনা', editOrder: '{{no}} বদলান',
+    orders: 'পারচেজ অর্ডার', orderTitle: 'পারচেজ অর্ডার', order: 'অর্ডার', vendors: 'সাপ্লায়ার', vendor: 'সাপ্লায়ার', newOrder: 'নতুন কেনা', editOrder: '{{no}} বদলান',
     poNo: 'ক্রয় আদেশ নম্বর', date: 'তারিখ', vendorBillNo: 'সাপ্লায়ারের বিল নম্বর', billNoShort: 'বিল', receiveNow: 'মাল সাথে সাথে এসেছে',
     receiveNowHelp: 'টিক না দিলে শুধু অর্ডার হবে; মাল এলে "মাল গ্রহণ" থেকে নেবেন।', orderTotal: 'অর্ডারের দাম', receivedValue: 'মাল এসেছে', paidValue: 'দেওয়া হয়েছে',
     ordered: 'অর্ডার', received: 'এসেছে', remaining: 'বাকি', receive: 'মাল গ্রহণ', receiveTitle: '{{no}} — মাল গ্রহণ', receiveSubmit: 'গ্রহণ করুন',

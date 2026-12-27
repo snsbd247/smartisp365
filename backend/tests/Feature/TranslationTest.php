@@ -99,6 +99,16 @@ class TranslationTest extends TestCase
         $this->assertSame('My own head', Translator::original('My own head'));
     }
 
+    public function test_bill_periods_and_deposits_on_paper_are_fully_english(): void
+    {
+        $en = Translator::for('en');
+        $this->assertSame('হোম ২০ Mbps (02-01-2027 to 01-02-2027)', $en->text('হোম ২০ Mbps (02-01-2027 থেকে 01-02-2027)'));
+        $this->assertSame('হোম ১০ Mbps (29-12-2026 to 28-01-2027), Device rent — রাউটার 300 Mbps', $en->text('হোম ১০ Mbps (29-12-2026 থেকে 28-01-2027), ডিভাইস ভাড়া — রাউটার 300 Mbps'));
+        $this->assertSame('Deposit SET-2612-000032 from আলমগীর হোসেন', $en->text('আলমগীর হোসেন এর জমা SET-2612-000032'));
+        // মানুষের লেখা একই ছাঁচের হলেও বদলায় না
+        $this->assertSame('রহিম ভাই এর জমা কাল দেব', $en->text('রহিম ভাই এর জমা কাল দেব'));
+    }
+
     public function test_bangla_screens_use_bangla_letters_and_digits(): void
     {
         $bn = Translator::for('bn');

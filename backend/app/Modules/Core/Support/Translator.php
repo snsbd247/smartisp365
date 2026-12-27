@@ -30,6 +30,12 @@ final class Translator
     /** যাচাইয়ের বার্তায় এগুলো সংখ্যাই */
     private const NUMBERS = ['min', 'max', 'n'];
 
+    /** এগুলো শুধু তারিখ ("হোম ১০ Mbps (02-01-2027 থেকে 01-02-2027)"), তাই মানুষের লেখার সাথে গুলিয়ে যায় না */
+    private const DATES = ['from', 'to'];
+
+    /** এগুলো শুধু কাগজের নম্বর ("আলমগীর হোসেন এর জমা SET-2612-000032") */
+    private const DOC_NUMBERS = ['docno'];
+
     /** @var array<string, string> */
     private array $exact = [];
 
@@ -63,6 +69,8 @@ final class Translator
                     $regex .= match (true) {
                         str_contains($regex, "(?<p$part>") => "\\k<p$part>",
                         in_array($part, self::NUMBERS, true) => "(?<p$part>[\\d০-৯.,]+)",
+                        in_array($part, self::DOC_NUMBERS, true) => "(?<p$part>[A-Z]{2,4}-[\\d-]+)",
+                        in_array($part, self::DATES, true) => "(?<p$part>[\\d০-৯\\/-]{8,10})",
                         default => "(?<p$part>.+?)",
                     };
                 }
@@ -180,7 +188,7 @@ final class Translator
                 continue;
             }
             // "{0} দিন" যেন মানুষের লেখা "ভাড়া দিতে দেরি ৩ দিন" কে না ধরে
-            if ($letters < self::LOOSE && array_filter($values, fn ($v) => mb_strlen($v) > 24 || ($this->lang === 'en' && $this->find($v) === null && self::hasBengali($v)))) {
+            if ($letters < self::LOOSE && ! isset($values['pfrom']) && ! isset($values['pdocno']) && array_filter($values, fn ($v) => mb_strlen($v) > 24 || ($this->lang === 'en' && $this->find($v) === null && self::hasBengali($v)))) {
                 continue;
             }
 

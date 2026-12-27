@@ -75,11 +75,11 @@ export default function StatementModal({ customer, onClose }) {
           <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16 }}>{t('bill.statementTitle')}</div>
           <PrintRows
             rows={[
-              [t('menu.customers'), `${data.customer.name} (${data.customer.code})`, true],
+              [t('ticket.customer'), `${data.customer.name} (${data.customer.code})`, true],
               [t('login.mobile'), data.customer.mobile],
               [t('portal.address'), data.customer.address],
               [
-                t('bill.period'),
+                t('btrc.period'),
                 <span key="p">
                   <DateText value={data.from} withTime={false} /> — <DateText value={data.to} withTime={false} />
                 </span>,

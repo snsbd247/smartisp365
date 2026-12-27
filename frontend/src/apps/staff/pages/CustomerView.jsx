@@ -127,7 +127,7 @@ export default function CustomerView() {
               style={{ marginBottom: 8 }}
               items={[
                 { key: 'p', label: t('cust.package'), children: s.package },
-                { key: 'u', label: t('cust.username'), children: s.username || '—' },
+                { key: 'u', label: t('cust.username'), children: s.username ? <span className="latin">{s.username}</span> : '—' },
                 {
                   key: 's',
                   label: t('common.status'),

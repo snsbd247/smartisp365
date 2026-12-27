@@ -615,6 +615,21 @@ class NetworkTest extends TestCase
         $this->getJson(self::API."/network/ip-pools/{$pool['id']}/addresses")->assertOk()->assertJsonPath('data.0.ip_address', '10.20.0.2');
     }
 
+    public function test_branch_user_cannot_touch_another_branchs_ip_pool(): void
+    {
+        $other = Branch::create(['code' => 'BR2', 'name' => 'Mirpur']);
+        $theirs = $this->router('control', '10.0.0.2', ['branch_id' => $other->id]);
+        $body = ['name' => 'Static', 'cidr' => '10.20.0.0/29', 'type' => 'static', 'router_id' => $theirs->id];
+        $pool = $this->postJson(self::API.'/network/ip-pools', $body)->assertCreated()->json('data.id');
+
+        $this->login('manager', ['branch_id' => $this->branch->id]);
+        $this->getJson(self::API.'/network/ip-pools')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson(self::API."/network/ip-pools/{$pool}/addresses")->assertNotFound();
+        $this->putJson(self::API."/network/ip-pools/{$pool}", $body)->assertNotFound();
+        $this->deleteJson(self::API."/network/ip-pools/{$pool}")->assertNotFound();
+        $this->postJson(self::API.'/network/ip-pools', $body)->assertUnprocessable()->assertJsonValidationErrors('router_id');
+    }
+
     // ── RouterOS API প্রোটোকল (আসল TCP, নকল রাউটার) ───────────────
 
     public function test_api_client_talks_the_routeros_protocol(): void

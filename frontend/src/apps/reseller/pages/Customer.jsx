@@ -129,7 +129,7 @@ export default function Customer() {
                 size="small"
                 column={1}
                 items={[
-                  ['cust.username', s.username],
+                  ['cust.username', s.username && <span className="latin">{s.username}</span>],
                   ['pkg.speed', s.speed.map(speed).join(' / ')],
                   ['cust.expiry', <DateText key="e" value={s.expiry_at} />],
                   ['cust.monthlyFee', money(s.fee)],

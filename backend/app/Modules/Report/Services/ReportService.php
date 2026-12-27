@@ -6,6 +6,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Models\Zone;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Customer\Models\Reseller;
@@ -173,18 +174,20 @@ final class ReportService
     private function areas(array $p): array
     {
         [$from, $to] = $this->period($p);
-        $customers = Customer::where($this->customerFilter($p))->where('status', '!=', 'hotspot')->with(['zone:id,name', 'area:id,name,zone_id'])
-            ->get(['id', 'zone_id', 'area_id', 'status', 'balance']);
+        $customers = Customer::where($this->customerFilter($p))->where('status', '!=', 'hotspot')
+            ->toBase()->get(['id', 'zone_id', 'area_id', 'status', 'balance']);
+        $zones = Zone::pluck('name', 'id');
+        $areas = Area::pluck('name', 'id');
         $billed = $this->billedByCustomer($p, $from, $to);
         $paid = $this->paidByCustomer($p, $from, $to);
 
-        $rows = $customers->groupBy(fn ($c) => ($c->zone_id ?? 0).'-'.($c->area_id ?? 0))->map(function (Collection $group) use ($billed, $paid) {
+        $rows = $customers->groupBy(fn ($c) => ($c->zone_id ?? 0).'-'.($c->area_id ?? 0))->map(function (Collection $group) use ($billed, $paid, $zones, $areas) {
             $first = $group->first();
             $live = $group->where('status', '!=', 'left');
 
             return [
-                'zone' => $first->zone?->name ?? '—',
-                'area' => $first->area?->name ?? '—',
+                'zone' => $zones[$first->zone_id] ?? '—',
+                'area' => $areas[$first->area_id] ?? '—',
                 'customers' => $live->count(),
                 'active' => $live->where('status', 'active')->count(),
                 'suspended' => $live->where('status', 'suspended')->count(),
@@ -210,7 +213,8 @@ final class ReportService
         [$from, $to] = $this->period($p);
         $services = CustomerService::where('status', '!=', 'disabled')
             ->whereHas('customer', fn (Builder $q) => $this->customerFilter($p)($q->where('status', '!=', 'left')))
-            ->get(['id', 'package_id', 'status', 'monthly_fee', 'discount', 'created_at']);
+            ->toBase()->get(['id', 'package_id', 'status', 'monthly_fee', 'discount', 'created_at']);
+        [$start, $end] = [$from->copy()->startOfDay()->toDateTimeString(), $to->copy()->endOfDay()->toDateTimeString()];
         $packageOf = CustomerService::withTrashed()->whereHas('customer', $this->customerFilter($p))->pluck('package_id', 'id');
         $billed = Invoice::where('status', '!=', 'cancelled')->whereNotNull('customer_service_id')
             ->where($this->invoicePeriod($from, $to))->whereHas('customer', $this->customerFilter($p))
@@ -227,7 +231,7 @@ final class ReportService
             ->get(['id', 'name', 'price', 'status'])
             // বন্ধ প্যাকেজ শুধু তখনই, যখন তাতে এখনো কানেকশন বা সময়কালে বিল আছে
             ->filter(fn (Package $pkg) => $pkg->status === 'active' || isset($byPackage[$pkg->id]) || isset($billedByPackage[$pkg->id]))
-            ->map(function (Package $pkg) use ($byPackage, $billedByPackage, $from, $to) {
+            ->map(function (Package $pkg) use ($byPackage, $billedByPackage, $start, $end) {
                 $list = $byPackage[$pkg->id] ?? collect();
                 $active = $list->where('status', 'active');
 
@@ -236,7 +240,7 @@ final class ReportService
                     'price' => $this->money($pkg->price),
                     'active' => $active->count(),
                     'suspended' => $list->where('status', 'suspended')->count(),
-                    'new' => $list->filter(fn ($s) => $s->created_at->betweenIncluded($from->copy()->startOfDay(), $to->copy()->endOfDay()))->count(),
+                    'new' => $list->whereBetween('created_at', [$start, $end])->count(),
                     'monthly' => $this->money($active->sum(fn ($s) => max(0, (float) ($s->monthly_fee ?? $pkg->price) - (float) $s->discount))),
                     'billed' => $this->money($billedByPackage[$pkg->id] ?? 0),
                 ];

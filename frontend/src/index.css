@@ -191,9 +191,29 @@ html[data-theme='dark'] .print-modal a {
   }
 }
 
-/* পুরো তালিকার প্রিন্ট (components/table/ListSheet): চওড়া কাগজ; লিংক ও বাটন সাধারণ লেখার মতো */
-.list-sheet {
+/* কাগজে তালিকার বাটন (কলাম বাছাই, প্রিন্ট) থাকে না */
+.print-area .list-tools {
+  display: none;
+}
+
+/* তারিখ ও কাগজের নম্বর এক লাইনে */
+.print-table .day {
+  white-space: nowrap;
+}
+
+/* চওড়া কাগজ (আড়াআড়ি A4): পুরো তালিকা ও অনেক কলামের রিপোর্ট। body তে দিতে হয়,
+   ভেতরের কোনো অংশে দিলে তার আগে একটা খালি পাতা বের হয় */
+body:has(.print-area .list-sheet),
+body:has(.print-area .print-wide) {
   page: list-sheet;
+}
+
+.print-wide {
+  font-size: 11px;
+}
+
+/* পুরো তালিকার প্রিন্ট (components/table/ListSheet); লিংক ও বাটন সাধারণ লেখার মতো */
+.list-sheet {
   overflow-x: auto;
 }
 

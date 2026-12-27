@@ -102,7 +102,7 @@ function Sessions({ state, router, startUnknown = false }) {
           dataIndex: 'name',
           render: (name, s) => (
             <>
-              <strong>{name}</strong>
+              <strong className="latin">{name}</strong>
               <div style={{ fontSize: 12 }}>{t(`pkg.types.${s.type}`)}</div>
             </>
           ),

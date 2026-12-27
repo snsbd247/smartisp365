@@ -89,6 +89,12 @@ class User extends Authenticatable
         return ! $this->two_factor_enabled && $this->requiresTwoFactor();
     }
 
+    /** সব ব্রাঞ্চ ও এলাকার ইউজার; পুরো কোম্পানির জিনিস (API টোকেন, পেমেন্ট গেটওয়ে, SMS এর ফোন) শুধু এরা বদলাতে পারে */
+    public function seesWholeCompany(): bool
+    {
+        return ! $this->branch_id && ! $this->locationScope();
+    }
+
     /** branch_id null হলে সব ব্রাঞ্চ, না হলে শুধু নিজের ব্রাঞ্চ */
     public function seesBranch(?int $branchId): bool
     {

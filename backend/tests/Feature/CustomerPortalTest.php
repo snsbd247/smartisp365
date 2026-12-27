@@ -104,6 +104,41 @@ class CustomerPortalTest extends TestCase
         $this->portalLogin('000001', '01711000009')->assertForbidden();
     }
 
+    public function test_password_change_ends_other_logins(): void
+    {
+        $customer = $this->customer();
+        $me = '/api/v1/customer/auth/me';
+        $this->portalLogin('000001', '01711000001')->assertOk();
+        $this->getJson($me, self::ORIGIN)->assertOk();
+
+        // নিজে বদলালে এই ফোন লগিন থাকে, "মনে রাখুন" এর পুরনো কুকি বাতিল
+        $token = $customer->refresh()->remember_token;
+        $this->putJson('/api/v1/customer/auth/password', ['password' => 'secret1', 'password_confirmation' => 'secret1'], self::ORIGIN)->assertOk();
+        $this->assertNotSame($token, $customer->refresh()->remember_token);
+        $this->getJson($me, self::ORIGIN)->assertOk();
+
+        // অন্য ফোন বা অফিস থেকে বদলালে এই লগিন শেষ
+        $customer->setPortalPassword('secret2')->save();
+        $this->app['auth']->forgetGuards();
+        $this->getJson($me, self::ORIGIN)->assertUnauthorized();
+        $this->portalLogin('000001', 'secret2')->assertOk();
+        $this->getJson($me, self::ORIGIN)->assertOk();
+    }
+
+    public function test_one_password_cannot_be_tried_on_every_id(): void
+    {
+        $this->customer();
+        for ($i = 1; $i <= 30; $i++) { // একই নম্বর, আলাদা আইডি, আলাদা IP
+            $this->app['auth']->forgetGuards();
+            $this->withServerVariables(['REMOTE_ADDR' => "10.9.0.{$i}"])
+                ->postJson('/api/v1/customer/auth/login', ['login' => (string) (100 + $i), 'password' => $i % 2 ? '01711000001' : '+8801711000001'], self::ORIGIN)->assertUnprocessable();
+        }
+        $this->portalLogin('000001', '01711000001')->assertStatus(429);
+        $this->portalLogin('000001', 'other')->assertUnprocessable(); // অন্য পাসওয়ার্ড আটকায় না
+        $this->travel(61)->minutes();
+        $this->portalLogin('000001', '01711000001')->assertOk();
+    }
+
     public function test_pppoe_line_gets_customer_id_and_mobile(): void
     {
         $customer = $this->customer();

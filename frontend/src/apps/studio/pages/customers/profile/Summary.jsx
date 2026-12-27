@@ -181,7 +181,7 @@ export default function Summary({ customer, service, onService, onAction, go }) 
             items={[
               [ApiOutlined, t('cust.lineType'), t(`pkg.types.${service.connection_type}`)],
               [CarryOutOutlined, t('common.status'), <StatusTag key="s" status={service.status} />],
-              service.username && [UserOutlined, t('cust.username'), <span key="u">{service.username} <Copy text={service.username} /></span>],
+              service.username && [UserOutlined, t('cust.username'), <span key="u" className="latin">{service.username} <Copy text={service.username} /></span>],
               service.username && manage && [KeyOutlined, t('login.password'), <Secret key={service.id} masked="••••••••" label={t('login.password')} load={() => api.get(`/studio/services/${service.id}/password`)} />],
               [GlobalOutlined, t('cust.ip'), service.ip_address ?? session?.ip ?? network?.last_ip],
               [LaptopOutlined, t('cust.mac'), service.mac_address ?? session?.mac ?? network?.last_mac],

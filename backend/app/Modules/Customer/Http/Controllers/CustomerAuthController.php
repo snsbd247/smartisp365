@@ -9,6 +9,7 @@ use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Http\Resources\CustomerSelfResource;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Support\CustomerLogin;
+use App\Modules\Customer\Support\Rules;
 use App\Modules\Notification\Services\OtpService;
 use App\Modules\Notification\Services\SmsService;
 use App\Modules\Notification\Services\SmsSettings;
@@ -16,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 
 /** কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি + পাসওয়ার্ড (নিজে না বদলালে মোবাইল নম্বর), অথবা মোবাইলে আসা কোড (OTP; SMS প্রোভাইডার বসানো থাকলে)। */
@@ -42,7 +44,13 @@ class CustomerAuthController extends Controller
             return $this->fail('মোবাইল নম্বর নয়, কাস্টমার আইডি দিন (যেমন 000123)। আইডি বিলে ও SMS এ লেখা থাকে।', 422, ['login' => ['কাস্টমার আইডি দিন']]);
         }
 
+        // একই পাসওয়ার্ড (যেমন কারও মোবাইল নম্বর) একের পর এক আইডিতে চেষ্টা: যে IP থেকেই আসুক, ঘণ্টায় ৩০ বারের পর বন্ধ
+        $guess = 'portal-guess:'.hash('sha256', Rules::mobile($data['password']) ?: $data['password']);
+        if (RateLimiter::tooManyAttempts($guess, 30)) {
+            return $this->fail('অনেকবার চেষ্টা করা হয়েছে, কিছুক্ষণ পর আবার চেষ্টা করুন', 429);
+        }
         if (! $customer || ! $customer->portalPasswordIs($data['password'])) {
+            RateLimiter::hit($guess, 3600);
             AuditLogger::log('customer_login_failed', $customer, [], ['login' => $login], null);
             LoginRecorder::record($request, 'portal', 'failed', null, $customer);
 
@@ -125,6 +133,7 @@ class CustomerAuthController extends Controller
     {
         Auth::guard('customer')->login($customer, $remember);
         $request->session()->regenerate();
+        $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark());
 
         $customer->forceFill(['portal_last_login_at' => now()])->saveQuietly();
         AuditLogger::log('customer_login', $customer, [], [], null);
@@ -167,7 +176,8 @@ class CustomerAuthController extends Controller
             return $this->fail('বর্তমান পাসওয়ার্ড সঠিক নয়', 422, ['current_password' => ['বর্তমান পাসওয়ার্ড সঠিক নয়']]);
         }
 
-        $customer->forceFill(['portal_password' => $data['password']])->save();
+        $customer->setPortalPassword($data['password'])->save();
+        $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark()); // এই ফোনে লগিন থাকে
 
         return $this->ok(null, 'পাসওয়ার্ড পরিবর্তন হয়েছে');
     }

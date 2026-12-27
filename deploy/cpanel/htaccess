@@ -40,6 +40,8 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Strict-Transport-Security "max-age=31536000"
+    # অন্য সাইটের ভেতরে বসানো বা মূল ঠিকানা বদলে দেওয়া আটকায়
+    Header always set Content-Security-Policy "frame-ancestors 'self'; base-uri 'self'"
     <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2?|png|svg)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -63,6 +64,20 @@ class Customer extends Authenticatable
     public function getAuthPassword(): ?string
     {
         return $this->portal_password;
+    }
+
+    public const SESSION_KEY = 'portal_mark';
+
+    /** এখনকার পাসওয়ার্ডের চিহ্ন; সেশনেরটার সাথে না মিললে লগিন শেষ (EnsurePanel) */
+    public function sessionMark(): string
+    {
+        return hash_hmac('sha256', (string) $this->portal_password, (string) config('app.key'));
+    }
+
+    /** null = আবার মোবাইল নম্বর। "মনে রাখুন" এর পুরনো কুকিও আর চলে না। */
+    public function setPortalPassword(?string $password): static
+    {
+        return $this->forceFill(['portal_password' => $password, 'remember_token' => Str::random(60)]);
     }
 
     /** নিজে পাসওয়ার্ড না দিয়ে থাকলে মোবাইল নম্বরটাই পাসওয়ার্ড */

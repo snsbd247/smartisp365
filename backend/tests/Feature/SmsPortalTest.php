@@ -130,9 +130,13 @@ class SmsPortalTest extends TestCase
         $this->assertSame('failed', $failed->status);
         $this->assertStringNotContainsString(self::KEY, (string) $failed->error);
 
-        // নিজের API: URL এ {চলক}, উত্তরে নির্দিষ্ট লেখা থাকলে সফল
-        $this->putJson(self::API.'/sms-settings', ['driver' => 'custom', 'custom_url' => 'https://sms.example.com/send?key={api_key}&to={to}&text={message}',
-            'custom_method' => 'GET', 'custom_success' => 'Ok', 'expiry_reminder_days' => 3])->assertOk();
+        // নিজের API: URL এ {চলক}, উত্তরে নির্দিষ্ট লেখা থাকলে সফল; নতুন ঠিকানায় আগের key নিজে থেকে যায় না
+        $custom = ['driver' => 'custom', 'custom_url' => 'https://sms.example.com/send?key={api_key}&to={to}&text={message}',
+            'custom_method' => 'GET', 'custom_success' => 'Ok', 'expiry_reminder_days' => 3];
+        $this->putJson(self::API.'/sms-settings', $custom)->assertUnprocessable()->assertJsonValidationErrors('api_key');
+        $this->putJson(self::API.'/sms-settings', $custom + ['api_key' => self::KEY])->assertOk();
+        $this->putJson(self::API.'/sms-settings', $custom)->assertOk();
+        $this->putJson(self::API.'/sms-settings', ['custom_url' => 'https://evil.example.com/?k={api_key}'] + $custom)->assertUnprocessable();
         Http::fake(['sms.example.com/*' => Http::response('Ok: SMS Sent')]);
         $this->postJson(self::API.'/sms-settings/test', ['to' => '01611111111', 'body' => 'a b'])->assertOk()->assertJsonPath('data.status', 'sent');
         Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://sms.example.com/send?key='.self::KEY.'&to=8801611111111&text=a%20b');

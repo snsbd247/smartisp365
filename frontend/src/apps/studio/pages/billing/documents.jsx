@@ -19,7 +19,7 @@ export function InvoiceBody({ inv }) {
           [t('bill.invoiceNo'), inv.number, true],
           [t('bill.invoiceDate'), <DateText key="c" value={inv.created_at} withTime={false} />],
           [t('bill.dueDate'), <DateText key="d" value={inv.due_date} withTime={false} />],
-          [t('menu.customers'), `${inv.customer.name} (${inv.customer.code})`],
+          [t('ticket.customer'), `${inv.customer.name} (${inv.customer.code})`],
           [t('login.mobile'), inv.customer.mobile],
           [t('portal.address'), inv.customer.address],
           [t('common.status'), <StatusTag key="s" status={inv.status} />],
@@ -59,9 +59,15 @@ export function ReceiptBody({ p }) {
         rows={[
           [t('bill.receiptNo'), p.receipt_no, true],
           [t('bill.paidAt'), <DateText key="d" value={p.paid_at} />],
-          [t('menu.customers'), `${p.customer.name} (${p.customer.code})`],
+          [t('ticket.customer'), `${p.customer.name} (${p.customer.code})`],
           [t('login.mobile'), p.customer.mobile],
-          [t('bill.method'), [t(`bill.methods.${p.method}`, p.method), p.reference].filter(Boolean).join(' · ')],
+          [
+            t('bill.method'),
+            <span key="m">
+              {t(`bill.methods.${p.method}`, p.method)}
+              {p.reference && <> · <span className="latin">{p.reference}</span></>}
+            </span>,
+          ],
           [t('bill.collector'), p.collector],
           p.status === 'void' ? [t('common.status'), <StatusTag key="s" status="void" />] : ['', null],
           [t('bill.reason'), p.void_reason],

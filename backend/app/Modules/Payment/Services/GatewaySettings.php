@@ -89,7 +89,8 @@ final class GatewaySettings
         $settings = self::all();
         $list = [];
         foreach (self::GATEWAYS as $name) {
-            if ($settings["{$name}_enabled"] && self::configured($name)) {
+            // লাইভে স্যান্ডবক্স দেখানো হয় না: নকল টাকায় আসল বিল শোধ হয়ে যেত
+            if ($settings["{$name}_enabled"] && self::configured($name) && ! ($settings["{$name}_sandbox"] && app()->isProduction())) {
                 $list[] = ['name' => $name, 'label' => self::LABELS[$name], 'sandbox' => (bool) $settings["{$name}_sandbox"]];
             }
         }

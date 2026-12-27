@@ -16,10 +16,12 @@ use App\Modules\Customer\Services\ResellerService;
 use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Notification\Services\CustomerNotifier;
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Throwable;
 
 /**
  * বিল, পেমেন্ট, লেজার ও মেয়াদের সব নিয়ম এক জায়গায় (architecture.md §৭ ছ)।
@@ -338,18 +340,29 @@ class BillingService
 
     // ── স্বয়ংক্রিয় (billing:run) ───────────────────────────
 
-    /** @return array{invoiced: int, suspended: int} */
+    /** @return array{invoiced: int, suspended: int, failed: array<int, string>} failed = customer_id => কারণ */
     public function runDaily(): array
     {
-        $count = ['invoiced' => 0, 'suspended' => 0];
+        $count = ['invoiced' => 0, 'suspended' => 0, 'failed' => []];
+        // একজনের হিসাবে সমস্যা হলে বাকি সবার বিল যেন আটকে না থাকে
+        $each = function (CustomerService $service, Closure $work) use (&$count) {
+            try {
+                return $work();
+            } catch (Throwable $e) {
+                report($e);
+                $count['failed'][$service->customer_id] = $e->getMessage();
+
+                return false;
+            }
+        };
         if (BillingSettings::get('auto_invoice')) {
             CustomerService::where('status', 'active')
                 ->where('expiry_at', '<=', now()->addDays((int) BillingSettings::get('invoice_days_before'))->endOfDay())
                 ->whereHas('customer', fn ($q) => $q->where('status', 'active'))
                 ->whereDoesntHave('invoices', fn ($q) => $q->whereIn('status', Invoice::OPEN)->whereNotNull('period_end'))
-                ->chunkById(200, function ($services) use (&$count) {
+                ->chunkById(200, function ($services) use (&$count, $each) {
                     foreach ($services as $service) {
-                        $count['invoiced'] += $this->nextInvoice($service) ? 1 : 0;
+                        $count['invoiced'] += $each($service, fn () => $this->nextInvoice($service)) ? 1 : 0;
                     }
                 });
         }
@@ -357,10 +370,10 @@ class BillingService
             CustomerService::where('status', 'active')->where('expiry_at', '<', now())
                 ->where(fn ($q) => $q->whereNull('temp_extend_until')->orWhere('temp_extend_until', '<', now()))
                 ->whereHas('customer', fn ($q) => $q->whereNotIn('status', ['free', 'left']))
-                ->chunkById(200, function ($services) use (&$count) {
+                ->chunkById(200, function ($services) use (&$count, $each) {
                     foreach ($services as $service) {
                         // পেমেন্টের সাথে ধাক্কা না লাগে, তাই লকের ভেতরে আবার দেখা
-                        $count['suspended'] += (int) $this->locked($service->customer_id, function () use ($service) {
+                        $count['suspended'] += (int) $each($service, fn () => $this->locked($service->customer_id, function () use ($service) {
                             $service->refresh();
                             if ($service->status !== 'active' || ! $service->expiry_at?->copy()->addDays($service->grace_days)->isPast()
                                 || $service->temp_extend_until?->isFuture()) {
@@ -369,7 +382,7 @@ class BillingService
                             $this->setServiceStatus($service, 'suspended', 'due');
 
                             return true;
-                        });
+                        }));
                     }
                 });
         }

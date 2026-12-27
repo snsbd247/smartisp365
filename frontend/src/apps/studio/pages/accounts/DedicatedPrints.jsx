@@ -212,8 +212,8 @@ export function ChallanPrint({ id, onClose }) {
           <div style={{ margin: '12px 0' }}>
             <Info
               rows={[
-                [t('acc.mushak.sellerName'), inv.seller.name],
-                [t('acc.mushak.sellerBin'), inv.seller.bin],
+                [t('acc.mushak.sellerName'), inv.seller.name || t('app.name')],
+                [t('acc.mushak.sellerBin'), inv.seller.bin || '………………………………'],
                 [t('acc.mushak.sellerAddress'), inv.seller.address],
               ]}
             />
@@ -239,7 +239,7 @@ export function ChallanPrint({ id, onClose }) {
             />
           </div>
           <div style={{ overflowX: 'auto' }}>
-            <table className="print-table" style={{ fontSize: 12 }}>
+            <table className="print-table print-wide">
               <thead>
                 <tr>
                   <th>{t('acc.mushak.serial')}</th>
