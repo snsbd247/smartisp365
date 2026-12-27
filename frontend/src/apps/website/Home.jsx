@@ -69,7 +69,7 @@ function Hero({ c, stats }) {
 
 function Why({ c }) {
   return (
-    <section className="w-sec w-soft">
+    <section className="w-sec w-soft w-why">
       <div className="w-box w-split">
         <DarkBg as="div" image={c.image} className="w-visual">
           {c.badge_value && (
@@ -173,7 +173,7 @@ export default function Home() {
   return (
     <>
       <Hero c={content('hero')} stats={content('stats')} />
-      <Banners items={site?.banners} />
+      {content('banners').show && <Banners items={site?.banners} />}
       {features.show && (
         <Section c={features}>
           <div className="w-grid" data-count={features.items.length}>
@@ -200,13 +200,13 @@ export default function Home() {
         <Section c={reviews} soft>
           <div className="w-grid" data-count={reviews.items.length}>
             {reviews.items.map((r, i) => (
-              <article key={i} className="w-card">
+              <article key={i} className="w-card w-quote">
                 <div className="w-stars" role="img" aria-label={`${r.stars}/5`}>
                   {'★'.repeat(r.stars)}
                 </div>
                 <p>“{r.text}”</p>
                 <div className="w-person">
-                  <i>{r.name ? [...r.name][0] : <CheckOutlined />}</i>
+                  <i>{r.name ? r.name.trim().split(/\s+/).slice(0, 2).map((w) => new Intl.Segmenter('bn').segment(w)[Symbol.iterator]().next().value.segment).join('') : <CheckOutlined />}</i>
                   <div>
                     <strong>{r.name}</strong>
                     {r.role}

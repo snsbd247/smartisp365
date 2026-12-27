@@ -17,9 +17,10 @@ final class SiteContent
     public const SCHEMA = [
         'theme' => ['primary' => 'color', 'dark' => 'color'],
         'top' => ['show' => 'bool', 'status' => 'line'],
-        'menu' => ['home' => 'line', 'packages' => 'line', 'about' => 'line', 'coverage' => 'line', 'blog' => 'line', 'faq' => 'line', 'contact' => 'line',
-            'ftp' => 'line', 'tv' => 'line', 'login' => 'line', 'pay' => 'line', 'pay_link' => 'link'],
+        'menu' => ['home' => 'line', 'packages' => 'line', 'about' => 'line', 'contact' => 'line', 'ftp' => 'line', 'tv' => 'line', 'payments' => 'line',
+            'pay' => 'line', 'pay_link' => 'link', 'login' => 'line', 'coverage' => 'line', 'blog' => 'line', 'faq' => 'line'],
         'hero' => ['badge' => 'line', 'title' => 'line', 'text' => 'area', 'button' => 'line', 'link' => 'link', 'button2' => 'line', 'link2' => 'link', 'image' => 'image'],
+        'banners' => ['show' => 'bool'],
         'stats' => ['show' => 'bool', 'items' => ['value' => 'line', 'label' => 'line']],
         'features' => ['show' => 'bool', 'eyebrow' => 'line', 'title' => 'line', 'text' => 'area', 'items' => ['icon' => 'icon', 'title' => 'line', 'text' => 'area']],
         'why' => ['show' => 'bool', 'eyebrow' => 'line', 'title' => 'line', 'text' => 'area', 'points' => ['title' => 'line'], 'button' => 'line', 'link' => 'link',

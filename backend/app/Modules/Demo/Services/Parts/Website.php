@@ -82,6 +82,7 @@ final class Website
             $spots[] = ['name' => $zone->name, 'lat' => round($center->lat + ($i % 3 - 1) * 0.006, 5), 'lng' => round($center->lng + ($i % 2 ? 0.006 : -0.005), 5), 'radius' => 700];
         }
         $w->setting('website', 'coverage_spots', $spots);
+        self::reviews(fn (array $content) => $w->setting('website', 'content', $content));
 
         foreach ([['মুভি সার্ভার', 'http://10.10.10.10', 'movie', 'বাংলা, হিন্দি ও ইংরেজি মুভি'], ['FTP সার্ভার', 'ftp://10.10.10.11', 'ftp', 'সফটওয়্যার ও গেম'], ['লাইভ টিভি', 'http://10.10.10.12', 'live_tv', '১০০+ চ্যানেল']] as $i => [$name, $url, $type, $note]) {
             MediaServer::create(['name' => $name, 'url' => $url, 'type' => $type, 'note' => $note, 'sort' => $i, 'is_active' => true, 'on_website' => true]);
@@ -91,6 +92,17 @@ final class Website
         PortalNotice::create(['title' => 'আশুলিয়ায় রাতের কাজ', 'body' => 'আগের একটা নোটিশ, এখন আর দেখায় না।', 'type' => 'notice', 'panel' => 'portal', 'branch_id' => $w->things['branch.1']->id, 'starts_at' => now(), 'ends_at' => now()->addDays(3), 'is_active' => true, 'created_by' => $w->admin->id]);
 
         ApiClient::create(['name' => 'মোবাইল অ্যাপ (ডেমো)', 'token_hash' => hash('sha256', Str::random(60)), 'token_hint' => 'demo', 'abilities' => ['packages.read', 'requests.create'], 'is_active' => false, 'created_by' => $w->admin->id]);
+    }
+
+    /** মতামতের অংশ দেখতে কেমন, শুধু সেটা বোঝাতে; বানানো প্রশংসা নয়। মালিকের দেওয়া মতামত থাকলে বদলায় না */
+    public static function reviews(callable $save): void
+    {
+        $content = Setting::group('website')['content'] ?? [] ?: [];
+        if (! empty($content['bn']['reviews']['items'])) {
+            return;
+        }
+        $content['bn']['reviews']['items'] = array_map(fn ($n) => ['name' => "গ্রাহকের নাম {$n}", 'role' => 'নমুনা', 'text' => 'এখানে আপনার গ্রাহকের আসল মতামত বসবে।', 'stars' => 5], ['১', '২', '৩']);
+        $save($content);
     }
 
     private function bulk(string $body, array $filters): void

@@ -1,4 +1,3 @@
-import { CheckOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { money, speed } from '@/utils/money'
@@ -14,25 +13,28 @@ function Plan({ p, form }) {
     <article className={`w-plan${p.is_popular ? ' w-popular' : ''}`}>
       {p.is_popular && c.popular && <span className="w-tag">{c.popular}</span>}
       <h3>{p.name}</h3>
-      <div className="w-speed">{speed(p.download_kbps)}</div>
+      <div className="w-speed">
+        {speed(p.download_kbps)} <small>speed</small>
+      </div>
       <div className="w-price">
-        {money(p.price)}{' '}
-        <small>
-          / {p.validity > 1 ? `${p.validity} ` : ''}
-          {t(`pkg.units.${p.validity_unit}`)}
-        </small>
+        {money(p.price)} / {p.validity > 1 ? `${p.validity} ` : ''}
+        {t(`pkg.units.${p.validity_unit}`)}
       </div>
       <ul>
         {lines.map((line) => (
-          <li key={line}>
-            <CheckOutlined />
-            {line}
-          </li>
+          <li key={line}>✓ {line}</li>
         ))}
       </ul>
       <Btn to={form ? `/apply?package=${p.id}` : '/contact'}>{c.button}</Btn>
     </article>
   )
+}
+
+// হোমে তিনটা, জনপ্রিয়টা মাঝে
+function pickThree(plans) {
+  const popular = plans.findIndex((p) => p.is_popular)
+  const start = Math.max(0, Math.min(popular - 1, plans.length - 3))
+  return plans.slice(start, start + 3)
 }
 
 // home = হোমে শুধু বাছাই করাগুলো, আর নিচে "সব দেখুন"
@@ -42,9 +44,9 @@ export function PlanSection({ home }) {
   const { data } = useConnectionOptions()
   if (home && !c.show) return null
   const all = data?.packages ?? []
-  const plans = home ? all.filter((p) => p.show_on_home) : all
+  const plans = home ? pickThree(all.filter((p) => p.show_on_home)) : all
   return (
-    <section className="w-sec" id="packages">
+    <section className="w-sec w-plans" id="packages">
       <div className="w-box">
         <Head c={c} />
         {data && !plans.length && <p className="w-lead" style={{ textAlign: 'center' }}>{t('website.packagesSoonText')}</p>}

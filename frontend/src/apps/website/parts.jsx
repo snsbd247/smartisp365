@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
-import { ArrowRightOutlined, CheckOutlined, WifiOutlined } from '@ant-design/icons'
+import { CheckOutlined, WifiOutlined } from '@ant-design/icons'
 import { imageUrl } from '@/components/site/content'
 import { ICONS } from '@/components/site/icons'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import fiber from './fiber.svg'
+import fiber from './fiber.webp' // Unsplash (বিনামূল্যে ব্যবহারের লাইসেন্স): photo-1597733336794-12d05021d510
 import { useContent } from './useSite'
 
 export function Icon({ name }) {
@@ -22,12 +22,12 @@ export function Btn({ to, line, children, ...props }) {
   if (!children || !to) return null
   return (
     <SiteLink to={to} className={`w-btn${line ? ' w-btn-line' : ''}`} {...props}>
-      {children} {!line && <ArrowRightOutlined />}
+      {children}{!line && ' →'}
     </SiteLink>
   )
 }
 
-// গাঢ় পটভূমি: Studio থেকে দেওয়া ছবি, না থাকলে আঁকা ফাইবার
+// গাঢ় পটভূমি: Studio থেকে দেওয়া ছবি, না থাকলে ফাইবারের ছবি
 export function DarkBg({ as: Tag = 'section', image, className = '', children }) {
   return (
     <Tag className={`w-dark-bg ${className}`} style={{ backgroundImage: `url("${imageUrl(image) ?? fiber}")` }}>

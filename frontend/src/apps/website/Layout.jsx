@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import { CloseOutlined, DownOutlined, EnvironmentOutlined, FacebookOutlined, MailOutlined, MenuOutlined, PhoneOutlined, WhatsAppOutlined } from '@ant-design/icons'
+import { CloseOutlined, EnvironmentOutlined, FacebookOutlined, MailOutlined, MenuOutlined, PhoneOutlined, WhatsAppOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import { useCompany } from '@/hooks/useCompany'
@@ -9,13 +9,24 @@ import { Btn, SiteLink } from './parts'
 import { useContent, useSite } from './useSite'
 
 const YEAR = new Date().getFullYear()
-const MAX_LINKS = 6
 
-function Brand() {
+// গাঢ় ফুটারে স্বচ্ছ লোগো সাদা হয়ে যায়; জমিনসহ লোগো থাকে সাদা ঘরে
+function darkLogo(e) {
+  const img = e.currentTarget
+  try {
+    const c = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d')
+    c.drawImage(img, 0, 0, 8, 8)
+    if (c.getImageData(0, 0, 1, 1).data[3] < 40) img.classList.add('w-logo-white')
+  } catch {
+    // অন্য ঠিকানার ছবি পড়া যায় না: সাদা ঘরেই থাকে
+  }
+}
+
+function Brand({ dark }) {
   const company = useCompany()
   return (
     <Link to="/" className="w-brand">
-      {company.logo ? <img src={company.logo} alt={company.name} /> : company.name}
+      {company.logo ? <img src={company.logo} alt={company.name} onLoad={dark ? darkLogo : undefined} /> : company.name}
     </Link>
   )
 }
@@ -27,8 +38,10 @@ function useMenu() {
     { to: '/', label: m.home },
     { to: '/packages', label: m.packages },
     { to: '/about', label: m.about },
-    { to: '/coverage', label: m.coverage },
     { to: '/contact', label: m.contact },
+  ].filter((l) => l.label)
+  const more = [
+    { to: '/coverage', label: m.coverage },
     ...(site?.menu ?? []).map((p) => ({ to: `/page/${encodeURIComponent(p.slug)}`, label: p.title })),
     site?.posts.length > 0 && { to: '/blog', label: m.blog },
     site?.faqs.length > 0 && { to: '/faq', label: m.faq },
@@ -38,14 +51,14 @@ function useMenu() {
     { label: m.ftp, items: of(['ftp', 'movie', 'other']) },
     { label: m.tv, items: of(['live_tv']) },
   ].filter((s) => s.label && s.items.length)
-  return { m, links, servers }
+  return { m, links, more, servers }
 }
 
 function Drop({ label, children }) {
   return (
     <details className="w-drop" name="w-drop" onClick={(e) => e.target.closest('a') && e.currentTarget.removeAttribute('open')}>
       <summary>
-        {label} <DownOutlined style={{ fontSize: 10 }} />
+        {label}
       </summary>
       <div>{children}</div>
     </details>
@@ -106,6 +119,7 @@ export function Header() {
             </div>
             <div className="w-row">
               <Servers groups={servers} />
+              {m.login && <Link to="/login">{m.login}</Link>}
               <LanguageSwitch />
             </div>
           </div>
@@ -119,16 +133,16 @@ export function Header() {
           </button>
           {/* নিয়ম: এখানে শুধু কাস্টমার লগিন ও বিলের লিংক; /studio, /staff, /reseller এর লিংক থাকবে না */}
           <div className={`w-links${open ? ' open' : ''}`} onClick={(e) => e.target.closest('a') && setOpen(false)}>
-            {links.slice(0, MAX_LINKS).map(item)}
-            {links.length > MAX_LINKS && <Drop label={t('website.more')}>{links.slice(MAX_LINKS).map(item)}</Drop>}
-            {(open || !top.show) && <Servers groups={servers} />}
+            {links.map(item)}
+            <Servers groups={servers} />
+            {m.payments && item({ to: '/pay', label: m.payments })}
             {(open || !top.show) && (
               <span className={top.show ? 'w-mobile' : undefined}>
                 <LanguageSwitch />
               </span>
             )}
-            {m.login && (
-              <Link to="/login" className="w-btn w-login">
+            {m.login && (open || !top.show) && (
+              <Link to="/login" className={top.show ? 'w-mobile' : undefined}>
                 {m.login}
               </Link>
             )}
@@ -143,7 +157,7 @@ export function Header() {
 export function Footer() {
   const company = useCompany()
   const f = useContent()('footer')
-  const { links, servers } = useMenu()
+  const { links, more, servers } = useMenu()
   const phone = company.hotline || company.phone
   const rows = [
     [<EnvironmentOutlined key="i" />, company.address],
@@ -156,7 +170,7 @@ export function Footer() {
     <footer className="w-footer">
       <div className="w-box w-foot-grid">
         <div>
-          <Brand />
+          <Brand dark />
           {f.text && <p>{f.text}</p>}
           {rows.map(([icon, value, href], i) => (
             <div key={i} className="w-foot-row">
@@ -168,7 +182,7 @@ export function Footer() {
         <div>
           <h3>{f.links_title}</h3>
           <div className="w-foot-links">
-            {links.map((l) => (
+            {[...links, ...more].map((l) => (
               <Link key={l.to} to={l.to}>
                 {l.label}
               </Link>
@@ -183,11 +197,22 @@ export function Footer() {
                 {s.title}
               </SiteLink>
             ))}
-            {servers.flatMap((g) => g.items).map((s) => (
-              <SiteLink key={s.id} to={s.url}>
-                {s.name}
-              </SiteLink>
-            ))}
+            {servers.map((g) =>
+              g.items.length === 1 ? (
+                <SiteLink key={g.label} to={g.items[0].url}>
+                  {g.label}
+                </SiteLink>
+              ) : (
+                <Fragment key={g.label}>
+                  <b>{g.label}</b>
+                  {g.items.map((s) => (
+                    <SiteLink key={s.id} to={s.url} className="w-foot-sub">
+                      {s.name}
+                    </SiteLink>
+                  ))}
+                </Fragment>
+              ),
+            )}
           </div>
         </div>
         <div>
@@ -198,7 +223,7 @@ export function Footer() {
       </div>
       <div className="w-box w-copy">
         <span>
-          © {YEAR} <b>{company.name}</b> · {f.rights}
+          © {YEAR} <b>{company.name}</b>. {f.rights}
         </span>
         <span>{f.slogan || company.tagline}</span>
       </div>
