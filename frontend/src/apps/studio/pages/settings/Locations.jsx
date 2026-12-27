@@ -115,14 +115,10 @@ export default function Locations() {
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
           <>
-            <Input.Search
-              allowClear
-              placeholder={t('locations.search')}
-              style={{ maxWidth: 320, marginBottom: 16 }}
-              onChange={(e) => setText(e.target.value)}
-            />
             <ListTable
               name="locations"
+              rowKey="key"
+              toolbar={<Input.Search allowClear placeholder={t('locations.search')} style={{ maxWidth: 320 }} onChange={(e) => setText(e.target.value)} />}
               size="middle"
               scroll={{ x: 'max-content' }}
               loading={isLoading}

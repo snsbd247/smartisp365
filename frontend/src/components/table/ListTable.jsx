@@ -1,5 +1,6 @@
-import { Fragment } from 'react'
 import { Table } from 'antd'
+import FilterCard from './FilterCard'
+import { splitToolbar } from './parts'
 import { useTableTools } from './useTableTools'
 
 const flat = (rows) => rows.flatMap((r) => [r, ...flat(r.children ?? [])])
@@ -15,17 +16,23 @@ export default function ListTable({ name, title, toolbar, view, columns: all, ca
     const list = flat(rows)
     return { rows: list, total: list.length }
   }
-  const { columns: shown, tools, sheet, version } = useTableTools({ id: name, title, columns, view, canExport, load })
+  const { columns: shown, tools, sheet } = useTableTools({ id: name, title, columns, canExport, load })
+  const parts = splitToolbar(view && toolbar)
   return (
     <>
-      {(toolbar || view || rows.length > 0) && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <Fragment key={version}>{toolbar}</Fragment>
+      {view && (
+        <FilterCard id={name} view={view} fields={parts.fields} />
+      )}
+      {((toolbar && !view) || parts.buttons.length > 0 || rows.length > 0) && (
+        <div className="list-plain">
+          {view ? parts.buttons : toolbar}
           {tools}
         </div>
       )}
-      {/* নিচের যোগফলের সারি কলামের ঘর গুনে বসে, তাই কলাম লুকানো থাকলে আসে না */}
-      <Table rowKey="id" size="middle" scroll={{ x: 'max-content' }} pagination={false} {...props} columns={shown} summary={shown.length === columns.length ? summary : undefined} />
+      <div className="panel-card list-card">
+        {/* নিচের যোগফলের সারি কলামের ঘর গুনে বসে, তাই কলাম লুকানো থাকলে আসে না */}
+        <Table rowKey="id" size="middle" scroll={{ x: 'max-content' }} pagination={false} {...props} columns={shown} summary={shown.length === columns.length ? summary : undefined} />
+      </div>
       {sheet}
     </>
   )

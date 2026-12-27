@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, App, Button, Card, Col, DatePicker, Result, Row, Segmented, Select, Space, Statistic, Table, Tabs, Typography } from 'antd'
-import { FileExcelOutlined, PrinterOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, DatePicker, Result, Segmented, Select, Space, Table, Tabs, Typography } from 'antd'
+import { BarChartOutlined, FileExcelOutlined, PrinterOutlined, WalletOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -10,8 +10,9 @@ import PageHeader from '@/components/PageHeader'
 import PrintModal from '@/components/PrintModal'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
+import Tiles from '@/components/Tiles'
 import { download } from '@/utils/download'
-import { money } from '@/utils/money'
+import { money, num } from '@/utils/money'
 
 // backend ReportService::KEYS এর সাথে মিল রাখতে হবে
 const REPORTS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc', 'tickets']
@@ -29,7 +30,7 @@ const NUMERIC = ['money', 'number']
 export default function Reports() {
   const { t } = useTranslation()
   const { message } = App.useApp()
-  const [report, setReport] = useState('dues')
+  const [report, setReport] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'dues')
   const [filters, setFilters] = useState({})
   const [period, setPeriod] = useState(null) // null = সার্ভারের ডিফল্ট (এই মাস; মেয়াদে আগামী ৭ দিন)
   const [printing, setPrinting] = useState(false)
@@ -208,15 +209,7 @@ export default function Reports() {
         ) : (
           <>
             {data?.summary?.length > 0 && (
-              <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-                {data.summary.map((s) => (
-                  <Col key={s.key} {...(data.summary.length > 4 ? { flex: '1 1 180px' } : { xs: 12, md: 6 })}>
-                    <Card size="small">
-                      <Statistic title={t(`report.stats.${s.key}`, s.label)} value={s.type === 'money' ? money(s.value) : s.value} />
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
+              <Tiles items={data.summary.map((s, i) => ({ key: s.key, label: t(`report.stats.${s.key}`, s.label), value: s.type === 'money' ? money(s.value) : num(s.value), icon: s.type === 'money' ? WalletOutlined : BarChartOutlined, color: ['blue', 'green', 'purple', 'orange', 'pink'][i % 5] }))} />
             )}
             {data?.truncated && (
               <Alert type="info" showIcon style={{ marginBottom: 12 }} title={t('report.truncated', { shown: data.rows.length, total: data.total_rows })} />

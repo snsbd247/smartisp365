@@ -54,6 +54,7 @@ export default function Tickets() {
           <>
             <Input.Search allowClear placeholder={t('ticket.searchHint')} style={{ width: 280 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             <Select
+              aria-label={t('common.status')}
               style={{ width: 170 }}
               value={filters.status}
               onChange={(status) => set({ status })}

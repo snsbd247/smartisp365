@@ -1,10 +1,12 @@
-import { Card, Col, Result, Row, Skeleton, Statistic, Table, Tag, Typography } from 'antd'
+import { Card, Col, Result, Row, Skeleton, Table, Tag, Typography } from 'antd'
+import { CustomerServiceOutlined, FileTextOutlined, PercentageOutlined, RiseOutlined, TeamOutlined, UserAddOutlined, UserDeleteOutlined, UserOutlined, WalletOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import LineChart from '@/components/LineChart'
 import PageHeader from '@/components/PageHeader'
+import Tiles from '@/components/Tiles'
 import { colors } from '@/theme'
 import { money } from '@/utils/money'
 
@@ -46,30 +48,23 @@ export default function Executive() {
     </Col>
   )
   const cards = [
-    { key: 'customers', value: now.customers, note: <Change now={now.customers} before={last.customers} /> },
-    { key: 'net', value: now.new - now.left, note: t('dashboard.newLeft', { n: now.new, left: now.left }) },
-    { key: 'churn', value: `${last.churn}%`, note: <Change now={last.churn} before={prev2.churn} goodUp={false} />, month: last.month },
-    hasMoney && { key: 'billed', value: money(last.billed), note: <Change now={last.billed} before={prev2.billed} />, month: last.month },
-    hasMoney && { key: 'rate', value: `${rate(last)}%`, note: `${money(last.collected)} / ${money(last.billed)}`, month: last.month },
-    hasMoney && { key: 'arpu', value: money(last.arpu), note: <Change now={last.arpu} before={prev2.arpu} />, month: last.month },
-    hasMoney && { key: 'due', value: money(data.due), note: '\u00a0' },
-    hasProfit && { key: 'profit', value: money(last.profit), note: <Change now={last.profit} before={prev2.profit} />, month: last.month },
-    { key: 'support', value: support.hours === null ? '—' : t('exec.hours', { n: support.hours }), note: t('exec.supportNote', { opened: support.opened, solved: support.solved, late: support.late }) },
+    { key: 'customers', icon: TeamOutlined, color: 'blue', value: now.customers, note: <Change now={now.customers} before={last.customers} /> },
+    { key: 'net', icon: UserAddOutlined, color: 'green', value: now.new - now.left, note: t('dashboard.newLeft', { n: now.new, left: now.left }) },
+    { key: 'churn', icon: UserDeleteOutlined, color: 'red', value: `${last.churn}%`, note: <Change now={last.churn} before={prev2.churn} goodUp={false} />, month: last.month },
+    hasMoney && { key: 'billed', icon: FileTextOutlined, color: 'blue', value: money(last.billed), note: <Change now={last.billed} before={prev2.billed} />, month: last.month },
+    hasMoney && { key: 'rate', icon: PercentageOutlined, color: 'green', value: `${rate(last)}%`, note: `${money(last.collected)} / ${money(last.billed)}`, month: last.month },
+    hasMoney && { key: 'arpu', icon: UserOutlined, color: 'purple', value: money(last.arpu), note: <Change now={last.arpu} before={prev2.arpu} />, month: last.month },
+    hasMoney && { key: 'due', icon: WalletOutlined, color: 'orange', value: money(data.due), tone: data.due > 0 ? 'bad' : '' },
+    hasProfit && { key: 'profit', icon: RiseOutlined, color: 'green', value: money(last.profit), note: <Change now={last.profit} before={prev2.profit} />, month: last.month },
+    { key: 'support', icon: CustomerServiceOutlined, color: 'pink', value: support.hours === null ? '—' : t('exec.hours', { n: support.hours }), note: t('exec.supportNote', { opened: support.opened, solved: support.solved, late: support.late }) },
   ].filter(Boolean)
   const num = (key, title, isMoney) => ({ title, dataIndex: key, align: 'right', render: (v) => (isMoney ? money(v) : v) })
 
   return (
     <>
       <PageHeader title={t('menu.executive')} />
-      <Row gutter={[16, 16]}>
-        {cards.map((c) => (
-          <Col key={c.key} xs={24} sm={12} lg={8}>
-            <Card style={{ height: '100%' }}>
-              <Statistic title={`${t(`exec.${c.key}Card`)}${c.month ? ` (${monthLabel(c.month)})` : ''}`} value={c.value} />
-              <Typography.Text type="secondary">{c.note}</Typography.Text>
-            </Card>
-          </Col>
-        ))}
+      <Tiles min={270} items={cards.map(({ note, month, ...c }) => ({ ...c, label: `${t(`exec.${c.key}Card`)}${month ? ` (${monthLabel(month)})` : ''}`, hint: note }))} />
+      <Row gutter={[14, 14]}>
         {chart(t('exec.growth'), [['customers', colors.primary]], String)}
         {chart(t('exec.newLeft'), [['new', colors.success], ['left', colors.danger]], String)}
         {hasMoney && chart(t('exec.billing'), [['billed', colors.primary], ['collected', colors.success]], money)}

@@ -31,6 +31,7 @@ export default function KycList() {
           <>
             <Select
               style={{ width: 180 }}
+              aria-label={t('common.status')}
               value={filters.kyc_status}
               onChange={(kyc_status) => setFilters((f) => ({ ...f, kyc_status }))}
               options={KYC_STATUSES.map((value) => ({ value, label: t(`cust.kycStatus.${value}`) }))}

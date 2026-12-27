@@ -19,6 +19,7 @@ class CustomerListResource extends JsonResource
             'status' => $this->status,
             'kyc_status' => $this->kyc_status,
             'balance' => $this->balance,
+            'area' => $this->area?->name ?? $this->zone?->name,
             'location' => collect([$this->area?->name, $this->zone?->name, $this->branch?->name])->filter()->implode(', '),
             'reseller' => $this->reseller?->name,
             'services' => $this->services->map(fn ($service) => [

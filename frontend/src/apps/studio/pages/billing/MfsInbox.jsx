@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Drawer, Form, Input, Row, Select, Space, Statistic, Tabs, Tag, Typography } from 'antd'
-import { CheckOutlined, CloseOutlined, ExperimentOutlined, MobileOutlined, SettingOutlined, WarningOutlined } from '@ant-design/icons'
+import { Alert, App, Button, DatePicker, Descriptions, Drawer, Form, Input, Select, Space, Tabs, Tag, Typography } from 'antd'
+import { CheckCircleOutlined, CheckOutlined, CloseOutlined, ExperimentOutlined, InboxOutlined, MobileOutlined, SettingOutlined, WalletOutlined, WarningOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
 import { money } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 import CustomerCell from './CustomerCell'
@@ -32,7 +33,7 @@ function DeviceLine({ device }) {
   const { t } = useTranslation()
   const quiet = !device.last_seen_at || dayjs().diff(dayjs(device.last_seen_at), 'hour') >= 6
   return (
-    <Tag icon={<MobileOutlined />} color={!device.is_active ? 'default' : quiet ? 'warning' : 'success'} style={{ marginBottom: 4 }}>
+    <Tag icon={<MobileOutlined />} color={!device.is_active ? 'default' : quiet ? 'warning' : 'success'} style={{ margin: '2px 0', whiteSpace: 'normal' }}>
       {device.name} · {device.last_seen_at ? <DateText value={device.last_seen_at} /> : t('mfs.neverSeen')}
     </Tag>
   )
@@ -47,11 +48,6 @@ function Summary() {
     queryFn: async () => (await api.get('/studio/mfs/summary')).data.data,
     refetchInterval: 60_000,
   })
-  const cards = [
-    ['mfs.newCount', data?.new, t('mfs.newHelp')],
-    ['mfs.matchedCount', data?.matched, t('mfs.matchedHelp')],
-    ['mfs.approvedToday', data && money(data.approved_today.amount), data && t('online.countN', { n: data.approved_today.count })],
-  ]
   return (
     <>
       {data && !data.devices.length && (
@@ -70,23 +66,15 @@ function Summary() {
           style={{ marginBottom: 16 }}
         />
       )}
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        {cards.map(([label, value, sub]) => (
-          <Col key={label} xs={12} md={6}>
-            <Card size="small" style={{ height: '100%' }}>
-              <Statistic title={t(label)} value={value ?? 0} loading={!data} />
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {sub}
-              </Typography.Text>
-            </Card>
-          </Col>
-        ))}
-        <Col xs={24} md={6}>
-          <Card size="small" title={t('mfs.devices')} style={{ height: '100%' }} styles={{ body: { padding: 12 } }}>
-            {data?.devices.length ? data.devices.map((d) => <DeviceLine key={d.id} device={d} />) : <Typography.Text type="secondary">—</Typography.Text>}
-          </Card>
-        </Col>
-      </Row>
+      <Tiles
+        min={230}
+        items={[
+          { label: t('mfs.newCount'), value: data?.new, hint: t('mfs.newHelp'), icon: InboxOutlined, color: 'orange' },
+          { label: t('mfs.matchedCount'), value: data?.matched, hint: t('mfs.matchedHelp'), icon: CheckCircleOutlined, color: 'blue' },
+          { label: t('mfs.approvedToday'), value: data && money(data.approved_today.amount), hint: data && t('online.countN', { n: data.approved_today.count }), icon: WalletOutlined, color: 'green' },
+          { label: t('mfs.devices'), value: data?.devices.length, hint: data?.devices.map((d) => <DeviceLine key={d.id} device={d} />), icon: MobileOutlined, color: 'purple' },
+        ]}
+      />
     </>
   )
 }

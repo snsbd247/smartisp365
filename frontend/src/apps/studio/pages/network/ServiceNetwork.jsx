@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Alert, Button, Collapse, Descriptions, Space, Spin, Table, Tag, Typography } from 'antd'
 import { LineChartOutlined, ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
@@ -10,6 +9,7 @@ import DateText from '@/components/DateText'
 import LineChart from '@/components/LineChart'
 import OnlineTag from '@/components/OnlineTag'
 import { useAction } from '@/hooks/useAction'
+import { useServiceNetwork } from '@/hooks/useServiceNetwork'
 import { formatBytes } from '@/utils/formatBytes'
 import { DOWN, duration, traffic, UP } from '@/utils/network'
 import LiveDrawer from './LiveGraph'
@@ -21,12 +21,7 @@ export default function ServiceNetwork({ service }) {
   const { can } = useAuth()
   const { run, confirm } = useAction()
   const [live, setLive] = useState(false)
-  const { data } = useQuery({
-    queryKey: ['studio', 'service-network', service.id],
-    queryFn: async () => (await api.get(`/studio/services/${service.id}/network`)).data.data,
-    enabled: !!service.router_id,
-    refetchInterval: 60_000,
-  })
+  const { data } = useServiceNetwork(service)
   const name = service.username || service.ip_address || service.package
   if (!service.router_id) return <Alert type="info" showIcon style={{ marginTop: 12 }} title={t('net.noRouterOnService')} />
   if (!data) return <Spin style={{ marginTop: 12 }} />

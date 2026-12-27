@@ -1,12 +1,10 @@
-import { lazy, Suspense, useState } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Dropdown, Grid, Layout, Menu, Skeleton, Space, Typography, theme } from 'antd'
+import { lazy } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {
   BarChartOutlined,
   CustomerServiceOutlined,
   DashboardOutlined,
   DollarOutlined,
-  LogoutOutlined,
   TeamOutlined,
   UserAddOutlined,
   UserOutlined,
@@ -16,12 +14,9 @@ import { useTranslation } from 'react-i18next'
 import { PanelProvider, useAuth } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
 import ComingSoon from '@/components/ComingSoon'
-import Brand from '@/components/Brand'
-import LanguageSwitch from '@/components/LanguageSwitch'
 import LoginPage from '@/components/LoginPage'
-import NotificationBell from '@/components/NotificationBell'
+import PanelLayout from '@/components/PanelLayout'
 import ThemeModeProvider from '@/components/ThemeModeProvider'
-import ThemeToggle from '@/components/ThemeToggle'
 import ProfileCard from '@/components/ProfileCard'
 import { money } from '@/utils/money'
 
@@ -49,79 +44,27 @@ const menu = [
 
 function ResellerLayout() {
   const { t } = useTranslation()
-  const { user, logout, paths } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const { pathname } = useLocation()
-  const { token } = theme.useToken()
-  const [collapsed, setCollapsed] = useState(false)
-  const wide = Grid.useBreakpoint().md !== false // মোবাইলে হেডারে শুধু দরকারি জিনিস
   const balance = Number(user?.reseller?.balance || 0)
 
-  const userMenu = {
-    items: [{ key: 'logout', icon: <LogoutOutlined />, label: t('common.logout'), danger: true }],
-    onClick: async () => {
-      await logout()
-      navigate(paths.login, { replace: true })
-    },
-  }
-
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        breakpoint="lg"
-        width={230}
-        style={{ background: '#263238' }}
-      >
-        <Brand collapsed={collapsed} />
-        <Menu
-          theme="dark"
-          mode="inline"
-          style={{ background: '#263238' }}
-          selectedKeys={[pathname.replace(/^(\/reseller\/customers)\/\d+$/, '$1')]}
-          items={menu.map((m) => ({ key: m.key, icon: m.icon, label: t(m.label) }))}
-          onClick={({ key }) => navigate(key)}
-        />
-      </Layout.Sider>
-      <Layout>
-        <Layout.Header
-          style={{
-            background: token.colorBgContainer,
-            padding: wide ? '0 20px' : '0 12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
-          }}
-        >
+    <PanelLayout
+      items={menu.map((m) => ({ key: m.key, icon: m.icon, label: t(m.label) }))}
+      selected={pathname.replace(/^(\/reseller\/customers)\/\d+$/, '$1')}
+      profile="/reseller/profile"
+      name={user?.reseller?.name || user?.name}
+      role={user?.reseller?.name && user.name}
+      left={(wide, large) => (
+        <>
+          {large && <span className="st-panel">{t('common.resellerPanel')}</span>}
           {/* হেডারে সবসময় বর্তমান ব্যালেন্স (কম হলে লাল) — UI.md §৬.১ */}
-          <Space>
-            <WalletOutlined />
-            {wide && <Typography.Text type="secondary">{t('reseller.balance')}:</Typography.Text>}
-            <Typography.Text strong style={{ whiteSpace: 'nowrap', color: balance <= 0 ? token.colorError : token.colorSuccess }}>
-              {money(balance)}
-            </Typography.Text>
-          </Space>
-          <div style={{ flex: 1 }} />
-          <LanguageSwitch />
-          <ThemeToggle />
-          <NotificationBell />
-          <Dropdown menu={userMenu} trigger={['click']}>
-            <Space style={{ cursor: 'pointer' }}>
-              <UserOutlined />
-              {wide && <Typography.Text>{user?.reseller?.name || user?.name}</Typography.Text>}
-            </Space>
-          </Dropdown>
-        </Layout.Header>
-        <Layout.Content style={{ padding: wide ? 20 : 12 }}>
-          <Suspense fallback={<Skeleton active />}>
-            <Outlet />
-          </Suspense>
-        </Layout.Content>
-      </Layout>
-    </Layout>
+          <span className="st-pill">
+            <WalletOutlined /> {wide && `${t('reseller.balance')}:`} <b className={balance <= 0 ? 'bad' : 'good'}>{money(balance)}</b>
+          </span>
+        </>
+      )}
+    />
   )
 }
 
@@ -154,7 +97,7 @@ export default function ResellerApp() {
                 title="login.resellerTitle"
                 loginLabel="login.mobile"
                 loginPlaceholder="01XXXXXXXXX"
-                background="linear-gradient(135deg, #263238 0%, #455A64 100%)"
+                background="linear-gradient(135deg, #17202a 0%, #1f4478 100%)"
               />
             }
           />

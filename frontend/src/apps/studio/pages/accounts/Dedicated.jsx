@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Drawer, Empty, Form, Input, InputNumber, Result, Row, Select, Skeleton, Space, Statistic, Switch, Table, Tabs, Tag, Typography } from 'antd'
-import { CalendarOutlined, DeleteOutlined, DollarOutlined, EditOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, DollarOutlined, EditOutlined, PlusOutlined, PrinterOutlined, WalletOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,7 @@ import StatusTag from '@/components/StatusTag'
 import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import ReasonDrawer from '../billing/ReasonDrawer'
@@ -610,30 +611,26 @@ export default function Dedicated() {
           )
         }
       />
-      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-        {[
-          ['acc.monthlyTotal', money(meta?.monthly)],
-          ['acc.allDue', <Balance key="b" value={meta?.balance} />],
-          ['bill.overdue', <Typography.Text key="o" type={meta?.overdue > 0 ? 'danger' : undefined} style={{ fontSize: 'inherit' }}>{money(meta?.overdue)}</Typography.Text>],
-        ].map(([label, value]) => (
-          <Col key={label} xs={24} sm={8}>
-            <Card size="small">
-              <Statistic title={t(label)} valueRender={() => <span style={{ fontSize: 20 }}>{value}</span>} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
-      <Card styles={{ body: { padding: 16 } }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          <Input.Search allowClear placeholder={t('acc.searchClient')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() || undefined })} />
-          <Select allowClear placeholder={t('common.status')} style={{ width: 140 }} value={filters.status} onChange={(status) => set({ status })} options={['active', 'closed'].map((value) => ({ value, label: t(`status.${value}`) }))} />
-        </div>
+      <Tiles
+        items={[
+          { label: t('acc.monthlyTotal'), value: meta && money(meta.monthly), icon: CalendarOutlined, color: 'blue' },
+          { label: t('acc.allDue'), value: meta && money(meta.balance), tone: meta?.balance > 0 ? 'bad' : '', icon: WalletOutlined, color: 'orange' },
+          { label: t('bill.overdue'), value: meta && money(meta.overdue), tone: meta?.overdue > 0 ? 'bad' : '', icon: ClockCircleOutlined, color: 'red' },
+        ]}
+      />
+      <>
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} />
         ) : (
           <ListTable
             name="dedicated"
             view={view}
+            toolbar={
+              <>
+                <Input.Search allowClear placeholder={t('acc.searchClient')} style={{ width: 240 }} defaultValue={filters.search} onSearch={(v) => set({ search: v.trim() || undefined })} />
+                <Select allowClear placeholder={t('common.status')} style={{ width: 140 }} value={filters.status} onChange={(status) => set({ status })} options={['active', 'closed'].map((value) => ({ value, label: t(`status.${value}`) }))} />
+              </>
+            }
             rowKey="id"
             size="middle"
             loading={isFetching}
@@ -662,7 +659,7 @@ export default function Dedicated() {
             ]}
           />
         )}
-      </Card>
+      </>
       {drawer === 'new' && <ClientDrawer onCreated={(id) => setViewing({ id })} onClose={() => setDrawer(null)} />}
       {drawer === 'generate' && <GenerateDrawer onClose={() => setDrawer(null)} />}
       {viewing && <ClientView {...viewing} onClose={() => setViewing(null)} />}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Alert, App, Button, Card, Col, Form, Input, Modal, Result, Row, Select, Skeleton, Space, Tag, Tooltip, Typography, theme } from 'antd'
-import { CloudOutlined, CloudUploadOutlined, DownloadOutlined, KeyOutlined, LaptopOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Form, Input, Modal, Result, Select, Skeleton, Space, Tag, Tooltip, Typography, theme } from 'antd'
+import { CheckCircleOutlined, ClockCircleOutlined, CloudOutlined, CloudUploadOutlined, DownloadOutlined, KeyOutlined, LaptopOutlined, SafetyOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +12,7 @@ import PageHeader from '@/components/PageHeader'
 import { API_ORIGIN } from '@/config'
 import { BACKUPS_KEY, useBackupStatus } from '@/hooks/useBackupStatus'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
 import { formatBytes } from '@/utils/formatBytes'
 
 const STATUS_COLORS = { running: 'processing', success: 'success', failed: 'error', deleted: 'default' }
@@ -194,6 +195,8 @@ function Notices({ status, isSuper, onCreateKey }) {
   return notices.map((notice) => <Alert key={notice.title} showIcon style={{ marginBottom: 12 }} {...notice} />)
 }
 
+const CARD_ICONS = { lastSuccess: [CheckCircleOutlined, 'green'], next: [ClockCircleOutlined, 'blue'], space: [CloudOutlined, 'purple'], restoreTest: [SafetyOutlined, 'orange'] }
+
 function StatusCards({ status }) {
   const { t } = useTranslation()
   const test = status.restore_test
@@ -226,19 +229,7 @@ function StatusCards({ status }) {
     },
   ]
   return (
-    <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-      {cards.map((card) => (
-        <Col key={card.key} xs={24} sm={12} xl={6}>
-          <Card style={{ height: '100%' }} styles={{ body: { padding: 16 } }}>
-            <Typography.Text type="secondary">{t(`backup.cards.${card.key}`)}</Typography.Text>
-            <div style={{ fontSize: 18, fontWeight: 600, margin: '4px 0' }}>{card.value}</div>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {card.note}
-            </Typography.Text>
-          </Card>
-        </Col>
-      ))}
-    </Row>
+    <Tiles min={230} items={cards.map(({ key, value, note }) => ({ key, label: t(`backup.cards.${key}`), value, hint: note, icon: CARD_ICONS[key][0], color: CARD_ICONS[key][1] }))} />
   )
 }
 

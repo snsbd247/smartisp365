@@ -339,7 +339,7 @@ class NetworkTest extends TestCase
         $this->getJson(self::API."/services/{$service->id}/network")->assertOk()->assertJsonPath('data.usage.29.down', 8020)->assertJsonPath('data.router.id', $router->id);
         $this->getJson(self::API.'/customers?filter[online]=0')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.services.0.is_online', false);
         $this->getJson(self::API.'/customers?filter[online]=1')->assertOk()->assertJsonPath('meta.total', 0);
-        $this->getJson(self::API.'/dashboard')->assertOk()->assertJsonPath('data.network.offline', 1);
+        $this->getJson(self::API.'/dashboard')->assertOk()->assertJsonPath('data.network.offline', 1)->assertJsonPath('data.areas.items.0.linked', 1)->assertJsonPath('data.areas.items.0.online', 0);
         $this->assertSame([], $this->fake->writes);
     }
 

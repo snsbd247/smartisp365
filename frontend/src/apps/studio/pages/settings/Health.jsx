@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Col, Result, Row, Select, Skeleton, Space, Tag, Typography, theme } from 'antd'
+import { Alert, Button, Card, Col, Result, Row, Select, Skeleton, Tag, Typography, theme } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
@@ -168,8 +168,7 @@ function AlertTable({ manage }) {
       view={view}
       columns={columns}
       toolbar={
-        <Space wrap>
-          <Typography.Text strong>{t('dashboard.alerts')}</Typography.Text>
+        <>
           <Select
             allowClear
             placeholder={t('common.status')}
@@ -186,7 +185,7 @@ function AlertTable({ manage }) {
             onChange={(severity) => setFilters((f) => ({ ...f, severity }))}
             options={['critical', 'warning'].map((value) => ({ value, label: t(`alerts.severities.${value}`) }))}
           />
-        </Space>
+        </>
       }
     />
   )

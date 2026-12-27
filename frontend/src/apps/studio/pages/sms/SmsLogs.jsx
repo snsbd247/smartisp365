@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Card, Col, DatePicker, Input, Progress, Row, Select, Space, Statistic, Tabs, Tag, Typography } from 'antd'
-import { SendOutlined, SettingOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, DatePicker, Input, Progress, Select, Space, Tabs, Tag, Typography } from 'antd'
+import { ClockCircleOutlined, CloseCircleOutlined, MessageOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -11,6 +11,8 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import { useAction } from '@/hooks/useAction'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
+import { num } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 
 const LOG_COLORS = { queued: 'default', sent: 'success', failed: 'error', test: 'processing' }
@@ -195,24 +197,18 @@ function Summary() {
   })
   const n = (period, status) => data?.[period]?.[status]?.count ?? 0
   const parts = (period) => Object.values(data?.[period] ?? {}).reduce((sum, s) => sum + s.parts, 0)
-  const cards = [
-    ['sms.todaySent', n('today', 'sent') + n('today', 'test')],
-    ['sms.todayFailed', n('today', 'failed')],
-    ['sms.todayQueued', n('today', 'queued')],
-    ['sms.monthParts', parts('month')],
-  ]
   return (
     <>
       {data && !data.live && <Alert type="warning" showIcon title={t('sms.testMode')} style={{ marginBottom: 16 }} />}
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        {cards.map(([label, value]) => (
-          <Col key={label} xs={12} md={6}>
-            <Card size="small">
-              <Statistic title={t(label)} value={value} loading={!data} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <Tiles
+        min={210}
+        items={[
+          { label: t('sms.todaySent'), value: data && n('today', 'sent') + n('today', 'test'), icon: SendOutlined, color: 'green' },
+          { label: t('sms.todayFailed'), value: data && n('today', 'failed'), tone: n('today', 'failed') ? 'bad' : '', icon: CloseCircleOutlined, color: 'red' },
+          { label: t('sms.todayQueued'), value: data && n('today', 'queued'), icon: ClockCircleOutlined, color: 'orange' },
+          { label: t('sms.monthParts'), value: data && num(parts('month')), icon: MessageOutlined, color: 'blue' },
+        ]}
+      />
     </>
   )
 }

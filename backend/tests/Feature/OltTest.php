@@ -314,7 +314,7 @@ class OltTest extends TestCase
         $this->assertSame(['online', []], [$olt->status, $active()]);
         $this->poll($olt, 5);
         $this->assertSame(['offline', ['device_offline']], [$olt->status, $active()]);
-        $this->getJson(self::API.'/dashboard')->assertJsonFragment(['key' => 'olts_down', 'count' => 1, 'to' => '/studio/network/olt']);
+        $this->getJson(self::API.'/dashboard')->assertJsonFragment(['key' => 'olts_down', 'count' => 1, 'to' => '/studio/network/olt'])->assertJsonPath('data.olts.down', 1);
         $this->deleteJson(self::API."/network/devices/{$olt->id}")->assertOk();
         $this->assertSame([[], 0, 0], [$active(), Onu::count(), NetworkPort::count()]);
     }

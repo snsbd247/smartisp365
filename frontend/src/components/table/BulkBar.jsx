@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, App, Button, Modal, Progress, Space } from 'antd'
+import { App, Button, Checkbox, Modal, Progress } from 'antd'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/client'
@@ -60,32 +60,25 @@ export default function BulkBar({ rows, total, onAll, loadingAll, onClear, actio
 
   return (
     <>
-      <Alert
-        type="info"
-        style={{ marginBottom: 12 }}
-        title={
-          <Space wrap size={[8, 8]}>
-            <strong>{t('list.picked', { n: rows.length })}</strong>
-            {total > rows.length && (
-              <Button size="small" type="link" loading={loadingAll} onClick={onAll}>
-                {t('list.pickAll', { n: total })}
-              </Button>
-            )}
-            {actions.map((a) => {
-              const list = a.when ? rows.filter(a.when) : rows
-              return (
-                <Button key={a.key} size="small" icon={a.icon} danger={a.danger} disabled={!list.length} onClick={() => press(a, list)}>
-                  {a.label}
-                  {list.length < rows.length && list.length > 0 ? ` (${list.length})` : ''}
-                </Button>
-              )
-            })}
-            <Button size="small" type="text" onClick={onClear}>
-              {t('list.unpick')}
+      <div className="bulk-bar">
+        <Checkbox checked onChange={onClear} aria-label={t('list.unpick')}>
+          {t('list.picked', { n: rows.length })}
+        </Checkbox>
+        {total > rows.length && (
+          <Button size="small" type="link" loading={loadingAll} onClick={onAll}>
+            {t('list.pickAll', { n: total })}
+          </Button>
+        )}
+        {actions.map((a) => {
+          const list = a.when ? rows.filter(a.when) : rows
+          return (
+            <Button key={a.key} icon={a.icon} danger={a.danger} disabled={!list.length} onClick={() => press(a, list)}>
+              {a.label}
+              {list.length < rows.length && list.length > 0 ? ` (${list.length})` : ''}
             </Button>
-          </Space>
-        }
-      />
+          )
+        })}
+      </div>
       {job && (
         <Modal open title={job.label} closable={job.ended} mask={{ closable: false }} onCancel={close} footer={<Button type="primary" disabled={!job.ended} onClick={close}>{t('common.close')}</Button>}>
           <Progress percent={Math.round((job.done / job.total) * 100)} status={job.ended ? (job.failed.length ? 'exception' : 'success') : 'active'} />

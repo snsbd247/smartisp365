@@ -1,11 +1,13 @@
-import { Fragment, useState } from 'react'
-import { App, Button, Card, Result, Table } from 'antd'
+import { useState } from 'react'
+import { App, Button, Pagination, Result, Table } from 'antd'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import { fetchAll } from '@/utils/rows'
 import BulkBar from './table/BulkBar'
 import { activeFilters, tableId } from './table/columns'
+import FilterCard from './table/FilterCard'
+import { splitToolbar } from './table/parts'
 import { useTableTools } from './table/useTableTools'
 
 const MAX_PICK = 500
@@ -13,12 +15,12 @@ const MAX_PICK = 500
 // সার্ভার-সাইড পেজিনেশন টেবিল (UI.md §৯)।
 // url      = তালিকার API; রেসপন্স { data: [], meta: { page, per_page, total } }
 // queryKey = invalidate করার জন্য; filters = { name: value } → ?filter[name]=value (খালি মান বাদ)
-// toolbar  = টেবিলের উপরের ফিল্টার বার; sort = ?sort= এর মান; summaryFor(meta) = টেবিলের উপরে সারাংশ
+// toolbar  = ফিল্টারের ঘরগুলো (view থাকলে আলাদা কার্ডে); filterHint = কার্ডের শিরোনামের পাশের লেখা; actions = টেবিলের উপরে বামের বাটন; sort = ?sort= এর মান; summaryFor(meta) = টেবিলের উপরে সারাংশ
 // refetchInterval = চলমান কাজের অগ্রগতি (যেমন বাল্ক SMS) নিজে থেকে নতুন করে আনা
-// view     = useFilters এর তৃতীয় মান: ফিল্টার মুছুন ও পছন্দের ফিল্টার
+// view     = useFilters এর তৃতীয় মান: রিসেট ও সেভ করা ফিল্টার
 // title    = প্রিন্ট ও Excel এর শিরোনাম (না দিলে পেজের নাম); canExport={false} = Excel নেই
 // bulk     = একসাথে অনেক সারির কাজ (BulkBar এর actions); তালিকা ফাঁকা হলে সারি বাছার ঘর আসে না
-export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, summaryFor, columns: all, refetchInterval, view, title, canExport, bulk, ...tableProps }) {
+export default function DataTable({ url, queryKey, filters = {}, toolbar, filterHint, actions, sort, summaryFor, columns: all, refetchInterval, view, title, canExport, bulk, ...tableProps }) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [paging, setPaging] = useState({ page: 1, perPage: 25 })
@@ -44,8 +46,8 @@ export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, 
   })
 
   const loadAll = (max) => fetchAll(url, { filter: active, sort }, max)
-  const { columns, tools, sheet, version } = useTableTools({ id: tableId(url), title, columns: all.filter(Boolean), view, load: () => loadAll(), canExport })
-  const actions = bulk?.filter(Boolean) ?? []
+  const { columns, tools, sheet } = useTableTools({ id: tableId(url), title, columns: all.filter(Boolean), load: () => loadAll(), canExport })
+  const bulkActions = bulk?.filter(Boolean) ?? []
   const total = data?.meta?.total ?? 0
 
   async function pickAll() {
@@ -60,50 +62,60 @@ export default function DataTable({ url, queryKey, filters = {}, toolbar, sort, 
     }
   }
 
+  const parts = splitToolbar(view && toolbar)
+  const turn = (page, perPage) => setPaging({ page: perPage !== paging.perPage ? 1 : page, perPage })
+
   return (
-    <Card styles={{ body: { padding: 16 } }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        <Fragment key={version}>{toolbar}</Fragment>
+    <>
+      {view && (
+        <FilterCard id={tableId(url)} view={view} hint={filterHint} fields={parts.fields} />
+      )}
+      <div className="list-bar">
+        {view ? parts.buttons : toolbar}
+        {actions ?? (data && <span className="list-count">{t('common.total', { total })}</span>)}
         {tools}
       </div>
-      {picked.length > 0 && <BulkBar rows={picked} total={total} onAll={pickAll} loadingAll={pickingAll} onClear={() => setPicked([])} actions={actions} />}
       {data && !error && summaryFor && <div style={{ marginBottom: 12 }}>{summaryFor(data.meta)}</div>}
-      {error ? (
-        <Result
-          status="warning"
-          title={apiErrorMessage(error)}
-          extra={<Button onClick={() => refetch()}>{t('common.retry')}</Button>}
-        />
-      ) : (
-        <Table
-          rowKey="id"
-          size="middle"
-          scroll={{ x: 'max-content' }}
-          columns={columns}
-          dataSource={data?.data}
-          loading={isFetching}
-          rowSelection={
-            actions.length > 0 && total > 0
-              ? {
-                  selectedRowKeys: picked.map((r) => r.id),
-                  preserveSelectedRowKeys: true,
-                  onChange: (keys, rows) => setPicked((old) => keys.map((k) => rows.find((r) => r?.id === k) ?? old.find((r) => r.id === k)).filter(Boolean)),
-                }
-              : undefined
-          }
-          pagination={{
-            current: paging.page,
-            pageSize: paging.perPage,
-            total,
-            showSizeChanger: true,
-            pageSizeOptions: [25, 50, 100],
-            showTotal: (n) => t('common.total', { total: n }),
-            onChange: (page, perPage) => setPaging({ page: perPage !== paging.perPage ? 1 : page, perPage }),
-          }}
-          {...tableProps}
-        />
+      <div className="panel-card list-card">
+        {error ? (
+          <Result status="warning" title={apiErrorMessage(error)} extra={<Button onClick={() => refetch()}>{t('common.retry')}</Button>} />
+        ) : (
+          <Table
+            rowKey="id"
+            size="middle"
+            scroll={{ x: 'max-content' }}
+            columns={columns}
+            dataSource={data?.data}
+            loading={isFetching}
+            rowSelection={
+              bulkActions.length > 0 && total > 0
+                ? {
+                    selectedRowKeys: picked.map((r) => r.id),
+                    preserveSelectedRowKeys: true,
+                    onChange: (keys, rows) => setPicked((old) => keys.map((k) => rows.find((r) => r?.id === k) ?? old.find((r) => r.id === k)).filter(Boolean)),
+                  }
+                : undefined
+            }
+            pagination={false}
+            {...tableProps}
+          />
+        )}
+      </div>
+      {total > 0 && !error && (
+        <div className="list-foot">
+          {picked.length > 0 && <BulkBar rows={picked} total={total} onAll={pickAll} loadingAll={pickingAll} onClear={() => setPicked([])} actions={bulkActions} />}
+          <Pagination
+            current={paging.page}
+            pageSize={paging.perPage}
+            total={total}
+            showSizeChanger
+            pageSizeOptions={[25, 50, 100]}
+            showTotal={(n, [from, to]) => t('list.range', { total: n, from, to })}
+            onChange={turn}
+          />
+        </div>
       )}
       {sheet}
-    </Card>
+    </>
   )
 }

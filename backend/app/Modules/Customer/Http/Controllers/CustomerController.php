@@ -63,6 +63,15 @@ class CustomerController extends Controller
         ]);
     }
 
+    /** তালিকার উপরের কার্ড ও মেনুর সংখ্যা: স্ট্যাটাস অনুযায়ী কতজন, কতজনের KYC যাচাই বাকি */
+    public function summary(): JsonResponse
+    {
+        return $this->ok([
+            'by_status' => (object) Customer::selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->all(),
+            'kyc_pending' => Customer::where('kyc_status', 'pending')->whereNotIn('status', Customer::NOT_MONTHLY)->count(),
+        ]);
+    }
+
     public function show(Customer $customer): JsonResponse
     {
         return $this->ok(new CustomerResource($customer->load(['branch', 'zone', 'area.parent', 'reseller', 'services.package', 'documents'])));
@@ -123,6 +132,19 @@ class CustomerController extends Controller
         $this->billing->setCustomerStatus($customer, $status);
 
         return $this->show($customer->refresh());
+    }
+
+    /** নতুন নোট উপরে বসে, নিচে কে কখন লিখেছে; পুরোনো নোট থাকে */
+    public function note(Request $request, Customer $customer): JsonResponse
+    {
+        $text = trim($request->validate(['note' => ['required', 'string', 'max:500']])['note']);
+        $notes = $text."\n— ".now()->format('d-m-Y, h:i A').', '.$request->user()->name.($customer->notes ? "\n\n".$customer->notes : '');
+        if (mb_strlen($notes) > 2000) { // এডিট ফর্মের সীমা
+            return $this->fail('নোট অনেক জমে গেছে। "তথ্য সম্পাদনা" থেকে পুরোনো নোট কমিয়ে নিন।', 422);
+        }
+        $customer->update(['notes' => $notes]);
+
+        return $this->ok(null, 'নোট যোগ হয়েছে');
     }
 
     /** কাস্টমার পোর্টালের (/login) পাসওয়ার্ড */

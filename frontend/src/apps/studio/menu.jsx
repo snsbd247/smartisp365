@@ -16,7 +16,7 @@ import {
   LineChartOutlined,
   SettingOutlined,
 } from '@ant-design/icons'
-import { Badge, Space } from 'antd'
+import { Badge } from 'antd'
 
 // UI.md §৩ এর Sidebar মেনু। `phase` = কোন ফেজে পেজটি তৈরি হবে (plan.md)।
 // key = route path (সব /studio এর নিচে)। `perm` = যে অনুমতি ছাড়া মেনু ও পেজ দেখা যাবে না (backend Permissions.php)।
@@ -158,19 +158,24 @@ export const leafPages = menuTree.flatMap((item) => (item.children ? item.childr
 export function toAntdItems(tree, t, can, badges = {}) {
   return tree
     .filter((item) => can(item.perm) && (!item.children || item.children.some((c) => can(c.perm))))
-    .map((item) => ({
-      key: item.key,
-      icon: item.icon,
-      label: badges[item.key] ? (
-        <Space size={6}>
-          {t(item.label)}
-          <Badge count={badges[item.key]} size="small" />
-        </Space>
-      ) : (
-        t(item.label)
-      ),
-      children: item.children ? toAntdItems(item.children, t, can, badges) : undefined,
-    }))
+    .map((item) => {
+      // বন্ধ গ্রুপে ভেতরের সংখ্যার যোগফল; খোলা থাকলে CSS এ লুকায় (.st-group-count)
+      const count = item.children ? item.children.reduce((sum, c) => sum + ((can(c.perm) && badges[c.key]) || 0), 0) : badges[item.key]
+      return {
+        key: item.key,
+        icon: item.icon,
+        label: count ? (
+          <span className="st-item">
+            <span className="st-cut">{t(item.label)}</span>
+            <Badge count={count} size="small" className={item.children ? 'st-group-count' : undefined} />
+          </span>
+        ) : (
+          t(item.label)
+        ),
+        title: t(item.label),
+        children: item.children ? toAntdItems(item.children, t, can, badges) : undefined,
+      }
+    })
 }
 
 export function findParentKey(path) {

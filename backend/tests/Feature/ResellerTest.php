@@ -162,6 +162,9 @@ class ResellerTest extends TestCase
         $this->postJson(self::STUDIO.'/billing/payments/'.Payment::sole()->id.'/void', ['reason' => 'ভুল'])->assertOk();
         $this->assertEquals(2000, $this->reseller->refresh()->balance);
         $this->assertSame('unpaid', Invoice::sole()->status);
+        $total = Invoice::sole()->total;
+        $month = $this->getJson(self::STUDIO.'/dashboard')->assertOk()->json('data.resellers.month');
+        $this->assertEquals([$total, 0], [$month['billed'], $month['paid']]);
         $this->assertLedger();
         $this->actingAs($this->user->fresh(), 'web');
         $this->getJson(self::PANEL.'/dashboard')->assertJsonPath('data.month_recharge', 0)->assertJsonPath('data.month_commission', 0);

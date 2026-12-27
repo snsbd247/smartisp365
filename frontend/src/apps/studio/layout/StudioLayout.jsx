@@ -1,33 +1,26 @@
-import { Suspense, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Dropdown, Grid, Input, Layout, Menu, Skeleton, Space, Tag, Typography, theme } from 'antd'
-import { BankOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Input } from 'antd'
+import { BankOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
-import { findParentKey, menuTree, toAntdItems } from '../menu'
 import { useAuth } from '@/auth/AuthContext'
-import Brand from '@/components/Brand'
-import LanguageSwitch from '@/components/LanguageSwitch'
-import NotificationBell from '@/components/NotificationBell'
-import ThemeToggle from '@/components/ThemeToggle'
-import AlertBell from '../components/AlertBell'
+import PanelLayout from '@/components/PanelLayout'
+import { useCustomerSummary } from '@/hooks/useCustomerSummary'
 import { useFieldCounts } from '@/hooks/useField'
 import { useTicketCounts } from '@/hooks/useTickets'
-
-const { Header, Sider, Content } = Layout
+import AlertBell from '../components/AlertBell'
+import { findParentKey, menuTree, toAntdItems } from '../menu'
+import '../studio.css'
 
 export default function StudioLayout() {
   const { t } = useTranslation()
-  const { user, logout, paths, can } = useAuth()
+  const { user, can } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
-  const { token } = theme.useToken()
-  const wide = Grid.useBreakpoint().md !== false // মোবাইলে হেডারে শুধু দরকারি জিনিস
+  const { pathname } = useLocation()
 
   // কাস্টমারের প্রোফাইল (/studio/customers/12) মেনুতে "সব কাস্টমার" এর নিচে
-  const selected = location.pathname.replace(/^(\/studio\/customers)\/\d+$/, '$1')
+  const selected = pathname.replace(/^(\/studio\/customers)\/\d+$/, '$1')
   const parent = findParentKey(selected)
   // অনুমোদনের অপেক্ষায় কয়টা — মেনুতে ব্যাজ
   const { data: approvals } = useQuery({
@@ -45,101 +38,47 @@ export default function StudioLayout() {
   })
   // কাউকে দেওয়া হয়নি এমন টিকেট — মেনুতে ব্যাজ
   const { data: tickets } = useTicketCounts(can('tickets.view'))
+  // KYC যাচাই বাকি — মেনুতে ব্যাজ
+  const { data: customers } = useCustomerSummary(can('customers.view') && can('kyc.view'))
   // নতুন আবেদন ও কাউকে দেওয়া হয়নি এমন কাজ — মেনুতে ব্যাজ
   const { data: field } = useFieldCounts(can('field.view'))
 
-  const userMenu = {
-    items: [
-      { key: 'profile', icon: <UserOutlined />, label: t('common.profile') },
-      { type: 'divider' },
-      { key: 'logout', icon: <LogoutOutlined />, label: t('common.logout'), danger: true },
-    ],
-    onClick: async ({ key }) => {
-      if (key === 'profile') navigate('/studio/profile')
-      if (key === 'logout') {
-        await logout()
-        navigate(paths.login, { replace: true })
-      }
-    },
-  }
-
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        width={250}
-        breakpoint="lg"
-        style={{ overflow: 'auto', height: '100vh', position: 'sticky', top: 0 }}
-      >
-        <Brand collapsed={collapsed} />
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[selected]}
-          defaultOpenKeys={parent ? [parent] : []}
-          items={toAntdItems(menuTree, t, can, {
-            '/studio/billing/approvals': approvals?.pending,
-            '/studio/billing/mfs-inbox': inbox && inbox.new + inbox.matched,
-            '/studio/support/tickets': tickets?.unassigned,
-            '/studio/connection-requests': field?.requests.new,
-            '/studio/service-requests': field?.service_requests,
-            '/studio/support/work-orders': field?.orders_unassigned,
-          })}
-          onClick={({ key }) => navigate(key)}
-        />
-      </Sider>
-
-      <Layout>
-        <Header
-          style={{
-            background: token.colorBgContainer,
-            padding: '0 20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
-          }}
-        >
+    <PanelLayout
+      items={toAntdItems(menuTree, t, can, {
+        '/studio/billing/approvals': approvals?.pending,
+        '/studio/billing/mfs-inbox': inbox && inbox.new + inbox.matched,
+        '/studio/support/tickets': tickets?.unassigned,
+        '/studio/customers/kyc': customers?.kyc_pending,
+        '/studio/connection-requests': field?.requests.new,
+        '/studio/service-requests': field?.service_requests,
+        '/studio/support/work-orders': field?.orders_unassigned,
+      })}
+      selected={selected}
+      parent={parent}
+      profile="/studio/profile"
+      name={user.name}
+      role={user.role_labels?.[0]}
+      tools={can('health.view') && <AlertBell />}
+      left={(wide, large) => (
+        <>
+          {large && <span className="st-panel">{t('common.studioPanel')}</span>}
           {wide && (
-            <>
-              <Tag icon={<BankOutlined />}>{user.branch?.name || t('common.allBranches')}</Tag>
-              {can('customers.view') && (
-                <Input
-                  prefix={<SearchOutlined />}
-                  placeholder={t('common.search')}
-                  style={{ maxWidth: 420 }}
-                  allowClear
-                  onPressEnter={(e) => e.target.value.trim() && navigate(`/studio/customers?q=${encodeURIComponent(e.target.value.trim())}`)}
-                />
-              )}
-            </>
+            <span className="st-pill" title={t('profile.branch')}>
+              <BankOutlined /> <span className="st-cut">{user.branch?.name || t('common.allBranches')}</span>
+            </span>
           )}
-          <div style={{ flex: 1 }} />
-          <Space size={wide ? 'large' : 'middle'}>
-            <LanguageSwitch />
-            <ThemeToggle />
-            {can('health.view') && <AlertBell />}
-            <NotificationBell />
-            <Dropdown menu={userMenu} trigger={['click']}>
-              <Space style={{ cursor: 'pointer' }}>
-                <Avatar size="small" icon={<UserOutlined />} />
-                {wide && <Typography.Text>{user?.name}</Typography.Text>}
-              </Space>
-            </Dropdown>
-          </Space>
-        </Header>
-
-        <Content style={{ padding: 20 }}>
-          <Suspense fallback={<Skeleton active />}>
-            <Outlet />
-          </Suspense>
-        </Content>
-      </Layout>
-    </Layout>
+          {can('customers.view') && (
+            <Input.Search
+              className="st-search"
+              placeholder={t('common.search')}
+              allowClear={wide}
+              enterButton={wide}
+              onSearch={(value, _, info) => info?.source !== 'clear' && value.trim() && navigate(`/studio/customers?q=${encodeURIComponent(value.trim())}`)}
+            />
+          )}
+        </>
+      )}
+    />
   )
 }

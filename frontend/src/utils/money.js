@@ -4,4 +4,7 @@ export function money(value) {
   return `৳ ${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`
 }
 
+// সংখ্যা (জন, টি): 1,23,456
+export const num = (value) => Number(value || 0).toLocaleString('en-IN')
+
 export const speed = (kbps) => (kbps >= 1000 ? `${+(kbps / 1000).toFixed(2)} Mbps` : `${kbps} Kbps`)

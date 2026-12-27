@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Alert, App, Button, Card, Col, DatePicker, Empty, Input, InputNumber, Row, Select, Space, Statistic, Table, Tabs, Tag, Typography } from 'antd'
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { useSearchParams } from 'react-router-dom'
+import { Alert, App, Button, Card, DatePicker, Empty, Input, InputNumber, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { ClockCircleOutlined, CloseCircleOutlined, ClusterOutlined, DisconnectOutlined, DownloadOutlined, QuestionCircleOutlined, SearchOutlined, WifiOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
 import { download } from '@/utils/download'
 import { formatBytes } from '@/utils/formatBytes'
 import { duration, traffic } from '@/utils/network'
@@ -33,27 +34,17 @@ export default function Services() {
   const { data } = useQuery({ queryKey: ['studio', 'network-summary'], queryFn: async () => (await api.get('/studio/network/summary')).data.data, refetchInterval: 60_000 })
   const go = (next) => setParams(next, { replace: true })
   const cards = data && [
-    ['online', data.online, () => go({ tab: 'online' })],
-    ['offline', data.offline, null, '/studio/customers?online=0'],
-    ['unknown', data.unknown, () => go({ tab: 'online', unknown: '1' })],
-    ['pending', data.pending, () => go({ tab: 'sync', state: 'pending' })],
-    ['failed', data.failed, () => go({ tab: 'sync', state: 'failed' })],
-    ['no_router', data.no_router, () => go({ tab: 'sync', state: 'no_router' })],
+    { key: 'online', icon: WifiOutlined, color: 'green', onClick: () => go({ tab: 'online' }) },
+    { key: 'offline', icon: DisconnectOutlined, color: 'grey', to: '/studio/customers?online=0' },
+    { key: 'unknown', icon: QuestionCircleOutlined, color: 'purple', onClick: () => go({ tab: 'online', unknown: '1' }) },
+    { key: 'pending', icon: ClockCircleOutlined, color: 'orange', onClick: () => go({ tab: 'sync', state: 'pending' }) },
+    { key: 'failed', icon: CloseCircleOutlined, color: 'red', tone: data.failed ? 'bad' : '', onClick: () => go({ tab: 'sync', state: 'failed' }) },
+    { key: 'no_router', icon: ClusterOutlined, color: 'blue', onClick: () => go({ tab: 'sync', state: 'no_router' }) },
   ]
   return (
     <>
       <PageHeader title={t('net.servicesTitle')} />
-      {cards && (
-        <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-          {cards.map(([key, value, onClick, href]) => (
-            <Col key={key} xs={12} md={8} xl={4}>
-              <CardLink onClick={onClick} href={href}>
-                <Statistic title={t(`net.sum.${key}`)} value={value} styles={{ content: { color: key === 'failed' && value ? '#C62828' : undefined } }} />
-              </CardLink>
-            </Col>
-          ))}
-        </Row>
-      )}
+      {cards && <Tiles items={cards.map((c) => ({ ...c, label: t(`net.sum.${c.key}`), value: data[c.key] }))} />}
       <Tabs
         activeKey={tab}
         destroyOnHidden
@@ -68,15 +59,6 @@ export default function Services() {
       />
     </>
   )
-}
-
-function CardLink({ onClick, href, children }) {
-  const card = (
-    <Card size="small" hoverable onClick={onClick || undefined} style={{ height: '100%' }}>
-      {children}
-    </Card>
-  )
-  return href ? <Link to={href}>{card}</Link> : card
 }
 
 function Sessions({ state, router, startUnknown = false }) {
@@ -95,13 +77,14 @@ function Sessions({ state, router, startUnknown = false }) {
       toolbar={
         <>
           <Input.Search allowClear placeholder={t('net.searchSession')} style={{ width: 280 }} defaultValue={f.search} onSearch={(search) => set({ search: search.trim() })} />
-          <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />
+          <RouterSelect aria-label={t('net.router')} value={f.router_id} onChange={(router_id) => set({ router_id })} />
           <Select allowClear placeholder={t('common.type')} style={{ width: 130 }} value={f.type} onChange={(type) => set({ type })} options={CONNECTION_TYPES.map((value) => ({ value, label: t(`pkg.types.${value}`) }))} />
           {history ? (
             <DatePicker.RangePicker format="DD-MM-YYYY" value={rangeOf(f)} onChange={(range) => set({ from: range?.[0].format('YYYY-MM-DD'), to: range?.[1].format('YYYY-MM-DD') })} />
           ) : (
             <Select
               style={{ width: 210 }}
+              aria-label={t('net.whichUsers')}
               value={f.unknown ? 'unknown' : 'all'}
               onChange={(v) => set({ unknown: v === 'unknown' ? 1 : undefined })}
               options={[
@@ -158,7 +141,7 @@ function Usage() {
       toolbar={
         <>
           <DatePicker.RangePicker allowClear={false} format="DD-MM-YYYY" value={[dayjs(f.from), dayjs(f.to)]} onChange={(range) => set({ from: range[0].format('YYYY-MM-DD'), to: range[1].format('YYYY-MM-DD') })} />
-          <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />
+          <RouterSelect aria-label={t('net.router')} value={f.router_id} onChange={(router_id) => set({ router_id })} />
           <InputNumber min={0} placeholder={t('net.minGb')} suffix="GB" style={{ width: 170 }} onChange={(min_gb) => set({ min_gb })} />
         </>
       }
@@ -200,8 +183,8 @@ function Sync({ router, start }) {
       refetchInterval={30_000}
       toolbar={
         <>
-          <Select style={{ width: 220 }} value={f.state} onChange={(state) => set({ state })} options={['failed', 'pending', 'skipped', 'no_router'].map((value) => ({ value, label: t(`net.syncStates.${value}`) }))} />
-          {f.state !== 'no_router' && <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />}
+          <Select style={{ width: 220 }} aria-label={t('common.status')} value={f.state} onChange={(state) => set({ state })} options={['failed', 'pending', 'skipped', 'no_router'].map((value) => ({ value, label: t(`net.syncStates.${value}`) }))} />
+          {f.state !== 'no_router' && <RouterSelect aria-label={t('net.router')} value={f.router_id} onChange={(router_id) => set({ router_id })} />}
           <Input.Search allowClear placeholder={t('common.search')} style={{ width: 240 }} defaultValue={f.search} onSearch={(search) => set({ search: search.trim() })} />
           <Typography.Text type="secondary" style={{ flexBasis: '100%' }}>
             {t(`net.syncStateHelp.${f.state}`)}

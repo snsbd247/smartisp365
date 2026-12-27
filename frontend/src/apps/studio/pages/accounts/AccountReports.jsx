@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { App, Button, Card, DatePicker, Result, Select, Space, Statistic, Table, Tabs, theme, Typography } from 'antd'
-import { FileExcelOutlined, PrinterOutlined } from '@ant-design/icons'
+import { App, Button, Card, DatePicker, Result, Select, Space, Table, Tabs, theme, Typography } from 'antd'
+import { FileExcelOutlined, PrinterOutlined, WalletOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import PageHeader from '@/components/PageHeader'
 import PrintModal from '@/components/PrintModal'
+import Tiles from '@/components/Tiles'
 import { download } from '@/utils/download'
 import { money } from '@/utils/money'
 import { EntryModal } from './JournalEntry'
@@ -165,16 +166,7 @@ export default function AccountReports() {
         ) : (
           <>
             {data && SUMMARY[report] && (
-              <Space size={32} wrap style={{ marginBottom: 16 }}>
-                {SUMMARY[report].map((key) => (
-                  <Statistic
-                    key={key}
-                    title={t(`acc.sum.${report}.${key}`)}
-                    value={money(data.summary[key])}
-                    styles={{ content: { fontSize: 18, color: data.summary[key] < 0 ? token.colorError : undefined } }}
-                  />
-                ))}
-              </Space>
+              <Tiles items={SUMMARY[report].map((key, i) => ({ key, label: t(`acc.sum.${report}.${key}`), value: money(data.summary[key]), tone: data.summary[key] < 0 ? 'bad' : '', icon: WalletOutlined, color: ['green', 'red', 'blue', 'orange'][i % 4] }))} />
             )}
             <Table
               rowKey="_i"

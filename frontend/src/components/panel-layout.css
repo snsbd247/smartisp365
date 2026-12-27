@@ -1,0 +1,293 @@
+/* Studio ও রিসেলার প্যানেলের খোলস (মালিকের দেওয়া নকশা): সাইডবার, হেডার, পেজের ফাঁকা */
+/* ── সাইডবার ── */
+.st-side.ant-layout-sider {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3a4654 transparent;
+}
+
+.st-side.ant-layout-sider,
+.st-drawer .ant-drawer-body {
+  background: linear-gradient(180deg, #202832, #17202a);
+}
+
+.st-side .ant-layout-sider-trigger {
+  background: #17202a;
+}
+
+.st-side .ant-menu,
+.st-drawer .ant-menu {
+  background: transparent;
+  border: 0;
+  padding: 0 7px 12px;
+}
+
+.st-side .ant-menu .ant-menu-sub,
+.st-drawer .ant-menu .ant-menu-sub {
+  background: rgb(0 0 0 / 18%) !important;
+  border-radius: 8px;
+  padding: 2px 0;
+}
+
+.ant-menu-dark .st-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.st-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-group-count {
+  margin-inline-end: 12px;
+}
+
+.ant-menu-inline-collapsed .st-item {
+  opacity: 0;
+}
+
+.st-side .ant-menu-item-selected,
+.st-drawer .ant-menu-item-selected {
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgb(0 90 203 / 33%);
+}
+
+/* যে গ্রুপের পেজ খোলা: মাথা নীল, ভেতরের পেজ হালকা নীল; ভেতরের সব পেজের আগে বিন্দু */
+.st-side .ant-menu-inline > .ant-menu-submenu-selected > .ant-menu-submenu-title,
+.st-drawer .ant-menu-inline > .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: #fff;
+  font-weight: 600;
+  background: #0871ed;
+}
+
+.ant-menu-dark .ant-menu-sub.ant-menu-inline > .ant-menu-item {
+  height: 34px;
+  padding-inline: 16px 8px !important;
+  font-size: 13.5px;
+  line-height: 34px;
+}
+
+.ant-menu-dark .ant-menu-sub.ant-menu-inline > .ant-menu-item::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-inline-end: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.ant-menu-dark .ant-menu-sub.ant-menu-inline > .ant-menu-item {
+  display: flex;
+  align-items: center;
+}
+
+.ant-menu-dark .ant-menu-sub.ant-menu-inline > .ant-menu-item > .ant-menu-title-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.st-side .ant-menu-sub .ant-menu-item-selected,
+.st-drawer .ant-menu-sub .ant-menu-item-selected {
+  background: #1f4478;
+  box-shadow: none;
+}
+
+/* গ্রুপ খোলা থাকলে সংখ্যাটা ভেতরের পেজের পাশেই দেখা যায় */
+.ant-menu-submenu-open > .ant-menu-submenu-title .st-group-count {
+  display: none;
+}
+
+.st-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 65px;
+  padding: 0 18px;
+  color: #fff;
+  font: 800 18px/1.2 Manrope, 'Hind Siliguri', sans-serif;
+  letter-spacing: -0.4px;
+}
+
+.st-brand > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-brand .anticon {
+  flex: none;
+  font-size: 23px;
+  color: #32a4ff;
+}
+
+.st-brand em {
+  font-style: normal;
+  color: #a7e55b;
+}
+
+.st-brand img {
+  max-width: 100%;
+  height: 44px;
+  object-fit: contain;
+  background: #fff; /* গাঢ় রঙের লোগোও যেন দেখা যায় */
+  border-radius: 8px;
+  padding: 4px 10px;
+  box-sizing: border-box;
+}
+
+.st-brand-small {
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.st-brand-small img {
+  height: auto;
+  max-height: 44px;
+  padding: 3px;
+}
+
+/* ── হেডার ── */
+.st-head.ant-layout-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  height: 65px;
+  padding: 0 22px;
+  line-height: 1.3;
+  color: var(--st-ink);
+  background: var(--st-card);
+  border-bottom: 1px solid var(--st-line);
+}
+
+.st-panel {
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #0868df;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.st-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 220px;
+  padding: 7px 12px;
+  border: 1px solid var(--st-line);
+  border-radius: 9px;
+  background: var(--st-card);
+  color: var(--st-ink);
+  font: 500 13px/1.4 'Hind Siliguri', sans-serif;
+  white-space: nowrap;
+}
+
+button.st-pill {
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+button.st-pill .anticon-down,
+.st-user .anticon-down {
+  font-size: 10px;
+  color: var(--st-muted);
+}
+
+.st-search {
+  flex: 0 1 460px;
+  min-width: 100px;
+}
+
+.st-search .ant-input-affix-wrapper,
+.st-search .ant-input,
+.st-search .ant-btn {
+  height: 38px;
+}
+
+.st-search .ant-input {
+  height: auto;
+}
+
+.st-search .ant-btn {
+  width: 42px;
+}
+
+.st-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.st-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--st-ink);
+  font: 400 12px/1.4 'Hind Siliguri', sans-serif;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.st-user b {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.st-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--st-blue-bg);
+  color: var(--st-blue);
+  font: 800 13px Manrope, 'Hind Siliguri', sans-serif;
+}
+
+.st-content {
+  padding: 18px 21px 30px;
+}
+
+@media (max-width: 767px) {
+  .st-head.ant-layout-header {
+    height: 56px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .st-tools {
+    gap: 4px;
+  }
+
+  .st-search {
+    flex: 1 1 100px;
+  }
+
+  .st-content {
+    padding: 12px 10px 24px;
+  }
+}

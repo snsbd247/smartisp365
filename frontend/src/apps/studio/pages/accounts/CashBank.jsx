@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, Checkbox, Col, Form, Input, InputNumber, Modal, Row, Select, Space, Statistic, Switch, Table, Tag, Typography } from 'antd'
-import { CalculatorOutlined, HistoryOutlined, PlusOutlined, SettingOutlined, SwapOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, BankOutlined, CalculatorOutlined, HistoryOutlined, PercentageOutlined, PlusOutlined, RiseOutlined, SafetyOutlined, SettingOutlined, ShopOutlined, SwapOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -13,6 +13,7 @@ import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import StatusTag from '@/components/StatusTag'
 import ListTable from '@/components/table/ListTable'
+import Tiles from '@/components/Tiles'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { money } from '@/utils/money'
 import { AccDrawer, AmountField, NoteField, Signed, Sub } from './shared'
@@ -178,17 +179,6 @@ function SettingsDrawer({ onClose }) {
   )
 }
 
-function Stat({ title, value, to, tone, sub }) {
-  return (
-    <Col xs={12} md={8} xl={6}>
-      <Card size="small" style={{ height: '100%' }}>
-        <Statistic title={to ? <Link to={to}>{title}</Link> : title} valueRender={() => <span style={{ fontSize: 20 }}>{tone ? <Signed value={value} strong /> : money(value)}</span>} />
-        {sub && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{sub}</Typography.Text>}
-      </Card>
-    </Col>
-  )
-}
-
 // Studio → অ্যাকাউন্টস → ক্যাশ ও ব্যাংক: কোথায় কত টাকা, পাওনা-দেনা, টাকা সরানো, ক্যাশ গোনা, সেটিংস
 export default function CashBank() {
   const { t } = useTranslation()
@@ -252,22 +242,27 @@ export default function CashBank() {
           }
         />
       )}
-      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-        <Stat title={t('acc.totalMoney')} value={total} sub={t('acc.totalMoneyHelp')} />
-        <Stat title={t('menu.wallets')} value={data?.wallets} to="/studio/accounts/wallets" />
-        <Stat title={t('acc.receivable')} value={data?.receivable} to="/studio/billing/dues" sub={t('acc.receivableHelp')} />
-        <Stat title={t('acc.dedicatedReceivable')} value={data?.dedicated_receivable} to="/studio/accounts/dedicated" />
-        <Stat title={t('acc.payable')} value={data?.payable} to="/studio/accounts/vendors" />
-        <Stat title={t('acc.deposits')} value={data?.deposits} />
-        <Stat title={t('acc.vatPayable')} value={data?.vat_payable} to="/studio/accounts/reports?report=vat" />
-        <Stat
-          title={t('acc.monthProfit')}
-          value={data?.month.profit}
-          tone
-          to="/studio/accounts/reports?report=pl"
-          sub={data && t('acc.monthProfitSub', { income: money(data.month.income), expense: money(data.month.expense) })}
-        />
-      </Row>
+      <Tiles
+        min={215}
+        items={[
+          { label: t('acc.totalMoney'), value: data && money(total), hint: t('acc.totalMoneyHelp'), icon: BankOutlined, color: 'green' },
+          { label: t('menu.wallets'), value: data && money(data.wallets), to: '/studio/accounts/wallets', icon: WalletOutlined, color: 'orange' },
+          { label: t('acc.receivable'), value: data && money(data.receivable), hint: t('acc.receivableHelp'), to: '/studio/billing/dues', icon: TeamOutlined, color: 'red' },
+          { label: t('acc.dedicatedReceivable'), value: data && money(data.dedicated_receivable), to: '/studio/accounts/dedicated', icon: ApartmentOutlined, color: 'pink' },
+          { label: t('acc.payable'), value: data && money(data.payable), to: '/studio/accounts/vendors', icon: ShopOutlined, color: 'purple' },
+          { label: t('acc.deposits'), value: data && money(data.deposits), icon: SafetyOutlined, color: 'grey' },
+          { label: t('acc.vatPayable'), value: data && money(data.vat_payable), to: '/studio/accounts/reports?report=vat', icon: PercentageOutlined, color: 'grey' },
+          {
+            label: t('acc.monthProfit'),
+            value: data && money(data.month.profit),
+            tone: data?.month.profit < 0 ? 'bad' : 'good',
+            hint: data && t('acc.monthProfitSub', { income: money(data.month.income), expense: money(data.month.expense) }),
+            to: '/studio/accounts/reports?report=pl',
+            icon: RiseOutlined,
+            color: 'blue',
+          },
+        ]}
+      />
       <Card styles={{ body: { padding: 16 } }}>
         <ListTable
           name="cash-accounts"

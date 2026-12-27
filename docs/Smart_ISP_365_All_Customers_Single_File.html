@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart ISP 365 — All Customers</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{
+  --bg:#f3f6fb;--card:#fff;--ink:#17212d;--muted:#758294;--line:#e1e8f2;
+  --nav:#202832;--nav2:#17202a;--blue:#0868df;--blue2:#eaf3ff;
+  --green:#159653;--red:#d92f3b;--orange:#ed941c;--purple:#7956d8;
+  --shadow:0 4px 14px rgba(24,55,92,.07);font-family:"Hind Siliguri",sans-serif
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+button,input{font:inherit}.app{min-height:100vh;display:grid;grid-template-columns:214px minmax(0,1fr)}
+.sidebar{background:linear-gradient(180deg,var(--nav),var(--nav2));color:#f4f7fb;min-height:100vh;padding:17px 11px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:9px;padding:0 5px 24px;font:800 17px Manrope;letter-spacing:-.7px}.brandmark{font-size:25px;color:#32a4ff}.brand em{font-style:normal;color:#a7e55b}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 10px;margin:3px 0;border-radius:8px;color:#e1e7ef;text-decoration:none;font-size:13px}.nav .ico{width:20px;text-align:center;font-size:16px;color:#bdc9d6}.nav.active{background:#0871ed;color:#fff;font-weight:700;box-shadow:0 4px 12px #005acb55}.nav.active .ico{color:#fff}.nav .count{margin-left:auto;background:#e63946;color:white;font:700 10px Manrope;border-radius:12px;padding:2px 6px}.navgroup{font:700 9px Manrope;letter-spacing:1.2px;color:#8291a1;padding:13px 10px 5px}
+.main{min-width:0}.topbar{height:65px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:15px;padding:0 22px;position:sticky;top:0;z-index:5}.studio{background:#0871ed;color:#fff;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}.branch{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:#fff;font-size:11px;white-space:nowrap}.search{height:39px;max-width:460px;flex:1;border:1px solid #d8e2ef;background:#fbfcfe;border-radius:10px;padding:0 13px;font-size:12px;min-width:120px}.topright{margin-left:auto;display:flex;align-items:center;gap:12px}.topicon{font-size:18px;position:relative}.bubble{position:absolute;top:-8px;right:-8px;background:#e33b49;color:#fff;border-radius:12px;padding:1px 5px;font:700 9px Manrope}.lang{border:1px solid var(--line);border-radius:20px;padding:7px 11px;font-size:11px;background:white}.admin{display:flex;align-items:center;gap:8px;font-size:11px;white-space:nowrap}.avatar{width:34px;height:34px;border-radius:50%;background:#dceaff;color:#1558a5;display:grid;place-items:center;font-weight:800}
+.content{padding:18px 21px 30px;max-width:1800px;margin:auto}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.heading h1{font-size:23px;margin:0;font-weight:800}.date{font-size:12px;color:#344254;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;margin-bottom:12px}.kpi{background:var(--card);border:1px solid #dce6f2;border-radius:11px;box-shadow:var(--shadow);padding:10px 8px;text-align:center;min-width:0}.kicon{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;margin:0 auto 5px;font-size:16px;font-weight:700}.klabel{font-size:10px;color:#3d4a59;line-height:1.35;min-height:27px}.kvalue{font:800 clamp(13px,1.45vw,21px) Manrope,sans-serif;margin:4px 0 2px;white-space:nowrap;letter-spacing:-.5px}.khint{font-size:9px;color:var(--green);font-weight:700;white-space:nowrap}.ic-blue{background:#e6f0ff;color:#126be0}.ic-green{background:#e5f8ed;color:#159653}.ic-red{background:#ffebed;color:#dc3545}.ic-purple{background:#f0ebff;color:#7956d8}.ic-orange{background:#fff0e4;color:#eb8018}.ic-teal{background:#e4f7f6;color:#168f91}
+.grid-main{display:grid;grid-template-columns:1.08fr 1.12fr 1.05fr;gap:10px;margin-bottom:11px}.grid-lower{display:grid;grid-template-columns:1.18fr 1.12fr .95fr .9fr;gap:10px}.card{background:#fff;border:1px solid #dce6f2;border-radius:12px;padding:12px;box-shadow:var(--shadow);min-width:0}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.cardhead h2{font-size:15px;margin:0;font-weight:800}.more{font-size:10px;color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap}.statuslist{display:flex;flex-direction:column;gap:5px}.statusrow{display:flex;align-items:center;gap:8px;border:1px solid #edf1f6;border-radius:8px;padding:6px 8px;font-size:11px}.statusrow b{margin-left:auto;font:700 12px Manrope;white-space:nowrap}.pilldot{width:9px;height:9px;border-radius:50%;flex:none}.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}.blue{color:var(--blue)}
+.progress{height:13px;background:#e9eef5;border-radius:10px;overflow:hidden;margin:7px 0 10px}.progress span{display:block;width:90.2%;height:100%;background:linear-gradient(90deg,#0871ed,#0860d4);border-radius:10px}.billrow{display:flex;align-items:center;gap:9px;border-radius:8px;padding:7px 9px;margin-top:5px;background:#f5f8fc;font-size:11px}.billrow b{margin-left:auto;font:700 12px Manrope}.billrow.good{background:#e9f8ef;color:#147a45}.billrow.warn{background:#fff0f1;color:#c82e3c}
+.donut-wrap{display:flex;align-items:center;gap:13px}.donut{width:128px;height:128px;border-radius:50%;background:conic-gradient(#12a65b 0 94.4%,#e43d4b 94.4% 96.7%,#f3a11b 96.7% 97.8%,#8c70dc 97.8% 98.4%,#b8c7da 98.4% 100%);display:grid;place-items:center;flex:none}.donut:after{content:"মোট\\A 7,248";white-space:pre;text-align:center;display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:#fff;font-size:15px;font-weight:800;line-height:1.35}.legend{flex:1;min-width:0}.legendrow{display:flex;align-items:center;gap:6px;font-size:10px;padding:4px 0;border-bottom:1px solid #f0f2f5}.legendrow:last-child{border:0}.legendrow b{margin-left:auto;font:700 10px Manrope;white-space:nowrap}
+.barchart{height:145px;display:flex;align-items:end;gap:10px;border-bottom:1px solid #dfe6ee;padding:7px 5px 0}.barcol{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:3px;min-width:0}.bar{width:100%;max-width:43px;background:linear-gradient(180deg,#58aaff,#1680ee);border-radius:5px 5px 0 0}.barlabel{font-size:9px;color:#4f5c6b;white-space:nowrap}.barvalue{font:700 9px Manrope;color:#303c49;white-space:nowrap}.axis{display:flex;flex-direction:column;justify-content:space-between;height:145px;padding:7px 0 0;font-size:9px;color:#637184}
+.systemrow{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #edf1f5;font-size:10px}.systemrow:last-child{border:0}.systemrow .sysicon{width:21px;height:21px;border-radius:6px;background:#eaf3ff;color:#0871ed;display:grid;place-items:center}.systemrow b{margin-left:auto;white-space:nowrap}.check{color:#fff;background:#159653;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:10px}
+.table{width:100%;border-collapse:collapse;font-size:10px;white-space:nowrap}.table th{text-align:left;background:#edf4ff;color:#344356;padding:7px 7px;font-weight:700}.table td{padding:7px;border-bottom:1px solid #edf1f5}.table tr:last-child td{border:0}.table .late{color:#d92f3b;font-weight:700}.table .amount{font:700 10px Manrope}.paytag{border-radius:10px;padding:3px 7px;font-size:9px;font-weight:700}.bk{background:#ffe8f0;color:#c62d58}.cash{background:#e4f8ed;color:#11834c}.ng{background:#fff1df;color:#d57b0c}.bank{background:#e7f1ff;color:#1769d2}.footnote{color:#8b96a4;font-size:9px;margin-top:14px}
+@media(max-width:1350px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-main{grid-template-columns:1fr 1fr}.grid-main .card:last-child{grid-column:1/-1}.grid-lower{grid-template-columns:1fr 1fr}}
+@media(max-width:850px){.app{grid-template-columns:70px minmax(0,1fr)}.sidebar{padding:15px 7px}.brand{justify-content:center;padding:0 0 20px}.brand span:not(.brandmark),.nav:not(.active) .navtext,.nav .navtext,.navgroup{display:none}.nav{justify-content:center;padding:11px 4px}.nav .ico{font-size:18px}.nav .count{position:absolute;margin:0 0 22px 27px}.topbar{padding:0 12px;gap:8px}.branch{display:none}.content{padding:14px 12px}.grid-main{grid-template-columns:1fr}.grid-main .card:last-child{grid-column:auto}.grid-lower{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.app{display:block}.sidebar{display:none}.topbar{height:56px}.studio{display:none}.search{max-width:none}.admin .adminname{display:none}.date{font-size:10px}.heading h1{font-size:19px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-lower{grid-template-columns:1fr}.donut{width:112px;height:112px}.content{padding:12px 9px}.card{padding:10px}.table{font-size:9px}.tablebox{overflow:auto}}
+
+/* All Customers page additions */
+.customer-content{padding:18px 21px 30px;max-width:1800px;margin:auto}
+.customer-title{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}
+.customer-title h1{font-size:23px;margin:0;font-weight:800}
+.summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.summary .kpi{display:flex;align-items:center;gap:9px;text-align:left;padding:10px 11px}
+.summary .kicon{margin:0;flex:none;width:36px;height:36px}
+.summary .klabel{min-height:0;font-size:10px}
+.summary .kvalue{font-size:18px;margin:1px 0}
+.filterbox{background:#fff;border:1px solid #dce6f2;border-radius:12px;padding:13px;box-shadow:var(--shadow);margin-bottom:12px}
+.filterhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.filterhead h2{font-size:14px;margin:0}
+.filtergrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.filterfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+.filterfield label{font-size:10px;font-weight:700;color:#3d4a59}
+.filterfield select,.filterfield input{height:36px;border:1px solid #d5dfeb;border-radius:8px;padding:0 9px;background:#fff;color:#344254;font:500 11px "Hind Siliguri",sans-serif;min-width:0;width:100%}
+.filterbottom{display:flex;align-items:center;gap:13px;margin-top:10px;flex-wrap:wrap}
+.checkline{font-size:11px;display:flex;align-items:center;gap:6px}
+.filteractions{margin-left:auto;display:flex;gap:7px}
+.actionsbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.actionsbar .spacer{flex:1}
+.tablecard{background:#fff;border:1px solid #dce6f2;border-radius:12px;padding:0;box-shadow:var(--shadow);overflow:hidden}
+.tabletop{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #e5ebf3;gap:10px}
+.tabletop strong{font-size:12px}
+.customer-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}
+.customer-table th{text-align:left;background:#edf4ff;color:#344356;padding:10px 8px;font-weight:700;border-bottom:1px solid #dce6f2}
+.customer-table td{padding:9px 8px;border-bottom:1px solid #edf1f5;vertical-align:middle}
+.customer-table tr:last-child td{border-bottom:0}
+.customer-table tr:hover td{background:#f8fbff}
+.customer-table input[type=checkbox]{accent-color:#0871ed;width:15px;height:15px}
+.customer-id{color:#0868df;font:700 11px Manrope;text-decoration:none}
+.customer-name{display:flex;align-items:center;gap:7px;font-weight:700}
+.miniavatar{width:27px;height:27px;border-radius:50%;background:#e4efff;color:#1b5eaa;display:grid;place-items:center;font-weight:800;flex:none}
+.tag{display:inline-block;border-radius:6px;padding:4px 7px;font-size:9px;font-weight:700}
+.tag.pppoe{background:#e8f1ff;color:#1859a8}
+.tag.hotspot{background:#f0ebff;color:#7651c6}
+.tag.active{background:#d9f8df;color:#138346;min-width:54px;text-align:center}
+.tag.pending{background:#fff0c8;color:#ad7100;min-width:54px;text-align:center}
+.tag.blocked{background:#ffe1e3;color:#c42d3b;min-width:54px;text-align:center}
+.tag.free{background:#e8edf4;color:#566779;min-width:54px;text-align:center}
+.online{color:#148a49;font-weight:700}.offline{color:#778493;font-weight:600}.online:before,.offline:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#18ae59}.offline:before{background:#98a3b0}
+.rowactions{display:flex;align-items:center;gap:4px}
+.rowactions button{width:27px;height:27px;border:1px solid #e1e8f0;background:#f8fbff;border-radius:6px;color:#1769d2;font-size:13px;cursor:pointer}
+.rowactions button.power{color:#159653}.rowactions button.off{color:#d92f3b}
+.tablebottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid #e5ebf3;font-size:10px;flex-wrap:wrap}
+.bulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pagination{display:flex;align-items:center;gap:4px}
+.pagination button{min-width:28px;height:29px;border:1px solid #dce5ef;border-radius:6px;background:#fff;color:#344254;font-size:10px}
+.pagination button.current{background:#0871ed;color:white;border-color:#0871ed}
+@media(max-width:1250px){.summary{grid-template-columns:repeat(3,minmax(0,1fr))}.filtergrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){.customer-content{padding:14px 12px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.filtergrid{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-title{align-items:flex-start;flex-direction:column}}
+@media(max-width:560px){.customer-content{padding:12px 9px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.filtergrid{grid-template-columns:1fr 1fr}.filteractions{margin-left:0}.tablebottom{align-items:flex-start}.bulk{width:100%}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><span class="brandmark">◉</span><span>Smart <em>ISP 365</em></span></div>
+  <a class="nav" href="#"><span class="ico">⌂</span><span class="navtext">ড্যাশবোর্ড</span></a>
+  <a class="nav" href="#"><span class="ico">▥</span><span class="navtext">মালিকের ড্যাশবোর্ড</span></a>
+  <a class="nav active" href="#"><span class="ico">♙</span><span class="navtext">কাস্টমার</span><span class="count">⌃</span></a>
+  <a class="nav active" style="margin-left:8px;background:#263f5e;box-shadow:none" href="#"><span class="ico">•</span><span class="navtext">সব কাস্টমার</span></a>
+  <a class="nav" style="margin-left:8px" href="#"><span class="ico">•</span><span class="navtext">নতুন কাস্টমার</span></a>
+  <a class="nav" style="margin-left:8px" href="#"><span class="ico">•</span><span class="navtext">KYC যাচাই</span><span class="count">18</span></a>
+  <a class="nav" style="margin-left:8px" href="#"><span class="ico">•</span><span class="navtext">নতুন কানেকশন আবেদন</span><span class="count">7</span></a>
+  <a class="nav" style="margin-left:8px" href="#"><span class="ico">•</span><span class="navtext">কাস্টমারের অনুরোধ</span><span class="count">5</span></a>
+  <a class="nav" style="margin-left:8px" href="#"><span class="ico">•</span><span class="navtext">রিসেলার</span></a>
+  <a class="nav" href="#"><span class="ico">▤</span><span class="navtext">প্যাকেজ</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▣</span><span class="navtext">বিলিং</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">⌁</span><span class="navtext">নেটওয়ার্ক</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">⌖</span><span class="navtext">ম্যাপ ও ফাইবার</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♧</span><span class="navtext">BTRC লগ</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♧</span><span class="navtext">সাপোর্ট</span><span class="count">12</span></a>
+  <a class="nav" href="#"><span class="ico">✉</span><span class="navtext">SMS ও নোটিশ</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▦</span><span class="navtext">ইনভেন্টরি</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">৳</span><span class="navtext">অ্যাকাউন্টস</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♙</span><span class="navtext">HRM</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▧</span><span class="navtext">ওয়েবসাইট (CMS)</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▥</span><span class="navtext">রিপোর্ট</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">⚙</span><span class="navtext">সেটিংস</span><span class="count">›</span></a>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <span class="studio">Studio (Admin)</span>
+  <button class="branch">♙　প্রধান শাখা　⌄</button>
+  <input class="search" placeholder="⌕　কাস্টমার আইডি, নাম, মোবাইল, PPPoE, IP, MAC, ONU...">
+  <div class="topright">
+    <span class="topicon">♧<i class="bubble">24</i></span>
+    <button class="lang">বাংলা　⌄</button>
+    <span class="topicon">☼</span>
+    <div class="admin"><span class="avatar">AD</span><span class="adminname"><b>Admin</b><br>Super Admin</span>⌄</div>
+  </div>
+</header>
+
+<div class="customer-content">
+  <div class="customer-title">
+    <div><h1>সব কাস্টমার (All Customers)</h1><div class="sub">মোট ৭,২৪৮ জন কাস্টমার · কাস্টমার ম্যানেজমেন্ট</div></div>
+    <div class="date">আজ: ২৭-১২-২০২৬</div>
+  </div>
+
+  <section class="summary">
+    <div class="kpi"><span class="kicon ic-blue">♙</span><div><div class="klabel">মোট কাস্টমার</div><div class="kvalue">7,248</div></div></div>
+    <div class="kpi"><span class="kicon ic-green">⌁</span><div><div class="klabel">চালু</div><div class="kvalue">6,842</div></div></div>
+    <div class="kpi"><span class="kicon ic-red">⏻</span><div><div class="klabel">বন্ধ</div><div class="kvalue">170</div></div></div>
+    <div class="kpi"><span class="kicon ic-orange">◷</span><div><div class="klabel">পেন্ডিং</div><div class="kvalue">78</div></div></div>
+    <div class="kpi"><span class="kicon ic-purple">▣</span><div><div class="klabel">ফ্রি</div><div class="kvalue">42</div></div></div>
+    <div class="kpi"><span class="kicon" style="background:#edf1f6;color:#64748b">♙</span><div><div class="klabel">ছেড়ে গেছে</div><div class="kvalue">116</div></div></div>
+  </section>
+
+  <section class="filterbox">
+    <div class="filterhead"><h2>⚲　ফিল্টার (গ্রাহক খুঁজুন ও তালিকা সাজান)</h2><div class="filterfield" style="min-width:160px"><select><option>ডিফল্ট ফিল্টার</option><option>আমার সেভ করা ফিল্টার</option></select></div></div>
+    <div class="filtergrid">
+      <div class="filterfield"><label>ব্রাঞ্চ</label><select><option>সব ব্রাঞ্চ</option><option>প্রধান শাখা</option><option>মিরপুর</option><option>উত্তরা</option></select></div>
+      <div class="filterfield"><label>জোন</label><select><option>সব জোন</option><option>জোন ০১</option><option>জোন ০২</option></select></div>
+      <div class="filterfield"><label>এলাকা</label><select><option>সব এলাকা</option><option>সদর</option><option>কলেজ রোড</option><option>নতুন বাজার</option></select></div>
+      <div class="filterfield"><label>প্যাকেজ</label><select><option>সব প্যাকেজ</option><option>10 Mbps</option><option>20 Mbps</option><option>50 Mbps</option></select></div>
+      <div class="filterfield"><label>ধরন</label><select><option>সব ধরন</option><option>PPPoE</option><option>Hotspot</option><option>Static IP</option></select></div>
+    </div>
+    <div class="filterbottom">
+      <div class="filterfield" style="min-width:170px"><label>স্ট্যাটাস</label><select><option>সব স্ট্যাটাস</option><option>চালু</option><option>বন্ধ</option><option>পেন্ডিং</option><option>ফ্রি</option></select></div>
+      <div class="filterfield" style="min-width:150px"><label>অনলাইন</label><select><option>সব</option><option>অনলাইন</option><option>অফলাইন</option></select></div>
+      <label class="checkline"><input type="checkbox"> বকেয়া আছে</label>
+      <div class="filteractions"><button class="btn primary">⌕　খুঁজুন</button><button class="btn">↻　রিসেট</button></div>
+    </div>
+  </section>
+
+  <div class="actionsbar">
+    <button class="btn primary">＋ নতুন কাস্টমার</button>
+    <button class="btn">⇩　Excel আনা</button>
+    <button class="btn">⇩　Excel নামান</button>
+    <button class="btn">▣　একসাথে কাজ　⌄</button>
+    <button class="btn">▤　হিসাব ফর্ম</button>
+    <span class="spacer"></span>
+    <button class="btn">▦　কলাম বাছাই</button>
+  </div>
+
+  <section class="tablecard">
+    <div class="tabletop"><strong>কাস্টমার তালিকা</strong><span class="muted">সর্বশেষ আপডেট: ১২:৩০ PM</span></div>
+    <div style="overflow-x:auto">
+      <table class="customer-table">
+        <thead><tr><th><input type="checkbox"></th><th>আইডি</th><th>নাম</th><th>মোবাইল</th><th>এলাকা</th><th>প্যাকেজ</th><th>ধরন</th><th>স্ট্যাটাস</th><th>অনলাইন</th><th>মেয়াদ</th><th>বকেয়া</th><th>অ্যাকশন</th></tr></thead>
+        <tbody>
+          <tr><td><input type="checkbox" checked></td><td><a class="customer-id" href="#">C-100328</a></td><td><div class="customer-name"><span class="miniavatar">র</span>রফিকুল ইসলাম</div></td><td>01712-345678</td><td>সদর</td><td>20 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="online">অনলাইন</span></td><td>30-12-2026</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button title="দেখুন">◉</button><button title="এডিট">✎</button><button title="প্রিন্ট">▣</button><button class="power" title="চালু/বন্ধ">⏻</button><button title="আরও">•••</button></div></td></tr>
+          <tr><td><input type="checkbox" checked></td><td><a class="customer-id" href="#">C-100419</a></td><td><div class="customer-name"><span class="miniavatar">ন</span>নাসিমা আক্তার</div></td><td>01834-567890</td><td>কলেজ রোড</td><td>50 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="online">অনলাইন</span></td><td>30-12-2026</td><td class="red"><b>৳ 1,250.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="power">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100487</a></td><td><div class="customer-name"><span class="miniavatar">জ</span>জাহিদ হাসান</div></td><td>01798-765432</td><td>নতুন বাজার</td><td>10 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="online">অনলাইন</span></td><td>31-12-2026</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="power">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100512</a></td><td><div class="customer-name"><span class="miniavatar">স</span>সুমন কর</div></td><td>01611-223344</td><td>পূর্বপাড়া</td><td>20 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="offline">অফলাইন</span></td><td>31-12-2026</td><td class="red"><b>৳ 500.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="power">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100548</a></td><td><div class="customer-name"><span class="miniavatar">ত</span>তানভীর আহমেদ</div></td><td>01755-667788</td><td>মসজিদ রোড</td><td>50 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="online">অনলাইন</span></td><td>01-01-2027</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="power">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100601</a></td><td><div class="customer-name"><span class="miniavatar">ফ</span>ফারহানা ইয়াসমিন</div></td><td>01922-334455</td><td>স্টেশন রোড</td><td>10 Mbps</td><td><span class="tag hotspot">Hotspot</span></td><td><span class="tag pending">পেন্ডিং</span></td><td class="muted">—</td><td>—</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="off">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100628</a></td><td><div class="customer-name"><span class="miniavatar">ম</span>মেহেদী হাসান</div></td><td>01733-445566</td><td>বাজারপাড়া</td><td>30 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag blocked">বন্ধ</span></td><td><span class="offline">অফলাইন</span></td><td>—</td><td class="red"><b>৳ 2,500.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="off">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100653</a></td><td><div class="customer-name"><span class="miniavatar">শ</span>শামীমা আক্তার</div></td><td>01866-778899</td><td>দক্ষিণপাড়া</td><td>20 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="online">অনলাইন</span></td><td>02-01-2027</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="power">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100689</a></td><td><div class="customer-name"><span class="miniavatar">আ</span>আল আমিন</div></td><td>01777-889900</td><td>বাসস্ট্যান্ড</td><td>50 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag active">চালু</span></td><td><span class="online">অনলাইন</span></td><td>03-01-2027</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="power">⏻</button><button>•••</button></div></td></tr>
+          <tr><td><input type="checkbox"></td><td><a class="customer-id" href="#">C-100705</a></td><td><div class="customer-name"><span class="miniavatar">র</span>রুবেল মিয়া</div></td><td>01911-556677</td><td>জেলা রোড</td><td>10 Mbps</td><td><span class="tag pppoe">PPPoE</span></td><td><span class="tag free">ফ্রি</span></td><td><span class="offline">অফলাইন</span></td><td>—</td><td><b>৳ 0.00</b></td><td><div class="rowactions"><button>◉</button><button>✎</button><button>▣</button><button class="off">⏻</button><button>•••</button></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tablebottom">
+      <div class="bulk"><label class="checkline"><input type="checkbox" checked> ২টি কাস্টমার নির্বাচিত</label><button class="btn">☏ SMS পাঠান</button><button class="btn">▶　লাইন চালু</button><button class="btn">⏻　লাইন বন্ধ</button><button class="btn">▤　মুছুন</button></div>
+      <span class="muted">মোট ৭,২৪৮ জনের মধ্যে ১–১০ দেখানো হচ্ছে</span>
+      <div class="pagination"><button>‹</button><button class="current">1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>…</button><button>725</button><button>›</button></div>
+    </div>
+  </section>
+  <div class="footnote">Smart ISP 365 · All Customers · Static UI preview with sample data. Actions and filters are visual controls; production API integration is not connected.</div>
+</div>
+</main>
+</div>
+</body>
+</html>

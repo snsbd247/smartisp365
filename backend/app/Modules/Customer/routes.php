@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Http\Controllers\BillingController;
 use App\Modules\Core\Http\Controllers\Studio\ListExportController;
+use App\Modules\Customer\Http\Controllers\CustomerActivityController;
 use App\Modules\Customer\Http\Controllers\CustomerAuthController;
 use App\Modules\Customer\Http\Controllers\CustomerController;
 use App\Modules\Customer\Http\Controllers\CustomerFileController;
@@ -31,7 +32,9 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
     Route::middleware('can:customers.view')->group(function () {
         Route::get('customers', [CustomerController::class, 'index']);
         Route::get('customers/options', [CustomerController::class, 'options']);
+        Route::get('customers/summary', [CustomerController::class, 'summary']);
         Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer');
+        Route::get('customers/{customer}/activity', CustomerActivityController::class)->whereNumber('customer');
     });
     Route::middleware('can:customers.manage')->group(function () {
         Route::post('customers', [CustomerController::class, 'store']);
@@ -41,6 +44,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::delete('customers/{customer}', [CustomerController::class, 'destroy']);
         Route::put('customers/{customer}/status', [CustomerController::class, 'status']);
         Route::put('customers/{customer}/portal', [CustomerController::class, 'portal']);
+        Route::post('customers/{customer}/notes', [CustomerController::class, 'note']);
 
         Route::post('customers/{customer}/services', [ServiceController::class, 'store']);
         Route::put('services/{service}', [ServiceController::class, 'update']);

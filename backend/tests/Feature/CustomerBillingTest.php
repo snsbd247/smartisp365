@@ -21,6 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /** ফেজ ২: প্যাকেজ, কাস্টমার, KYC, বিল, পেমেন্ট, লেজার, Excel */
@@ -221,6 +222,50 @@ class CustomerBillingTest extends TestCase
         $this->putJson(self::API."/customers/{$customer->id}", $this->customerPayload(['name' => 'নতুন নাম']))->assertOk();
         $this->assertSame('1234567890', $customer->refresh()->nid_number);
         $this->assertSame('নতুন নাম', $customer->name);
+    }
+
+    public function test_customer_summary_notes_and_activity(): void
+    {
+        $c = $this->customer();
+        $this->customer(['mobile' => '01711111112'])->update(['status' => 'free']);
+        $this->getJson(self::API.'/customers/summary')->assertOk()->assertJsonPath('data.by_status.free', 1)->assertJsonPath('data.kyc_pending', 2);
+        $service = $this->postJson(self::API."/customers/{$c->id}/services", $this->servicePayload())->assertCreated()->json('data.id');
+        $this->getJson(self::API.'/customers/summary')->assertJsonPath('data.by_status', ['active' => 1, 'free' => 1]);
+
+        // নোট: নতুনটা উপরে, পুরোনোটা থাকে
+        $url = self::API."/customers/{$c->id}/notes";
+        $this->postJson($url, ['note' => ''])->assertStatus(422);
+        $this->postJson($url, ['note' => 'প্রথম কথা'])->assertOk();
+        $this->postJson($url, ['note' => 'দ্বিতীয় কথা'])->assertOk();
+        $notes = $c->fresh()->notes;
+        $this->assertStringStartsWith('দ্বিতীয় কথা', $notes);
+        $this->assertStringContainsString('প্রথম কথা', $notes);
+        $this->postJson($url, ['note' => str_repeat('ক', 500)])->assertOk();
+        $c->fresh()->update(['notes' => str_repeat('ক', 1900)]);
+        $this->postJson($url, ['note' => str_repeat('খ', 200)])->assertStatus(422);
+        $this->assertStringNotContainsString('খ', $c->fresh()->notes);
+
+        // ইতিহাস: কাস্টমার, কানেকশন ও পেমেন্ট; পাসওয়ার্ড আসে না; কে করেছে আসে
+        $other = $this->customer(['mobile' => '01711111113', 'name' => 'অন্য কেউ']);
+        $this->postJson(self::API."/customers/{$c->id}/payments", ['amount' => 100, 'method' => 'cash', 'paid_at' => today()->toDateString()])->assertCreated();
+        $log = $this->getJson(self::API."/customers/{$c->id}/activity?per_page=100")->assertOk();
+        $types = collect($log->json('data'))->pluck('type')->unique()->sort()->values()->all();
+        $this->assertSame(['customer', 'payment', 'service'], $types);
+        $this->assertNotNull($log->json('data.0.user'));
+        $this->assertStringNotContainsString('pppsecret', $log->getContent());
+        $this->assertStringNotContainsString('অন্য কেউ', $log->getContent());
+        $this->assertStringContainsString('Home 20', $log->getContent()); // প্যাকেজের আইডি নয়, নাম
+
+        // বিল দেখার অনুমতি না থাকলে বিল ও টাকার ঘর নেই; অন্য ব্রাঞ্চের কাস্টমার নেই
+        $user = $this->actingAsRole('technician');
+        if ($user->can('customers.view') && ! $user->can('billing.view')) {
+            $log = $this->getJson(self::API."/customers/{$c->id}/activity?per_page=100")->assertOk();
+            $this->assertNotContains('payment', array_column($log->json('data'), 'type'));
+        }
+        $this->actingAsRole('manager', ['branch_id' => Branch::create(['code' => 'B2', 'name' => 'Two'])->id]);
+        $this->getJson(self::API."/customers/{$other->id}/activity")->assertNotFound();
+        $this->getJson(self::API.'/customers/summary')->assertJsonPath('data.kyc_pending', 0);
+        $this->postJson($url, ['note' => 'x'])->assertNotFound();
     }
 
     public function test_delete_only_without_accounts(): void
@@ -515,6 +560,8 @@ class CustomerBillingTest extends TestCase
             ->assertJsonPath('data.recent_payments.0.amount', 300)->assertJsonPath('data.recent_payments.0.customer.name', 'Karim')
             ->assertJsonCount(1, 'data.expiring')->assertJsonPath('data.expiring.0.customer.name', 'Karim')
             ->assertJsonPath('data.areas.items.0.due', 700)
+            ->assertJsonPath('data.areas.items.0.total', 2)->assertJsonPath('data.areas.items.0.linked', 0)
+            ->assertJsonPath('data.customers.expiring_7_days', 1)->assertJsonPath('data.sms_live', false)->assertJsonPath('data.resellers.month', ['billed' => 0, 'paid' => 0])
             ->assertJsonPath('data.customers.kyc_pending', 2);
         $attention = collect($this->getJson(self::API.'/dashboard')->json('data.attention'))->pluck('count', 'key');
         $this->assertSame(['pending' => 1, 'kyc_pending' => 2], $attention->all());
@@ -533,7 +580,7 @@ class CustomerBillingTest extends TestCase
         $this->assertSame(1, $old['count']);
 
         // বিল দেখার অনুমতি ছাড়া টাকার তথ্য আসে না
-        \Spatie\Permission\Models\Role::findByName('support')->revokePermissionTo('billing.view');
+        Role::findByName('support')->revokePermissionTo('billing.view');
         $this->actingAsRole('support');
         $this->getJson(self::API.'/dashboard')->assertOk()->assertJsonPath('data.billing', null)->assertJsonPath('data.recent_payments', null)
             ->assertJsonPath('data.areas.items.0.due', null);

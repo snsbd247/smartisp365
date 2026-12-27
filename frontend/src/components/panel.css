@@ -1,0 +1,672 @@
+/* Studio ও রিসেলার প্যানেলের সব পেজের সাধারণ চেহারা (মালিকের দেওয়া নকশা, docs/Smart_ISP_365_*.html) */
+:root {
+  --st-card: #fff;
+  --st-ink: #17212d;
+  --st-muted: #5d6b7c;
+  --st-line: #e1e8f2;
+  --st-soft: #f5f8fc;
+  --st-track: #e9eef5;
+  --st-th: #edf4ff;
+  --st-shadow: 0 4px 14px rgb(24 55 92 / 7%);
+  --st-blue: #0868df;
+  --st-blue-bg: #e6f0ff;
+  --st-green: #12804a;
+  --st-green-bg: #e5f8ed;
+  --st-red: #cf2835;
+  --st-red-bg: #ffebed;
+  --st-orange: #b45f06;
+  --st-orange-bg: #fff0e0;
+  --st-purple: #6d49cf;
+  --st-purple-bg: #f0ebff;
+  --st-pink: #c2185b;
+  --st-pink-bg: #ffe8f0;
+  --st-grey-bg: #e8edf4;
+  --st-num: Manrope, 'Hind Siliguri', sans-serif;
+}
+
+html[data-theme='dark'] {
+  --st-card: #17202b;
+  --st-ink: #e8edf3;
+  --st-muted: #9fadbd;
+  --st-line: #2a3644;
+  --st-soft: #1d2834;
+  --st-track: #2a3644;
+  --st-th: #1d2b3d;
+  --st-shadow: none;
+  --st-blue: #6cb0ff;
+  --st-blue-bg: #17304f;
+  --st-green: #58cf8f;
+  --st-green-bg: #143626;
+  --st-red: #ff8189;
+  --st-red-bg: #43202a;
+  --st-orange: #ffb35c;
+  --st-orange-bg: #402d18;
+  --st-purple: #b39bff;
+  --st-purple-bg: #2d2650;
+  --st-pink: #ff86b1;
+  --st-pink-bg: #43203a;
+  --st-grey-bg: #2a3644;
+}
+
+.ring {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  color: var(--st-c);
+  background: var(--st-b);
+}
+
+.c-blue { --st-c: var(--st-blue); --st-b: var(--st-blue-bg); }
+.c-green { --st-c: var(--st-green); --st-b: var(--st-green-bg); }
+.c-red { --st-c: var(--st-red); --st-b: var(--st-red-bg); }
+.c-orange { --st-c: var(--st-orange); --st-b: var(--st-orange-bg); }
+.c-purple { --st-c: var(--st-purple); --st-b: var(--st-purple-bg); }
+.c-pink { --st-c: var(--st-pink); --st-b: var(--st-pink-bg); }
+.c-grey { --st-c: var(--st-muted); --st-b: var(--st-grey-bg); }
+
+/* পেজের বাইরের পটভূমির উপর লিংক */
+:where(.studio-root) a {
+  color: var(--st-blue);
+}
+
+/* ── পেজের মাথা ── */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.page-head h1 {
+  margin: 0;
+  color: var(--st-ink);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--st-muted);
+}
+
+.crumbs .anticon-right {
+  font-size: 9px;
+}
+
+/* ── সংখ্যার কার্ড ── */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--min, 170px), 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.page-head .tiles {
+  flex: 0 1 auto;
+  grid-template-columns: repeat(var(--n), auto);
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 9px 14px 9px 11px;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  background: var(--st-card);
+  box-shadow: var(--st-shadow);
+  color: var(--st-ink);
+  font: 400 13px/1.35 'Hind Siliguri', sans-serif;
+  text-align: left;
+}
+
+button.tile {
+  cursor: pointer;
+}
+
+button.tile:hover,
+a.tile:hover,
+.tile.on {
+  border-color: #0868df;
+}
+
+.tile.on {
+  background: var(--st-blue-bg);
+}
+
+.tile .ring {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+}
+
+.tile > div {
+  min-width: 0;
+}
+
+.tile > div > span {
+  color: var(--st-muted);
+}
+
+.tile b {
+  display: block;
+  font-family: var(--st-num);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile b.bad {
+  color: var(--st-red);
+}
+
+.tile b.good {
+  color: var(--st-green);
+}
+
+.good {
+  color: var(--st-green);
+}
+
+.warn {
+  color: var(--st-orange);
+}
+
+.bad {
+  color: var(--st-red);
+}
+
+.tile small {
+  display: block;
+  font-size: 12px;
+  color: var(--st-muted);
+}
+
+/* ── আইকনসহ কার্ড ── */
+.section {
+  min-width: 0;
+  padding: 11px 14px 13px;
+}
+
+.section > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+
+.section > header > .anticon {
+  color: var(--st-blue);
+  font-size: 19px;
+}
+
+.section h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--st-ink);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.section h2 small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--st-muted);
+}
+
+/* কার্ডের ভেতরে শুধু তালিকা থাকলে দুই কার্ডের দাগ একসাথে আসে না */
+.ant-card:has(> .ant-card-body > .list-card):not(:has(> .ant-card-head)) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ant-card:has(> .ant-card-body > .list-card):not(:has(> .ant-card-head)) > .ant-card-body {
+  padding: 0 !important;
+}
+
+.ant-card .ant-card .list-card,
+.ant-card:has(> .ant-card-head) .list-card {
+  box-shadow: none;
+}
+
+.st-content .ant-card-bordered,
+.st-content .ant-card-outlined {
+  box-shadow: var(--st-shadow);
+}
+
+.st-content .ant-card-head-title {
+  font-weight: 700;
+}
+
+/* পেজের সাধারণ ট্যাব */
+.st-content > .ant-tabs > .ant-tabs-nav {
+  margin-bottom: 14px;
+  padding: 0 6px;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  background: var(--st-card);
+  box-shadow: var(--st-shadow);
+}
+
+.st-content > .ant-tabs > .ant-tabs-nav::before {
+  display: none;
+}
+
+.st-content > .ant-tabs > .ant-tabs-nav .ant-tabs-tab {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.st-content > .ant-tabs:not(.big-tabs) > .ant-tabs-nav .ant-tabs-ink-bar {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+
+/* ── পেজের বড় ট্যাব ── */
+.big-tabs.ant-tabs {
+  margin-bottom: 13px;
+}
+
+.big-tabs > .ant-tabs-nav {
+  margin: 0;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  background: var(--st-card);
+  box-shadow: var(--st-shadow);
+}
+
+.big-tabs > .ant-tabs-nav::before,
+.big-tabs > .ant-tabs-nav .ant-tabs-ink-bar {
+  display: none;
+}
+
+.big-tabs > .ant-tabs-nav .ant-tabs-nav-list {
+  flex: 1;
+}
+
+.big-tabs > .ant-tabs-nav .ant-tabs-tab {
+  flex: 1;
+  justify-content: center;
+  margin: 0;
+  padding: 9px 18px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.big-tabs > .ant-tabs-nav .ant-tabs-tab-active {
+  background: linear-gradient(180deg, #1a7df5, #0868df);
+}
+
+.big-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn,
+.big-tabs > .ant-tabs-nav .ant-tabs-tab-active .anticon {
+  color: #fff !important;
+  text-shadow: none;
+}
+
+.big-tabs > .ant-tabs-content-holder:empty {
+  display: none;
+}
+
+.part-tabs.ant-segmented {
+  margin-bottom: 12px;
+}
+
+/* ── ফিল্টার ── */
+.panel-card {
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  background: var(--st-card);
+  box-shadow: var(--st-shadow);
+}
+
+.filter-card {
+  margin-bottom: 13px;
+}
+
+.filter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--st-line);
+}
+
+.filter-card.shut .filter-head {
+  border-bottom: 0;
+}
+
+.filter-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--st-ink);
+  font: 700 15.5px/1.5 'Hind Siliguri', sans-serif;
+}
+
+.filter-title small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--st-muted);
+}
+
+.filter-title i {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #0868df;
+  color: #fff;
+  font: 700 12px/20px var(--st-num);
+  text-align: center;
+}
+
+.filter-saved {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-ink);
+}
+
+.filter-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  padding: 10px 16px 14px;
+}
+
+.filter-field {
+  display: block;
+  flex: 1 1 165px;
+  min-width: 0;
+  max-width: 250px;
+}
+
+.filter-field.wide {
+  flex: 2 1 240px;
+  max-width: 400px;
+}
+
+.filter-field > span:first-child {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-ink);
+}
+
+.filter-field > :nth-child(2) {
+  width: 100% !important;
+}
+
+.filter-check {
+  align-self: flex-end;
+  padding-bottom: 5px;
+}
+
+.filter-go {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ── তালিকা ── */
+.list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 11px;
+}
+
+.list-bar .list-count {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--st-muted);
+}
+
+.list-tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.list-plain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.list-card {
+  overflow: hidden;
+}
+
+.list-card .ant-table,
+.list-card .ant-table-container {
+  border-radius: 0;
+}
+
+.list-card .ant-table-thead > tr > th {
+  font-weight: 700;
+}
+
+.list-card .ant-table-tbody > tr > td.ant-table-cell {
+  padding-block: 7px;
+}
+
+.cd-table .ant-table-thead > tr > th::before,
+.list-card .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+.list-card .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 18px;
+  margin-top: 12px;
+}
+
+.list-foot .ant-pagination {
+  row-gap: 6px;
+}
+
+.list-foot .ant-pagination .ant-pagination-item,
+.list-foot .ant-pagination .ant-pagination-prev,
+.list-foot .ant-pagination .ant-pagination-next {
+  border: 1px solid var(--st-line);
+  background: var(--st-card);
+}
+
+.list-foot .ant-pagination .ant-pagination-item-active {
+  border-color: #0868df;
+  background: #0868df;
+}
+
+.list-foot .ant-pagination .ant-pagination-item-active a {
+  color: #fff;
+}
+
+/* সারি বাছা থাকলে নিচের বারটা লম্বা তালিকাতেও চোখের সামনে থাকে */
+.list-foot:has(.bulk-bar) {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  background: var(--st-card);
+  box-shadow: 0 6px 22px rgb(24 55 92 / 16%);
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ── সারির বাটন ── */
+.row-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.row-tools > .ant-btn:not(.ant-btn-icon-only) {
+  margin-right: 4px;
+}
+
+.row-tools .ant-btn-icon-only {
+  color: var(--st-ink);
+}
+
+.row-tools .ant-btn-icon-only .anticon {
+  font-size: 16px;
+}
+
+.row-tools .ant-btn.t-view {
+  color: var(--st-blue);
+}
+
+.row-tools .ant-btn.t-on {
+  color: var(--st-green);
+}
+
+.row-tools .ant-btn.t-off,
+.row-tools .ant-btn.t-del {
+  color: var(--st-red);
+}
+
+/* নামের পাশে গোল অক্ষর; ::before তে, তাই প্রিন্ট ও Excel এ আসে না */
+.face {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--st-b);
+  color: var(--st-c);
+  font: 700 12.5px/1 Manrope, 'Hind Siliguri', sans-serif;
+}
+
+.face::before {
+  content: attr(data-text);
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* ধরন, মাধ্যম ইত্যাদির রঙিন চিপ */
+.soft {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 7px;
+  background: var(--st-b);
+  color: var(--st-c);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.65;
+  white-space: nowrap;
+}
+
+/* স্ট্যাটাস ট্যাগ */
+.ant-tag.state {
+  min-width: 46px;
+  margin: 0;
+  padding: 1px 10px;
+  border-radius: 7px;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 1500px) {
+  .page-head .tiles {
+    flex: 1 1 100%;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .page-head h1 {
+    font-size: 20px;
+  }
+
+  .page-head .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .filter-head,
+  .filter-body {
+    padding-inline: 12px;
+  }
+
+  .filter-field,
+  .filter-field.wide {
+    flex-basis: 40%;
+    max-width: none;
+  }
+
+  .filter-field.wide {
+    flex-basis: 100%;
+  }
+
+  .list-foot {
+    justify-content: center;
+  }
+
+  .bulk-bar {
+    margin-inline: auto;
+  }
+}
+
+/* মোবাইলে সংখ্যার কার্ড পাশাপাশি দুটো */
+@media (max-width: 767px) {
+  .tiles {
+    --min: 150px !important;
+  }
+}

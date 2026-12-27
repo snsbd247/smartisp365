@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom'
-import { Card, Col, Result, Row, Skeleton, Statistic, Typography } from 'antd'
+import { Result, Skeleton } from 'antd'
+import { BarChartOutlined, CalendarOutlined, DollarOutlined, ExclamationCircleOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import NoticeBoard, { Marquee } from '@/components/NoticeBoard'
+import PageHeader from '@/components/PageHeader'
+import Tiles from '@/components/Tiles'
 import { money } from '@/utils/money'
 
 export default function Dashboard() {
@@ -15,32 +17,21 @@ export default function Dashboard() {
   if (!data) return <Skeleton active />
 
   const total = Object.entries(data.by_status).reduce((sum, [status, n]) => sum + (status === 'left' ? 0 : n), 0)
-  const cards = [
-    ['reseller.balance', money(data.balance), '/reseller/balance', data.credit_limit > 0 && `${t('reseller.creditLimit')} ${money(data.credit_limit)}`],
-    ['reseller.customers', total, '/reseller/customers', t('dashboard.suspended', { n: data.by_status.suspended ?? 0 })],
-    ['dashboard.expiringSoon', data.expiring_3_days, '/reseller/recharge'],
-    ['dashboard.totalDue', money(data.due), '/reseller/recharge'],
-    ['reseller.monthRecharge', money(data.month_recharge), '/reseller/commission'],
-    ['reseller.monthCommission', money(data.month_commission), '/reseller/commission'],
-  ]
   return (
     <>
       <Marquee items={notices?.marquee} />
-      <Typography.Title level={4} style={{ marginTop: 0 }}>
-        {t('menu.dashboard')}
-      </Typography.Title>
-      <Row gutter={[16, 16]}>
-        {cards.map(([title, value, to, note]) => (
-          <Col key={title} xs={24} sm={12} lg={8}>
-            <Link to={to}>
-              <Card hoverable>
-                <Statistic title={t(title)} value={value} />
-                <Typography.Text type="secondary">{note || '\u00a0'}</Typography.Text>
-              </Card>
-            </Link>
-          </Col>
-        ))}
-      </Row>
+      <PageHeader title={t('menu.dashboard')} />
+      <Tiles
+        min={240}
+        items={[
+          { label: t('reseller.balance'), value: money(data.balance), tone: data.balance <= 0 ? 'bad' : 'good', to: '/reseller/balance', hint: data.credit_limit > 0 && `${t('reseller.creditLimit')} ${money(data.credit_limit)}`, icon: WalletOutlined, color: 'green' },
+          { label: t('reseller.customers'), value: total, to: '/reseller/customers', hint: t('dashboard.suspended', { n: data.by_status.suspended ?? 0 }), icon: TeamOutlined, color: 'blue' },
+          { label: t('dashboard.expiringSoon'), value: data.expiring_3_days, to: '/reseller/recharge', icon: CalendarOutlined, color: 'orange' },
+          { label: t('dashboard.totalDue'), value: money(data.due), tone: data.due > 0 ? 'bad' : '', to: '/reseller/recharge', icon: ExclamationCircleOutlined, color: 'red' },
+          { label: t('reseller.monthRecharge'), value: money(data.month_recharge), to: '/reseller/commission', icon: DollarOutlined, color: 'purple' },
+          { label: t('reseller.monthCommission'), value: money(data.month_commission), to: '/reseller/commission', icon: BarChartOutlined, color: 'pink' },
+        ]}
+      />
       <NoticeBoard notices={notices?.notices} style={{ marginTop: 16 }} />
     </>
   )

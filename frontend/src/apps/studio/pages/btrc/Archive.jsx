@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import dayjs from 'dayjs'
-import { Alert, App, Button, Card, Col, DatePicker, Empty, Progress, Result, Row, Skeleton, Space, Statistic, Tabs, Tag, Tooltip, Typography } from 'antd'
-import { DownloadOutlined, FileExcelOutlined, PrinterOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, DatePicker, Empty, Progress, Result, Skeleton, Space, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { CalendarOutlined, DatabaseOutlined, DownloadOutlined, FileExcelOutlined, HddOutlined, PrinterOutlined, RiseOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -11,6 +11,7 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import PrintModal from '@/components/PrintModal'
 import ListTable from '@/components/table/ListTable'
+import Tiles from '@/components/Tiles'
 import { download } from '@/utils/download'
 import { formatBytes } from '@/utils/formatBytes'
 import { count } from './shared'
@@ -45,15 +46,18 @@ function Storage() {
   const kept = s.database_bytes + s.archive_bytes
   const short = s.needed_bytes - kept > s.disk_free
   return (
-    <Card style={{ marginBottom: 16 }}>
-      <Row gutter={[16, 16]}>
-        <Col xs={12} md={6}><Statistic title={t('btrc.perDay')} value={s.measured_days ? formatBytes(s.archive_per_day) : '—'} /><div style={{ fontSize: 12 }}>{t('btrc.rowsPerDay', { count: count(s.rows_per_day) })}</div></Col>
-        <Col xs={12} md={6}><Statistic title={t('btrc.kept')} value={formatBytes(kept)} /><div style={{ fontSize: 12 }}>{t('btrc.keptParts', { db: formatBytes(s.database_bytes), files: formatBytes(s.archive_bytes) })}</div></Col>
-        <Col xs={12} md={6}><Statistic title={t('btrc.needed')} value={s.measured_days ? formatBytes(s.needed_bytes) : '—'} /><div style={{ fontSize: 12 }}>{t('btrc.neededHelp', { count: s.measured_days })}</div></Col>
-        <Col xs={12} md={6}><Statistic title={t('btrc.diskFree')} value={formatBytes(s.disk_free)} /><Progress percent={used} size="small" status={used > 90 ? 'exception' : 'normal'} /></Col>
-      </Row>
-      {short && <Alert type="error" showIcon title={t('btrc.diskShort')} style={{ marginTop: 16 }} />}
-    </Card>
+    <>
+      <Tiles
+        min={210}
+        items={[
+          { label: t('btrc.perDay'), value: s.measured_days ? formatBytes(s.archive_per_day) : '—', hint: t('btrc.rowsPerDay', { count: count(s.rows_per_day) }), icon: CalendarOutlined, color: 'blue' },
+          { label: t('btrc.kept'), value: formatBytes(kept), hint: t('btrc.keptParts', { db: formatBytes(s.database_bytes), files: formatBytes(s.archive_bytes) }), icon: DatabaseOutlined, color: 'purple' },
+          { label: t('btrc.needed'), value: s.measured_days ? formatBytes(s.needed_bytes) : '—', hint: t('btrc.neededHelp', { count: s.measured_days }), icon: RiseOutlined, color: 'orange' },
+          { label: t('btrc.diskFree'), value: formatBytes(s.disk_free), hint: <Progress percent={used} size="small" status={used > 90 ? 'exception' : 'normal'} />, icon: HddOutlined, color: 'green' },
+        ]}
+      />
+      {short && <Alert type="error" showIcon title={t('btrc.diskShort')} style={{ marginBottom: 16 }} />}
+    </>
   )
 }
 

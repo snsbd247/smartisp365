@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, Card, Col, DatePicker, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd'
-import { InboxOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons'
+import { Alert, Button, DatePicker, Input, Select, Space, Tag, Typography } from 'antd'
+import { ClockCircleOutlined, CloseCircleOutlined, InboxOutlined, PieChartOutlined, SettingOutlined, SyncOutlined, WalletOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -12,6 +12,7 @@ import PageHeader from '@/components/PageHeader'
 import { GatewayName } from '@/components/payment/PayForm'
 import { useAction } from '@/hooks/useAction'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
 import { money } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 import CustomerCell from './CustomerCell'
@@ -26,30 +27,19 @@ function Summary() {
     queryFn: async () => (await api.get('/studio/online-payments/summary')).data.data,
     refetchInterval: 60_000,
   })
-  const cards = [
-    ['online.today', data && money(data.today.amount), data && t('online.countN', { n: data.today.count })],
-    ['online.month', data && money(data.month.amount), data && t('online.countN', { n: data.month.count })],
-    ['online.pending', data?.pending, t('online.pendingHelp')],
-    ['online.failedToday', data?.failed_today],
-  ]
   return (
     <>
       {data && !data.gateways.length && <Alert type="info" showIcon title={t('online.noGateway')} style={{ marginBottom: 16 }} />}
       {data?.gateways.some((g) => g.sandbox) && <Alert type="warning" showIcon title={t('online.sandboxOn')} style={{ marginBottom: 16 }} />}
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        {cards.map(([label, value, sub]) => (
-          <Col key={label} xs={12} md={6}>
-            <Card size="small" style={{ height: '100%' }}>
-              <Statistic title={t(label)} value={value ?? 0} loading={!data} />
-              {sub && (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {sub}
-                </Typography.Text>
-              )}
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <Tiles
+        min={210}
+        items={[
+          { label: t('online.today'), value: data && money(data.today.amount), hint: data && t('online.countN', { n: data.today.count }), icon: WalletOutlined, color: 'green' },
+          { label: t('online.month'), value: data && money(data.month.amount), hint: data && t('online.countN', { n: data.month.count }), icon: PieChartOutlined, color: 'blue' },
+          { label: t('online.pending'), value: data?.pending, hint: t('online.pendingHelp'), icon: ClockCircleOutlined, color: 'orange' },
+          { label: t('online.failedToday'), value: data?.failed_today, tone: data?.failed_today > 0 ? 'bad' : '', icon: CloseCircleOutlined, color: 'red' },
+        ]}
+      />
     </>
   )
 }

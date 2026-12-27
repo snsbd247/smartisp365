@@ -42,5 +42,14 @@ export const darkTheme = {
   },
 }
 
+// Studio ও রিসেলার প্যানেলের নকশা (docs/Smart_ISP_365_*.html); লাইট ও ডার্ক দুটোর উপরেই বসে (ThemeModeProvider)
+export const panelTheme = {
+  light: { token: { colorPrimary: '#0868DF', colorInfo: '#0868DF', colorBgLayout: '#F3F6FB', colorInfoBg: '#EAF3FF', colorInfoBorder: '#B9D6FB', colorBorderSecondary: '#E1E8F2', borderRadius: 8, borderRadiusLG: 12 }, components: { Table: { headerBg: '#EDF4FF', headerColor: '#344356', borderColor: '#EDF1F5', rowHoverBg: '#F8FBFF', rowSelectedBg: '#EFF6FF', rowSelectedHoverBg: '#E6F0FF' } } },
+  dark: {
+    token: { colorPrimary: '#2B82EA', colorLink: '#6CB0FF', colorInfo: '#4A9BFF', colorSuccess: '#3DBB78', colorWarning: '#F2A33A', colorError: '#F0616C', colorBgBase: '#17202B', colorBgLayout: '#0F1620', colorBgContainer: '#17202B', colorBgElevated: '#1D2834', colorBorder: '#35424F', colorBorderSecondary: '#2A3644', borderRadius: 8, borderRadiusLG: 12 },
+    components: { Table: { headerBg: '#1D2B3D', borderColor: '#24303D', rowHoverBg: '#1D2834' } },
+  },
+}
+
 // প্রিন্টের কাগজ সবসময় লাইট
 export const lightTheme = { ...antdTheme, inherit: false, algorithm: theme.defaultAlgorithm }

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { App as AntApp, ConfigProvider } from 'antd'
 import { ThemeModeContext } from '@/hooks/useThemeMode'
-import { darkTheme } from '@/theme'
+import { antdTheme, darkTheme, panelTheme } from '@/theme'
+import './panel.css'
+
+const join = (base, look) => ({ ...base, token: { ...base.token, ...look.token }, components: look.components })
+const THEMES = { light: join(antdTheme, panelTheme.light), dark: join(darkTheme, panelTheme.dark) }
 
 const STORAGE_KEY = 'smartisp.theme'
 
@@ -44,7 +48,7 @@ export default function ThemeModeProvider({ children }) {
 
   return (
     <ThemeModeContext.Provider value={value}>
-      <ConfigProvider theme={mode === 'dark' ? darkTheme : undefined}>
+      <ConfigProvider theme={THEMES[mode]}>
         <AntApp>{children}</AntApp>
       </ConfigProvider>
     </ThemeModeContext.Provider>

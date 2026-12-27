@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart ISP 365 — Studio Dashboard</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{
+  --bg:#f3f6fb;--card:#fff;--ink:#17212d;--muted:#758294;--line:#e1e8f2;
+  --nav:#202832;--nav2:#17202a;--blue:#0868df;--blue2:#eaf3ff;
+  --green:#159653;--red:#d92f3b;--orange:#ed941c;--purple:#7956d8;
+  --shadow:0 4px 14px rgba(24,55,92,.07);font-family:"Hind Siliguri",sans-serif
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+button,input{font:inherit}.app{min-height:100vh;display:grid;grid-template-columns:214px minmax(0,1fr)}
+.sidebar{background:linear-gradient(180deg,var(--nav),var(--nav2));color:#f4f7fb;min-height:100vh;padding:17px 11px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:9px;padding:0 5px 24px;font:800 17px Manrope;letter-spacing:-.7px}.brandmark{font-size:25px;color:#32a4ff}.brand em{font-style:normal;color:#a7e55b}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 10px;margin:3px 0;border-radius:8px;color:#e1e7ef;text-decoration:none;font-size:13px}.nav .ico{width:20px;text-align:center;font-size:16px;color:#bdc9d6}.nav.active{background:#0871ed;color:#fff;font-weight:700;box-shadow:0 4px 12px #005acb55}.nav.active .ico{color:#fff}.nav .count{margin-left:auto;background:#e63946;color:white;font:700 10px Manrope;border-radius:12px;padding:2px 6px}.navgroup{font:700 9px Manrope;letter-spacing:1.2px;color:#8291a1;padding:13px 10px 5px}
+.main{min-width:0}.topbar{height:65px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:15px;padding:0 22px;position:sticky;top:0;z-index:5}.studio{background:#0871ed;color:#fff;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}.branch{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:#fff;font-size:11px;white-space:nowrap}.search{height:39px;max-width:460px;flex:1;border:1px solid #d8e2ef;background:#fbfcfe;border-radius:10px;padding:0 13px;font-size:12px;min-width:120px}.topright{margin-left:auto;display:flex;align-items:center;gap:12px}.topicon{font-size:18px;position:relative}.bubble{position:absolute;top:-8px;right:-8px;background:#e33b49;color:#fff;border-radius:12px;padding:1px 5px;font:700 9px Manrope}.lang{border:1px solid var(--line);border-radius:20px;padding:7px 11px;font-size:11px;background:white}.admin{display:flex;align-items:center;gap:8px;font-size:11px;white-space:nowrap}.avatar{width:34px;height:34px;border-radius:50%;background:#dceaff;color:#1558a5;display:grid;place-items:center;font-weight:800}
+.content{padding:18px 21px 30px;max-width:1800px;margin:auto}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.heading h1{font-size:23px;margin:0;font-weight:800}.date{font-size:12px;color:#344254;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;margin-bottom:12px}.kpi{background:var(--card);border:1px solid #dce6f2;border-radius:11px;box-shadow:var(--shadow);padding:10px 8px;text-align:center;min-width:0}.kicon{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;margin:0 auto 5px;font-size:16px;font-weight:700}.klabel{font-size:10px;color:#3d4a59;line-height:1.35;min-height:27px}.kvalue{font:800 clamp(13px,1.45vw,21px) Manrope,sans-serif;margin:4px 0 2px;white-space:nowrap;letter-spacing:-.5px}.khint{font-size:9px;color:var(--green);font-weight:700;white-space:nowrap}.ic-blue{background:#e6f0ff;color:#126be0}.ic-green{background:#e5f8ed;color:#159653}.ic-red{background:#ffebed;color:#dc3545}.ic-purple{background:#f0ebff;color:#7956d8}.ic-orange{background:#fff0e4;color:#eb8018}.ic-teal{background:#e4f7f6;color:#168f91}
+.grid-main{display:grid;grid-template-columns:1.08fr 1.12fr 1.05fr;gap:10px;margin-bottom:11px}.grid-lower{display:grid;grid-template-columns:1.18fr 1.12fr .95fr .9fr;gap:10px}.card{background:#fff;border:1px solid #dce6f2;border-radius:12px;padding:12px;box-shadow:var(--shadow);min-width:0}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.cardhead h2{font-size:15px;margin:0;font-weight:800}.more{font-size:10px;color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap}.statuslist{display:flex;flex-direction:column;gap:5px}.statusrow{display:flex;align-items:center;gap:8px;border:1px solid #edf1f6;border-radius:8px;padding:6px 8px;font-size:11px}.statusrow b{margin-left:auto;font:700 12px Manrope;white-space:nowrap}.pilldot{width:9px;height:9px;border-radius:50%;flex:none}.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}.blue{color:var(--blue)}
+.progress{height:13px;background:#e9eef5;border-radius:10px;overflow:hidden;margin:7px 0 10px}.progress span{display:block;width:90.2%;height:100%;background:linear-gradient(90deg,#0871ed,#0860d4);border-radius:10px}.billrow{display:flex;align-items:center;gap:9px;border-radius:8px;padding:7px 9px;margin-top:5px;background:#f5f8fc;font-size:11px}.billrow b{margin-left:auto;font:700 12px Manrope}.billrow.good{background:#e9f8ef;color:#147a45}.billrow.warn{background:#fff0f1;color:#c82e3c}
+.donut-wrap{display:flex;align-items:center;gap:13px}.donut{width:128px;height:128px;border-radius:50%;background:conic-gradient(#12a65b 0 94.4%,#e43d4b 94.4% 96.7%,#f3a11b 96.7% 97.8%,#8c70dc 97.8% 98.4%,#b8c7da 98.4% 100%);display:grid;place-items:center;flex:none}.donut:after{content:"মোট\\A 7,248";white-space:pre;text-align:center;display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:#fff;font-size:15px;font-weight:800;line-height:1.35}.legend{flex:1;min-width:0}.legendrow{display:flex;align-items:center;gap:6px;font-size:10px;padding:4px 0;border-bottom:1px solid #f0f2f5}.legendrow:last-child{border:0}.legendrow b{margin-left:auto;font:700 10px Manrope;white-space:nowrap}
+.barchart{height:145px;display:flex;align-items:end;gap:10px;border-bottom:1px solid #dfe6ee;padding:7px 5px 0}.barcol{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:3px;min-width:0}.bar{width:100%;max-width:43px;background:linear-gradient(180deg,#58aaff,#1680ee);border-radius:5px 5px 0 0}.barlabel{font-size:9px;color:#4f5c6b;white-space:nowrap}.barvalue{font:700 9px Manrope;color:#303c49;white-space:nowrap}.axis{display:flex;flex-direction:column;justify-content:space-between;height:145px;padding:7px 0 0;font-size:9px;color:#637184}
+.systemrow{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #edf1f5;font-size:10px}.systemrow:last-child{border:0}.systemrow .sysicon{width:21px;height:21px;border-radius:6px;background:#eaf3ff;color:#0871ed;display:grid;place-items:center}.systemrow b{margin-left:auto;white-space:nowrap}.check{color:#fff;background:#159653;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:10px}
+.table{width:100%;border-collapse:collapse;font-size:10px;white-space:nowrap}.table th{text-align:left;background:#edf4ff;color:#344356;padding:7px 7px;font-weight:700}.table td{padding:7px;border-bottom:1px solid #edf1f5}.table tr:last-child td{border:0}.table .late{color:#d92f3b;font-weight:700}.table .amount{font:700 10px Manrope}.paytag{border-radius:10px;padding:3px 7px;font-size:9px;font-weight:700}.bk{background:#ffe8f0;color:#c62d58}.cash{background:#e4f8ed;color:#11834c}.ng{background:#fff1df;color:#d57b0c}.bank{background:#e7f1ff;color:#1769d2}.footnote{color:#8b96a4;font-size:9px;margin-top:14px}
+@media(max-width:1350px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-main{grid-template-columns:1fr 1fr}.grid-main .card:last-child{grid-column:1/-1}.grid-lower{grid-template-columns:1fr 1fr}}
+@media(max-width:850px){.app{grid-template-columns:70px minmax(0,1fr)}.sidebar{padding:15px 7px}.brand{justify-content:center;padding:0 0 20px}.brand span:not(.brandmark),.nav:not(.active) .navtext,.nav .navtext,.navgroup{display:none}.nav{justify-content:center;padding:11px 4px}.nav .ico{font-size:18px}.nav .count{position:absolute;margin:0 0 22px 27px}.topbar{padding:0 12px;gap:8px}.branch{display:none}.content{padding:14px 12px}.grid-main{grid-template-columns:1fr}.grid-main .card:last-child{grid-column:auto}.grid-lower{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.app{display:block}.sidebar{display:none}.topbar{height:56px}.studio{display:none}.search{max-width:none}.admin .adminname{display:none}.date{font-size:10px}.heading h1{font-size:19px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-lower{grid-template-columns:1fr}.donut{width:112px;height:112px}.content{padding:12px 9px}.card{padding:10px}.table{font-size:9px}.tablebox{overflow:auto}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><span class="brandmark">◉</span><span>Smart <em>ISP 365</em></span></div>
+  <a class="nav active" href="#"><span class="ico">⌂</span><span class="navtext">ড্যাশবোর্ড</span></a>
+  <a class="nav" href="#"><span class="ico">▥</span><span class="navtext">মালিকের ড্যাশবোর্ড</span></a>
+  <a class="nav" href="#"><span class="ico">♙</span><span class="navtext">কাস্টমার</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♧</span><span class="navtext">প্যাকেজ</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▤</span><span class="navtext">বিলিং</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">⌁</span><span class="navtext">নেটওয়ার্ক</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">⌖</span><span class="navtext">ম্যাপ ও ফাইবার</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♧</span><span class="navtext">BTRC লগ</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♧</span><span class="navtext">সাপোর্ট</span><span class="count">12</span></a>
+  <a class="nav" href="#"><span class="ico">✉</span><span class="navtext">SMS ও নোটিশ</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▦</span><span class="navtext">ইনভেন্টরি</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">৳</span><span class="navtext">অ্যাকাউন্টস</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">♙</span><span class="navtext">HRM</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▧</span><span class="navtext">ওয়েবসাইট (CMS)</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">▥</span><span class="navtext">রিপোর্ট</span><span class="count">›</span></a>
+  <a class="nav" href="#"><span class="ico">⚙</span><span class="navtext">সেটিংস</span><span class="count">›</span></a>
+</aside>
+<main class="main">
+<header class="topbar">
+  <span class="studio">Studio (Admin)</span><button class="branch">♙　প্রধান শাখা　⌄</button>
+  <input class="search" placeholder="⌕　কাস্টমার, মোবাইল, PPPoE, IP, MAC, ONU...">
+  <div class="topright"><span class="topicon">♧<i class="bubble">24</i></span><button class="lang">বাংলা　⌄</button><span class="topicon">☼</span><div class="admin"><span class="avatar">AD</span><span class="adminname"><b>Admin</b><br>Super Admin</span>⌄</div></div>
+</header>
+<div class="content">
+  <div class="heading"><h1>ড্যাশবোর্ড (Studio)</h1><div class="date">আজ: ২৭-১২-২০২৬ (রবিবার)　|　সময়: ০৩:৪৫ PM</div></div>
+
+  <section class="kpis">
+    <div class="kpi"><div class="kicon ic-blue">♙</div><div class="klabel">মোট কাস্টমার</div><div class="kvalue">7,248</div><div class="khint">↑ +32 (এই মাসে)</div></div>
+    <div class="kpi"><div class="kicon ic-green">⌁</div><div class="klabel">চালু কাস্টমার</div><div class="kvalue">6,842</div><div class="khint">(94.4%)</div></div>
+    <div class="kpi"><div class="kicon ic-green">♙</div><div class="klabel">এখন অনলাইন</div><div class="kvalue">5,892</div><div class="khint">(81.3%)</div></div>
+    <div class="kpi"><div class="kicon ic-blue">♙</div><div class="klabel">এই মাসে নতুন</div><div class="kvalue">+186</div><div class="khint">নতুন সংযোগ</div></div>
+    <div class="kpi"><div class="kicon ic-red">⊖</div><div class="klabel">এই মাসে বন্ধ</div><div class="kvalue">-58</div><div class="khint">সংযোগ বন্ধ</div></div>
+    <div class="kpi"><div class="kicon ic-purple">▦</div><div class="klabel">৩ দিনে মেয়াদ শেষ</div><div class="kvalue">312</div><div class="khint">রিনিউ প্রয়োজন</div></div>
+    <div class="kpi"><div class="kicon ic-green">▣</div><div class="klabel">আজ মাসের কালেকশন</div><div class="kvalue">৳ 7,92,300</div><div class="khint">আজকের আদায়</div></div>
+    <div class="kpi"><div class="kicon ic-blue">◕</div><div class="klabel">এই মাসের কালেকশন</div><div class="kvalue">৳ 56,40,000</div><div class="khint">মাসিক আদায়</div></div>
+    <div class="kpi"><div class="kicon ic-orange">▣</div><div class="klabel">মোট বকেয়া</div><div class="kvalue red">৳ 1,86,500</div><div class="khint">আদায়যোগ্য</div></div>
+    <div class="kpi"><div class="kicon ic-blue">▣</div><div class="klabel">খোলা টিকেট</div><div class="kvalue">36</div><div class="khint">সাপোর্ট</div></div>
+    <div class="kpi"><div class="kicon ic-green">✓</div><div class="klabel">আজকে সমাধান</div><div class="kvalue">28</div><div class="khint">সম্পন্ন</div></div>
+  </section>
+
+  <section class="grid-main">
+    <article class="card"><div class="cardhead"><h2>কাস্টমার স্ট্যাটাস</h2><a class="more" href="#">বিস্তারিত →</a></div>
+      <div class="donut-wrap"><div class="donut"></div><div class="legend">
+        <div class="legendrow"><i class="pilldot" style="background:#12a65b"></i>চালু <b>6,842　(94.4%)</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#e43d4b"></i>বন্ধ <b>170　(2.3%)</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#f3a11b"></i>পেন্ডিং <b>78　(1.1%)</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#8c70dc"></i>ফ্রি <b>42　(0.6%)</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#8fa8ca"></i>ছেড়ে গেছে <b>116　(1.6%)</b></div>
+      </div></div>
+    </article>
+    <article class="card"><div class="cardhead"><h2>এই মাসের বিলিং অগ্রগতি</h2><a class="more" href="#">বিস্তারিত →</a></div>
+      <div class="progress"><span></span></div>
+      <div class="billrow"><span class="kicon ic-blue" style="margin:0;width:25px;height:25px">▣</span>মোট বিল <b>৳ 62,50,000</b></div>
+      <div class="billrow good"><span class="kicon ic-green" style="margin:0;width:25px;height:25px">▣</span>আদায় হয়েছে <b>৳ 56,40,000　(90.2%)</b></div>
+      <div class="billrow warn"><span class="kicon ic-red" style="margin:0;width:25px;height:25px">▣</span>বাকি আছে <b>৳ 6,10,000　(9.8%)</b></div>
+    </article>
+    <article class="card"><div class="cardhead"><h2>মনোযোগ দরকার</h2><a class="more" href="#">সব দেখুন →</a></div>
+      <div class="statuslist">
+        <div class="statusrow"><span class="kicon ic-red" style="margin:0;width:28px;height:28px">!</span><b style="margin:0">সময় পার হওয়া টিকেট</b><b class="red">12</b></div>
+        <div class="statusrow"><span class="kicon ic-orange" style="margin:0;width:28px;height:28px">▲</span><b style="margin:0">অনুমোদন বাকি (পেমেন্ট/অন্যান্য)</b><b class="red">8</b></div>
+        <div class="statusrow"><span class="kicon ic-orange" style="margin:0;width:28px;height:28px">⌁</span><b style="margin:0">বন্ধ ডিভাইস (ONU/কাস্টমার)</b><b class="red">26</b></div>
+        <div class="statusrow"><span class="kicon ic-orange" style="margin:0;width:28px;height:28px">▥</span><b style="margin:0">খারাপ সিগনালের ONU (&lt; -27 dBm)</b><b class="red">14</b></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid-main">
+    <article class="card"><div class="cardhead"><h2>গত ৬ মাসের কালেকশন (টাকা)</h2><a class="more" href="#">বিস্তারিত →</a></div>
+      <div style="display:flex;gap:6px"><div class="axis"><span>৬০ লাখ</span><span>৫০ লাখ</span><span>৪০ লাখ</span><span>৩০ লাখ</span><span>২০ লাখ</span><span>১০ লাখ</span><span>০</span></div><div style="flex:1"><div class="barchart">
+        <div class="barcol"><span class="barvalue">৳38.2L</span><div class="bar" style="height:58%"></div><span class="barlabel">জুলাই</span></div>
+        <div class="barcol"><span class="barvalue">৳41.6L</span><div class="bar" style="height:64%"></div><span class="barlabel">আগস্ট</span></div>
+        <div class="barcol"><span class="barvalue">৳45.0L</span><div class="bar" style="height:69%"></div><span class="barlabel">সেপ্টেম্বর</span></div>
+        <div class="barcol"><span class="barvalue">৳49.8L</span><div class="bar" style="height:76%"></div><span class="barlabel">অক্টোবর</span></div>
+        <div class="barcol"><span class="barvalue">৳52.1L</span><div class="bar" style="height:80%"></div><span class="barlabel">নভেম্বর</span></div>
+        <div class="barcol"><span class="barvalue">৳56.4L</span><div class="bar" style="height:87%"></div><span class="barlabel">ডিসেম্বর</span></div>
+      </div></div></div>
+    </article>
+    <article class="card"><div class="cardhead"><h2>আর্থিক সারাংশ (এই মাস)</h2><a class="more" href="#">বিস্তারিত →</a></div>
+      <div class="donut-wrap"><div class="donut" style="background:conic-gradient(#12a65b 0 42%,#8b50df 42% 70.5%,#f29b16 70.5% 88.6%,#1678e7 88.6% 95.8%,#9ab0ce 95.8% 100%)"></div><div class="legend">
+        <div class="legendrow"><i class="pilldot" style="background:#12a65b"></i>নগদ <b>42.0%　৳23,68,800</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#8b50df"></i>bKash <b>28.5%　৳16,07,400</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#f29b16"></i>Nagad <b>18.1%　৳10,21,700</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#1678e7"></i>ব্যাংক <b>7.2%　৳4,06,800</b></div>
+        <div class="legendrow"><i class="pilldot" style="background:#9ab0ce"></i>অন্যান্য <b>4.2%　৳2,35,300</b></div>
+      </div></div>
+    </article>
+    <article class="card"><div class="cardhead"><h2>সিস্টেম স্ট্যাটাস</h2></div>
+      <div class="systemrow"><span class="sysicon">▣</span>MikroTik রাউটার <b class="green">12 (Online)</b><span class="check">✓</span></div>
+      <div class="systemrow"><span class="sysicon">▣</span>OLT ডিভাইস <b class="green">4 (Online)</b><span class="check">✓</span></div>
+      <div class="systemrow"><span class="sysicon">▣</span>সার্ভার <b class="green">3 (স্বাভাবিক)</b><span class="check">✓</span></div>
+      <div class="systemrow"><span class="sysicon">▣</span>SMS গেটওয়ে <b class="green">সক্রিয়</b><span class="check">✓</span></div>
+      <div class="systemrow"><span class="sysicon">◷</span>ব্যাকআপ <b>সর্বশেষ: 02:30 AM</b><span class="check">✓</span></div>
+    </article>
+  </section>
+
+  <section class="grid-lower">
+    <article class="card"><div class="cardhead"><h2>৭ দিনে মেয়াদ শেষ (312)</h2><a class="more" href="#">সব দেখুন →</a></div><div class="tablebox"><table class="table"><thead><tr><th>আইডি</th><th>নাম</th><th>এলাকা</th><th>মেয়াদ শেষ</th></tr></thead><tbody>
+      <tr><td>C-100328</td><td>রফিকুল ইসলাম</td><td>সদর</td><td class="late">30-12-2026</td></tr><tr><td>C-100487</td><td>নাসিমা আক্তার</td><td>কলেজ রোড</td><td class="late">30-12-2026</td></tr><tr><td>C-100512</td><td>জাহিদ হাসান</td><td>নতুন বাজার</td><td class="late">31-12-2026</td></tr><tr><td>C-100548</td><td>সুমন কর</td><td>পূর্বপাড়া</td><td class="late">01-01-2027</td></tr><tr><td>C-100601</td><td>তানভীর আহমেদ</td><td>মসজিদ রোড</td><td class="late">02-01-2027</td></tr>
+    </tbody></table></div></article>
+    <article class="card"><div class="cardhead"><h2>সাম্প্রতিক পেমেন্ট</h2><a class="more" href="#">সব দেখুন →</a></div><div class="tablebox"><table class="table"><thead><tr><th>সময়</th><th>কাস্টমার</th><th>পরিমাণ</th><th>মাধ্যম</th></tr></thead><tbody>
+      <tr><td>03:32 PM</td><td>C-100328</td><td class="amount">৳1,250</td><td><span class="paytag bk">bKash</span></td></tr><tr><td>03:15 PM</td><td>C-100419</td><td class="amount">৳1,500</td><td><span class="paytag cash">নগদ</span></td></tr><tr><td>02:58 PM</td><td>C-100205</td><td class="amount">৳1,250</td><td><span class="paytag ng">Nagad</span></td></tr><tr><td>02:40 PM</td><td>C-100548</td><td class="amount">৳2,500</td><td><span class="paytag cash">নগদ</span></td></tr><tr><td>02:21 PM</td><td>C-100377</td><td class="amount">৳1,250</td><td><span class="paytag bank">ব্যাংক</span></td></tr>
+    </tbody></table></div></article>
+    <article class="card"><div class="cardhead"><h2>এলাকার অবস্থা (শীর্ষ ৫)</h2><a class="more" href="#">বিস্তারিত →</a></div><div class="tablebox"><table class="table"><thead><tr><th>এলাকা</th><th>কাস্টমার</th><th>অনলাইন</th></tr></thead><tbody>
+      <tr><td>সদর</td><td>1,842</td><td class="green">1,628 (88.4%)</td></tr><tr><td>কলেজ রোড</td><td>1,126</td><td class="green">982 (87.2%)</td></tr><tr><td>নতুন বাজার</td><td>986</td><td class="green">832 (84.4%)</td></tr><tr><td>পূর্বপাড়া</td><td>764</td><td class="green">693 (90.7%)</td></tr><tr><td>মসজিদ রোড</td><td>642</td><td class="green">594 (92.5%)</td></tr>
+    </tbody></table></div></article>
+    <article class="card"><div class="cardhead"><h2>রিসেলার সারাংশ</h2><a class="more" href="#">বিস্তারিত →</a></div>
+      <div class="systemrow"><span class="kicon ic-blue" style="margin:0;width:26px;height:26px">♙</span>মোট রিসেলার <b>24</b></div>
+      <div class="systemrow"><span class="kicon ic-purple" style="margin:0;width:26px;height:26px">♙</span>মোট কাস্টমার <b>1,528</b></div>
+      <div class="systemrow"><span class="kicon ic-blue" style="margin:0;width:26px;height:26px">▣</span>এই মাসের বিল <b>৳12,60,000</b></div>
+      <div class="systemrow"><span class="kicon ic-green" style="margin:0;width:26px;height:26px">✓</span>আদায় হয়েছে <b>৳11,92,000</b></div>
+      <div class="systemrow"><span class="kicon ic-red" style="margin:0;width:26px;height:26px">!</span>বাকি আছে <b>৳68,000</b></div>
+    </article>
+  </section>
+  <div class="footnote">Smart ISP 365 · Studio Admin Dashboard · Static UI preview with sample data. Live API, router and payment integrations are not connected.</div>
+</div>
+</main>
+</div>
+</body></html>

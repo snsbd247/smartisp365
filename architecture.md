@@ -200,7 +200,8 @@ frontend/src/
 │   ├── reseller/   # রিসেলার প্যানেল → /reseller (ResellerApp)
 │   ├── hotspot/    # Hotspot লগিন/ভাউচার কেনা (ফেজ ৩/৫)
 │   └── website/    # পাবলিক ওয়েবসাইট → / (WebsiteApp, SitePages; লেখা আসে CMS থেকে)
-├── components/     # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
+├── components/     # PanelLayout (Studio ও রিসেলারের সাইডবার ও হেডার) + panel.css (প্যানেলের রঙ ও সাধারণ class), Tiles, Section, table/ (FilterCard, ListTable…),
+│                   # LoginPage (চার প্যানেলের একই লগিন পেজ, 2FA ধাপ সহ), MobileShell, ChangePasswordForm,
 │                   # ProfileCard, ComingSoon, LanguageSwitch, FullPageSpin, PrintModal (সবসময় লাইট থিম),
 │                   # ThemeModeProvider + ThemeToggle (লাইট/ডার্ক; `hooks/useThemeMode`),
 │                   # CustomerSearchSelect, tickets/ (টিকেটের শেয়ার্ড অংশ, তিন প্যানেলে একই; `utils/compressImage` আপলোডের আগে ছবি ছোট করে)
@@ -212,7 +213,7 @@ frontend/src/
 - **2FA বাকি (403):** Studio API `code: two_factor_setup_required` দিলে `api/client.js` `smartisp:auth-refresh` ইভেন্ট পাঠায়, AuthContext `me` আবার আনে, আর `apps/studio/TwoFactorGate.jsx` পুরো পেজে 2FA সেটআপ দেখায়। নিয়ম §১১ এ।
 - **নতুন Studio মেনু/পেজ:** `apps/studio/menu.jsx` এ `/studio/...` key দিয়ে এন্ট্রি দিলে রাউট অটো তৈরি হয় (এখনো না বানানো পেজে "পরবর্তী ফেজে তৈরি হবে" দেখায়)। আসল পেজ বানালে `StudioApp.jsx` এর `PAGES` ম্যাপে key → lazy component যোগ করুন। `perm` দিলে অনুমতি ছাড়া মেনু লুকানো থাকে আর সরাসরি URL এ 403 দেখায়।
 - **শেয়ার্ড কম্পোনেন্ট:** `DataTable` (সার্ভার পেজিনেশন + ফিল্টার), `FormDrawer` (ফর্ম + সার্ভারের 422 এরর), `PageHeader`, `StatusTag`, `DateText`; `hooks/useCompany` (কোম্পানির নাম/লোগো); `useAuth().can('users.manage')` — array দিলে যেকোনো একটা থাকলেই (`can(['users.view','audit.view'])`)।
-- **লাইট/ডার্ক মোড (ধাপ ২):** `StudioApp` ও `ResellerApp` এর `<Routes>` `ThemeModeProvider` দিয়ে মোড়ানো — ভেতরে আলাদা `ConfigProvider` (ডার্ক হলে `theme.js` এর `darkTheme`) ও `<AntApp>`, যাতে message/modal ও ডার্ক হয়। পছন্দ ব্রাউজারের localStorage এ (`smartisp.theme`), `<html data-theme>` এ বসে (`index.css` এ ডার্কের নিয়ম)। `PrintModal` সবসময় `lightTheme`। নতুন কোডে রঙ হাতে না লিখে antd token (`theme.useToken()`) ব্যবহার করুন।
+- **লাইট/ডার্ক মোড (ধাপ ২):** `StudioApp` ও `ResellerApp` এর `<Routes>` `ThemeModeProvider` দিয়ে মোড়ানো — ভেতরে আলাদা `ConfigProvider` (`theme.js` এর `antdTheme`/`darkTheme` এর উপর `panelTheme`) ও `<AntApp>`, যাতে message/modal ও ডার্ক হয়। পছন্দ ব্রাউজারের localStorage এ (`smartisp.theme`), `<html data-theme>` এ বসে (`index.css` এ ডার্কের নিয়ম)। `PrintModal` সবসময় `lightTheme`। নতুন কোডে রঙ হাতে না লিখে antd token (`theme.useToken()`) ব্যবহার করুন।
 - **ডেমো মোড আর নেই** — সব লগিন আসল backend দিয়ে। ডেমো তথ্য আসল ডাটাবেসেই বসে (§৭ থ)।
 - **বিল্ড:** `cd frontend && npm run build` → `backend/public/app` (Apache থেকে `/smartisp/...` এ দেখা যায়)।
 - **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`, তাই `php artisan serve` চালু রাখতে হবে)।

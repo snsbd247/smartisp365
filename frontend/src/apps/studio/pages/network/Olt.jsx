@@ -1,25 +1,26 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Card, Col, Row, Space, Statistic, Tabs } from 'antd'
-import { PlusOutlined, SettingOutlined } from '@ant-design/icons'
+import { Button, Space, Tabs } from 'antd'
+import { CloseCircleOutlined, DisconnectOutlined, ExclamationCircleOutlined, PlusOutlined, PoweroffOutlined, SettingOutlined, WarningOutlined, WifiOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import { useDevices } from '@/hooks/useDevices'
+import Tiles from '@/components/Tiles'
 import DeviceDrawer from './olt/DeviceDrawer'
 import DeviceList from './olt/DeviceList'
 import OltSettings from './olt/OltSettings'
 import OnuList from './olt/OnuList'
 
 const CARDS = [
-  ['online', { state: 'online' }],
-  ['offline', { state: 'offline' }],
-  ['los', { state: 'los' }],
-  ['dying_gasp', { state: 'dying_gasp' }],
-  ['weak', { level: 'weak' }],
-  ['bad', { level: 'bad' }],
+  ['online', { state: 'online' }, WifiOutlined, 'green'],
+  ['offline', { state: 'offline' }, DisconnectOutlined, 'grey'],
+  ['los', { state: 'los' }, CloseCircleOutlined, 'red', 'bad'],
+  ['dying_gasp', { state: 'dying_gasp' }, PoweroffOutlined, 'purple'],
+  ['weak', { level: 'weak' }, WarningOutlined, 'orange'],
+  ['bad', { level: 'bad' }, ExclamationCircleOutlined, 'pink', 'bad'],
 ]
 
 // Studio → নেটওয়ার্ক → OLT / ONU
@@ -51,15 +52,7 @@ export default function Olt() {
         }
       />
       {sum?.total > 0 && (
-        <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-          {CARDS.map(([key, filter]) => (
-            <Col key={key} xs={12} md={8} xl={4}>
-              <Card hoverable size="small" role="button" tabIndex={0} onClick={() => go({ tab: 'onus', ...filter })} onKeyDown={(e) => e.key === 'Enter' && go({ tab: 'onus', ...filter })}>
-                <Statistic title={t(`olt.sum.${key}`)} value={sum[key]} styles={{ content: { color: ['los', 'bad'].includes(key) && sum[key] ? '#C62828' : undefined } }} />
-              </Card>
-            </Col>
-          ))}
-        </Row>
+        <Tiles items={CARDS.map(([key, filter, icon, color, tone]) => ({ key, label: t(`olt.sum.${key}`), value: sum[key], icon, color, tone: sum[key] ? tone : '', onClick: () => go({ tab: 'onus', ...filter }) }))} />
       )}
       <Tabs
         activeKey={params.get('tab') === 'onus' ? 'onus' : 'devices'}

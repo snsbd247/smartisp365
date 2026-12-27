@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Card, Checkbox, Col, Descriptions, Dropdown, Form, Input, Result, Row, Skeleton, Space, Statistic, Switch, Tabs, Typography } from 'antd'
-import { DownOutlined, EditOutlined, LinkOutlined, MessageOutlined, PrinterOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Checkbox, Col, Descriptions, Dropdown, Form, Input, Result, Row, Segmented, Skeleton, Space, Switch, Tabs, Typography } from 'antd'
+import { BarChartOutlined, BarcodeOutlined, CreditCardOutlined, CustomerServiceOutlined, DownOutlined, EditOutlined, EllipsisOutlined, HddOutlined, HistoryOutlined, HomeOutlined, IdcardOutlined, LeftOutlined, LinkOutlined, PlusOutlined, PrinterOutlined, SnippetsOutlined, WifiOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -10,11 +10,11 @@ import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import FormDrawer from '@/components/FormDrawer'
-import StatusTag from '@/components/StatusTag'
+import PageHeader from '@/components/PageHeader'
+import Section from '@/components/Section'
 import { useAction } from '@/hooks/useAction'
 import { withNulls } from '@/utils/form'
-import { money } from '@/utils/money'
-import CollectButton from '../billing/CollectButton'
+import { money, num } from '@/utils/money'
 import InvoiceTable from '../billing/InvoiceTable'
 import ManualInvoiceDrawer from '../billing/ManualInvoiceDrawer'
 import PaymentTable from '../billing/PaymentTable'
@@ -26,12 +26,19 @@ import { SmsLogTable } from '../sms/SmsLogs'
 import CustomerFormModal from './CustomerFormModal'
 import CustomerVouchers from './CustomerVouchers'
 import EditCustomerDrawer from './EditCustomerDrawer'
-import { MobileVerify, SendSmsModal } from './CustomerSms'
+import { SendSmsModal } from './CustomerSms'
 import FinalSettlement from './FinalSettlement'
 import KycCard from './KycCard'
+import { ActivityTable } from './profile/Activity'
+import { mainService } from './profile/helpers'
+import NoteDrawer from './profile/NoteDrawer'
+import ProfileBar from './profile/ProfileBar'
+import Summary from './profile/Summary'
+import UsageTab from './profile/Usage'
 import ServicesTab from './ServicesTab'
+import './profile/profile.css'
 
-// Studio → কাস্টমার প্রোফাইল: তথ্য, কানেকশন, বিল, পেমেন্ট, লেজার
+// Studio → কাস্টমার ডিটেইলস (নকশা: docs/Smart_ISP_365_Customer_Details_Single_File.html)
 export default function CustomerProfile() {
   const { id } = useParams()
   const { t } = useTranslation()
@@ -39,7 +46,8 @@ export default function CustomerProfile() {
   const navigate = useNavigate()
   const { confirm } = useAction()
   const [params, setParams] = useSearchParams()
-  const [drawer, setDrawer] = useState(null) // edit / portal / invoice / statement / form / sms
+  const [drawer, setDrawer] = useState(null) // edit / portal / invoice / statement / settlement / form / sms / note
+  const [serviceId, setServiceId] = useState(null) // একাধিক কানেকশনের কোনটার তথ্য দেখাচ্ছে
   const { data: customer, error } = useQuery({
     queryKey: ['studio', 'customer', id],
     queryFn: async () => (await api.get(`/studio/customers/${id}`)).data.data,
@@ -50,6 +58,8 @@ export default function CustomerProfile() {
 
   const manage = can('customers.manage')
   const seesBills = can('billing.view')
+  const service = customer.services.find((s) => s.id === serviceId) ?? mainService(customer.services)
+  const go = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
   const tab = params.get('tab') || (params.has('connect') ? 'services' : 'overview')
   const changeStatus = (status) =>
     confirm({
@@ -79,78 +89,105 @@ export default function CustomerProfile() {
     },
   ]
 
+  const more = [
+    can('billing.manage') && { key: 'invoice', label: t('bill.manualInvoice'), onClick: () => setDrawer('invoice') },
+    can('sms.send') && { key: 'sms', label: t('cust.sendSms'), onClick: () => setDrawer('sms') },
+    ...(manage ? actions : []),
+  ].filter(Boolean)
+
   const printItems = [
     seesBills && { key: 'statement', label: t('bill.statement'), onClick: () => setDrawer('statement') },
     seesBills && { key: 'settlement', label: t('cust.finalSettlement'), onClick: () => setDrawer('settlement') },
     { key: 'form', label: t('cust.form'), onClick: () => setDrawer('form') },
   ].filter(Boolean)
 
-  const items = [
-    { key: 'overview', label: t('cust.overview'), children: <Overview customer={customer} /> },
+  // উপরের ট্যাব; কয়েকটার ভেতরে ছোট ট্যাব আছে (বিল, পেমেন্ট, লেজার)। URL এ ?tab= এ থাকে ভেতরের নামটা
+  const tabs = [
+    {
+      key: 'overview',
+      icon: <HomeOutlined />,
+      label: t('cust.summary'),
+      children: <Summary customer={customer} service={service} onService={setServiceId} onAction={(a) => (a === 'left' ? changeStatus('left') : setDrawer(a))} go={go} />,
+    },
+    { key: 'profile', icon: <IdcardOutlined />, label: t('cust.profileKyc'), children: <Overview customer={customer} /> },
     {
       key: 'services',
-      label: `${t('cust.connections')} (${customer.services.length})`,
+      icon: <WifiOutlined />,
+      label: `${t('cust.connections')} (${num(customer.services.length)})`,
       children: <ServicesTab customer={customer} openNew={params.has('connect')} onOpened={() => setParams({ tab: 'services' }, { replace: true })} />,
     },
-    (customer.status === 'hotspot' || customer.wifi_codes > 0) && { key: 'wifi', label: `${t('hotspot.codes')} (${customer.wifi_codes ?? 0})`, children: <CustomerVouchers customerId={customer.id} /> },
-    seesBills && { key: 'invoices', label: t('menu.invoices'), children: <InvoiceTable customerId={customer.id} /> },
-    seesBills && { key: 'payments', label: t('bill.payments'), children: <PaymentTable customerId={customer.id} /> },
-    seesBills && { key: 'ledger', label: t('bill.ledger'), children: <Ledger customerId={customer.id} /> },
-    can('tickets.view') && { key: 'tickets', label: t('menu.tickets'), children: <CustomerTickets customer={customer} /> },
-    can('field.view') && { key: 'work', label: t('menu.workOrders'), children: <CustomerWork customer={customer} /> },
-    can('inventory.view') && { key: 'devices', label: t('inv.devicesTab'), children: <CustomerInventory customer={customer} /> },
-    can('sms.view') && { key: 'sms', label: 'SMS', children: <SmsLogTable customerId={customer.id} /> },
-  ].filter(Boolean)
+    (customer.status === 'hotspot' || customer.wifi_codes > 0) && { key: 'wifi', icon: <BarcodeOutlined />, label: `${t('hotspot.codes')} (${num(customer.wifi_codes)})`, children: <CustomerVouchers customerId={customer.id} /> },
+    seesBills && {
+      key: 'billing',
+      icon: <CreditCardOutlined />,
+      label: t('cust.billsPayments'),
+      parts: [
+        { key: 'invoices', label: t('menu.invoices'), children: <InvoiceTable customerId={customer.id} /> },
+        { key: 'payments', label: t('bill.payments'), children: <PaymentTable customerId={customer.id} /> },
+        { key: 'ledger', label: t('bill.ledger'), children: <Ledger customerId={customer.id} /> },
+      ],
+    },
+    { key: 'usage', icon: <BarChartOutlined />, label: t('cust.usage'), children: <UsageTab services={customer.services} /> },
+    {
+      key: 'support',
+      icon: <CustomerServiceOutlined />,
+      label: t('menu.tickets'),
+      parts: [
+        can('tickets.view') && { key: 'tickets', label: t('menu.tickets'), children: <CustomerTickets customer={customer} /> },
+        can('field.view') && { key: 'work', label: t('menu.workOrders'), children: <CustomerWork customer={customer} /> },
+      ].filter(Boolean),
+    },
+    can('inventory.view') && { key: 'devices', icon: <HddOutlined />, label: t('inv.devicesTab'), children: <CustomerInventory customer={customer} /> },
+    {
+      key: 'history',
+      icon: <HistoryOutlined />,
+      label: t('cust.notesHistory'),
+      parts: [
+        { key: 'activity', label: t('cust.activity'), children: <ActivityTable customerId={customer.id} /> },
+        { key: 'notes', label: t('cust.notes'), children: <Notes customer={customer} onAdd={manage && (() => setDrawer('note'))} /> },
+        can('sms.view') && { key: 'sms', label: t('cust.smsLog'), children: <SmsLogTable customerId={customer.id} /> },
+      ].filter(Boolean),
+    },
+  ].filter((x) => x && (!x.parts || x.parts.length > 0))
+  const current = tabs.find((x) => x.key === tab || x.parts?.some((p) => p.key === tab)) ?? tabs[0]
+  const part = current.parts && (current.parts.find((p) => p.key === tab) ?? current.parts[0])
 
   return (
     <>
-      <Card style={{ marginBottom: 16 }} styles={{ body: { padding: 16 } }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
-          <div style={{ flex: '1 1 260px' }}>
-            <Space wrap>
-              <Typography.Title level={4} style={{ margin: 0 }}>
-                {customer.name}
-              </Typography.Title>
-              <StatusTag status={customer.status} />
-            </Space>
-            <div>
-              {customer.code} · <a href={`tel:${customer.mobile}`}>{customer.mobile}</a> <MobileVerify customer={customer} />
-            </div>
-          </div>
-          <Statistic title={t(customer.balance < 0 ? 'bill.advance' : 'bill.due')} valueRender={() => <Balance value={customer.balance} strong />} />
+      <PageHeader
+        title={t('cust.details')}
+        crumbs={[{ to: '/studio/customers', label: t('menu.customers') }]}
+        extra={
           <Space wrap>
-            <CollectButton customer={customer} type="primary" />
-            {can('billing.manage') && <Button onClick={() => setDrawer('invoice')}>{t('bill.manualInvoice')}</Button>}
-            {can('sms.send') && (
-              <Button icon={<MessageOutlined />} onClick={() => setDrawer('sms')}>
-                SMS
+            <Button icon={<LeftOutlined />} onClick={() => navigate('/studio/customers')}>
+              {t('cust.backToList')}
+            </Button>
+            {manage && (
+              <Button type="primary" icon={<EditOutlined />} onClick={() => setDrawer('edit')}>
+                {t('cust.editInfo')}
               </Button>
             )}
             <Dropdown menu={{ items: printItems }} trigger={['click']}>
               <Button icon={<PrinterOutlined />}>
-                {t('common.print_pdf')} <DownOutlined />
+                {t('common.print')} <DownOutlined style={{ fontSize: 10 }} />
               </Button>
             </Dropdown>
-            {manage && (
-              <Button icon={<EditOutlined />} onClick={() => setDrawer('edit')}>
-                {t('common.edit')}
-              </Button>
-            )}
-            {manage && (
-              <Dropdown menu={{ items: actions }} trigger={['click']}>
-                <Button>
-                  {t('cust.more')} <DownOutlined />
+            {more.length > 0 && (
+              <Dropdown menu={{ items: more }} trigger={['click']}>
+                <Button icon={<EllipsisOutlined />}>
+                  {t('cust.more')} <DownOutlined style={{ fontSize: 10 }} />
                 </Button>
               </Dropdown>
             )}
           </Space>
-        </div>
-      </Card>
+        }
+      />
+      <ProfileBar customer={customer} service={service} />
       {seesBills && customer.status === 'left' && (
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 14 }}
           title={t('cust.leftNotice')}
           action={
             <Button size="small" type="primary" onClick={() => setDrawer('settlement')}>
@@ -159,7 +196,9 @@ export default function CustomerProfile() {
           }
         />
       )}
-      <Tabs activeKey={tab} items={items} destroyOnHidden onChange={(key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })} />
+      <Tabs className="big-tabs" activeKey={current.key} items={tabs.map(({ key, icon, label }) => ({ key, icon, label }))} onChange={(key) => go(tabs.find((x) => x.key === key).parts?.[0].key ?? key)} />
+      {current.parts?.length > 1 && <Segmented className="part-tabs" value={part.key} onChange={go} options={current.parts.map((p) => ({ value: p.key, label: p.label }))} />}
+      <Fragment key={part?.key ?? current.key}>{(part ?? current).children}</Fragment>
       {drawer === 'edit' && <EditCustomerDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'portal' && <PortalDrawer customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'invoice' && <ManualInvoiceDrawer customer={customer} onClose={() => setDrawer(null)} />}
@@ -167,7 +206,27 @@ export default function CustomerProfile() {
       {drawer === 'settlement' && <FinalSettlement customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'form' && <CustomerFormModal customer={customer} onClose={() => setDrawer(null)} />}
       {drawer === 'sms' && <SendSmsModal customer={customer} onClose={() => setDrawer(null)} />}
+      {drawer === 'note' && <NoteDrawer customerId={customer.id} onClose={() => setDrawer(null)} />}
     </>
+  )
+}
+
+function Notes({ customer, onAdd }) {
+  const { t } = useTranslation()
+  return (
+    <Section
+      icon={<SnippetsOutlined />}
+      title={t('cust.notes')}
+      extra={
+        onAdd && (
+          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={onAdd}>
+            {t('cust.addNote')}
+          </Button>
+        )
+      }
+    >
+      {customer.notes ? <div className="cd-note full">{customer.notes}</div> : <div className="cd-none">{t('cust.noNotes')}</div>}
+    </Section>
   )
 }
 
@@ -193,7 +252,6 @@ function Overview({ customer }) {
     ['menu.resellers', customer.reseller],
     ['cust.referrer', customer.referrer],
     ['cust.portal', t(!customer.portal_enabled ? 'cust.portalNotSet' : customer.has_portal_password ? 'cust.portalOwn' : 'cust.portalMobile')],
-    ['cust.notes', customer.notes && <span style={{ whiteSpace: 'pre-wrap' }}>{customer.notes}</span>],
   ]
   return (
     <Row gutter={[16, 16]}>

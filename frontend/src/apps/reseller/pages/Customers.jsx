@@ -41,6 +41,7 @@ export default function Customers({ recharge }) {
             <Input.Search allowClear placeholder={t('common.search')} style={{ width: 300 }} defaultValue={filters.search} onSearch={(search) => set({ search })} />
             {recharge ? (
               <Select
+                aria-label={t('common.status')}
                 style={{ width: 200 }}
                 defaultValue="due"
                 onChange={(v) => set(v === 'due' ? { due: 1, expiring_days: undefined, status: undefined } : v === 'all' ? { due: undefined, expiring_days: undefined } : { due: undefined, expiring_days: v })}

@@ -74,6 +74,7 @@ export default function CustomerActions({ customer: c }) {
         onPrint={() => load('form')}
         toggle={only && { active: only.status === 'active', request: (active) => api.put(`/studio/services/${only.id}/status`, { status: active ? 'active' : 'suspended' }), name: `${c.name} (${only.username || only.package})`, help: t('cust.suspendHelp') }}
         remove={manage && { title: t('cust.deleteTitle', { name: c.name }), url: `/studio/customers/${c.id}` }}
+        tuck
         more={more}
       />
       {open?.type === 'edit' && <EditCustomerDrawer customer={open.customer} onClose={close} />}

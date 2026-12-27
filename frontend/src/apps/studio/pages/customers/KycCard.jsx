@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Card, Empty, Modal, Result, Select, Skeleton, Space, Typography, Upload } from 'antd'
+import { Alert, Button, Card, Empty, Select, Space, Typography, Upload } from 'antd'
 import { CheckOutlined, CloseOutlined, DeleteOutlined, EyeOutlined, UploadOutlined } from '@ant-design/icons'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import api, { apiErrorMessage } from '@/api/client'
+import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import StatusTag from '@/components/StatusTag'
 import { useAction } from '@/hooks/useAction'
 import { formatBytes } from '@/utils/formatBytes'
 import { DOCUMENT_TYPES } from './constants'
+import DocumentModal from './DocumentModal'
 
 // প্রোফাইলের KYC অংশ: NID, কাগজপত্র, যাচাই
 export default function KycCard({ customer }) {
@@ -128,34 +128,5 @@ export default function KycCard({ customer }) {
       </Space>
       {viewing && <DocumentModal doc={viewing} onClose={() => setViewing(null)} />}
     </Card>
-  )
-}
-
-function DocumentModal({ doc, onClose }) {
-  const { t } = useTranslation()
-  // gcTime 0: NID এর ছবি মেমোরিতে জমিয়ে রাখা হয় না
-  const { data, error } = useQuery({
-    queryKey: ['studio-document', doc.id],
-    gcTime: 0,
-    queryFn: async () => URL.createObjectURL((await api.get(`/studio/documents/${doc.id}`, { responseType: 'blob' })).data),
-  })
-
-  function close() {
-    if (data) URL.revokeObjectURL(data)
-    onClose()
-  }
-
-  return (
-    <Modal open title={t(`cust.documentTypes.${doc.type}`)} footer={null} width={820} onCancel={close}>
-      {error ? (
-        <Result status="warning" title={apiErrorMessage(error)} />
-      ) : !data ? (
-        <Skeleton active />
-      ) : doc.mime === 'application/pdf' ? (
-        <iframe title={doc.name} src={data} style={{ width: '100%', height: '70vh', border: 0 }} />
-      ) : (
-        <img src={data} alt={doc.name} style={{ display: 'block', maxWidth: '100%', maxHeight: '75vh', margin: '0 auto' }} />
-      )}
-    </Modal>
   )
 }

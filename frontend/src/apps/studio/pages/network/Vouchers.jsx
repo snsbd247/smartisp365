@@ -163,7 +163,7 @@ function CodeList({ batch, validity, manage }) {
         <>
           <Input.Search allowClear placeholder={t('net.searchCode')} style={{ width: 260 }} defaultValue={f.search} onSearch={(search) => set({ search: search.trim() })} />
           <Select allowClear placeholder={t('common.status')} style={{ width: 150 }} value={f.status} onChange={(status) => set({ status })} options={Object.keys(COLORS).map((value) => ({ value, label: t(`net.voucherStatus.${value}`) }))} />
-          <RouterSelect value={f.router_id} onChange={(router_id) => set({ router_id })} />
+          <RouterSelect aria-label={t('net.router')} value={f.router_id} onChange={(router_id) => set({ router_id })} />
           {f.batch_id && (
             <Tag closable onClose={() => set({ batch_id: undefined })} style={{ alignSelf: 'center' }}>
               {t('net.batchN', { n: f.batch_id })}

@@ -1,0 +1,351 @@
+.cd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-bottom: 13px;
+  padding: 13px 14px;
+  color: var(--st-ink);
+}
+
+.cd-face {
+  position: relative;
+  flex: none;
+}
+
+.cd-face > i {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 17px;
+  height: 17px;
+  border: 3px solid var(--st-card);
+  border-radius: 50%;
+  background: #8b97a6;
+  box-sizing: border-box;
+}
+
+.cd-face > i.on {
+  background: #12a65b;
+}
+
+.cd-who {
+  flex: 1 1 380px;
+  min-width: 0;
+  line-height: 1.9;
+}
+
+.cd-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.cd-name h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cd-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+
+.cd-contact .blue {
+  color: var(--st-blue);
+}
+
+.cd-contact a:not(.wa) {
+  color: inherit;
+  font-weight: 600;
+}
+
+.wa {
+  color: #16a34a !important;
+}
+
+.cd-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(128px, 1fr));
+  flex: 1 1 560px;
+  gap: 10px;
+  max-width: 760px;
+  margin-left: auto;
+}
+
+.cd-metric {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  padding: 9px 8px;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cd-metric .ring {
+  margin-bottom: 3px;
+  font-size: 15px;
+}
+
+.cd-metric b,
+.cd-metric b strong {
+  font-family: var(--st-num);
+  font-size: 15px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.cd-metric small {
+  font-size: 12px;
+}
+
+/* ── সারাংশ ── */
+.cd-grid {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cd-grid > .a { grid-column: span 7; }
+.cd-grid > .b { grid-column: span 6; }
+.cd-grid > .c { grid-column: span 7; }
+.cd-grid > .d { grid-column: span 4; }
+.cd-grid > .e { grid-column: span 9; }
+.cd-grid > .f { grid-column: span 9; }
+.cd-grid > .g { grid-column: span 6; }
+.cd-grid > .h { grid-column: span 16; }
+.cd-grid > .i { grid-column: span 8; }
+
+.cd-grid > .e {
+  display: grid;
+}
+
+/* বিল দেখার অনুমতি না থাকলে ব্যবহারের কার্ড জায়গাটা নেয়; KYC না থাকলে ইতিহাস */
+.cd-grid:not(:has(> .f)) > .e { grid-column: span 18; }
+.cd-grid:not(:has(> .i)) > .h { grid-column: span 24; }
+
+.cd-rows {
+  margin: 0;
+  font-size: 13px;
+  color: var(--st-ink);
+}
+
+.cd-rows > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 29px;
+  border-top: 1px solid var(--st-line);
+}
+
+.cd-rows dt {
+  flex: 0 0 44%;
+  color: var(--st-muted);
+}
+
+.cd-rows dt .anticon {
+  margin-right: 5px;
+}
+
+.cd-rows dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cd-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.cd-actions button {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--st-b);
+  color: var(--st-c);
+  font: 600 13.5px/1.6 'Hind Siliguri', sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cd-actions button .anticon {
+  margin-right: 7px;
+  font-size: 16px;
+  vertical-align: -2px;
+}
+
+.cd-actions button:hover {
+  border-color: currentColor;
+}
+
+.cd-actions .c-plain {
+  border-color: var(--st-line);
+  background: none;
+  color: var(--st-ink);
+}
+
+.cd-total {
+  font-size: 13px;
+  color: var(--st-muted);
+  white-space: nowrap;
+}
+
+.cd-total b {
+  color: var(--st-ink);
+}
+
+.cd-bars {
+  display: flex;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.cd-bars > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--st-muted);
+}
+
+.cd-bars > div > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 132px;
+  border-bottom: 1px solid var(--st-line);
+}
+
+.cd-bars b {
+  font: 700 11px/18px var(--st-num);
+  color: var(--st-ink);
+  white-space: nowrap;
+}
+
+.cd-bars i {
+  width: 100%;
+  max-width: 46px;
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #58aaff, #1680ee);
+}
+
+.cd-none {
+  padding: 22px 8px;
+  text-align: center;
+  color: var(--st-muted);
+}
+
+.cd-note {
+  max-height: 150px;
+  overflow: auto;
+  padding: 9px 12px;
+  border: 1px solid var(--st-line);
+  border-radius: 9px;
+  background: var(--st-soft);
+  color: var(--st-ink);
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cd-note.full {
+  max-height: none;
+}
+
+.cd-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.cd-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 9px;
+}
+
+.cd-files button {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 13px 6px 9px;
+  border: 1px solid var(--st-line);
+  border-radius: 9px;
+  background: var(--st-soft);
+  color: var(--st-ink);
+  font: 500 12.5px/1.35 'Hind Siliguri', sans-serif;
+  cursor: pointer;
+}
+
+.cd-files button:hover {
+  border-color: #0868df;
+}
+
+.cd-files .anticon {
+  font-size: 34px;
+  color: var(--st-blue);
+}
+
+@media (max-width: 1350px) {
+  .cd-grid > .a,
+  .cd-grid > .b,
+  .cd-grid > .c,
+  .cd-grid > .d,
+  .cd-grid > .e,
+  .cd-grid > .f,
+  .cd-grid > .g { grid-column: span 12; }
+  .cd-grid > .g:last-child { grid-column: span 24; }
+  .cd-grid > .h,
+  .cd-grid > .i,
+  .cd-grid:not(:has(> .f)) > .e { grid-column: span 24; }
+  .cd-grid > .g { grid-column: span 24; }
+
+  .cd-metrics {
+    max-width: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .cd-grid > :is(.a, .b, .c, .d, .e, .f, .g, .h, .i) {
+    grid-column: span 24 !important;
+  }
+
+  .cd-who {
+    flex-basis: 200px;
+  }
+
+  .cd-name h2 {
+    font-size: 19px;
+  }
+
+  .cd-face .face {
+    width: 62px !important;
+    height: 62px !important;
+    font-size: 20px !important;
+  }
+
+  .cd-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-basis: 100%;
+  }
+
+  .cd-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .big-tabs > .ant-tabs-nav .ant-tabs-tab {
+    padding: 8px 12px;
+  }
+}

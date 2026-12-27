@@ -15,6 +15,7 @@ use App\Modules\Field\Models\ConnectionRequest;
 use App\Modules\Field\Models\Outage;
 use App\Modules\Field\Models\WorkOrder;
 use App\Modules\Network\Models\Router;
+use App\Modules\Notification\Services\SmsSettings;
 use App\Modules\Olt\Http\Controllers\OnuController;
 use App\Modules\Olt\Models\NetworkDevice;
 use App\Modules\Support\Models\Ticket;
@@ -38,7 +39,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $money = $user->can('billing.view');
         $data = ['customers' => null, 'billing' => null, 'areas' => null, 'resellers' => null, 'expiring' => null, 'recent_payments' => null,
-            'tickets' => null, 'network' => null, 'onu' => null, 'attention' => []];
+            'tickets' => null, 'network' => null, 'onu' => null, 'olts' => null, 'sms_live' => null, 'attention' => []];
 
         if ($user->can('customers.view')) {
             $data['customers'] = $this->customers();
@@ -49,7 +50,7 @@ class DashboardController extends Controller
         if ($money) {
             $data['billing'] = $this->billing();
             $data['recent_payments'] = Payment::with(['customer:id,code,name', 'collector:id,name'])->where('status', 'verified')
-                ->latest('paid_at')->latest('id')->limit(8)->get()
+                ->latest('paid_at')->latest('id')->limit(5)->get()
                 ->map(fn (Payment $p) => [
                     'id' => $p->id, 'receipt_no' => $p->receipt_no, 'amount' => $p->amount, 'method' => $p->method,
                     'paid_at' => $p->paid_at->toIso8601String(),
@@ -69,7 +70,9 @@ class DashboardController extends Controller
             }
         }
         if ($user->can('network.view') && ($devices = NetworkDevice::where('is_active', true)->get(['id', 'type', 'status']))->isNotEmpty()) {
-            $data['onu'] = $devices->contains('type', 'olt') ? OnuController::counts() : null;
+            $olts = $devices->where('type', 'olt');
+            $data['onu'] = $olts->isNotEmpty() ? OnuController::counts() : null;
+            $data['olts'] = $olts->isNotEmpty() ? ['total' => $olts->count(), 'down' => $olts->where('status', 'offline')->count()] : null;
             $data['attention'] = [...$data['attention'], ...array_values(array_filter([
                 ['key' => 'olts_down', 'count' => $devices->where('type', 'olt')->where('status', 'offline')->count(), 'to' => '/studio/network/olt'],
                 ['key' => 'switches_down', 'count' => $devices->where('type', '!=', 'olt')->where('status', 'offline')->count(), 'to' => '/studio/network/switches'],
@@ -97,6 +100,10 @@ class DashboardController extends Controller
             ], fn ($i) => $i['count'] > 0))];
         }
 
+        if ($user->can('sms.view')) {
+            $data['sms_live'] = SmsSettings::live();
+        }
+
         return $this->ok($data);
     }
 
@@ -120,6 +127,7 @@ class DashboardController extends Controller
             'new_this_month' => Customer::where('connection_date', '>=', now()->startOfMonth()->toDateString())->whereNotIn('status', Customer::NOT_MONTHLY)->count(),
             'left_this_month' => Customer::where('status', 'left')->where('left_at', '>=', now()->startOfMonth()->toDateString())->count(),
             'expiring_3_days' => CustomerService::where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(3)->endOfDay()])->count(),
+            'expiring_7_days' => $this->expiringSoon()->count(),
             'kyc_pending' => Customer::where('kyc_status', 'pending')->whereNotIn('status', Customer::NOT_MONTHLY)->count(),
         ];
     }
@@ -129,13 +137,9 @@ class DashboardController extends Controller
         $paid = fn ($from) => round((float) Payment::where('status', 'verified')->where('paid_at', '>=', $from)->sum('amount'), 2);
         $months = Payment::where('status', 'verified')->where('paid_at', '>=', now()->startOfMonth()->subMonths(5))
             ->get(['paid_at', 'amount'])->groupBy(fn ($p) => $p->paid_at->format('Y-m'))->map(fn ($g) => round($g->sum('amount'), 2));
-        // এই মাসের বিল: মেয়াদ এই মাসে শুরু, হাতে তৈরি বিল হলে তৈরির দিন
-        $start = now()->startOfMonth()->toDateString();
-        $next = now()->startOfMonth()->addMonth()->toDateString();
-        $thisMonth = fn () => Invoice::whereRaw('COALESCE(period_start, DATE(created_at)) >= ? AND COALESCE(period_start, DATE(created_at)) < ?', [$start, $next]);
-        $statuses = $thisMonth()->selectRaw('status, COUNT(*) AS n, SUM(total) AS total')->groupBy('status')->get()
+        $statuses = $this->monthInvoices()->selectRaw('status, COUNT(*) AS n, SUM(total) AS total')->groupBy('status')->get()
             ->mapWithKeys(fn ($r) => [$r->status => ['count' => (int) $r->n, 'total' => round((float) $r->total, 2)]]);
-        $billed = $thisMonth()->where('status', '!=', 'cancelled');
+        $billed = $this->monthInvoices()->where('status', '!=', 'cancelled');
 
         return [
             'today' => $paid(today()),
@@ -154,27 +158,38 @@ class DashboardController extends Controller
         ];
     }
 
-    /** আগামী ৭ দিনে যাদের মেয়াদ শেষ */
+    private function expiringSoon(): Builder
+    {
+        return CustomerService::where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(7)->endOfDay()])
+            ->whereHas('customer', fn ($q) => $q->whereNotIn('status', ['free', 'left']));
+    }
+
+    /** আগামী ৭ দিনে যাদের মেয়াদ শেষ: সবচেয়ে কাছের ৫ জন (মোট কতজন তা customers.expiring_7_days এ) */
     private function expiring()
     {
-        return CustomerService::with(['customer:id,code,name,mobile', 'package:id,name'])
-            ->where('status', 'active')->whereBetween('expiry_at', [now(), now()->addDays(7)->endOfDay()])
-            ->whereHas('customer', fn ($q) => $q->whereNotIn('status', ['free', 'left']))
-            ->orderBy('expiry_at')->limit(8)->get()
+        return $this->expiringSoon()->with(['customer:id,code,name,mobile,area_id', 'customer.area:id,name', 'package:id,name'])
+            ->orderBy('expiry_at')->limit(5)->get()
             ->map(fn (CustomerService $s) => [
-                'id' => $s->id, 'customer' => $s->customer?->only(['id', 'code', 'name', 'mobile']),
+                'id' => $s->id, 'customer' => $s->customer?->only(['id', 'code', 'name', 'mobile']), 'area' => $s->customer?->area?->name,
                 'package' => $s->package?->name, 'expiry_at' => $s->expiry_at->toIso8601String(),
             ]);
     }
 
-    /** এলাকাভিত্তিক অবস্থা: বেশি বকেয়া/স্থগিত আগে */
+    /** সবচেয়ে বেশি কাস্টমারের ৫টা এলাকা; online = রাউটারে যুক্ত এমন কতজন এখন লাইনে (linked এর মধ্যে) */
     private function areas(bool $money): array
     {
         $rows = Customer::whereNotIn('status', Customer::NOT_MONTHLY)
             ->selectRaw("area_id, COUNT(*) AS total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
                 SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended, SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END) AS due")
             ->groupBy('area_id')->get();
+        $rows = $rows->sortByDesc('total')->values();
+        $count = $rows->count();
+        $rows = $rows->take(5);
         $names = Area::whereIn('id', $rows->pluck('area_id')->filter())->pluck('name', 'id');
+        $online = CustomerService::whereNotNull('router_id')->where('customer_services.status', 'active')
+            ->join('customers', 'customers.id', '=', 'customer_services.customer_id')->whereNull('customers.deleted_at')->whereNotIn('customers.status', Customer::NOT_MONTHLY)
+            ->selectRaw('customers.area_id, COUNT(*) AS linked, SUM(CASE WHEN customer_services.is_online = 1 THEN 1 ELSE 0 END) AS online')
+            ->groupBy('customers.area_id')->get()->keyBy(fn ($r) => (int) $r->area_id);
 
         $list = $rows->map(fn ($r) => [
             'area_id' => $r->area_id,
@@ -182,10 +197,12 @@ class DashboardController extends Controller
             'total' => (int) $r->total,
             'active' => (int) $r->active,
             'suspended' => (int) $r->suspended,
+            'linked' => (int) ($online[(int) $r->area_id]->linked ?? 0),
+            'online' => (int) ($online[(int) $r->area_id]->online ?? 0),
             'due' => $money ? round((float) $r->due, 2) : null,
-        ])->sortByDesc(fn ($a) => [$a['due'] ?? 0, $a['suspended']])->values();
+        ]);
 
-        return ['count' => $list->count(), 'items' => $list->take(8)->values()];
+        return ['count' => $count, 'items' => $list->values()];
     }
 
     private function resellers(User $user, bool $money): array
@@ -202,14 +219,26 @@ class DashboardController extends Controller
             'count' => $resellers->count(),
             'active' => $resellers->where('status', 'active')->count(),
             'customers' => (int) $stats->sum('customers'),
+            'month' => $money ? $this->resellerMonth() : null,
             'balance' => $money ? round((float) $resellers->sum('balance'), 2) : null,
             'low_balance' => $money ? $resellers->where('status', 'active')->filter(fn ($r) => (float) $r->balance <= 0)->count() : null,
-            'top' => $resellers->map(fn (Reseller $r) => [
-                'id' => $r->id, 'name' => $r->name, 'status' => $r->status,
-                'customers' => (int) ($stats[$r->id]->customers ?? 0), 'active' => (int) ($stats[$r->id]->active ?? 0),
-                'balance' => $money ? (float) $r->balance : null,
-            ])->sortByDesc('customers')->take(5)->values(),
         ];
+    }
+
+    /** রিসেলারদের কাস্টমারের এই মাসের বিল ও আদায় */
+    private function resellerMonth(): array
+    {
+        $row = $this->monthInvoices()->where('status', '!=', 'cancelled')->whereIn('customer_id', Customer::whereNotNull('reseller_id')->select('id'))
+            ->selectRaw('SUM(total) AS billed, SUM(paid) AS paid')->toBase()->first();
+
+        return ['billed' => round((float) $row->billed, 2), 'paid' => round((float) $row->paid, 2)];
+    }
+
+    /** এই মাসের বিল: মেয়াদ এই মাসে শুরু, হাতে তৈরি বিল হলে তৈরির দিন */
+    private function monthInvoices(): Builder
+    {
+        return Invoice::whereRaw('COALESCE(period_start, DATE(created_at)) >= ? AND COALESCE(period_start, DATE(created_at)) < ?',
+            [now()->startOfMonth()->toDateString(), now()->startOfMonth()->addMonth()->toDateString()]);
     }
 
     /** টিকেট: কাজ বাকি, কাউকে দেওয়া হয়নি, সময় পার, আজ সমাধান */

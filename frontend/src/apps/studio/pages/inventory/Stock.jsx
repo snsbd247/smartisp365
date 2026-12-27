@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, Card, Col, DatePicker, Input, Row, Select, Space, Statistic, Tabs, Tag } from 'antd'
-import { AuditOutlined, ExportOutlined, ImportOutlined, StopOutlined, ToolOutlined } from '@ant-design/icons'
+import { Button, DatePicker, Input, Select, Space, Tabs, Tag } from 'antd'
+import { AuditOutlined, ExportOutlined, HddOutlined, HomeOutlined, ImportOutlined, ShopOutlined, ShoppingCartOutlined, StopOutlined, ToolOutlined, WarningOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -10,6 +10,7 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import CustomerCell from '../billing/CustomerCell'
 import { useFilters } from '@/hooks/useFilters'
+import Tiles from '@/components/Tiles'
 import { money } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 import { AdjustDrawer, DamageDrawer, InstallDrawer, OpeningDrawer, TransferDrawer } from './StockDrawers'
@@ -22,25 +23,18 @@ export function InventorySummary() {
     queryKey: ['studio', 'inventory-summary'],
     queryFn: async () => (await api.get('/studio/inventory/summary')).data.data,
   })
-  const cards = [
-    ['inv.storeValue', data && money(data.store_value)],
-    ['inv.technicianValue', data && money(data.technician_value)],
-    ['inv.lowCount', data?.low_count],
-    ['inv.monthSales', data && money(data.month_sales), data && `${t('inv.profit')}: ${money(data.month_profit)}`],
-    ['inv.payable', data && money(data.payable)],
-    ['inv.devicesInstalled', data?.devices_installed, data?.devices_with_left ? t('inv.devicesWithLeft', { n: data.devices_with_left }) : null],
-  ]
   return (
-    <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-      {cards.map(([label, value, sub]) => (
-        <Col key={label} flex="1 1 170px">
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic title={t(label)} value={value ?? 0} loading={!data} />
-            {sub && <div style={{ fontSize: 12, color: '#607D8B' }}>{sub}</div>}
-          </Card>
-        </Col>
-      ))}
-    </Row>
+    <Tiles
+      min={180}
+      items={[
+        { label: t('inv.storeValue'), value: data && money(data.store_value), icon: HomeOutlined, color: 'blue' },
+        { label: t('inv.technicianValue'), value: data && money(data.technician_value), icon: ToolOutlined, color: 'purple' },
+        { label: t('inv.lowCount'), value: data?.low_count, tone: data?.low_count > 0 ? 'bad' : '', icon: WarningOutlined, color: 'red' },
+        { label: t('inv.monthSales'), value: data && money(data.month_sales), hint: data && `${t('inv.profit')}: ${money(data.month_profit)}`, icon: ShoppingCartOutlined, color: 'green' },
+        { label: t('inv.payable'), value: data && money(data.payable), icon: ShopOutlined, color: 'orange' },
+        { label: t('inv.devicesInstalled'), value: data?.devices_installed, hint: data?.devices_with_left ? t('inv.devicesWithLeft', { n: data.devices_with_left }) : null, icon: HddOutlined, color: 'grey' },
+      ]}
+    />
   )
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Button, Card, Col, ConfigProvider, Empty, Result, Row, Skeleton, Space, Statistic, Tag, Typography, theme } from 'antd'
-import { CloseCircleFilled, FullscreenExitOutlined, FullscreenOutlined, WarningFilled } from '@ant-design/icons'
+import { Badge, Button, Card, Col, ConfigProvider, Empty, Result, Row, Skeleton, Space, Tag, Typography, theme } from 'antd'
+import { ApiOutlined, CloseCircleFilled, ClusterOutlined, CustomerServiceOutlined, DisconnectOutlined, FullscreenExitOutlined, FullscreenOutlined, ToolOutlined, WarningFilled, WarningOutlined, WifiOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import api, { apiErrorMessage } from '@/api/client'
 import DateText from '@/components/DateText'
 import LineChart from '@/components/LineChart'
 import PageHeader from '@/components/PageHeader'
+import Tiles from '@/components/Tiles'
 import { DOWN, UP, bps, duration } from '@/utils/network'
 
 const REFRESH = 15_000
@@ -81,27 +82,22 @@ function Board({ data }) {
   const checks = server?.results.filter((r) => r.level !== 'ok') ?? []
 
   const stats = [
-    customers && [t('noc.online'), customers.online, token.colorSuccess, '/studio/network/services'],
-    customers && [t('noc.offline'), customers.offline, customers.offline ? token.colorWarning : undefined, '/studio/network/services'],
-    [t('noc.devicesDown'), `${down(network)} / ${network.length}`, down(network) ? bad : undefined],
-    onu && [t('noc.onuLos'), onu.los, onu.los ? bad : undefined, '/studio/network/olt?tab=onus&status=los'],
-    onu && [t('noc.onuBad'), onu.bad, onu.bad ? token.colorWarning : undefined, '/studio/network/olt?tab=onus&level=bad'],
-    tickets && [t('noc.tickets'), tickets.active, tickets.overdue ? bad : undefined, '/studio/support/tickets', tickets.overdue && t('noc.overdueN', { n: tickets.overdue })],
-    field && [t('noc.field'), field.open, field.overdue ? bad : undefined, '/studio/support/work-orders', field.overdue ? t('noc.overdueN', { n: field.overdue }) : field.working && t('noc.workingN', { n: field.working })],
-  ].filter(Boolean)
+    customers && { label: t('noc.online'), value: customers.online, tone: 'good', to: '/studio/network/services', icon: WifiOutlined, color: 'green' },
+    customers && { label: t('noc.offline'), value: customers.offline, tone: customers.offline ? 'warn' : '', to: '/studio/network/services', icon: DisconnectOutlined, color: 'grey' },
+    { label: t('noc.devicesDown'), value: `${down(network)} / ${network.length}`, tone: down(network) ? 'bad' : '', icon: ClusterOutlined, color: 'red' },
+    onu && { label: t('noc.onuLos'), value: onu.los, tone: onu.los ? 'bad' : '', to: '/studio/network/olt?tab=onus&status=los', icon: ApiOutlined, color: 'pink' },
+    onu && { label: t('noc.onuBad'), value: onu.bad, tone: onu.bad ? 'warn' : '', to: '/studio/network/olt?tab=onus&level=bad', icon: WarningOutlined, color: 'orange' },
+    tickets && { label: t('noc.tickets'), value: tickets.active, tone: tickets.overdue ? 'bad' : '', to: '/studio/support/tickets', hint: tickets.overdue ? t('noc.overdueN', { n: tickets.overdue }) : null, icon: CustomerServiceOutlined, color: 'blue' },
+    field && { label: t('noc.field'), value: field.open, tone: field.overdue ? 'bad' : '', to: '/studio/support/work-orders', hint: field.overdue ? t('noc.overdueN', { n: field.overdue }) : field.working ? t('noc.workingN', { n: field.working }) : null, icon: ToolOutlined, color: 'purple' },
+  ]
 
   const points = data.history.map(([at, online, offline, down_, up]) => ({ label: dayjs.unix(at).format('DD-MM hh:mm A'), online, offline, down: down_, up }))
 
   return (
     <Row gutter={[12, 12]}>
-      {stats.map(([title, value, color, to, extra]) => (
-        <Col key={title} xs={12} md={8} xl={24 / Math.min(stats.length, 6) >= 4 ? Math.floor(24 / Math.min(stats.length, 6)) : 4}>
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic title={to ? <Link to={to} style={{ color: 'inherit' }}>{title}</Link> : title} value={value} styles={{ content: { color, fontWeight: 600 } }} />
-            {!!extra && <Typography.Text type="secondary">{extra}</Typography.Text>}
-          </Card>
-        </Col>
-      ))}
+      <Col span={24}>
+        <Tiles items={stats} />
+      </Col>
 
       {data.outages.length > 0 && (
         <Col span={24}>

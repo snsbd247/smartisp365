@@ -34,5 +34,5 @@ const COLORS = {
 
 export default function StatusTag({ status, label }) {
   const { t } = useTranslation()
-  return <Tag color={COLORS[status]}>{label ?? t(`status.${status}`, status)}</Tag>
+  return <Tag className="state" variant="filled" color={COLORS[status]}>{label ?? t(`status.${status}`, status)}</Tag>
 }
