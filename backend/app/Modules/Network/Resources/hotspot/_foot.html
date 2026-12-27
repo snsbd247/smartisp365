@@ -1,0 +1,12 @@
+{hotline}
+</div>
+<script>
+// RouterOS এর সময় (1d2h3m4s) বাংলায়, বড় দুই একক
+document.querySelectorAll('[data-time]').forEach(function(e){
+  var u={w:'সপ্তাহ',d:'দিন',h:'ঘণ্টা',m:'মিনিট',s:'সেকেন্ড'},r=[],m,x=/(\d+)([wdhms])/g,s=e.textContent;
+  while((m=x.exec(s))&&r.length<2)r.push((+m[1]).toLocaleString('bn-BD')+' '+u[m[2]]);
+  if(r.length)e.textContent=r.join(' ');
+});
+</script>
+</body>
+</html>

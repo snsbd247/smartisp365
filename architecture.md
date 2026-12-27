@@ -166,7 +166,7 @@ backend/app/Modules/
 ├── Billing/       # Invoice, Payment, Ledger, ড্যাশবোর্ড, মওকুফ, স্টেটমেন্ট, স্টাফের কালেকশন API, Support/PaymentRules ✔
 ├── Report/        # রিপোর্ট: Services/ReportService (৯টা রিপোর্ট, টিকেটসহ), ReportController (JSON ও Excel) ✔
 ├── Payment/       # অনলাইন পেমেন্ট ✔ (ধাপ ৫): Services/Gateways (bKash, Nagad, SSLCommerz, Test), GatewaySettings, OnlinePaymentService, MfsInbox (পার্সোনাল bKash/Nagad ইনবক্স); Console/VerifyOnlinePayments
-├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts; Jobs (`network` কিউ); পরে Radius
+├── Network/       # MikroTik ✔ (ধাপ ৮): Services/RouterOs (ApiClient, RouterConnector), MikrotikDriver, RouterSync (রাউটারে লেখার একমাত্র পথ), RouterPoller, RouterAudit, VoucherService, RouterScripts, RouterSetup / RouterPull / HotspotPages (ধাপ ১৬); Jobs (`network` কিউ); পরে Radius
 ├── Olt/           # OLT, ONU ও switch ✔ (ধাপ ৯): Support/OnuProfiles (ব্র্যান্ড অনুযায়ী SNMP ঘর), Services/Snmp, DevicePoller, OnuPoller, OnuReader, OnuLinker, MacTable; Jobs (`network` কিউ)
 ├── Btrc/          # BTRC লগ ✔ (ধাপ ১০): Services (Collector, FlowParser, SyslogParser, SessionCorrelator, LookupService, ArchiveService, SourceService, NatScript, LogMonitor), Services/Store (Database, ClickHouse), EnsureLogAccess (`btrc` middleware), Console (`logs:*`)
 ├── Demo/          # ডেমো তথ্য ✔: Services (DemoSeeder, DemoWorld, DemoCleaner, Parts/*), Support (Demo, DemoDevices), Console (demo:seed, demo:clear)
@@ -640,6 +640,22 @@ telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + 
 Firewall rule নিজে থেকে বসে না; স্ক্রিপ্ট দেখানো হয়, এডমিন চালান
 টেস্ট: FakeRouter (মেমোরিতে), router-simulator.php (TCP: `php tests/Support/router-simulator.php 18728 data.json`)
 ```
+
+**Hotspot সেটআপ ও Public IP ছাড়া রাউটার (ধাপ ১৬)**
+```
+Studio → POST studio/network/routers/{id}/hotspot-setup {wan, port, network}
+       → RouterSetup::install (পুরো .rsc) + command (এক লাইন: /tool fetch …/router/setup/{token}, /import, ফাইল মোছা) + remove
+রাউটার → GET router/setup/{token} (৬০ মিনিট, cache এ encrypted) → যাচাই (STOP হলে কিছু বদলায় না) → ব্যাকআপ → IP, DHCP, NAT, walled garden, Hotspot
+       → GET router/hotspot/{id}/{file} (লগিন পেজের ফাইল, HotspotPages)
+link = pull: রাউটারের scheduler ১০ সেকেন্ডে → POST router/pull {key, ack, on, u, …} → RouterPull
+       উত্তর শুধু তথ্যের সারি: a|id|code|profile|rate|uptime|bytes|server বা d|id|code (এক বারে ২০টা); পরের বার ack = a12,d13,e14
+       মিনিটে একবার কারা চালু ও কত কোড আছে (u); কম থাকলে (রাউটার রিসেট) সব আবার পাঠানো হয়
+```
+- উত্তরে কোনো কমান্ড থাকে না, তাই সার্ভার থেকে রাউটারে যা খুশি চালানো যায় না। `pull_key` রাউটারের নিজের, ডাটাবেসে encrypted ও খোঁজার জন্য hash; limiter `router` (মিনিটে ২৪০)
+- pull রাউটারে শুধু Hotspot ভাউচার; `RouterConnector` সেখানে সংযোগই করে না, PPPoE/DHCP কানেকশন skipped
+- আমাদের বসানো সবকিছুর নাম বা comment `sisp-hotspot`: আবার চালালে দুবার বসে না, আলাদা মোছা যায়
+- রাউটারের `/tool fetch` HTTPS সার্টিফিকেট যাচাই করে না (RouterOS এ CA আগে থেকে থাকে না)
+- লগিন পেজ `Network/Resources/hotspot/`: বাইরের কোনো ফাইল লাগে না; CHAP এর md5 নিজের ভেতরে; লিংকে `#code=` থাকলে নিজে লগিন
 
 **FreeRADIUS (ফেজ ৩ এর বাকি; ঐচ্ছিক)**
 ```

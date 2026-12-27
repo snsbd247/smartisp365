@@ -19,16 +19,20 @@ class Router extends Model
 {
     use Auditable, SoftDeletes;
 
-    protected $fillable = ['branch_id', 'name', 'host', 'api_port', 'use_ssl', 'username', 'password', 'mode', 'is_active',
-        'auth', 'ppp_base_profile', 'hotspot_server', 'dhcp_server', 'lan_interface', 'notes'];
+    protected $fillable = ['branch_id', 'name', 'link', 'host', 'api_port', 'use_ssl', 'username', 'password', 'mode', 'is_active',
+        'auth', 'ppp_base_profile', 'hotspot_server', 'dhcp_server', 'lan_interface', 'hotspot_setup', 'notes'];
 
-    protected $hidden = ['password', 'radius_secret'];
+    protected $hidden = ['password', 'radius_secret', 'pull_key', 'pull_hash'];
 
     protected static function booted(): void
     {
         static::saving(function (Router $r) {
             if ($r->auth === 'radius' && ! $r->radius_secret) {
                 $r->radius_secret = Str::random(32);
+            }
+            if ($r->pulls() && ! $r->pull_hash) {
+                $r->pull_key = Str::random(40);
+                $r->pull_hash = hash('sha256', $r->pull_key);
             }
         });
         static::saved(fn (Router $r) => $r->wasRecentlyCreated || $r->wasChanged(['auth', 'host', 'name', 'is_active', 'radius_secret']) ? RadiusStore::nas($r) : null);
@@ -43,7 +47,7 @@ class Router extends Model
 
     protected function casts(): array
     {
-        return ['password' => 'encrypted', 'radius_secret' => 'encrypted', 'use_ssl' => 'boolean', 'is_active' => 'boolean', 'last_seen_at' => 'datetime', 'last_checked_at' => 'datetime', 'usage_at' => 'datetime'];
+        return ['password' => 'encrypted', 'radius_secret' => 'encrypted', 'pull_key' => 'encrypted', 'hotspot_setup' => 'array', 'use_ssl' => 'boolean', 'is_active' => 'boolean', 'last_seen_at' => 'datetime', 'last_checked_at' => 'datetime', 'usage_at' => 'datetime'];
     }
 
     public function branch(): BelongsTo
@@ -60,6 +64,17 @@ class Router extends Model
     public function radius(): bool
     {
         return $this->auth === 'radius';
+    }
+
+    /** Public IP নেই: সার্ভার ঢুকতে পারে না, রাউটার নিজে কয়েক সেকেন্ড পরপর ভাউচার আনে (RouterPull) */
+    public function pulls(): bool
+    {
+        return $this->link === 'pull';
+    }
+
+    public function pullKey(): string
+    {
+        return (string) $this->pull_key;
     }
 
     public function controls(): bool

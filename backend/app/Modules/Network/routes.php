@@ -2,6 +2,7 @@
 
 use App\Modules\Network\Http\Controllers\IpPoolController;
 use App\Modules\Network\Http\Controllers\RouterController;
+use App\Modules\Network\Http\Controllers\RouterPullController;
 use App\Modules\Network\Http\Controllers\SessionController;
 use App\Modules\Network\Http\Controllers\VoucherController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,11 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('public/hotspot', [VoucherController::class, 'shop']);
     Route::post('public/hotspot/buy', [VoucherController::class, 'buy']);
 });
+
+// রাউটার নিজে আনে: ভাউচার (Public IP না থাকলে) ও Hotspot পেজের ফাইল
+Route::post('router/pull', [RouterPullController::class, 'pull'])->middleware('throttle:router');
+Route::get('router/setup/{token}', [RouterPullController::class, 'setup'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:public');
+Route::get('router/hotspot/{router}/{file}', [RouterPullController::class, 'file'])->whereNumber('router')->where('file', '[a-z0-9]+\.[a-z]+')->middleware('throttle:public');
 
 // পোর্টাল → আমার WiFi কোড
 Route::middleware('panel:customer')->get('customer/vouchers', [VoucherController::class, 'mine']);
@@ -60,6 +66,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::post('routers/{router}/retry', [RouterController::class, 'retry'])->whereNumber('router');
             Route::delete('routers/{router}', [RouterController::class, 'destroy'])->whereNumber('router');
             Route::get('routers/{router}/scripts', [RouterController::class, 'scripts'])->whereNumber('router');
+            Route::post('routers/{router}/hotspot-setup', [RouterController::class, 'hotspotSetup'])->whereNumber('router');
             Route::get('routers/{router}/login-page', [RouterController::class, 'loginPage'])->whereNumber('router');
             Route::post('routers/{router}/audit', [SessionController::class, 'auditFix'])->whereNumber('router');
             Route::get('routers/{router}/audit/export', [SessionController::class, 'auditExport'])->whereNumber('router');

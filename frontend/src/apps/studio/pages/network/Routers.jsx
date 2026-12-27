@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Alert, App, Button, Card, Checkbox, Col, Dropdown, Empty, Form, Input, InputNumber, Modal, Progress, Result, Row, Select, Skeleton, Space, Switch, Tag, Typography } from 'antd'
-import { ApiOutlined, CodeOutlined, LineChartOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Checkbox, Col, Dropdown, Empty, Form, Input, InputNumber, Modal, Progress, Result, Row, Select, Skeleton, Space, Switch, Tag, Typography } from 'antd'
+import { ApiOutlined, CodeOutlined, LineChartOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SettingOutlined, WifiOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -12,8 +12,8 @@ import PageHeader from '@/components/PageHeader'
 import { appBase } from '@/components/payment/payApi'
 import { useAction } from '@/hooks/useAction'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
-import { download } from '@/utils/download'
 import { withNulls } from '@/utils/form'
+import HotspotSetup from './HotspotSetup'
 import { LiveGraph } from './LiveGraph'
 import { RouterSelect } from './shared'
 
@@ -70,6 +70,7 @@ export default function Routers() {
       {open?.type === 'mode' && <ModeModal router={open.router} onClose={close} />}
       {open?.type === 'traffic' && <TrafficModal router={open.router} onClose={close} />}
       {open?.type === 'scripts' && <ScriptsModal router={open.router} onClose={close} />}
+      {open?.type === 'hotspot' && <HotspotSetup router={open.router} onClose={close} />}
       {open?.type === 'settings' && <SettingsDrawer onClose={close} />}
     </>
   )
@@ -79,8 +80,9 @@ function RouterCard({ router: r, manage, onOpen }) {
   const { t } = useTranslation()
   const { run, confirm } = useAction()
   const control = r.mode === 'control'
+  const pull = r.link === 'pull' // সার্ভার ঢোকে না, রাউটার নিজে আসে
   const rows = [
-    ['net.address', `${r.host}:${r.api_port}${r.use_ssl ? ' (SSL)' : ''}`],
+    pull ? ['net.link', t('net.linkPullShort')] : ['net.address', `${r.host}:${r.api_port}${r.use_ssl ? ' (SSL)' : ''}`],
     ['net.model', [r.model, r.ros_version].filter(Boolean).join(' · ')],
     ['net.uptime', r.uptime],
     ['net.lastSeen', r.last_seen_at && <DateText key="d" value={r.last_seen_at} />],
@@ -95,7 +97,8 @@ function RouterCard({ router: r, manage, onOpen }) {
               return r.is_active ? confirm({ title: t('common.disableAsk', { name: r.name }), content: t('net.activeHelp'), okText: t('common.disable'), request }) : run(request)
             },
           },
-    { key: 'scripts', icon: <CodeOutlined />, label: t('net.scripts'), onClick: () => onOpen('scripts') },
+    { key: 'hotspot', icon: <WifiOutlined />, label: t('hsetup.title'), onClick: () => onOpen('hotspot') },
+    !pull && { key: 'scripts', icon: <CodeOutlined />, label: t('net.scripts'), onClick: () => onOpen('scripts') },
     r.failed > 0 && control && { key: 'retry', label: t('net.retryFailed', { n: r.failed }), onClick: () => run(() => api.post(`${URL}/${r.id}/retry`)) },
     { type: 'divider' },
     {
@@ -154,6 +157,20 @@ function RouterCard({ router: r, manage, onOpen }) {
           )}
         </Typography.Paragraph>
       )}
+      {pull && manage && !r.last_seen_at && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginTop: 12 }}
+          title={t('net.pullWaiting')}
+          action={
+            <Button size="small" type="primary" onClick={() => onOpen('hotspot')}>
+              {t('hsetup.title')}
+            </Button>
+          }
+        />
+      )}
+      {!pull && (
       <Space wrap style={{ marginTop: 12 }}>
         <Button size="small" icon={<ReloadOutlined />} disabled={!r.is_active} onClick={() => run(() => api.post(`${URL}/${r.id}/poll`))}>
           {t('net.checkNow')}
@@ -170,6 +187,7 @@ function RouterCard({ router: r, manage, onOpen }) {
           </Button>
         )}
       </Space>
+      )}
     </Card>
   )
 }
@@ -182,11 +200,13 @@ function RouterDrawer({ router, onClose }) {
   const isNew = !router.id
   const noRadius = settings?.radius_installed === false && router.auth !== 'radius'
   const required = [{ required: true, whitespace: true, message: t('login.required') }]
+  const [link, setLink] = useState(router.link ?? 'api')
+  const pull = link === 'pull'
   return (
     <FormDrawer
       size={520}
       title={isNew ? t('net.addRouter') : `${t('common.edit')} — ${router.name}`}
-      initialValues={isNew ? { api_port: 8728, use_ssl: false, auth: 'local', ppp_base_profile: 'default', username: 'smartisp' } : router}
+      initialValues={isNew ? { link: 'api', api_port: 8728, use_ssl: false, auth: 'local', ppp_base_profile: 'default', username: 'smartisp' } : router}
       onClose={onClose}
       onSubmit={async (values) => {
         const body = withNulls(values)
@@ -195,10 +215,15 @@ function RouterDrawer({ router, onClose }) {
         return res
       }}
     >
-      {isNew && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={t('net.safeStart')} />}
+      {isNew && !pull && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={t('net.safeStart')} />}
       <Form.Item name="name" label={t('common.name')} rules={required}>
         <Input maxLength={100} placeholder="Core Router" />
       </Form.Item>
+      <Form.Item name="link" label={t('net.link')} extra={t(`net.linkHelp.${link}`)}>
+        <Select onChange={setLink} options={['api', 'pull'].map((value) => ({ value, label: t(`net.links.${value}`) }))} />
+      </Form.Item>
+      {!pull && (
+      <>
       <Row gutter={12}>
         <Col span={15}>
           <Form.Item name="host" label={t('net.host')} rules={required}>
@@ -221,17 +246,21 @@ function RouterDrawer({ router, onClose }) {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="password" label={t('login.password')} extra={!isNew && t('cust.keepPassword')} rules={isNew ? [{ required: true, message: t('login.required') }] : []}>
+          <Form.Item name="password" label={t('login.password')} extra={!isNew && router.link !== 'pull' && t('cust.keepPassword')} rules={isNew || router.link === 'pull' ? [{ required: true, message: t('login.required') }] : []}>
             <Input.Password maxLength={200} autoComplete="new-password" />
           </Form.Item>
         </Col>
       </Row>
       <TestButton id={router.id} />
+      </>
+      )}
       {options?.all_branches && options.branches.length > 1 && (
         <Form.Item name="branch_id" label={t('locations.branch')}>
           <Select allowClear placeholder={t('net.allBranches')} options={options.branches.map((b) => ({ value: b.id, label: b.name }))} />
         </Form.Item>
       )}
+      {!pull && (
+      <>
       <Form.Item name="auth" label={t('net.auth')} rules={[{ required: true, message: t('login.required') }]} extra={noRadius && t('net.authNoServer')}>
         <Select options={['local', 'radius'].map((value) => ({ value, label: t(`net.auths.${value}`), disabled: value === 'radius' && noRadius }))} />
       </Form.Item>
@@ -241,21 +270,27 @@ function RouterDrawer({ router, onClose }) {
       <Form.Item name="ppp_base_profile" label={t('net.baseProfile')} extra={t('net.baseProfileHelp')}>
         <Input maxLength={100} />
       </Form.Item>
+      </>
+      )}
       <Row gutter={12}>
-        <Col span={12}>
+        <Col span={pull ? 24 : 12}>
           <Form.Item name="hotspot_server" label={t('net.hotspotServer')}>
             <Input maxLength={100} placeholder={t('net.allServers')} />
           </Form.Item>
         </Col>
+        {!pull && (
         <Col span={12}>
           <Form.Item name="dhcp_server" label={t('net.dhcpServer')}>
             <Input maxLength={100} placeholder={t('net.allServers')} />
           </Form.Item>
         </Col>
+        )}
       </Row>
+      {!pull && (
       <Form.Item name="lan_interface" label={t('net.lanInterface')} extra={t('net.lanInterfaceHelp')}>
         <Input maxLength={100} placeholder="bridge1" />
       </Form.Item>
+      )}
       <Form.Item name="notes" label={t('cust.notes')}>
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
@@ -357,12 +392,10 @@ function TrafficModal({ router, onClose }) {
 
 function ScriptsModal({ router, onClose }) {
   const { t } = useTranslation()
-  const { message } = App.useApp()
   const { data, error } = useQuery({
     queryKey: ['studio', 'router-scripts', router.id],
     queryFn: async () => (await api.get(`${URL}/${router.id}/scripts`, { params: { base: appBase() } })).data.data,
   })
-  const loginPage = () => download(`${URL}/${router.id}/login-page`, { base: appBase() }).catch((e) => message.error(apiErrorMessage(e)))
   return (
     <Modal open width={820} title={`${t('net.scripts')} — ${router.name}`} onCancel={onClose} footer={null}>
       <Alert type="warning" showIcon style={{ marginBottom: 16 }} title={t('net.scriptsHelp')} />
@@ -379,11 +412,6 @@ function ScriptsModal({ router, onClose }) {
           </Typography.Paragraph>
         </div>
       ))}
-      <Typography.Text strong>{t('net.loginPage')}</Typography.Text>
-      <Typography.Paragraph type="secondary" style={{ margin: '2px 0 6px' }}>
-        {t('net.loginPageHelp')}
-      </Typography.Paragraph>
-      <Button onClick={loginPage}>{t('net.loginPageDownload')}</Button>
     </Modal>
   )
 }

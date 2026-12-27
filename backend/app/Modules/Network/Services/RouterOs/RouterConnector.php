@@ -15,6 +15,10 @@ class RouterConnector
             throw new RouterUnreachable('এটা ডেমো রাউটার, তাই আসল সংযোগ করা হয় না।');
         }
 
+        if ($router->pulls()) {
+            throw new RouterUnreachable('এই রাউটারে Public IP নেই, তাই সার্ভার সরাসরি ঢুকতে পারে না।');
+        }
+
         return new ApiClient($router->host, $router->api_port, $router->use_ssl, $router->username, (string) $router->password, $timeout);
     }
 }

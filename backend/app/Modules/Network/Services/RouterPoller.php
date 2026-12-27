@@ -34,6 +34,9 @@ class RouterPoller
         if (DemoDevices::router($router)) {
             return true;
         }
+        if ($router->pulls()) {
+            return $this->silent($router);
+        }
         try {
             $client = $this->connector->open($router);
         } catch (RouterException $e) {
@@ -61,6 +64,36 @@ class RouterPoller
         }
 
         return true;
+    }
+
+    /** রাউটার নিজে খবর পাঠায় (RouterPull): $rows = /ip/hotspot/active এর সারি, $info = রাউটারের অবস্থা */
+    public function received(Router $router, array $rows, array $info): void
+    {
+        $router->forceFill($info + ['status' => 'online', 'fail_count' => 0, 'last_error' => null, 'last_seen_at' => now(), 'last_checked_at' => now()])->saveQuietly();
+        $this->alerts->resolve("router:offline:{$router->id}");
+        $online = [];
+        foreach ($rows as $r) {
+            $online['hotspot|'.mb_strtolower($r['user'])."|{$r['.id']}"] = self::hotspot($r) + ['type' => 'hotspot', 'name' => $r['user'], 'key' => $r['.id']];
+        }
+        $this->reconcile($router, $online, true);
+        $this->vouchers($router);
+    }
+
+    /** নিজে খবর পাঠানো রাউটার চুপ থাকলে "বন্ধ"; একবারও না পাঠালে এখনো বসানো হয়নি */
+    private function silent(Router $router): bool
+    {
+        if (! $router->last_seen_at) {
+            $router->forceFill(['last_checked_at' => now()])->saveQuietly();
+
+            return false;
+        }
+        if ($router->last_seen_at->gt(now()->subMinutes(3))) {
+            return true;
+        }
+        $this->failed($router, new RouterException('রাউটার থেকে খবর আসছে না'));
+        $this->vouchers($router); // মেয়াদ শেষ কোড রাউটার ফিরলেই মুছবে
+
+        return false;
     }
 
     /** কানেকশন টেস্ট ও রুটিন চেক: মডেল, ভার্সন, CPU, মেমোরি */
@@ -124,8 +157,7 @@ class RouterPoller
         $types = CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->where('router_id', $router->id)->distinct()->pluck('connection_type')->all();
         if (in_array('hotspot', $types, true) || HotspotVoucher::where('router_id', $router->id)->exists()) {
             foreach ($client->run('/ip/hotspot/active/print', ['.proplist' => '.id,user,address,mac-address,uptime,bytes-in,bytes-out']) as $r) {
-                $add('hotspot', $r['user'] ?? '', $r['.id'], ['ip' => $r['address'] ?? null, 'mac' => $r['mac-address'] ?? null, 'seconds' => self::seconds($r['uptime'] ?? ''),
-                    'up' => isset($r['bytes-in']) ? (int) $r['bytes-in'] : null, 'down' => isset($r['bytes-out']) ? (int) $r['bytes-out'] : null]);
+                $add('hotspot', $r['user'] ?? '', $r['.id'], self::hotspot($r));
             }
         }
         if (array_intersect(['dhcp', 'static'], $types)) {
@@ -157,6 +189,12 @@ class RouterPoller
         }
 
         return $rows;
+    }
+
+    private static function hotspot(array $r): array
+    {
+        return ['ip' => $r['address'] ?? null, 'mac' => $r['mac-address'] ?? null, 'seconds' => self::seconds($r['uptime'] ?? ''),
+            'up' => isset($r['bytes-in']) ? (int) $r['bytes-in'] : null, 'down' => isset($r['bytes-out']) ? (int) $r['bytes-out'] : null];
     }
 
     /** আমাদের বাঁধা ARP সারি ডিভাইস বন্ধ থাকলেও "complete" দেখায় */
@@ -381,9 +419,12 @@ class RouterPoller
         HotspotVoucher::where('router_id', $router->id)->where('status', 'active')->where('expires_at', '<=', now())->update(['status' => 'expired', 'sync_status' => 'pending']);
     }
 
-    /** RouterOS এর সময়: 1w2d3h4m5s */
+    /** RouterOS এর সময়: 1w2d3h4m5s; স্ক্রিপ্টের ভেতরে 2d03:04:05 */
     public static function seconds(string $uptime): int
     {
+        if (preg_match('/(\d+):(\d+):(\d+)$/', $uptime, $t)) {
+            return $t[1] * 3600 + $t[2] * 60 + $t[3] + self::seconds(substr($uptime, 0, -strlen($t[0])));
+        }
         preg_match_all('/(\d+)([wdhms])/', $uptime, $m, PREG_SET_ORDER);
 
         return array_sum(array_map(fn ($x) => $x[1] * ['w' => 604800, 'd' => 86400, 'h' => 3600, 'm' => 60, 's' => 1][$x[2]], $m));

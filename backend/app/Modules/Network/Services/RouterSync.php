@@ -85,6 +85,11 @@ class RouterSync
         $services = CustomerService::withoutGlobalScopes()->with('package')->where('sync_status', 'pending')
             ->where(fn ($q) => $q->where('router_id', $router->id)->orWhere(fn ($w) => $w->whereNull('router_id')->where('router_state->router_id', $router->id)));
         $vouchers = HotspotVoucher::with('package')->where('sync_status', 'pending')->where('router_id', $router->id);
+        if ($router->pulls() && $router->controls()) { // ভাউচার রাউটার নিজে নেয় (RouterPull); বাকি কানেকশন এভাবে যায় না
+            $services->update(['sync_status' => 'skipped', 'sync_error' => null]);
+
+            return $result;
+        }
         if (! $router->controls()) {
             $services->update(['sync_status' => 'skipped', 'sync_error' => null]);
             $vouchers->update(['sync_status' => 'skipped', 'sync_error' => null]);

@@ -11,10 +11,12 @@ use App\Modules\Network\Jobs\PollRouter;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
+use App\Modules\Network\Services\HotspotPages;
 use App\Modules\Network\Services\RadiusServer;
 use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterException;
 use App\Modules\Network\Services\RouterScripts;
+use App\Modules\Network\Services\RouterSetup;
 use App\Modules\Network\Services\RouterSync;
 use App\Modules\Network\Support\NetworkSettings;
 use App\Modules\Notification\Services\AlertCenter;
@@ -52,7 +54,11 @@ class RouterController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $router = Router::create($this->validated($request) + ['mode' => 'monitor']); // প্রথমে সবসময় শুধু দেখা
+        $data = $this->validated($request);
+        if ($data['link'] === 'pull') { // রাউটারে আগে থেকে থাকা কিছুতে হাত দেওয়ার উপায় নেই, শুধু আমাদের ভাউচার যায়
+            return $this->ok(self::row(Router::create($data + ['mode' => 'control'])->refresh()), 'রাউটার যোগ হয়েছে। এখন "Hotspot সেটআপ" থেকে কমান্ড ফাইল রাউটারে চালান।', [], 201);
+        }
+        $router = Router::create($data + ['mode' => 'monitor']); // প্রথমে সবসময় শুধু দেখা
         PollRouter::dispatch($router->id);
 
         return $this->ok(self::row($router->refresh()), 'রাউটার যোগ হয়েছে। এখন "শুধু দেখা" মোডে আছে।', [], 201);
@@ -65,8 +71,11 @@ class RouterController extends Controller
             unset($data['password']);
         }
         $router->fill($data);
-        if ($router->isDirty(['host', 'api_port'])) {
+        if ($router->isDirty(['host', 'api_port', 'link'])) {
             $router->forceFill(['serial' => null, 'status' => 'unknown', 'fail_count' => 0]);
+        }
+        if ($router->isDirty('link')) {
+            $router->forceFill(['last_seen_at' => null, 'last_error' => null, 'mode' => $router->pulls() ? 'control' : 'monitor']);
         }
         $moved = $router->isDirty('auth');
         $router->save();
@@ -167,7 +176,7 @@ class RouterController extends Controller
         if (! $router->controls()) {
             return $this->fail('রাউটার "শুধু দেখা" মোডে আছে', 409);
         }
-        $count = RouterSync::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->where('router_id', $router->id)->whereIn('sync_status', ['failed', 'skipped']));
+        $count = $router->pulls() ? 0 : RouterSync::markPending(CustomerService::withoutGlobalScopes()->whereNull('deleted_at')->where('router_id', $router->id)->whereIn('sync_status', ['failed', 'skipped']));
         $count += HotspotVoucher::where('router_id', $router->id)->where('sync_status', 'failed')->update(['sync_status' => 'pending', 'sync_error' => null]);
         RouterSync::dispatch($router->id);
 
@@ -202,10 +211,37 @@ class RouterController extends Controller
         return $this->ok(RouterScripts::all($router, OnlinePaymentService::safeBase($request->query('base'), $request)));
     }
 
+    /** Hotspot এর কমান্ড ফাইল; ভেতরে রাউটারের পাসওয়ার্ড বা key থাকে, তাই কে নিয়েছে অডিটে থাকে */
+    public function hotspotSetup(Request $request, Router $router): JsonResponse
+    {
+        $port = ['required', 'string', 'max:60', 'regex:#^[A-Za-z0-9 _./+-]+$#'];
+        $data = $request->validate(['wan' => $port, 'port' => [...$port, 'different:wan'], 'base' => ['nullable', 'string', 'max:255'],
+            'network' => ['bail', 'required', 'regex:#^\d{1,3}(\.\d{1,3}){3}/(2[0-6])$#', function ($attribute, $value, $fail) {
+                $ip = explode('/', $value)[0];
+                if (! filter_var($ip, FILTER_VALIDATE_IP) || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE) || RouterSetup::range($value)[1] !== $ip) {
+                    $fail('ভেতরের IP রেঞ্জ দিন, যেমন 10.5.50.0/24');
+                }
+            }],
+        ], ['port.different' => 'ইন্টারনেট আর WiFi এর পোর্ট আলাদা হতে হবে', 'network.regex' => 'IP রেঞ্জ এভাবে দিন: 10.5.50.0/24', 'wan.regex' => 'রাউটারে পোর্টের যে নাম, ঠিক সেটাই দিন', 'port.regex' => 'রাউটারে পোর্টের যে নাম, ঠিক সেটাই দিন']);
+        $setup = ['wan' => trim($data['wan']), 'port' => trim($data['port']), 'network' => $data['network']];
+        $router->update(['hotspot_setup' => $setup]);
+        AuditLogger::log('hotspot_setup', $router, [], $setup);
+        if ($router->controls() && ! $router->pulls()) { // রাউটার রিসেট হয়ে থাকলে কোডগুলো আবার লাগবে (pull এ রাউটার নিজে জানায়)
+            HotspotVoucher::where('router_id', $router->id)->whereIn('status', HotspotVoucher::USABLE)->update(['sync_status' => 'pending']);
+            RouterSync::dispatch($router->id);
+        }
+
+        $base = OnlinePaymentService::safeBase($data['base'] ?? null, $request);
+        $install = RouterSetup::install($router, $base, $setup);
+
+        return $this->ok(['command' => RouterSetup::command($install, $base), 'minutes' => RouterSetup::LINK_MINUTES, 'install' => $install, 'remove' => RouterSetup::remove()]);
+    }
+
+    /** লগিন পেজের সব ফাইল এক ZIP এ */
     public function loginPage(Request $request, Router $router): Response
     {
-        return response(RouterScripts::loginPage($router, OnlinePaymentService::safeBase($request->query('base'), $request)))
-            ->withHeaders(['Content-Type' => 'text/html; charset=utf-8', 'Content-Disposition' => 'attachment; filename="login.html"', 'Cache-Control' => 'no-store']);
+        return response(HotspotPages::zip($router, OnlinePaymentService::safeBase($request->query('base'), $request)))
+            ->withHeaders(['Content-Type' => 'application/zip', 'Content-Disposition' => 'attachment; filename="hotspot-login-'.$router->id.'.zip"', 'Cache-Control' => 'no-store']);
     }
 
     public function settings(): JsonResponse
@@ -275,14 +311,22 @@ class RouterController extends Controller
     private function validated(Request $request, ?Router $router = null): array
     {
         $branch = $request->user()->branch_id;
+        $pull = $request->input('link', $router->link ?? 'api') === 'pull';
+        $needs = $pull ? 'nullable' : 'required';
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'], 'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
-            'host' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9.:-]+$/'], 'api_port' => ['required', 'integer', 'between:1,65535'], 'use_ssl' => ['required', 'boolean'],
-            'username' => ['required', 'string', 'max:100'], 'password' => [$router ? 'nullable' : 'required', 'string', 'max:200'],
+            'link' => ['sometimes', 'in:api,pull'],
+            'host' => [$needs, 'string', 'max:100', 'regex:/^[A-Za-z0-9.:-]+$/'], 'api_port' => [$needs, 'integer', 'between:1,65535'], 'use_ssl' => [$needs, 'boolean'],
+            'username' => [$needs, 'string', 'max:100'], 'password' => [$pull || $router?->password ? 'nullable' : 'required', 'string', 'max:200'],
             'ppp_base_profile' => ['nullable', 'string', 'max:100'], 'hotspot_server' => ['nullable', 'string', 'max:100'], 'dhcp_server' => ['nullable', 'string', 'max:100'],
             'lan_interface' => ['nullable', 'string', 'max:100', 'regex:/^[^"\r\n]+$/'], 'auth' => ['sometimes', 'in:local,radius', fn ($attribute, $value, $fail) => $value === 'radius' && $router?->auth !== 'radius' && ! app(RadiusServer::class)->installed() ? $fail('এই সার্ভারে FreeRADIUS বসানো নেই') : null],
             'is_active' => ['sometimes', 'boolean'], 'notes' => ['nullable', 'string', 'max:500'],
         ], ['host.regex' => 'IP বা হোস্টের নাম দিন']);
+        $data['link'] = $pull ? 'pull' : 'api';
+        if ($pull) { // সার্ভার ঢোকে না, তাই ঠিকানা ও লগিন লাগে না; RADIUS ও চলে না
+            unset($data['password']);
+            $data = ['host' => null, 'username' => null, 'api_port' => 8728, 'use_ssl' => false, 'auth' => 'local'] + $data;
+        }
         $data['ppp_base_profile'] = ($data['ppp_base_profile'] ?? null) ?: 'default';
         if ($branch) {
             $data['branch_id'] = $branch;
@@ -293,7 +337,7 @@ class RouterController extends Controller
 
     public static function row(Router $r): array
     {
-        return $r->only(['id', 'name', 'host', 'api_port', 'use_ssl', 'username', 'mode', 'is_active', 'branch_id', 'auth', 'ppp_base_profile', 'hotspot_server', 'dhcp_server', 'lan_interface', 'notes',
+        return $r->only(['id', 'name', 'link', 'hotspot_setup', 'host', 'api_port', 'use_ssl', 'username', 'mode', 'is_active', 'branch_id', 'auth', 'ppp_base_profile', 'hotspot_server', 'dhcp_server', 'lan_interface', 'notes',
             'status', 'identity', 'model', 'ros_version', 'serial', 'cpu_load', 'uptime', 'online_count', 'last_error']) + [
                 'branch' => $r->branch?->name,
                 'memory_percent' => $r->memory_total ? (int) round(100 * (1 - $r->memory_free / $r->memory_total)) : null,

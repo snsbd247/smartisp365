@@ -1,0 +1,12 @@
+$(if refresh-timeout)<meta http-equiv="refresh" content="$(refresh-timeout-secs)">$(endif)
+<h1>আপনি কানেক্টেড আছেন</h1>
+$(if session-time-left)<div class="or">বাকি সময়</div>
+<div class="big" data-time>$(session-time-left)</div>$(endif)
+<table>
+<tr><td>ভাউচার কোড</td><td>$(username)</td></tr>
+<tr><td>চলেছে</td><td data-time>$(uptime)</td></tr>
+<tr><td>ডাউনলোড</td><td>$(bytes-out-nice)</td></tr>
+<tr><td>আপলোড</td><td>$(bytes-in-nice)</td></tr>
+$(if remain-bytes-total)<tr><td>ডাটা বাকি</td><td>$(remain-bytes-total-nice)</td></tr>$(endif)
+</table>
+<form action="$(link-logout)" method="post"><input type="hidden" name="erase-cookie" value="on"><button class="btn red" type="submit">লগআউট</button></form>

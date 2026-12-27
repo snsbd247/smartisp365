@@ -123,12 +123,21 @@ final class MikrotikDriver
         $this->write('/ip/hotspot/user', ['name' => $voucher->code], array_filter([
             'password' => $voucher->code,
             'profile' => $this->hotspotProfile($package),
-            // মেয়াদ সফটওয়্যার গোনে; সার্ভার বন্ধ থাকলেও যেন এর বেশি না চলে
-            'limit-uptime' => $package->validity_unit === 'hour' ? "{$package->validity}h" : "{$package->validity}d",
-            'limit-bytes-total' => $package->data_limit_mb ? (string) ($package->data_limit_mb * 1048576) : null,
+        ] + self::voucherLimits($package) + [
             'server' => $this->router->hotspot_server,
             'comment' => "sisp-voucher:{$voucher->id}",
         ], fn ($v) => $v !== null));
+    }
+
+    /**
+     * মেয়াদ সফটওয়্যার গোনে; সার্ভার বন্ধ থাকলেও যেন এর বেশি না চলে।
+     *
+     * @return array{limit-uptime: string, limit-bytes-total: ?string}
+     */
+    public static function voucherLimits(Package $package): array
+    {
+        return ['limit-uptime' => $package->validity_unit === 'hour' ? "{$package->validity}h" : "{$package->validity}d",
+            'limit-bytes-total' => $package->data_limit_mb ? (string) ($package->data_limit_mb * 1048576) : null];
     }
 
     // ── RADIUS ───────────────────────────────────────────

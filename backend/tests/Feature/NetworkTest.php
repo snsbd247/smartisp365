@@ -16,6 +16,7 @@ use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\IpAssignment;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
+use App\Modules\Network\Services\HotspotPages;
 use App\Modules\Network\Services\RouterOs\ApiClient;
 use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterException;
@@ -552,7 +553,7 @@ class NetworkTest extends TestCase
         $this->assertSame('pending', $customer->refresh()->status);
 
         // লগিন পেজ থেকে ফেরার ঠিকানা যায়, আর চালু গেটওয়ের পেজ লগিনের আগেই খোলে
-        $page = RouterScripts::loginPage($router, 'http://localhost');
+        $page = HotspotPages::files($router, 'http://localhost')['login.html'];
         $this->assertStringContainsString("/hotspot?router={$router->id}&amp;login=http://$(server-address)/login", $page);
         $this->assertStringContainsString('location.hash', $page);
         $this->assertStringNotContainsString('sisp: payment', json_encode(RouterScripts::all($router, 'http://localhost')));
@@ -575,7 +576,7 @@ class NetworkTest extends TestCase
         $this->putJson(self::API."/network/routers/{$id}", ['password' => null] + $body + ['is_active' => true])->assertOk();
         $this->assertSame('top-secret', Router::find($id)->password);
         $this->getJson(self::API."/network/routers/{$id}/scripts")->assertOk()->assertJsonCount(4, 'data');
-        $this->assertStringContainsString('$(link-login-only)', $this->get(self::API."/network/routers/{$id}/login-page")->assertOk()->getContent());
+        $this->assertStringStartsWith('PK', $this->get(self::API."/network/routers/{$id}/login-page")->assertOk()->getContent());
 
         $service = $this->service();
         $this->deleteJson(self::API."/network/routers/{$id}")->assertOk();

@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-26 · ভার্সন: v2.8 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2026-12-27 · ভার্সন: v2.9 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -361,7 +361,7 @@ id, customer_id null ও new_customer bool (অনলাইনে কিনল�
 ## ৬. Network
 
 ### routers [SD] ✔ (ধাপ ৮)
-id, branch_id null (null = সব ব্রাঞ্চ), name, host, api_port, use_ssl, username, password [ENC], mode (monitor / control), auth (local / radius), radius_secret [ENC] null, is_active, ppp_base_profile, hotspot_server, dhcp_server, lan_interface null, notes
+id, branch_id null (null = সব ব্রাঞ্চ), name, link (api = সার্ভার ঢোকে / pull = রাউটার নিজে আসে), pull_key [ENC] null, pull_hash null unique (sha256), host null, api_port, use_ssl, username null, password [ENC] null (pull এ এই তিনটা ফাঁকা), mode (monitor / control), auth (local / radius), radius_secret [ENC] null, is_active, ppp_base_profile, hotspot_server, dhcp_server, lan_interface null, hotspot_setup json null (শেষ দেওয়া wan, port, network), notes
 অবস্থা: status (unknown / online / offline), identity, model, ros_version, serial, cpu_load, memory_free, memory_total, uptime, online_count, fail_count, last_error, last_seen_at, last_checked_at, usage_at
 
 ### network_sessions ✔
@@ -782,3 +782,4 @@ CREATE TABLE syslog (
 | 2026-12-26 | v2.6 | migration `2026_12_30_100000`: `network_devices.snmp_v3`, `last_trap_at`; SMS টেমপ্লেট `hotspot_code`; settings `telegram.muted_alerts` (কোন ধরনের ঘটনায় Telegram যাবে না) |
 | 2026-12-26 | v2.7 | ধাপ ১৫খ, migration `2026_12_31_100000`: নতুন `service_requests`; `field_events.subject_type` এ `service` |
 | 2026-12-26 | v2.8 | ধাপ ১৫গ, migration `2026_12_31_200000`: `hotspot_voucher_sales.customer_id`, `new_customer`; `customers.status` এ `hotspot`; `hotspot_code` টেমপ্লেটে আইডি ও পাসওয়ার্ড (লেখা না বদলানো থাকলে) |
+| 2026-12-27 | v2.9 | ধাপ ১৬, migration `2027_01_01_100000`: `routers.link`, `pull_key`, `pull_hash`, `hotspot_setup`; `host`, `username`, `password` এখন ফাঁকা থাকতে পারে |

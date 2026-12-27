@@ -1,0 +1,17 @@
+internal-error = রাউটারে সমস্যা হয়েছে, একটু পর আবার চেষ্টা করুন ($(error-orig))
+config-error = রাউটারের সেটিংসে সমস্যা, অফিসে জানান ($(error-orig))
+not-logged-in = আপনি এখনো কানেক্ট করেননি
+ippool-empty = এখন অনেকে যুক্ত আছেন, একটু পর আবার চেষ্টা করুন
+shutting-down = WiFi বন্ধ হচ্ছে, একটু পর আবার চেষ্টা করুন
+user-session-limit = এই কোড এখন অন্য একটা ফোনে চলছে। সেখানে লগআউট করে আবার চেষ্টা করুন
+license-session-limit = এখন অনেকে যুক্ত আছেন, একটু পর আবার চেষ্টা করুন
+wrong-mac-username = কোডটি ঠিক নেই
+chap-missing = পেজটি আবার খুলে কোড দিন
+invalid-username = কোডটি ঠিক নেই, অথবা এর মেয়াদ শেষ
+otp-already-used = একটু পর আবার চেষ্টা করুন
+invalid-mac = এই কোড অন্য একটা ফোনের জন্য
+uptime-limit = এই কোডের সময় শেষ। নতুন কোড নিন
+traffic-limit = এই কোডের ডাটা শেষ। নতুন কোড নিন
+radius-timeout = সার্ভার সাড়া দিচ্ছে না, একটু পর আবার চেষ্টা করুন
+auth-in-progress = কোড যাচাই চলছে, কয়েক সেকেন্ড অপেক্ষা করুন
+radius-reply = $(error-orig)
