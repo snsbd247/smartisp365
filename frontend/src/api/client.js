@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { API_ORIGIN } from '@/config'
+import i18n from '@/i18n'
 
 // architecture.md §৫ — API কনভেনশন: /api/v1, Sanctum session cookie auth
 const api = axios.create({
@@ -7,6 +8,12 @@ const api = axios.create({
   withCredentials: true,
   withXSRFToken: true,
   headers: { Accept: 'application/json' },
+})
+
+// সার্ভারের বার্তা, নাম ও Excel বেছে নেওয়া ভাষায় আসে (backend Middleware/Localize)
+api.interceptors.request.use((config) => {
+  config.headers.set('X-Lang', i18n.language)
+  return config
 })
 
 export async function csrf() {
@@ -41,8 +48,8 @@ api.interceptors.response.use(
 
 // API এর `{success:false, message}` থেকে ব্যবহারকারীকে দেখানোর বার্তা
 export function apiErrorMessage(error, fallback) {
-  if (!error?.response) return 'সার্ভারের সাথে সংযোগ হচ্ছে না, ইন্টারনেট চেক করুন'
-  return error.response.data?.message || fallback || 'অনুরোধটি সম্পন্ন করা যায়নি'
+  if (!error?.response) return i18n.t('common.offline')
+  return error.response.data?.message || fallback || i18n.t('common.failed')
 }
 
 // 422 এর `errors` কে Ant Design Form এর setFields ফরম্যাটে (`reseller.name` → ['reseller', 'name'])

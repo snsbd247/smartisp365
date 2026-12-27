@@ -8,6 +8,7 @@ import api, { apiErrorMessage, clearFormErrors, csrf, formErrors } from '@/api/c
 import { appBase } from '@/components/payment/payApi'
 import { GatewayPicker } from '@/components/payment/PayForm'
 import { money, speed } from '@/utils/money'
+import { term } from '@/utils/bangla'
 
 // /hotspot — WiFi কোড কেনা (Hotspot লগিন পেজ থেকেও আসে, ?router= সহ)
 export default function Hotspot() {
@@ -49,7 +50,7 @@ export default function Hotspot() {
           <Input size="large" maxLength={150} autoComplete="name" />
         </Form.Item>
         <Form.Item name="mobile" label={t('net.mobile')} extra={t('hotspot.mobileHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
-          <Input size="large" inputMode="tel" maxLength={16} placeholder="01XXXXXXXXX" />
+          <Input size="large" inputMode="tel" maxLength={16} placeholder={term('01XXXXXXXXX')} />
         </Form.Item>
         <Form.Item name="gateway" label={t('pay.method')} rules={[{ required: true, message: t('pay.methodRequired') }]}>
           <GatewayPicker gateways={data.gateways} />
@@ -103,7 +104,7 @@ function PackagePicker({ packages, value, onChange }) {
             <span>
               <b>{p.name}</b>
               <span style={{ display: 'block', fontSize: 13, color: '#607D8B' }}>
-                {[`${p.validity} ${t(`pkg.units.${p.validity_unit}`)}`, speed(p.download_kbps), p.data_limit_mb && `${p.data_limit_mb} MB`].filter(Boolean).join(' · ')}
+                {[`${p.validity} ${t(`pkg.units.${p.validity_unit}`)}`, speed(p.download_kbps), p.data_limit_mb && `${p.data_limit_mb} ${term('MB')}`].filter(Boolean).join(' · ')}
               </span>
             </span>
             <b style={{ whiteSpace: 'nowrap' }}>{money(p.price)}</b>

@@ -22,6 +22,7 @@ import { rangeOf } from '@/utils/range'
 import CustomerCell from '../billing/CustomerCell'
 import { CONNECTION_TYPES } from '../customers/constants'
 import { RouterSelect, SyncTag } from './shared'
+import { term } from '@/utils/bangla'
 
 const TABS = ['online', 'history', 'usage', 'sync', 'audit']
 
@@ -108,7 +109,7 @@ function Sessions({ state, router, startUnknown = false }) {
         },
         { title: t('dashboard.customer'), key: 'customer', render: (_, s) => (s.voucher ? <Tag>{t('net.voucher')}</Tag> : s.customer ? <CustomerCell customer={s.customer} /> : <Tag color="warning">{t('net.notInSoftware')}</Tag>) },
         {
-          title: 'IP / MAC',
+          title: term('IP / MAC'),
           dataIndex: 'ip',
           render: (ip, s) => (
             <>
@@ -142,7 +143,7 @@ function Usage() {
         <>
           <DatePicker.RangePicker allowClear={false} format="DD-MM-YYYY" value={[dayjs(f.from), dayjs(f.to)]} onChange={(range) => set({ from: range[0].format('YYYY-MM-DD'), to: range[1].format('YYYY-MM-DD') })} />
           <RouterSelect aria-label={t('net.router')} value={f.router_id} onChange={(router_id) => set({ router_id })} />
-          <InputNumber min={0} placeholder={t('net.minGb')} suffix="GB" style={{ width: 170 }} onChange={(min_gb) => set({ min_gb })} />
+          <InputNumber min={0} placeholder={t('net.minGb')} suffix={term('GB')} style={{ width: 170 }} onChange={(min_gb) => set({ min_gb })} />
         </>
       }
       columns={[

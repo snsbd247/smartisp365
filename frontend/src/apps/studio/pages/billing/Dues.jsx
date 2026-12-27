@@ -17,6 +17,7 @@ import BulkSmsDrawer from '../sms/BulkSmsDrawer'
 import CollectButton from './CollectButton'
 import CustomerCell from './CustomerCell'
 import StatementModal from './StatementModal'
+import { term } from '@/utils/bangla'
 
 // Studio → বকেয়া তালিকা: বেশি বকেয়া আগে
 export default function Dues() {
@@ -38,7 +39,7 @@ export default function Dues() {
         filters={filters}
         view={view}
         canExport={can('customers.manage')}
-        bulk={[can('sms.send') && { key: 'sms', label: 'SMS', icon: <MessageOutlined />, open: (rows, done) => setTexting({ rows, done }) }]}
+        bulk={[can('sms.send') && { key: 'sms', label: term('SMS'), icon: <MessageOutlined />, open: (rows, done) => setTexting({ rows, done }) }]}
         sort="-balance"
         toolbar={
           <>

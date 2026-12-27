@@ -14,6 +14,7 @@ import ListTable from '@/components/table/ListTable'
 import { useAction } from '@/hooks/useAction'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
+import { term } from '@/utils/bangla'
 
 const API_KEY = ['studio', 'api-clients']
 const MAIL_KEY = ['studio', 'mail']
@@ -79,7 +80,7 @@ function Tokens({ data }) {
       </Button>
       <Card styles={{ body: { padding: 16 } }}>
         <ListTable
-          title={'API'}
+          title={term('API')}
           name="api-clients"
           rowKey="id"
           size="middle"
@@ -98,7 +99,7 @@ function Tokens({ data }) {
               ),
             },
             { title: t('ext.abilities'), dataIndex: 'abilities', render: (list) => <div style={{ maxWidth: 320 }}>{list.map((a) => <Tag key={a} style={{ marginBottom: 4 }}>{t(`ext.can.${a.replace('.', '_')}`)}</Tag>)}</div> },
-            { title: 'IP', dataIndex: 'allowed_ips', render: (v) => (v?.length ? v.join(', ') : t('ext.anyIp')) },
+            { title: term('IP'), dataIndex: 'allowed_ips', render: (v) => (v?.length ? v.join(', ') : t('ext.anyIp')) },
             { title: t('ext.expires'), dataIndex: 'expires_on', render: (v) => (v ? <DateText value={v} withTime={false} /> : t('ext.never')) },
             { title: t('ext.lastUsed'), dataIndex: 'last_used_at', render: (v, c) => (v ? <><DateText value={v} /><div style={{ opacity: 0.65 }}>{c.last_used_ip}</div></> : '—') },
             { title: t('common.status'), dataIndex: 'usable', render: (v) => <Tag color={v ? 'success' : 'default'}>{t(v ? 'status.active' : 'status.inactive')}</Tag> },
@@ -199,7 +200,7 @@ function MailForm({ data }) {
           </Col>
           <Col xs={14} md={7}>
             <Form.Item name="encryption" label={t('mail.encryption')}>
-              <Select onChange={(v) => form.setFieldValue('port', PORTS[v])} options={[{ value: 'ssl', label: 'SSL' }, { value: 'tls', label: 'TLS (STARTTLS)' }, { value: 'none', label: t('mail.none') }]} />
+              <Select onChange={(v) => form.setFieldValue('port', PORTS[v])} options={[{ value: 'ssl', label: term('SSL') }, { value: 'tls', label: term('TLS (STARTTLS)') }, { value: 'none', label: t('mail.none') }]} />
             </Form.Item>
           </Col>
           <Col xs={10} md={5}>

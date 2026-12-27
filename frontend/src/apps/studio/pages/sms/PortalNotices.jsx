@@ -13,6 +13,7 @@ import RowActions from '@/components/RowActions'
 import ListTable from '@/components/table/ListTable'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { actionsColumn } from '@/utils/actionsColumn'
+import { pickerTime, term } from '@/utils/bangla'
 
 const KEY = ['studio', 'portal-notices']
 const MEDIA_TYPES = ['movie', 'ftp', 'live_tv', 'other']
@@ -94,7 +95,7 @@ function NoticeDrawer({ notice, onClose }) {
         </Form.Item>
       )}
       <Form.Item name="period" label={t('notice.period')} extra={t('notice.periodHelp')}>
-        <DatePicker.RangePicker showTime={{ format: 'hh:mm A' }} format="DD-MM-YYYY hh:mm A" allowEmpty={[true, true]} style={{ width: '100%' }} />
+        <DatePicker.RangePicker showTime={{ format: pickerTime().slice(11) }} format={pickerTime()} allowEmpty={[true, true]} style={{ width: '100%' }} />
       </Form.Item>
       <Form.Item name="is_active" label={t('notice.active')} valuePropName="checked">
         <Switch />
@@ -120,7 +121,7 @@ function MediaDrawer({ server, onClose }) {
       <Form.Item name="name" label={t('common.name')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
         <Input maxLength={100} />
       </Form.Item>
-      <Form.Item name="url" label="URL" rules={[{ required: true, whitespace: true, message: t('login.required') }]} extra={t('notice.urlHelp')}>
+      <Form.Item name="url" label={term('URL')} rules={[{ required: true, whitespace: true, message: t('login.required') }]} extra={t('notice.urlHelp')}>
         <Input placeholder="http://10.10.10.10" />
       </Form.Item>
       <Form.Item name="type" label={t('common.type')}>
@@ -242,7 +243,7 @@ export default function PortalNotices() {
               dataSource={data?.media}
               columns={[
                 { title: t('common.name'), dataIndex: 'name', render: (v) => <strong>{v}</strong> },
-                { title: 'URL', dataIndex: 'url' },
+                { title: term('URL'), dataIndex: 'url' },
                 { title: t('common.type'), dataIndex: 'type', render: (v) => t(`notice.media.${v}`) },
                 { title: t('notice.note'), dataIndex: 'note' },
                 { title: t('common.status'), dataIndex: 'is_active', render: (v) => <Tag color={v ? 'success' : 'default'}>{t(v ? 'status.active' : 'status.inactive')}</Tag> },

@@ -12,6 +12,7 @@ import OnuSignal, { OnuStatus } from '@/components/OnuSignal'
 import { useAction } from '@/hooks/useAction'
 import { dbm, meters, onuName } from '@/utils/onu'
 import CustomerCell from '../../billing/CustomerCell'
+import { term } from '@/utils/bangla'
 
 // একটা ONU: সিগন্যাল, গ্রাফ, কার ONU, রিবুট
 export default function OnuDrawer({ id, manage, onClose }) {
@@ -21,7 +22,7 @@ export default function OnuDrawer({ id, manage, onClose }) {
   const url = `/studio/network/onus/${id}`
   const { data: o, error } = useQuery({ queryKey: ['studio', 'onu', id, days], queryFn: async () => (await api.get(url, { params: { days } })).data.data, placeholderData: keepPreviousData, refetchInterval: 60_000 })
   return (
-    <Drawer open size={640} title={o ? `ONU — ${onuName(o)}` : 'ONU'} onClose={onClose}>
+    <Drawer open size={640} title={o ? `${term('ONU')} — ${onuName(o)}` : term('ONU')} onClose={onClose}>
       {error && <Alert type="warning" showIcon title={apiErrorMessage(error)} />}
       {!o && !error && <Skeleton active />}
       {o && (
@@ -39,10 +40,10 @@ export default function OnuDrawer({ id, manage, onClose }) {
               [t('olt.distance'), meters(o.distance_m)],
               [t('olt.temperature'), o.temperature !== null && `${o.temperature}°C`],
               [t('olt.lastOnline'), <DateText key="l" value={o.last_online_at} />],
-              ['OLT', o.device],
+              [term('OLT'), o.device],
               [t('olt.port'), `${o.port}${o.onu_no !== null ? `:${o.onu_no}` : ''}`],
               [t('olt.fields.serial'), o.serial],
-              ['MAC', o.mac],
+              [term('MAC'), o.mac],
               [t('olt.fields.name'), o.name],
               [t('olt.fields.model'), o.model],
             ].map(([label, children]) => ({ key: label, label, children: children || '—' }))}

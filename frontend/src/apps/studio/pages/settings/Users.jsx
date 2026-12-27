@@ -16,6 +16,7 @@ import { actionsColumn } from '@/utils/actionsColumn'
 import { bulkToggle } from '@/components/table/bulkToggle'
 import RolePermissions from './RolePermissions'
 import { useSearchParams } from 'react-router-dom'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'users']
 const PANEL_COLORS = { studio: 'blue', staff: 'cyan', reseller: 'purple' }
@@ -159,7 +160,7 @@ function UserTable({ options, onEdit }) {
     { title: t('profile.branch'), key: 'branch', render: (_, u) => u.branch?.name || t('common.allBranches') },
     { title: t('common.status'), key: 'status', render: (_, u) => <StatusTag status={u.status} /> },
     {
-      title: '2FA',
+      title: term('2FA'),
       key: '2fa',
       render: (_, u) =>
         u.panel !== 'studio' ? '—' : u.two_factor_enabled ? <Tag color="success">{t('profile.on')}</Tag> : u.two_factor_mandatory ? <Tag color="warning">{t('users.twoFactorPending')}</Tag> : <Tag>{t('profile.off')}</Tag>,
@@ -330,7 +331,7 @@ function UserDrawer({ user, options, onClose }) {
         <Input maxLength={100} />
       </Form.Item>
       <Form.Item name="mobile" label={t('login.mobile')}>
-        <Input inputMode="tel" placeholder="01XXXXXXXXX" />
+        <Input inputMode="tel" placeholder={term('01XXXXXXXXX')} />
       </Form.Item>
       <Form.Item name="email" label={t('profile.email')}>
         <Input inputMode="email" />

@@ -9,6 +9,7 @@ import api, { apiErrorMessage } from '@/api/client'
 import { useCompany } from '@/hooks/useCompany'
 import FullPageSpin from './FullPageSpin'
 import LanguageSwitch from './LanguageSwitch'
+import { term } from '@/utils/bangla'
 
 // কোড দিয়ে লগিন (কাস্টমার পোর্টাল): আইডি/মোবাইল → মোবাইলে ৬ অঙ্কের কোড → লগিন
 function OtpForm({ run, submitting, onBack }) {
@@ -48,7 +49,7 @@ function OtpForm({ run, submitting, onBack }) {
   ) : (
     <Form key="otp-login" layout="vertical" onFinish={({ login: id }) => send(id)} requiredMark={false} size="large">
       <Form.Item name="login" label={t('login.customerIdOrMobile')} extra={t('login.otpHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
-        <Input prefix={<UserOutlined />} placeholder="01XXXXXXXXX" autoComplete="username" autoFocus />
+        <Input prefix={<UserOutlined />} placeholder={term('01XXXXXXXXX')} autoComplete="username" autoFocus />
       </Form.Item>
       <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
         {t('login.otpSend')}

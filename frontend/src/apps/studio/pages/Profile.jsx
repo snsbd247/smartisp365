@@ -8,6 +8,7 @@ import DateText from '@/components/DateText'
 import MyHr from '@/components/hr/MyHr'
 import LoginStatusTag from '../components/LoginStatusTag'
 import TwoFactorCard from '../components/TwoFactorCard'
+import { term } from '@/utils/bangla'
 
 // Studio প্রোফাইল: তথ্য, পাসওয়ার্ড পরিবর্তন, 2FA (Google Authenticator)
 export default function Profile() {
@@ -76,7 +77,7 @@ function RecentLogins() {
           { title: t('audit.time'), key: 'time', render: (_, a) => <DateText value={a.created_at} /> },
           { title: t('security.result'), key: 'status', render: (_, a) => <LoginStatusTag status={a.status} /> },
           { title: t('security.device'), key: 'device', render: (_, a) => a.device || '—' },
-          { title: 'IP', key: 'ip', render: (_, a) => a.ip || '—' },
+          { title: term('IP'), key: 'ip', render: (_, a) => a.ip || '—' },
         ]}
       />
     </Card>

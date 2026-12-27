@@ -15,6 +15,7 @@ import { actionsColumn } from '@/utils/actionsColumn'
 import LogSettings from './LogSettings'
 import { count } from './shared'
 import Syslog from './Syslog'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/btrc/sources'
 const CONFIG = { pending: 'processing', done: 'success', failed: 'error' }
@@ -74,8 +75,8 @@ function SourceList() {
           locale={{ emptyText: <Empty description={t('btrc.noSources')} /> }}
           columns={[
             { title: t('common.name'), dataIndex: 'name', render: (v, s) => <><strong>{v}</strong> {!s.is_active && <Tag>{t('btrc.disabled')}</Tag>}<div style={{ fontSize: 12 }}>{t(`btrc.types.${s.type}`)} · {s.ip}</div></> },
-            { title: 'Syslog', key: 'sl', render: (_, s) => <>{last(s.syslog_at, s.is_active, STALE)}<div style={{ fontSize: 12 }}>{t('btrc.total', { count: count(s.syslog_count) })}</div></> },
-            { title: 'NAT', key: 'nat', render: (_, s) => <>{last(s.nat_at, s.expects_nat && s.is_active, 600_000)}{(s.expects_nat || s.nat_count > 0) && <div style={{ fontSize: 12 }}>{t('btrc.total', { count: count(s.nat_count) })}</div>}</> },
+            { title: term('Syslog'), key: 'sl', render: (_, s) => <>{last(s.syslog_at, s.is_active, STALE)}<div style={{ fontSize: 12 }}>{t('btrc.total', { count: count(s.syslog_count) })}</div></> },
+            { title: term('NAT'), key: 'nat', render: (_, s) => <>{last(s.nat_at, s.expects_nat && s.is_active, 600_000)}{(s.expects_nat || s.nat_count > 0) && <div style={{ fontSize: 12 }}>{t('btrc.total', { count: count(s.nat_count) })}</div>}</> },
             {
               title: t('btrc.config'),
               key: 'cfg',
@@ -145,7 +146,7 @@ function SourceDrawer({ source, onClose }) {
       <Form.Item name="name" label={t('common.name')} rules={required}>
         <Input maxLength={100} />
       </Form.Item>
-      <Form.Item name="ip" label="IP" rules={required} extra={t('btrc.sourceIpHelp')}>
+      <Form.Item name="ip" label={term('IP')} rules={required} extra={t('btrc.sourceIpHelp')}>
         <Input maxLength={15} />
       </Form.Item>
       <Form.Item name="is_active" label={t('btrc.takeLogs')} valuePropName="checked">

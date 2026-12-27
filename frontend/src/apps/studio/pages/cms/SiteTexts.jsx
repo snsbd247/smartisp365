@@ -185,7 +185,7 @@ export default function SiteTexts({ schema, content, manage }) {
     <Row gutter={[16, 16]}>
       <Col xs={24} lg={6}>
         <Card styles={{ body: { padding: 12 } }}>
-          <Segmented block value={lang} onChange={(v) => go(() => setLang(v))} options={[{ value: 'bn', label: 'বাংলা' }, { value: 'en', label: 'English' }]} style={{ marginBottom: 10 }} />
+          <Segmented block value={lang} onChange={(v) => go(() => setLang(v))} options={[{ value: 'bn', label: t('common.languages.bn') }, { value: 'en', label: t('common.languages.en') }]} style={{ marginBottom: 10 }} />
           {wide ? (
             <Menu mode="inline" selectedKeys={[section]} items={items} onClick={({ key }) => go(() => setSection(key))} style={{ border: 0 }} />
           ) : (

@@ -174,7 +174,7 @@
   border-radius: 9px;
   background: var(--st-b);
   color: var(--st-c);
-  font: 600 13.5px/1.6 'Hind Siliguri', sans-serif;
+  font: 600 13.5px/1.6 var(--font);
   text-align: left;
   cursor: pointer;
 }
@@ -285,7 +285,7 @@
   border-radius: 9px;
   background: var(--st-soft);
   color: var(--st-ink);
-  font: 500 12.5px/1.35 'Hind Siliguri', sans-serif;
+  font: 500 12.5px/1.35 var(--font);
   cursor: pointer;
 }
 

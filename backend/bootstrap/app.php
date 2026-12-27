@@ -2,6 +2,7 @@
 
 use App\Modules\Btrc\Http\Middleware\EnsureLogAccess;
 use App\Modules\Core\Http\Middleware\EnsurePanel;
+use App\Modules\Core\Http\Middleware\Localize;
 use App\Modules\Integration\Http\Middleware\AuthenticateApiClient;
 use App\Modules\Monitoring\Support\DatabaseWatch;
 use Illuminate\Auth\AuthenticationException;
@@ -33,6 +34,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // SPA (একই ডোমেইন) → Sanctum session cookie auth; SANCTUM_STATEFUL_DOMAINS দেখুন
         $middleware->statefulApi();
+
+        // ব্রাউজারের বেছে নেওয়া ভাষা (X-Lang); সবার বাইরে, তাই এরর বার্তাও অনুবাদ হয়
+        $middleware->prependToGroup('api', Localize::class);
 
         $middleware->alias([
             'panel' => EnsurePanel::class,

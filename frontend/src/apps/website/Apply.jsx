@@ -8,6 +8,7 @@ import { useCompany } from '@/hooks/useCompany'
 import { withNulls } from '@/utils/form'
 import { Page } from './parts'
 import { useConnectionOptions } from './useConnectionOptions'
+import { term } from '@/utils/bangla'
 
 // /apply — নতুন কানেকশনের আবেদন (?package=ID দিলে প্যাকেজ আগে থেকে বাছা)
 export default function Apply() {
@@ -67,7 +68,7 @@ export default function Apply() {
           <ApplyFields options={options} gps={window.isSecureContext} />
           {/* মানুষ এই ঘর দেখে না; বট পূরণ করলে আবেদন জমা হয় না */}
           <div aria-hidden="true" style={{ position: 'absolute', left: -9999 }}>
-            <Form.Item name="website" label="Website">
+            <Form.Item name="website" label={term('Website')}>
               <Input tabIndex={-1} autoComplete="off" />
             </Form.Item>
           </div>

@@ -5,6 +5,7 @@ import OnuSignal, { OnuStatus } from '@/components/OnuSignal'
 import CoreDot from './CoreDot'
 import { NODE_COLORS, STATE_COLORS, distance } from './constants'
 import { useTrace } from './useGisMap'
+import { term } from '@/utils/bangla'
 
 // কাস্টমার থেকে OLT পর্যন্ত লাইনের রাস্তা (Studio এর ম্যাপ, কাস্টমারের প্রোফাইল ও স্টাফ অ্যাপ)
 export default function TracePath({ url, hint = true }) {
@@ -26,8 +27,8 @@ export default function TracePath({ url, hint = true }) {
         column={1}
         items={[
           { key: 'l', label: t('gis.fiberLength'), children: distance(data.meters) },
-          { key: 'd', label: t('gis.loss'), children: `${data.loss} dB` },
-          data.expected_rx !== null && { key: 'e', label: t('gis.expected'), children: `${data.expected_rx} dBm` },
+          { key: 'd', label: t('gis.loss'), children: `${data.loss} ${term('dB')}` },
+          data.expected_rx !== null && { key: 'e', label: t('gis.expected'), children: `${data.expected_rx} ${term('dBm')}` },
           data.onu && { key: 'o', label: t('gis.realSignal'), children: <Space size={8} wrap><OnuStatus status={data.onu.status} /><OnuSignal onu={data.onu} strong /></Space> },
         ].filter(Boolean)}
       />
@@ -44,7 +45,7 @@ export default function TracePath({ url, hint = true }) {
 function Step({ step: s }) {
   const { t } = useTranslation()
   if (s.type === 'node') return <><Typography.Text strong>{s.name}</Typography.Text> <Typography.Text type="secondary">{t(`gis.types.${s.node_type}`)}</Typography.Text></>
-  if (s.type === 'splitter') return <>{s.name} <Tag>1:{s.ratio}</Tag>{t('gis.portN', { n: s.port })} <Typography.Text type="secondary">−{s.loss} dB</Typography.Text></>
+  if (s.type === 'splitter') return <>{s.name} <Tag>1:{s.ratio}</Tag>{t('gis.portN', { n: s.port })} <Typography.Text type="secondary">−{s.loss} {term('dB')}</Typography.Text></>
   if (s.type === 'pon') return <><Typography.Text strong>{s.name}</Typography.Text> <Tag color="blue">PON {s.port}</Tag></>
   return (
     <>

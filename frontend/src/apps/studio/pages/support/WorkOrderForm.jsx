@@ -78,7 +78,7 @@ export default function WorkOrderForm({ order, customer, ticket, onClose, onCrea
           <Row gutter={12}>
             {['lat', 'lng'].map((name) => (
               <Col span={12} key={name}>
-                <Form.Item name={name} label={t(`cust.${name}`)}>
+                <Form.Item name={name} label={t(`locations.${name}`)}>
                   <InputNumber controls={false} style={{ width: '100%' }} />
                 </Form.Item>
               </Col>

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import FormDrawer from '@/components/FormDrawer'
+import { term } from '@/utils/bangla'
 
 // আবেদন ও মাঠের কাজের নিয়ম
 export default function FieldSettings({ onClose }) {
@@ -27,7 +28,7 @@ export default function FieldSettings({ onClose }) {
         </Form.Item>
       ))}
       <Form.Item name="checkin_radius" label={t('field.set.checkin_radius')} extra={t('field.set.checkin_radiusHelp')} rules={[{ required: true, message: t('login.required') }]}>
-        <InputNumber min={20} max={5000} precision={0} suffix="m" style={{ width: 160 }} />
+        <InputNumber min={20} max={5000} precision={0} suffix={term('m')} style={{ width: 160 }} />
       </Form.Item>
     </FormDrawer>
   )

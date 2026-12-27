@@ -5,6 +5,7 @@ import DateText from '@/components/DateText'
 import StatusTag from '@/components/StatusTag'
 import { money } from '@/utils/money'
 import PrintRows from './PrintRows'
+import { term } from '@/utils/bangla'
 
 const line = <Divider style={{ margin: '8px 0' }} />
 
@@ -33,7 +34,7 @@ export function InvoiceBody({ inv }) {
           [t('bill.subtotal'), inv.total !== inv.subtotal && money(inv.subtotal)],
           [t('bill.discount'), inv.discount > 0 && `- ${money(inv.discount)}`],
           [t('bill.waived'), inv.waived > 0 && `- ${money(inv.waived)}`],
-          ['VAT', inv.vat > 0 && money(inv.vat)],
+          [term('VAT'), inv.vat > 0 && money(inv.vat)],
           [t('bill.total'), money(inv.total), true],
           ...inv.payments.map((p, i) => [
             <span key={p.id + i}>

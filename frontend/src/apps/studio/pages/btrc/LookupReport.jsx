@@ -7,6 +7,7 @@ import PrintModal from '@/components/PrintModal'
 import { download } from '@/utils/download'
 import { LookupResult } from './shared'
 import { useUnlock } from './useUnlock'
+import { term } from '@/utils/bangla'
 
 export function ReportModal({ lookup, onClose }) {
   const { t } = useTranslation()
@@ -39,7 +40,7 @@ export default function LookupReport({ lookup }) {
             {t('btrc.printPdf')}
           </Button>
           <Button icon={<FileExcelOutlined />} onClick={() => guard(() => download(`/studio/btrc/lookups/${lookup.id}/export`)).catch((e) => message.error(apiErrorMessage(e)))}>
-            Excel
+            {term('Excel')}
           </Button>
         </Space>
       }

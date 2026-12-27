@@ -8,6 +8,7 @@ import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { currentPosition, mapsUrl } from '@/components/field/constants'
 import { withNulls } from '@/utils/form'
 import RowList from '../components/RowList'
+import { term } from '@/utils/bangla'
 
 const TYPES = ['pole', 'joint_box', 'splitter', 'pop', 'other']
 
@@ -101,7 +102,7 @@ export default function MapPoint() {
                   <Tag>{t(`gis.types.${n.type}`)}</Tag>
                 </div>
                 <Space>
-                  <Typography.Text type="secondary">{n.distance} m</Typography.Text>
+                  <Typography.Text type="secondary">{n.distance} {term('m')}</Typography.Text>
                   <Button size="small" href={mapsUrl(n)} target="_blank" rel="noreferrer">{t('gis.directions')}</Button>
                 </Space>
               </>

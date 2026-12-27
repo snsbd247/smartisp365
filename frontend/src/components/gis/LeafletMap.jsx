@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { STATE_COLORS, cableColor } from './constants'
-import { SafeCanvas, nodeIcon, textTip } from './leafletParts'
+import { SafeCanvas, mapCredit, nodeIcon, textTip, zoomControl } from './leafletParts'
 
 // Leaflet এর উপর পাতলা আবরণ। ডাটা বদলালে শুধু সেই স্তর নতুন করে আঁকে।
 // highlight = { nodes: Set, cables: Set } দিলে বাকি সব ঝাপসা; draft = আঁকা চলছে এমন রাস্তা [[lat,lng]…]
@@ -21,7 +21,7 @@ export default function LeafletMap({ settings, nodes = [], cables = [], customer
     // tolerance: সরু লাইনে আঙুল দিয়ে চাপা সহজ করতে
     const renderer = new SafeCanvas({ tolerance: 8 })
     const m = L.map(box.current, { renderer, zoomControl: false }).setView([settings.lat, settings.lng], settings.zoom)
-    L.control.zoom({ position: 'bottomright' }).addTo(m)
+    zoomControl({ position: 'bottomright' }).addTo(m)
     m.on('click', (e) => handlers.current.onMap?.({ lat: +e.latlng.lat.toFixed(7), lng: +e.latlng.lng.toFixed(7) }))
     layers.current = { cables: L.layerGroup().addTo(m), customers: L.layerGroup().addTo(m), nodes: L.layerGroup().addTo(m), draft: L.layerGroup().addTo(m) }
     map.current = m
@@ -38,9 +38,8 @@ export default function LeafletMap({ settings, nodes = [], cables = [], customer
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const attribution = document.createElement('span')
-    attribution.textContent = settings.tile_attribution
-    const tiles = L.tileLayer(settings.tile_url, { attribution: attribution.innerHTML, maxZoom: 19 }).addTo(map.current)
+    map.current.attributionControl.setPrefix(false)
+    const tiles = L.tileLayer(settings.tile_url, { attribution: mapCredit(settings.tile_attribution), maxZoom: 19 }).addTo(map.current)
     return () => {
       tiles.remove()
     }

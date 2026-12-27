@@ -1,3 +1,55 @@
+/* বাংলা ভাষায় 0-9 কে ০-৯ দেখায়; ভেতরের লেখা একই থাকে (কপি, Excel, হিসাব ঠিক)। Hind Siliguri থেকে বানানো, লাইসেন্স fonts/OFL.txt */
+@font-face {
+  font-family: 'SISP Bangla Digits';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/bangla-digits-400.woff2') format('woff2');
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'SISP Bangla Digits';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/bangla-digits-500.woff2') format('woff2');
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'SISP Bangla Digits';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/bangla-digits-600.woff2') format('woff2');
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'SISP Bangla Digits';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/bangla-digits-700.woff2') format('woff2');
+  unicode-range: U+30-39;
+}
+
+:root {
+  --font-latin: 'Hind Siliguri', 'Inter', system-ui, sans-serif;
+  --font: var(--font-latin);
+}
+
+html[lang='bn'] {
+  --font: 'SISP Bangla Digits', var(--font-latin);
+}
+
+/* হুবহু পড়তে বা টাইপ করতে হয় এমন লেখা */
+.latin,
+.latin input,
+a[href^='mailto:'],
+input[type='email'],
+input[type='url'],
+textarea.latin {
+  font-family: var(--font-latin) !important;
+}
+
 html,
 body,
 #root {
@@ -6,7 +58,7 @@ body,
 }
 
 body {
-  font-family: 'Hind Siliguri', 'Inter', system-ui, sans-serif;
+  font-family: var(--font);
   background: #f0f2f5;
 }
 

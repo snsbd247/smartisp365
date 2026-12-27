@@ -50,8 +50,8 @@ final class ReportService
 
     public const SLA_LABELS = ['met' => 'সময়ের মধ্যে', 'late' => 'সময় পার', 'running' => 'চলছে'];
 
-    public const METHOD_LABELS = ['cash' => 'নগদ', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank' => 'ব্যাংক',
-        'reseller_balance' => 'রিসেলার ব্যালেন্স', 'deposit' => 'জামানত সমন্বয়', 'sslcommerz' => 'কার্ড (SSLCommerz)', 'rocket' => 'Rocket', 'upay' => 'Upay', 'test' => 'টেস্ট'];
+    public const METHOD_LABELS = ['cash' => 'ক্যাশ', 'bkash' => 'বিকাশ', 'nagad' => 'নগদ', 'bank' => 'ব্যাংক',
+        'reseller_balance' => 'রিসেলার ব্যালেন্স', 'deposit' => 'জামানত সমন্বয়', 'sslcommerz' => 'কার্ড (SSLCommerz)', 'rocket' => 'রকেট', 'upay' => 'উপায়', 'test' => 'টেস্ট'];
 
     /** কালেকশন রিপোর্টে যিনি নেননি (অনলাইন/সিস্টেম) */
     private const NO_COLLECTOR = 'অনলাইন / সিস্টেম';

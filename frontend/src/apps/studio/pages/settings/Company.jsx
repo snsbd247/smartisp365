@@ -7,6 +7,7 @@ import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import { COMPANY_KEY, logoUrl } from '@/hooks/useCompany'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'company']
 const ENDPOINT = '/studio/settings/company'
@@ -86,7 +87,7 @@ function CompanyForm({ data, editable }) {
           {field('email')}
           {field('website_url', { input: <Input placeholder="https://" /> })}
           {field('facebook_url', { input: <Input placeholder="https://facebook.com/…" /> })}
-          {field('whatsapp', { input: <Input placeholder="01XXXXXXXXX" /> })}
+          {field('whatsapp', { input: <Input placeholder={term('01XXXXXXXXX')} /> })}
           {field('btrc_license')}
           {field('bin')}
           {field('address', { span: 24, input: <Input.TextArea rows={2} /> })}

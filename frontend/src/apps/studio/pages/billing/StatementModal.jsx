@@ -62,8 +62,8 @@ export default function StatementModal({ customer, onClose }) {
             presets={[
               { label: t('bill.thisMonth'), value: [dayjs().startOf('month'), dayjs()] },
               { label: t('bill.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
-              { label: '6M', value: [dayjs().subtract(5, 'month').startOf('month'), dayjs()] },
-              { label: '12M', value: [dayjs().subtract(11, 'month').startOf('month'), dayjs()] },
+              { label: t('bill.lastMonths', { n: 6 }), value: [dayjs().subtract(5, 'month').startOf('month'), dayjs()] },
+              { label: t('bill.lastMonths', { n: 12 }), value: [dayjs().subtract(11, 'month').startOf('month'), dayjs()] },
             ]}
           />
           <Typography.Text type="secondary">{t('bill.pdfHelp')}</Typography.Text>

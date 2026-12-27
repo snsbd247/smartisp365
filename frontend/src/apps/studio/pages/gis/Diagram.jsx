@@ -63,6 +63,7 @@ export default function Diagram() {
           <Empty style={{ paddingTop: 80 }} description={t('gis.emptyMap')} />
         ) : (
           <ReactFlow
+            ariaLabelConfig={{ 'controls.ariaLabel': t('gis.zoom'), 'controls.zoomIn.ariaLabel': t('gis.zoomIn'), 'controls.zoomOut.ariaLabel': t('gis.zoomOut'), 'controls.fitView.ariaLabel': t('gis.fitView') }}
             key={root ?? 'all'}
             nodes={flow.nodes}
             edges={flow.edges}

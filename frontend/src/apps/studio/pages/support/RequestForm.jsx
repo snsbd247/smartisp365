@@ -7,6 +7,7 @@ import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { withNulls } from '@/utils/form'
 import { money } from '@/utils/money'
 import PlaceFields from './PlaceFields'
+import { term } from '@/utils/bangla'
 
 // নতুন কানেকশনের আবেদন নেওয়া (ফোনে বা অফিসে) ও বদল
 export default function RequestForm({ request, onClose, onSaved }) {
@@ -34,7 +35,7 @@ export default function RequestForm({ request, onClose, onSaved }) {
       <Row gutter={12}>
         <Col span={12}>
           <Form.Item name="mobile" label={t('login.mobile')} rules={required}>
-            <Input maxLength={20} inputMode="tel" placeholder="01XXXXXXXXX" />
+            <Input maxLength={20} inputMode="tel" placeholder={term('01XXXXXXXXX')} />
           </Form.Item>
         </Col>
         <Col span={12}>
@@ -53,7 +54,7 @@ export default function RequestForm({ request, onClose, onSaved }) {
       <Row gutter={12}>
         {['lat', 'lng'].map((name) => (
           <Col span={12} key={name}>
-            <Form.Item name={name} label={t(`cust.${name}`)}>
+            <Form.Item name={name} label={t(`locations.${name}`)}>
               <InputNumber controls={false} style={{ width: '100%' }} />
             </Form.Item>
           </Col>

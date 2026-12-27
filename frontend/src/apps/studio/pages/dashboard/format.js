@@ -1,8 +1,3 @@
-const BN = '০১২৩৪৫৬৭৮৯'
-
-// বাংলায় দেখালে ০-৯
-export const digits = (text, lang) => (lang === 'bn' ? String(text).replace(/\d/g, (d) => BN[d]) : String(text))
-
 const UNITS = [
   [1e7, 'crore'],
   [1e5, 'lakh'],

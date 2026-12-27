@@ -14,6 +14,7 @@ import { BACKUPS_KEY, useBackupStatus } from '@/hooks/useBackupStatus'
 import { useFilters } from '@/hooks/useFilters'
 import Tiles from '@/components/Tiles'
 import { formatBytes } from '@/utils/formatBytes'
+import { term } from '@/utils/bangla'
 
 const STATUS_COLORS = { running: 'processing', success: 'success', failed: 'error', deleted: 'default' }
 
@@ -65,7 +66,7 @@ export default function Backup() {
         r.has_local || r.on_drive ? (
           <Space size={4} wrap>
             {r.has_local && <Tag icon={<LaptopOutlined />}>{t('backup.local')}</Tag>}
-            {r.on_drive && <Tag icon={<CloudOutlined />}>Drive</Tag>}
+            {r.on_drive && <Tag icon={<CloudOutlined />}>{term('Drive')}</Tag>}
             {r.upload_error && !r.on_drive && <Tag color="warning">{t('backup.uploadFailed')}</Tag>}
           </Space>
         ) : (
@@ -73,7 +74,7 @@ export default function Backup() {
         ),
     },
     {
-      title: 'SHA-256',
+      title: term('SHA-256'),
       key: 'sha256',
       render: (_, r) =>
         r.sha256 ? (
@@ -152,7 +153,7 @@ export default function Backup() {
         }
       />
       {isSuper && status.key_created && (
-        <Card title="Encryption key" style={{ marginTop: 16, maxWidth: 640 }}>
+        <Card title={term('Encryption key')} style={{ marginTop: 16, maxWidth: 640 }}>
           <Typography.Paragraph>{t('backup.keyHelp')}</Typography.Paragraph>
           <Typography.Paragraph type="secondary">
             {t('backup.fingerprint')}: <Typography.Text code>{status.key_fingerprint}</Typography.Text>

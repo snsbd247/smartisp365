@@ -10,6 +10,7 @@ import { withNulls } from '@/utils/form'
 import { duration } from '@/utils/network'
 import ProfileFields from './ProfileFields'
 import { fromCustom, toCustom } from './profile'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/network/devices'
 
@@ -42,7 +43,7 @@ export default function DeviceDrawer({ device, onClose }) {
     >
       {isNew && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={t('olt.readOnly')} />}
       <Form.Item name="name" label={t('common.name')} rules={required}>
-        <Input maxLength={100} placeholder={olt ? 'OLT-1 POP' : 'Core Switch'} />
+        <Input maxLength={100} placeholder={term(olt ? 'OLT-1 POP' : 'Core Switch')} />
       </Form.Item>
       {olt ? (
         <Form.Item name="profile" label={t('olt.brand')} extra={t('olt.brandHelp')} rules={[{ required: true, message: t('login.required') }]}>
@@ -132,7 +133,7 @@ function V3Fields({ saved, olt, required }) {
             <Row gutter={12}>
               <Col span={12}>
                 <Form.Item name={['snmp_v3', 'auth']} label={t('olt.v3.auth')}>
-                  <Select allowClear placeholder={t('olt.v3.none')} options={[{ value: 'md5', label: 'MD5' }, { value: 'sha', label: 'SHA' }, { value: 'sha256', label: 'SHA-256' }]} />
+                  <Select allowClear placeholder={t('olt.v3.none')} options={[{ value: 'md5', label: term('MD5') }, { value: 'sha', label: term('SHA') }, { value: 'sha256', label: term('SHA-256') }]} />
                 </Form.Item>
               </Col>
               <Col span={12}>{secret('auth', auth)}</Col>
@@ -140,7 +141,7 @@ function V3Fields({ saved, olt, required }) {
                 <>
                   <Col span={12}>
                     <Form.Item name={['snmp_v3', 'priv']} label={t('olt.v3.priv')}>
-                      <Select allowClear placeholder={t('olt.v3.none')} options={[{ value: 'aes', label: 'AES' }, { value: 'des', label: 'DES' }]} />
+                      <Select allowClear placeholder={t('olt.v3.none')} options={[{ value: 'aes', label: term('AES') }, { value: 'des', label: term('DES') }]} />
                     </Form.Item>
                   </Col>
                   <Col span={12}>{secret('priv', getFieldValue(['snmp_v3', 'priv']))}</Col>

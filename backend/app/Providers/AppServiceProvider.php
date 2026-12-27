@@ -10,11 +10,13 @@ use App\Modules\Btrc\Support\BtrcSettings;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\LoginRecorder;
 use App\Modules\Core\Services\Trash;
+use App\Modules\Core\Support\FieldNameValidator;
 use App\Modules\Network\Services\RouterSync;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         AutoPoster::listen(); // টাকা ও মালের লেনদেন থেকে জার্নাল (architecture.md §৭ ট)
         RouterSync::listen(); // কানেকশন বদলালে রাউটারে পাঠানো (architecture.md §৭ ঠ)
         Trash::listen(); // মোছা জিনিস রিসাইকেল বিনে
+
+        // "money account id দিন" এর বদলে ঘরের নাম (lang/bn/validation.php), নাম না থাকলে "এই ঘর"
+        Validator::resolver(fn (...$args) => new FieldNameValidator(...$args));
 
         $tooMany = fn () => response()->json([
             'success' => false,

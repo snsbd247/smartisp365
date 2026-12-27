@@ -12,10 +12,6 @@ import PanelBrand from './PanelBrand'
 import ThemeToggle from './ThemeToggle'
 import './panel-layout.css'
 
-const LANGUAGES = [
-  { key: 'bn', label: 'বাংলা' },
-  { key: 'en', label: 'English' },
-]
 const MENU_THEME = {
   components: {
     Menu: { darkItemBg: 'transparent', darkSubMenuItemBg: 'transparent', darkItemColor: '#e1e7ef', darkItemSelectedBg: '#0871ed', darkItemHoverBg: '#2b3643', itemHeight: 40, itemBorderRadius: 8, itemMarginInline: 4, fontSize: 14, iconSize: 17, iconMarginInlineEnd: 11 },
@@ -29,6 +25,7 @@ const MENU_THEME = {
  */
 export default function PanelLayout({ items, selected, parent, profile, left, tools, name, role }) {
   const { t, i18n } = useTranslation()
+  const languages = ['bn', 'en'].map((key) => ({ key, label: t(`common.languages.${key}`) }))
   const { logout, paths } = useAuth()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
@@ -44,7 +41,7 @@ export default function PanelLayout({ items, selected, parent, profile, left, to
       ...(wide
         ? []
         : [
-            { key: 'language', icon: <GlobalOutlined />, label: LANGUAGES.find((l) => l.key !== i18n.language)?.label },
+            { key: 'language', icon: <GlobalOutlined />, label: languages.find((l) => l.key !== i18n.language)?.label },
             { key: 'theme', icon: mode === 'dark' ? <SunOutlined /> : <MoonOutlined />, label: t(mode === 'dark' ? 'common.lightMode' : 'common.darkMode') },
           ]),
       { type: 'divider' },
@@ -100,9 +97,9 @@ export default function PanelLayout({ items, selected, parent, profile, left, to
             <NotificationBell />
             {wide && (
               <>
-                <Dropdown menu={{ items: LANGUAGES, selectedKeys: [i18n.language], onClick: ({ key }) => setLanguage(key) }} trigger={['click']}>
+                <Dropdown menu={{ items: languages, selectedKeys: [i18n.language], onClick: ({ key }) => setLanguage(key) }} trigger={['click']}>
                   <button type="button" className="st-pill">
-                    {LANGUAGES.find((l) => l.key === i18n.language)?.label} <DownOutlined />
+                    {languages.find((l) => l.key === i18n.language)?.label} <DownOutlined />
                   </button>
                 </Dropdown>
                 <ThemeToggle />

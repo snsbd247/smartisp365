@@ -1,6 +1,9 @@
 export default {
   app: { name: 'Smart ISP 365' },
   common: {
+    languages: { bn: 'Bangla', en: 'English' },
+    offline: 'Cannot reach the server, check your internet',
+    failed: 'The request could not be completed',
     studioPanel: 'Studio (Admin)',
     resellerPanel: 'Reseller panel',
     all: 'All',
@@ -812,6 +815,7 @@ export default {
     deleteConnection: 'Delete connection "{{name}}"?',
   },
   bill: {
+    lastMonths: 'Last {{n}} months',
     waived: 'Waived',
     waiveInvoice: 'Waive',
     waiveHelp: '{{due}} is due. If total waivers on this bill exceed {{limit}}, it goes for approval.',
@@ -1342,7 +1346,7 @@ export default {
     new: 'After',
     device: 'Browser',
     types: { user: 'User', role: 'Role', branch: 'Branch', zone: 'Zone', area: 'Area', reseller: 'Reseller', customer: 'Customer', backup: 'Backup', alert: 'Alert', package: 'Package', service: 'Connection', document: 'KYC document', invoice: 'Invoice', payment: 'Payment', approval: 'Approval', product: 'Product', product_category: 'Product category', warehouse: 'Warehouse', vendor: 'Supplier', vendor_payment: 'Supplier payment', purchase: 'Purchase', product_sale: 'Item sale', device: 'Customer device', account: 'Account category', money_account: 'Money account', voucher: 'Voucher', settlement: 'Staff cash deposit', vendor_bill: 'Vendor bill', dedicated_client: 'Dedicated client', dedicated_invoice: 'Dedicated bill', dedicated_payment: 'Dedicated payment', router: 'Router', ip_pool: 'IP pool', voucher_batch: 'Voucher batch', voucher_sale: 'Voucher sale', network_device: 'OLT / switch', onu: 'ONU', outage: 'Outage', map_node: 'Map point', fiber_cable: 'Fibre cable', splitter: 'Splitter', employee: 'Employee', leave_type: 'Leave type', leave_request: 'Leave request', employee_advance: 'Employee advance', salary_adjustment: 'Bonus / cut', payroll_run: 'Monthly salary', cms_page: 'Website page', cms_banner: 'Banner', cms_faq: 'FAQ', api_client: 'API token' },
-    groups: { company: 'Company information', notification: 'Alerts', billing: 'Billing rules', accounts: 'Accounts settings', network: 'Network settings', olt: 'OLT settings', gis: 'Map settings', website: 'Website settings', mail: 'Email settings' },
+    groups: { company: 'Company information', notification: 'Alerts', billing: 'Billing rules', accounts: 'Accounts settings', network: 'Network settings', olt: 'OLT settings', gis: 'Map settings', website: 'Website settings', mail: 'Email settings', sms: 'SMS settings', payment: 'Payment gateway', tickets: 'Ticket settings', telegram: 'Telegram' },
     actions: {
       created: 'Created',
       updated: 'Updated',
@@ -1739,6 +1743,17 @@ export default {
     urlsHelp: 'Give these addresses to the gateway if asked. They will change once a domain/HTTPS is set up.',
   },
   acc: {
+    // Mushak-6.3 (tax invoice)
+    mushak: {
+      government: "Government of the People's Republic of Bangladesh", board: 'National Board of Revenue', title: 'Tax Invoice', rule: '[See clauses (c) and (f) of sub-rule (1) of rule 40]', form: 'Mushak-6.3',
+      sellerName: 'Name of registered person', sellerBin: 'BIN of registered person', sellerAddress: 'Address of invoice issue',
+      buyerName: 'Name of buyer', buyerBin: 'BIN of buyer', buyerAddress: 'Address of buyer', destination: 'Destination of supply',
+      number: 'Invoice number', date: 'Date of issue', time: 'Time of issue', bill: 'Bill number',
+      serial: 'Serial', description: 'Description of goods or services (with brand name if applicable)', unit: 'Unit of supply', quantity: 'Quantity', unitPrice: 'Unit price (Taka)', price: 'Total price¹ (Taka)',
+      sdRate: 'Supplementary duty rate', sd: 'Supplementary duty amount (Taka)', vatRate: 'VAT rate / specific tax', vat: 'VAT / specific tax amount (Taka)', total: 'Price including all duties and taxes',
+      service: 'Service', grand: 'Grand total', words: 'In words', signatory: 'Name of person in charge of the organisation', post: 'Designation', signature: 'Signature', seal: 'Seal',
+      note: '* For supplies with tax deductible at source, this form is treated as a combined tax invoice and certificate of tax deduction at source, and applies to such supplies.', without: '¹ Price excluding all taxes',
+    },
     disableHelp: 'It can no longer be picked for new entries. Past records stay.',
     disableMoneyHelp: 'It can no longer be picked for new transactions. Past records stay.',
     disableClientHelp: 'No more monthly bills will be made for this client. Past bills and dues stay.',
@@ -2429,6 +2444,7 @@ export default {
     unpaidHelp: 'Your line comes back by itself a few minutes after you pay.',
   },
   website: {
+    speed: 'speed',
     nav: { contact: 'Contact', coverage: 'Coverage' },
     customerLogin: 'Customer login',
     payOnline: 'Pay bill online',
@@ -2649,6 +2665,10 @@ export default {
     logs: 'BTRC log',
   },
   gis: {
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    fitView: 'Fit view',
+    zoom: 'Zoom',
     addPoint: 'Add point',
     editPoint: 'Edit point',
     point: 'Point',

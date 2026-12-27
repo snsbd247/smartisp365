@@ -4,6 +4,7 @@ import { AimOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { money, speed } from '@/utils/money'
 import { currentPosition } from './constants'
+import { term } from '@/utils/bangla'
 
 // নতুন কানেকশনের আবেদন: ওয়েবসাইট ও স্টাফ অ্যাপের একই ঘর। options = connection-options
 export default function ApplyFields({ options, gps = false }) {
@@ -31,7 +32,7 @@ export default function ApplyFields({ options, gps = false }) {
         <Input maxLength={150} autoComplete="name" />
       </Form.Item>
       <Form.Item name="mobile" label={t('login.mobile')} rules={required}>
-        <Input maxLength={20} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" />
+        <Input maxLength={20} inputMode="tel" autoComplete="tel" placeholder={term('01XXXXXXXXX')} />
       </Form.Item>
       <Form.Item name="address" label={t('portal.address')} rules={required} extra={t('field.addressHelp')}>
         <Input.TextArea rows={2} maxLength={500} autoComplete="street-address" />

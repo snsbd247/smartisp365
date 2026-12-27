@@ -8,6 +8,7 @@ import PageHeader from '@/components/PageHeader'
 import RowActions from '@/components/RowActions'
 import { actionsColumn } from '@/utils/actionsColumn'
 import NodeDrawer from './NodeDrawer'
+import { term } from '@/utils/bangla'
 
 // ম্যাপ ও ফাইবার → স্প্লিটার: কোনটায় কত পোর্ট খালি; সারিতে চাপলে পোর্ট ম্যাপিং
 export default function Splitters() {
@@ -31,7 +32,7 @@ export default function Splitters() {
           { title: t('gis.ratio'), dataIndex: 'ratio', render: (v) => <Tag color="cyan">1:{v}</Tag> },
           { title: t('gis.portsInUse'), key: 'u', width: 180, render: (_, r) => <Progress percent={(r.used / r.ratio) * 100} status={r.used === r.ratio ? 'exception' : 'normal'} size="small" format={() => `${r.used}/${r.ratio}`} /> },
           { title: t('gis.input'), dataIndex: 'has_input', render: (v) => <Tag color={v ? 'green' : 'orange'}>{t(v ? 'gis.connected' : 'gis.notConnected')}</Tag> },
-          { title: t('gis.loss'), dataIndex: 'loss', align: 'right', render: (v) => `${v} dB` },
+          { title: t('gis.loss'), dataIndex: 'loss', align: 'right', render: (v) => `${v} ${term('dB')}` },
           actionsColumn(t, (r) => (
             <RowActions
               onView={() => setOpen(r.node.id)}

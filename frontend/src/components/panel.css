@@ -24,6 +24,10 @@
   --st-num: Manrope, 'Hind Siliguri', sans-serif;
 }
 
+html[lang='bn'] {
+  --st-num: 'SISP Bangla Digits', Manrope, 'Hind Siliguri', sans-serif;
+}
+
 html[data-theme='dark'] {
   --st-card: #17202b;
   --st-ink: #e8edf3;
@@ -129,7 +133,7 @@ html[data-theme='dark'] {
   background: var(--st-card);
   box-shadow: var(--st-shadow);
   color: var(--st-ink);
-  font: 400 13px/1.35 'Hind Siliguri', sans-serif;
+  font: 400 13px/1.35 var(--font);
   text-align: left;
 }
 
@@ -367,7 +371,7 @@ a.tile:hover,
   border: 0;
   background: none;
   color: var(--st-ink);
-  font: 700 15.5px/1.5 'Hind Siliguri', sans-serif;
+  font: 700 15.5px/1.5 var(--font);
 }
 
 .filter-title small {
@@ -587,7 +591,7 @@ a.tile:hover,
   border-radius: 50%;
   background: var(--st-b);
   color: var(--st-c);
-  font: 700 12.5px/1 Manrope, 'Hind Siliguri', sans-serif;
+  font: 700 12.5px/1 var(--st-num);
 }
 
 .face::before {

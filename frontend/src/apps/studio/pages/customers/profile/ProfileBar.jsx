@@ -10,6 +10,7 @@ import { useServiceNetwork } from '@/hooks/useServiceNetwork'
 import { duration } from '@/utils/network'
 import { MobileVerify } from '../CustomerSms'
 import { daysLeft, whatsapp } from './helpers'
+import { term } from '@/utils/bangla'
 
 export const Copy = ({ text }) => <Typography.Text copyable={{ text }} />
 
@@ -57,7 +58,7 @@ export default function ProfileBar({ customer, service }) {
         <div className="cd-contact">
           <span>
             <PhoneOutlined className="blue" /> <a href={`tel:${customer.mobile}`}>{customer.mobile}</a>{' '}
-            <a href={whatsapp(customer.mobile)} target="_blank" rel="noreferrer" title="WhatsApp" aria-label="WhatsApp" className="wa">
+            <a href={whatsapp(customer.mobile)} target="_blank" rel="noreferrer" title={term('WhatsApp')} aria-label="WhatsApp" className="wa">
               <WhatsAppOutlined />
             </a>{' '}
             <MobileVerify customer={customer} />

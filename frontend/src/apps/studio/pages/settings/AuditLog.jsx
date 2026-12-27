@@ -7,6 +7,7 @@ import DateText from '@/components/DateText'
 import PageHeader from '@/components/PageHeader'
 import { useFilters } from '@/hooks/useFilters'
 import { rangeOf } from '@/utils/range'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'audit-logs']
 
@@ -50,7 +51,7 @@ export default function AuditLog() {
           r.new_values?.login || (r.new_values?.group && t(`audit.groups.${r.new_values.group}`, r.new_values.group)) || '—'
         ),
     },
-    { title: 'IP', key: 'ip', dataIndex: 'ip' },
+    { title: term('IP'), key: 'ip', dataIndex: 'ip' },
   ]
 
   return (
@@ -96,7 +97,7 @@ export default function AuditLog() {
               onChange={set('type')}
               options={options?.types.map((value) => ({ value, label: t(`audit.types.${value}`) }))}
             />
-            <Input.Search allowClear placeholder="IP" style={{ width: 170 }} defaultValue={filters.ip} onSearch={(v) => set('ip')(v.trim())} />
+            <Input.Search allowClear placeholder={term('IP')} style={{ width: 170 }} defaultValue={filters.ip} onSearch={(v) => set('ip')(v.trim())} />
           </>
         }
       />

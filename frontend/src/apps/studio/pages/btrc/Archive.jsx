@@ -16,6 +16,7 @@ import { download } from '@/utils/download'
 import { formatBytes } from '@/utils/formatBytes'
 import { count } from './shared'
 import { useUnlock } from './useUnlock'
+import { term } from '@/utils/bangla'
 
 const TYPES = ['session', 'nat', 'syslog']
 
@@ -101,7 +102,7 @@ function Files() {
           { title: t('common.type'), dataIndex: 'type', render: (v) => t(`btrc.logTypes.${v}`) },
           { title: t('btrc.rows'), dataIndex: 'row_count', align: 'right', render: count },
           { title: t('btrc.size'), dataIndex: 'size_bytes', align: 'right', render: formatBytes },
-          { title: 'SHA-256', dataIndex: 'sha256', render: (v) => <Typography.Text code copyable={{ text: v }}>{v.slice(0, 16)}…</Typography.Text> },
+          { title: term('SHA-256'), dataIndex: 'sha256', render: (v) => <Typography.Text code copyable={{ text: v }}>{v.slice(0, 16)}…</Typography.Text> },
           { title: t('btrc.copy'), dataIndex: 'copied_at', render: (v) => (v ? <DateText value={v} /> : '—') },
           { title: t('common.status'), key: 's', render: (_, a) => (a.problem ? <Tag color="error">{a.problem}</Tag> : a.deleted_at ? <Tag>{t('btrc.expired')}</Tag> : <Tooltip title={<DateText value={a.verified_at} />}><Tag color="success">{t('btrc.verified')}</Tag></Tooltip>) },
           can('btrc.manage') && {
@@ -129,7 +130,7 @@ function Month() {
         <Space wrap>
           <DatePicker picker="month" value={month} onChange={(v) => v && setMonth(v)} format="MM-YYYY" allowClear={false} disabledDate={(d) => d.isAfter(dayjs())} />
           <Button icon={<PrinterOutlined />} disabled={!data} onClick={() => setPrinting(true)}>{t('btrc.printPdf')}</Button>
-          <Button icon={<FileExcelOutlined />} disabled={!data} onClick={() => download('/studio/btrc/month', { month: key, export: 1 }).catch((e) => message.error(apiErrorMessage(e)))}>Excel</Button>
+          <Button icon={<FileExcelOutlined />} disabled={!data} onClick={() => download('/studio/btrc/month', { month: key, export: 1 }).catch((e) => message.error(apiErrorMessage(e)))}>{term('Excel')}</Button>
         </Space>
       }
     >

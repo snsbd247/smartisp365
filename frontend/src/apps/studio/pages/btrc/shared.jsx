@@ -1,6 +1,7 @@
 import { Alert, Descriptions, Table, Tag } from 'antd'
 import { useTranslation } from 'react-i18next'
 import DateText from '@/components/DateText'
+import { term } from '@/utils/bangla'
 
 export const FORMAT = 'YYYY-MM-DD HH:mm:ss'
 
@@ -36,8 +37,8 @@ function Sessions({ rows, withCustomer }) {
       columns={[
         withCustomer && { title: t('dashboard.customer'), key: 'c', render: (_, r) => (r.customer ? <><strong>{r.customer.code}</strong> {r.customer.name}</> : r.voucher ? `${t('btrc.voucher')} ${r.voucher}` : t('btrc.unknownUser')) },
         { title: t('cust.username'), dataIndex: 'username', render: (v) => v || '—' },
-        { title: 'IP', dataIndex: 'ip' },
-        { title: 'MAC', dataIndex: 'mac', render: (v) => v || '—' },
+        { title: term('IP'), dataIndex: 'ip' },
+        { title: term('MAC'), dataIndex: 'mac', render: (v) => v || '—' },
         { title: t('common.type'), key: 'k', render: (_, r) => (r.kind === 'assigned' ? t('btrc.fixedIp') : r.type.toUpperCase()) },
         { title: t('net.router'), dataIndex: 'router', render: (v) => v || '—' },
         { title: t('btrc.start'), dataIndex: 'started_at', render: time },
@@ -61,7 +62,7 @@ function Nat({ rows }) {
         { title: t('btrc.end'), dataIndex: 'ended_at', render: time },
         { title: t('btrc.proto'), dataIndex: 'proto', render: (v) => v || '—' },
         { title: t('btrc.privateIp'), key: 's', render: (_, r) => [r.src_ip, port(r, 'src')].filter(Boolean).join(' : ') },
-        { title: 'Public IP', key: 'n', render: (_, r) => [r.nat_ip, port(r, 'nat')].filter(Boolean).join(' : ') },
+        { title: term('Public IP'), key: 'n', render: (_, r) => [r.nat_ip, port(r, 'nat')].filter(Boolean).join(' : ') },
         { title: t('btrc.destination'), key: 'd', render: (_, r) => (r.dst_ip ? `${r.dst_ip} : ${r.dst_port}` : '—') },
         { title: t('net.router'), dataIndex: 'source', render: (v) => v || '—' },
       ]}
@@ -84,7 +85,7 @@ export function LookupResult({ lookup }) {
         style={{ marginBottom: 12 }}
         items={[
           isIp
-            ? { key: 'q', label: 'Public IP', children: `${p.ip}${p.port ? ` : ${p.port}` : ''}` }
+            ? { key: 'q', label: term('Public IP'), children: `${p.ip}${p.port ? ` : ${p.port}` : ''}` }
             : { key: 'q', label: t('btrc.period'), children: <>{time(p.from)} — {time(p.to)}</> },
           isIp && { key: 't', label: t('btrc.time'), children: <>{time(p.time)} (± {p.window ?? 60} {t('btrc.seconds')})</> },
           { key: 'r', label: t('btrc.reference'), children: lookup.reference_no },

@@ -3,6 +3,7 @@ import { Col, DatePicker, Form, Input, InputNumber, Select } from 'antd'
 import { useTranslation } from 'react-i18next'
 import SearchPage from './SearchPage'
 import { FORMAT } from './shared'
+import { term } from '@/utils/bangla'
 
 // Studio → BTRC লগ → IP Lookup: Public IP + পোর্ট + সময় → কোন কাস্টমার
 export default function IpLookup() {
@@ -16,7 +17,7 @@ export default function IpLookup() {
       toBody={(v) => ({ ...v, ip: v.ip.trim(), dst_ip: v.dst_ip?.trim() || null, time: v.time.format(FORMAT) })}
     >
       <Col xs={24} md={8}>
-        <Form.Item name="ip" label="Public IP" rules={required}>
+        <Form.Item name="ip" label={term('Public IP')} rules={required}>
           <Input maxLength={15} placeholder="103.154.48.10" />
         </Form.Item>
       </Col>
@@ -27,7 +28,7 @@ export default function IpLookup() {
       </Col>
       <Col xs={12} md={4}>
         <Form.Item name="proto" label={t('btrc.proto')}>
-          <Select allowClear placeholder={t('common.all')} options={[{ value: 6, label: 'TCP' }, { value: 17, label: 'UDP' }, { value: 1, label: 'ICMP' }]} />
+          <Select allowClear placeholder={t('common.all')} options={[{ value: 6, label: term('TCP') }, { value: 17, label: term('UDP') }, { value: 1, label: term('ICMP') }]} />
         </Form.Item>
       </Col>
       <Col xs={24} md={8}>

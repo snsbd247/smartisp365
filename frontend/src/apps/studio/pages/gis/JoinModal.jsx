@@ -6,6 +6,7 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import CoreDot from '@/components/gis/CoreDot'
 import { useAction } from '@/hooks/useAction'
+import { term } from '@/utils/bangla'
 
 // backend FiberService::PAIRS এর সাথে মিল রাখতে হবে
 const PAIRS = { core: ['core', 'pon', 'sin', 'sout', 'svc'], pon: ['core', 'sin', 'svc'], sin: ['core', 'pon', 'sout'], sout: ['core', 'sin', 'svc'] }
@@ -19,18 +20,18 @@ export default function JoinModal({ node, end, onClose }) {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
-  const [term, setTerm] = useState('')
+  const [lookup, setLookup] = useState('')
   const [type, own] = end.key.split(':')
   const fits = (kind) => PAIRS[type].includes(kind)
 
   useEffect(() => {
-    const timer = setTimeout(() => setTerm(search.trim()), 300)
+    const timer = setTimeout(() => setLookup(search.trim()), 300)
     return () => clearTimeout(timer)
   }, [search])
-  const wantCustomers = fits('svc') && can('customers.view') && term.length >= 2
+  const wantCustomers = fits('svc') && can('customers.view') && lookup.length >= 2
   const { data: services } = useQuery({
-    queryKey: ['gis', 'services', term],
-    queryFn: async () => (await api.get('/studio/gis/services', { params: { search: term } })).data.data,
+    queryKey: ['gis', 'services', lookup],
+    queryFn: async () => (await api.get('/studio/gis/services', { params: { search: lookup } })).data.data,
     enabled: wantCustomers,
   })
 
@@ -47,7 +48,7 @@ export default function JoinModal({ node, end, onClose }) {
           ].filter(Boolean)),
         }))
       : []),
-    fits('pon') && node.pon.length > 0 && { label: t('gis.ponPorts'), options: free(node.pon.map((p) => ({ value: `pon:${p.port}`, text: `PON ${p.port}`, busy: p.joined }))) },
+    fits('pon') && node.pon.length > 0 && { label: t('gis.ponPorts'), options: free(node.pon.map((p) => ({ value: `pon:${p.port}`, text: `${term('PON')} ${p.port}`, busy: p.joined }))) },
     ...(fits('core')
       ? node.cables.map((c) => ({
           label: `${c.name} → ${c.other.name}`,

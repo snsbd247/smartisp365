@@ -22,7 +22,7 @@ export const antdTheme = {
     colorWarning: colors.warning,
     colorError: colors.danger,
     colorInfo: colors.info,
-    fontFamily: "'Hind Siliguri', 'Inter', system-ui, sans-serif",
+    fontFamily: 'var(--font)' /* index.css: বাংলায় সংখ্যার ফন্ট সহ */,
     borderRadius: 6,
   },
 }

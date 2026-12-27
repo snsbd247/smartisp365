@@ -15,6 +15,7 @@ import { money } from '@/utils/money'
 import EmployeeForm from './EmployeeForm'
 import EmployeePhoto from './EmployeePhoto'
 import IdCards from './IdCards'
+import { term } from '@/utils/bangla'
 
 export default function EmployeeDrawer({ id, start = null, onClose }) {
   const { t } = useTranslation()
@@ -26,7 +27,7 @@ export default function EmployeeDrawer({ id, start = null, onClose }) {
   const rows = e && [
     [t('hr.code'), e.code], [t('login.mobile'), e.mobile], [t('hr.department'), e.department], [t('hr.designation'), e.designation], [t('profile.branch'), e.branch],
     [t('hr.joinDate'), <DateText key="j" value={e.join_date} withTime={false} />], e.left_date && [t('hr.leftDate'), <DateText key="l" value={e.left_date} withTime={false} />],
-    [t('hr.login'), e.user], [t('hr.deviceId'), e.device_user_id], ['NID', e.nid_number], [t('hr.address'), e.address], [t('hr.emergency'), e.emergency_contact], [t('inv.note'), e.note],
+    [t('hr.login'), e.user], [t('hr.deviceId'), e.device_user_id], [term('NID'), e.nid_number], [t('hr.address'), e.address], [t('hr.emergency'), e.emergency_contact], [t('inv.note'), e.note],
     salary && [t('hr.basic'), money(e.basic_salary)], salary && [t('hr.bankAccount'), e.bank_account],
     salary && e.collection_percent > 0 && [t('hr.collectionPercent'), `${e.collection_percent}%`], salary && e.connection_bonus > 0 && [t('hr.connectionBonus'), money(e.connection_bonus)],
     ...(salary ? (e.salary_items ?? []).map((i) => [i.name, <Tag key="i" color={i.type === 'earning' ? 'green' : 'red'}>{i.type === 'earning' ? '+' : '−'} {i.calc === 'percent' ? `${i.amount}%` : money(i.amount)}</Tag>]) : []),

@@ -57,6 +57,7 @@ import { whatsapp } from './helpers'
 import NoteDrawer from './NoteDrawer'
 import { Copy, DaysLeft } from './ProfileBar'
 import { WeekUsage } from './Usage'
+import { term } from '@/utils/bangla'
 
 function Rows({ items }) {
   return (
@@ -145,7 +146,7 @@ export default function Summary({ customer, service, onService, onAction, go }) 
   const chat = (mobile) => (
     <>
       {mobile}{' '}
-      <a href={whatsapp(mobile)} target="_blank" rel="noreferrer" title="WhatsApp" aria-label={`WhatsApp ${mobile}`} className="wa">
+      <a href={whatsapp(mobile)} target="_blank" rel="noreferrer" title={term('WhatsApp')} aria-label={`${term('WhatsApp')} ${mobile}`} className="wa">
         <WhatsAppOutlined />
       </a>
     </>
@@ -185,7 +186,7 @@ export default function Summary({ customer, service, onService, onAction, go }) 
               [GlobalOutlined, t('cust.ip'), service.ip_address ?? session?.ip ?? network?.last_ip],
               [LaptopOutlined, t('cust.mac'), service.mac_address ?? session?.mac ?? network?.last_mac],
               network?.router && [ApartmentOutlined, t('net.router'), network.router.name],
-              onu && [WifiOutlined, 'ONU', <Button key="o" type="link" size="small" style={{ padding: 0 }} onClick={() => go('services')}>{onuName(onu)}</Button>],
+              onu && [WifiOutlined, term('ONU'), <Button key="o" type="link" size="small" style={{ padding: 0 }} onClick={() => go('services')}>{onuName(onu)}</Button>],
               onu && [ApiOutlined, t('cust.port'), `${onu.device ?? ''} / ${onu.port}${onu.onu_no !== null ? `:${onu.onu_no}` : ''}`],
             ]}
           />

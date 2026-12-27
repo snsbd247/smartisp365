@@ -18,6 +18,10 @@
   background: #fff;
 }
 
+html[lang='bn'] .site {
+  --latin: 'SISP Bangla Digits', 'Manrope', 'Hind Siliguri', sans-serif;
+}
+
 .site * {
   box-sizing: border-box;
 }

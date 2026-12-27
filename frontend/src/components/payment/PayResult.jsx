@@ -10,6 +10,7 @@ import { useCompany } from '@/hooks/useCompany'
 import { money } from '@/utils/money'
 import { GatewayName } from './PayForm'
 import { downloadSlip } from './slipPdf'
+import { term } from '@/utils/bangla'
 
 // কোড কেনার সাথে তৈরি হওয়া পোর্টালের আইডি ও পাসওয়ার্ড। এই মোবাইলে আগেই আইডি থাকলে তা এখানে দেখানো হয় না, SMS এ যায়।
 function Account({ account }) {
@@ -109,7 +110,7 @@ export default function PayResult({ refId, actions, retryTo }) {
         { key: 'amount', label: t('pay.amount'), children: <b>{money(data.amount)}</b> },
         { key: 'method', label: t('bill.method'), children: <GatewayName gateway={data.gateway} label={data.gateway_label} sandbox={data.sandbox} /> },
         data.customer && { key: 'customer', label: t('portal.customerId'), children: `${data.customer.code} · ${data.customer.name}` },
-        data.trx_id && { key: 'trx', label: 'TrxID', children: data.trx_id },
+        data.trx_id && { key: 'trx', label: term('TrxID'), children: data.trx_id },
         data.receipt_no && { key: 'receipt', label: t('pay.receipt'), children: data.receipt_no },
         { key: 'time', label: t('pay.time'), children: <DateText value={data.paid_at || data.created_at} /> },
         { key: 'ref', label: t('pay.ref'), children: data.ref },

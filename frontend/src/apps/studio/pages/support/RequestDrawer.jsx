@@ -22,6 +22,7 @@ import PlaceFields from './PlaceFields'
 import RequestForm from './RequestForm'
 import WhenField from './WhenField'
 import WorkOrderDrawer from './WorkOrderDrawer'
+import { term } from '@/utils/bangla'
 
 const STEPS = ['new', 'survey', 'approved', 'installing', 'completed']
 
@@ -100,7 +101,7 @@ export default function RequestDrawer({ id, onClose }) {
               title={`${t('field.surveyResult')}: ${t(r.survey.feasible ? 'field.feasibleYes' : 'field.feasibleNo')}`}
               description={
                 <>
-                  <div>{[r.survey.cable_m !== undefined && `${t('field.cable')}: ${r.survey.cable_m} m`, r.survey.point && `${t('field.point')}: ${r.survey.point}`].filter(Boolean).join(' · ')}</div>
+                  <div>{[r.survey.cable_m !== undefined && `${t('field.cable')}: ${r.survey.cable_m} ${term('m')}`, r.survey.point && `${t('field.point')}: ${r.survey.point}`].filter(Boolean).join(' · ')}</div>
                   {r.survey.note && <div>{r.survey.note}</div>}
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {r.survey.by} · <DateText value={r.survey.at} />

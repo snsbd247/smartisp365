@@ -11,6 +11,7 @@ import { useServiceNetwork } from '@/hooks/useServiceNetwork'
 import { formatBytes } from '@/utils/formatBytes'
 import { DOWN, traffic, UP } from '@/utils/network'
 import LiveDrawer from '../../network/LiveGraph'
+import { term } from '@/utils/bangla'
 
 const GB = 1024 ** 3
 const sum = (days, key) => days.reduce((n, d) => n + (d[key] ?? 0), 0)
@@ -30,7 +31,7 @@ export function WeekUsage({ service }) {
           {days.map((d) => (
             <div key={d.date} title={traffic(d.up, d.down)}>
               <div>
-                <b>{d.total >= GB ? `${(d.total / GB).toFixed(1)} GB` : formatBytes(d.total)}</b>
+                <b>{d.total >= GB ? `${(d.total / GB).toFixed(1)} ${term('GB')}` : formatBytes(d.total)}</b>
                 <i style={{ height: `${(d.total / top) * 100}%` }} />
               </div>
               <span>{day(d.date)}</span>

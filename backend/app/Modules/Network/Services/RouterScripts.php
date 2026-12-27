@@ -7,7 +7,7 @@ use App\Modules\Network\Support\NetworkSettings;
 use App\Modules\Payment\Services\GatewaySettings;
 
 /**
- * রাউটারে একবার হাতে চালানোর স্ক্রিপ্ট (Hotspot এর পুরো সেটআপ: RouterSetup)। Firewall আমরা নিজে বদলাই না — এডমিন দেখে Winbox Terminal এ পেস্ট করেন।
+ * রাউটারে একবার হাতে চালানোর স্ক্রিপ্ট; ভেতরে সব ইংরেজি, রাউটার বাংলা নেয় না (Hotspot এর পুরো সেটআপ: RouterSetup)। Firewall আমরা নিজে বদলাই না — এডমিন দেখে Winbox Terminal এ পেস্ট করেন।
  */
 final class RouterScripts
 {
@@ -27,7 +27,7 @@ final class RouterScripts
         return array_values(array_filter([
             $router->pulls() ? null : ['key' => 'user', 'text' => <<<RSC
                 /user group add name=smartisp policy=read,write,api,test,sensitive,!local,!telnet,!ssh,!ftp,!reboot,!policy,!winbox,!password,!web,!sniff,!romon
-                /user add name={$user} group=smartisp{$only} password="এখানে-পাসওয়ার্ড-দিন"
+                /user add name={$user} group=smartisp{$only} password="YOUR-PASSWORD"
                 /ip service set {$service} disabled=no port={$port}{$only}
                 RSC],
             ['key' => 'blocked', 'text' => <<<RSC
@@ -39,7 +39,7 @@ final class RouterScripts
                 /ip proxy access add {$match}={$server} action=allow comment="sisp: billing server"
                 # RouterOS v6:
                 /ip proxy access add action=deny redirect-to="{$server}{$path}/unpaid" comment="sisp: unpaid"
-                # RouterOS v7 (উপরেরটার বদলে):
+                # RouterOS v7 (use this instead of the line above):
                 # /ip proxy access add action=redirect action-data="{$server}{$path}/unpaid" comment="sisp: unpaid"
                 /ip firewall nat add chain=dstnat src-address-list={$unpaid} protocol=tcp dst-port=80 dst-address-list=!sisp-allowed action=redirect to-ports=8089 comment="sisp: unpaid page"
                 /ip firewall filter add chain=input src-address-list=!{$unpaid} protocol=tcp dst-port=8089 action=drop comment="sisp: proxy only for unpaid" place-before=0
@@ -51,7 +51,7 @@ final class RouterScripts
             $router->radius() ? ['key' => 'radius', 'text' => self::radius($router, $server)] : null,
             NetworkSettings::get('arp_lock') ? ['key' => 'arp', 'text' => <<<RSC
                 /ip dhcp-server set [find] add-arp=yes
-                # যে ধরনের interface, শুধু সেটাতেই বসবে
+                # only the line matching the interface type applies
                 /interface ethernet set [find name="{$lan}"] arp=reply-only
                 /interface bridge set [find name="{$lan}"] arp=reply-only
                 /interface vlan set [find name="{$lan}"] arp=reply-only

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import FormDrawer from '@/components/FormDrawer'
+import { term } from '@/utils/bangla'
 
 const number = (min, max, step, precision) => <InputNumber min={min} max={max} step={step} precision={precision} style={{ width: '100%' }} />
 
@@ -26,9 +27,9 @@ export default function MapSettings({ settings, view, onClose }) {
         </Form.Item>
       </Form.Item>
       <Row gutter={12}>
-        <Col span={9}><Form.Item name="lat" label="Latitude" rules={[{ required: true }]}>{number(-90, 90, 0.001, 6)}</Form.Item></Col>
-        <Col span={9}><Form.Item name="lng" label="Longitude" rules={[{ required: true }]}>{number(-180, 180, 0.001, 6)}</Form.Item></Col>
-        <Col span={6}><Form.Item name="zoom" label="Zoom" rules={[{ required: true }]}>{number(3, 19, 1)}</Form.Item></Col>
+        <Col span={9}><Form.Item name="lat" label={term('Latitude')} rules={[{ required: true }]}>{number(-90, 90, 0.001, 6)}</Form.Item></Col>
+        <Col span={9}><Form.Item name="lng" label={term('Longitude')} rules={[{ required: true }]}>{number(-180, 180, 0.001, 6)}</Form.Item></Col>
+        <Col span={6}><Form.Item name="zoom" label={term('Zoom')} rules={[{ required: true }]}>{number(3, 19, 1)}</Form.Item></Col>
       </Row>
       <Form.Item name="tx_power" label={t('gis.txPower')} extra={t('gis.txPowerHelp')} rules={[{ required: true }]}>{number(-10, 10, 0.5)}</Form.Item>
       <Row gutter={12}>

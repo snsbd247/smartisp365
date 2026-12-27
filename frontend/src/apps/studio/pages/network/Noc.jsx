@@ -11,6 +11,7 @@ import LineChart from '@/components/LineChart'
 import PageHeader from '@/components/PageHeader'
 import Tiles from '@/components/Tiles'
 import { DOWN, UP, bps, duration } from '@/utils/network'
+import { term } from '@/utils/bangla'
 
 const REFRESH = 15_000
 const STATE = { online: 'success', offline: 'error', unknown: 'default' }
@@ -138,8 +139,8 @@ function Board({ data }) {
               </div>
               {d.status === 'online' && (
                 <Typography.Text type="secondary" style={{ textAlign: 'right' }}>
-                  {d.type === 'router' && [d.cpu_load !== null && `CPU ${d.cpu_load}%`, d.memory !== null && `RAM ${d.memory}%`, d.online_count !== null && t('noc.usersN', { n: d.online_count })].filter(Boolean).join(' · ')}
-                  {d.type === 'olt' && `ONU ${d.onu_online ?? 0}/${d.onu_total ?? 0}`}
+                  {d.type === 'router' && [d.cpu_load !== null && `${term('CPU')} ${d.cpu_load}%`, d.memory !== null && `${term('RAM')} ${d.memory}%`, d.online_count !== null && t('noc.usersN', { n: d.online_count })].filter(Boolean).join(' · ')}
+                  {d.type === 'olt' && `${term('ONU')} ${d.onu_online ?? 0}/${d.onu_total ?? 0}`}
                   {!['router', 'olt'].includes(d.type) && d.uptime_seconds && duration(d.uptime_seconds, t)}
                 </Typography.Text>
               )}

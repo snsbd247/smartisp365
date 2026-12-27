@@ -23,6 +23,7 @@ import ReasonDrawer from '../billing/ReasonDrawer'
 import { ChallanPrint, DedicatedStatement, InvoicePrint } from './DedicatedPrints'
 import { AccDrawer, AmountField, NoteField, Sub } from './shared'
 import { noFuture, today, useAccountOptions } from './utils'
+import { term } from '@/utils/bangla'
 
 const BASE = '/studio/accounts/dedicated'
 const METHODS = ['cash', 'bank', 'bkash', 'nagad']
@@ -39,7 +40,7 @@ function LinkFields({ prefix = [], withEnd }) {
       </Form.Item>
       <Row gutter={12}>
         <Col span={12}>
-          <Form.Item name={[...prefix, 'mbps']} label="Mbps" extra={t('acc.mbpsHelp')}>
+          <Form.Item name={[...prefix, 'mbps']} label={term('Mbps')} extra={t('acc.mbpsHelp')}>
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
@@ -99,7 +100,7 @@ function ClientDrawer({ client, onCreated, onClose }) {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="bin" label="BIN">
+          <Form.Item name="bin" label={term('BIN')}>
             <Input maxLength={30} />
           </Form.Item>
         </Col>
@@ -347,7 +348,7 @@ function GenerateDrawer({ onClose }) {
                 </>
               ),
             },
-            { title: 'VAT', key: 'vat', render: (_, r) => (r.vat_rate > 0 ? `${r.vat_rate}% ${t(r.vat_included ? 'acc.inside' : 'acc.extra')}` : '—') },
+            { title: term('VAT'), key: 'vat', render: (_, r) => (r.vat_rate > 0 ? `${r.vat_rate}% ${t(r.vat_included ? 'acc.inside' : 'acc.extra')}` : '—') },
             { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: (v) => <strong>{money(v)}</strong> },
           ]}
         />
@@ -449,9 +450,9 @@ function ClientView({ id, start = null, onClose }) {
               c.contact_person && { key: 'c', label: t('acc.contactPerson'), children: c.contact_person },
               c.mobile && { key: 'm', label: t('login.mobile'), children: <a href={`tel:${c.mobile}`}>{c.mobile}</a> },
               c.email && { key: 'e', label: t('profile.email'), children: c.email },
-              c.bin && { key: 'b', label: 'BIN', children: c.bin },
+              c.bin && { key: 'b', label: term('BIN'), children: c.bin },
               c.address && { key: 'a', label: t('portal.address'), children: c.address },
-              { key: 'v', label: 'VAT', children: c.vat_rate > 0 ? `${c.vat_rate}% (${t(c.vat_included ? 'acc.inside' : 'acc.extra')})` : '—' },
+              { key: 'v', label: term('VAT'), children: c.vat_rate > 0 ? `${c.vat_rate}% (${t(c.vat_included ? 'acc.inside' : 'acc.extra')})` : '—' },
               c.ait_rate > 0 && { key: 'ai', label: t('acc.aitRate'), children: `${c.ait_rate}%` },
               { key: 'd', label: t('acc.dueDays'), children: `${c.due_days} ${t('acc.daysCol')}` },
               c.branch && { key: 'br', label: t('profile.branch'), children: c.branch },
@@ -642,7 +643,7 @@ export default function Dedicated() {
             columns={[
               { title: t('acc.clientName'), dataIndex: 'name', render: (v, c) => <><strong>{v}</strong> {c.status !== 'active' && <StatusTag status={c.status} />}<Sub>{[c.contact_person, c.mobile].filter(Boolean).join(' · ')}</Sub></> },
               { title: t('acc.links'), dataIndex: 'link_count', align: 'right' },
-              { title: 'Mbps', dataIndex: 'mbps', align: 'right', render: (v) => v || '—' },
+              { title: term('Mbps'), dataIndex: 'mbps', align: 'right', render: (v) => v || '—' },
               { title: t('acc.monthlyBill'), dataIndex: 'monthly', align: 'right', render: money },
               { title: t('bill.due'), dataIndex: 'balance', align: 'right', render: (v) => <Balance value={v} strong /> },
               { title: t('bill.overdue'), dataIndex: 'overdue', align: 'right', render: (v) => (v > 0 ? <Typography.Text type="danger">{money(v)}</Typography.Text> : '—') },

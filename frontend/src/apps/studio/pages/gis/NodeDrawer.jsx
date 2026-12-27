@@ -15,6 +15,7 @@ import { withNulls } from '@/utils/form'
 import ImpactDrawer from './ImpactDrawer'
 import JoinModal from './JoinModal'
 import NodeForm from './NodeForm'
+import { term } from '@/utils/bangla'
 
 // একটা বক্স/পোল/OLT এর ভেতর: কোন ক্যাবল আসে, কোন কোর কার সাথে জোড়া, স্প্লিটারের পোর্ট
 export default function NodeDrawer({ id, onClose, onMap }) {
@@ -91,11 +92,11 @@ export default function NodeDrawer({ id, onClose, onMap }) {
           {n.type === 'olt' && (
             <Card size="small" title={t('gis.ponPorts')}>
               {n.pon.map((p) => end(`pon:${p.port}`, <strong>{p.port}</strong>, `PON ${p.port}`, p.joined,
-                affected && p.joined && <Button size="small" type="text" icon={<TeamOutlined />} aria-label={t('gis.whoAffected')} onClick={() => setImpact({ type: 'pon', id: n.id, port: p.port, nodeId: n.id, label: `${n.name} PON ${p.port}` })} />))}
+                affected && p.joined && <Button size="small" type="text" icon={<TeamOutlined />} aria-label={t('gis.whoAffected')} onClick={() => setImpact({ type: 'pon', id: n.id, port: p.port, nodeId: n.id, label: `${n.name} ${term('PON')} ${p.port}` })} />))}
               {manage && (
                 <Space.Compact style={{ marginTop: 8 }}>
                   <Input value={newPon} maxLength={50} placeholder={t('gis.ponHint')} aria-label={t('gis.ponPorts')} onChange={(e) => setNewPon(e.target.value)} />
-                  <Button disabled={!newPon.trim() || n.pon.some((p) => p.port === newPon.trim() && p.joined)} onClick={() => setJoin({ key: `pon:${newPon.trim()}`, label: `PON ${newPon.trim()}` })}>{t('gis.join')}</Button>
+                  <Button disabled={!newPon.trim() || n.pon.some((p) => p.port === newPon.trim() && p.joined)} onClick={() => setJoin({ key: `pon:${newPon.trim()}`, label: `${term('PON')} ${newPon.trim()}` })}>{t('gis.join')}</Button>
                 </Space.Compact>
               )}
             </Card>

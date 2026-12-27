@@ -1,12 +1,14 @@
 import dayjs from 'dayjs'
 import { money } from '@/utils/money'
+import { isBangla, term } from '@/utils/bangla'
 
 // পেমেন্ট স্লিপের PDF। বাংলা যুক্তাক্ষর ঠিক রাখতে ব্রাউজারের canvas এ আঁকা হয়, তারপর সেই ছবি এক পাতার PDF এ।
 
 const W = 1240 // A5 (148 × 210 মিমি), ২১০ dpi এর মতো
 const H = 1754
 const M = 90
-const FONT = "'Hind Siliguri', 'Inter', system-ui, sans-serif"
+const LATIN = "'Hind Siliguri', 'Inter', system-ui, sans-serif"
+const font = () => (isBangla() ? `'SISP Bangla Digits', ${LATIN}` : LATIN) // index.css এর --font
 
 function loadImage(url) {
   return new Promise((resolve) => {
@@ -34,20 +36,20 @@ function wrap(ctx, text, width) {
 }
 
 async function draw({ company, data, t }) {
-  await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 32px 'Hind Siliguri'`, 'বাংলা 123 abc'))).catch(() => {})
+  await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 32px ${font()}`, 'বাংলা 123 abc'))).catch(() => {})
   const logo = await loadImage(company.logo)
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
   const text = (value, x, y, { size = 32, weight = 400, color = '#1f2937', align = 'left' } = {}) => {
-    ctx.font = `${weight} ${size}px ${FONT}`
+    ctx.font = `${weight} ${size}px ${font()}`
     ctx.fillStyle = color
     ctx.textAlign = align
     ctx.fillText(value, x, y)
   }
   const center = (value, y, options) => {
-    ctx.font = `${options?.weight ?? 400} ${options?.size ?? 32}px ${FONT}`
+    ctx.font = `${options?.weight ?? 400} ${options?.size ?? 32}px ${font()}`
     for (const line of wrap(ctx, value, W - 2 * M)) {
       text(line, W / 2, y, { ...options, align: 'center' })
       y += (options?.size ?? 32) * 1.45
@@ -84,14 +86,14 @@ async function draw({ company, data, t }) {
     [t('portal.customerId'), data.customer?.code],
     [t('common.name'), data.customer?.name],
     [t('bill.method'), t(`pay.gateways.${data.gateway}`, data.gateway_label) + (data.sandbox ? ` (${t('pay.sandbox')})` : '')],
-    ['TrxID', data.trx_id],
+    [term('TrxID'), data.trx_id],
     [t('pay.time'), dayjs(data.paid_at || data.created_at).format('DD-MM-YYYY hh:mm A')],
     [t('pay.ref'), data.ref],
     data.due !== null && [t('pay.dueNow'), money(data.due)],
   ].filter((row) => row && row[1])
   for (const [label, value] of rows) {
     text(label, M, y, { color: '#4b5563' })
-    ctx.font = `600 34px ${FONT}`
+    ctx.font = `600 34px ${font()}`
     for (const line of wrap(ctx, value, W - 2 * M - 380)) {
       text(line, W - M, y, { size: 34, weight: 600, align: 'right' })
       y += 48

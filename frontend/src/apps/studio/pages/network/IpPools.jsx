@@ -15,6 +15,7 @@ import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import CustomerCell from '../billing/CustomerCell'
 import { RouterSelect } from './shared'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/network/ip-pools'
 const TYPES = ['static', 'dhcp', 'pppoe', 'public', 'nat']
@@ -61,7 +62,7 @@ export default function IpPools() {
               },
               { title: t('net.block'), dataIndex: 'cidr' },
               { title: t('common.type'), dataIndex: 'type', render: (v) => <Tag>{t(`net.poolTypes.${v}`)}</Tag> },
-              { title: 'Gateway', dataIndex: 'gateway', render: (v) => v || '—' },
+              { title: term('Gateway'), dataIndex: 'gateway', render: (v) => v || '—' },
               { title: t('net.router'), dataIndex: 'router', render: (v) => v || '—' },
               {
                 title: t('net.poolUsed'),
@@ -111,7 +112,7 @@ function PoolDrawer({ pool, onClose }) {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="gateway" label="Gateway">
+          <Form.Item name="gateway" label={term('Gateway')}>
             <Input maxLength={45} placeholder="10.10.0.1" />
           </Form.Item>
         </Col>

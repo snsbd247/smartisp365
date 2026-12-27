@@ -13,6 +13,7 @@ import { useAction } from '@/hooks/useAction'
 import { download } from '@/utils/download'
 import { withNulls } from '@/utils/form'
 import { RouterSelect } from '../network/shared'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/btrc/nat-plans'
 const COLORS = { draft: 'default', active: 'success', stopped: 'warning' }
@@ -52,7 +53,7 @@ export default function NatPlans() {
             columns={[
               { title: t('common.name'), dataIndex: 'name', render: (v, p) => <><strong>{v}</strong><div style={{ fontSize: 12 }}>{p.router}</div></> },
               { title: t('btrc.privateIp'), key: 'pr', render: (_, p) => `${p.private_from} – ${p.private_to}` },
-              { title: 'Public IP', key: 'pu', render: (_, p) => (p.public_from === p.public_to ? p.public_from : `${p.public_from} – ${p.public_to}`) },
+              { title: term('Public IP'), key: 'pu', render: (_, p) => (p.public_from === p.public_to ? p.public_from : `${p.public_from} – ${p.public_to}`) },
               { title: t('btrc.portsEach'), key: 'po', render: (_, p) => <>{p.ports_per_user}<div style={{ fontSize: 12 }}>{t('btrc.perIp', { count: p.per_ip })}</div></> },
               { title: t('btrc.people'), key: 'u', render: (_, p) => <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setViewing(p)}>{t('btrc.seeList', { count: p.users })}</Button> },
               { title: t('common.status'), key: 's', render: (_, p) => <><Tag color={COLORS[p.status]}>{t(`btrc.planStatus.${p.status}`)}</Tag>{p.active_from && <div style={{ fontSize: 12 }}><DateText value={p.active_from} />{p.active_to && <> – <DateText value={p.active_to} /></>}</div>}</> },
@@ -155,7 +156,7 @@ function Blocks({ plan, onClose }) {
         pagination={{ current: page, pageSize: data?.meta.per_page ?? 100, total: data?.meta.total ?? 0, onChange: setPage, showSizeChanger: false, hideOnSinglePage: true }}
         columns={[
           { title: t('btrc.privateIp'), dataIndex: 'private' },
-          { title: 'Public IP', dataIndex: 'public' },
+          { title: term('Public IP'), dataIndex: 'public' },
           { title: t('btrc.port'), key: 'p', render: (_, b) => `${b.from} – ${b.to}` },
           { title: t('dashboard.customer'), dataIndex: 'customer', render: (c) => (c ? `${c.code} — ${c.name}` : '—') },
         ]}

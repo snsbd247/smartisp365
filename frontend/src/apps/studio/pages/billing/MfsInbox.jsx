@@ -17,6 +17,7 @@ import Tiles from '@/components/Tiles'
 import { money } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 import CustomerCell from './CustomerCell'
+import { term } from '@/utils/bangla'
 
 const WALLET_COLORS = { bkash: '#E2136E', nagad: '#F7941D', rocket: '#8C3494', upay: '#0F6CBD' }
 const STATUS_COLORS = { new: 'gold', matched: 'processing', approved: 'success', rejected: 'error', duplicate: 'warning', ignored: 'default' }
@@ -97,9 +98,9 @@ function ApproveDrawer({ message: sms, onClose }) {
         items={[
           { key: 'amount', label: t('bill.amount'), children: <b>{money(sms.amount)}</b> },
           { key: 'wallet', label: t('mfs.wallet'), children: <WalletTag wallet={sms.wallet} /> },
-          { key: 'trx', label: 'TrxID', children: sms.trx_id },
+          { key: 'trx', label: term('TrxID'), children: sms.trx_id },
           { key: 'from', label: t('mfs.from'), children: sms.from_number || '—' },
-          { key: 'ref', label: 'Ref', children: sms.reference || '—' },
+          { key: 'ref', label: term('Ref'), children: sms.reference || '—' },
           { key: 'time', label: t('mfs.receivedAt'), children: <DateText value={sms.received_at} /> },
         ]}
       />
@@ -159,7 +160,7 @@ function Tester({ onClose }) {
           <Input.TextArea rows={5} maxLength={2000} placeholder="You have received Tk 500.00 from 01XXXXXXXXX. Ref 000123. Fee Tk 0.00. Balance Tk 1,500.00. TrxID ABC123XYZ at …" />
         </Form.Item>
         <Form.Item name="sender" label={t('mfs.sender')} extra={t('mfs.senderHelp')}>
-          <Input maxLength={50} placeholder="bKash / NAGAD / 16216" />
+          <Input maxLength={50} placeholder={term('bKash / NAGAD / 16216')} />
         </Form.Item>
         <Button type="primary" htmlType="submit" icon={<ExperimentOutlined />} loading={busy}>
           {t('mfs.check')}
@@ -177,9 +178,9 @@ function Tester({ onClose }) {
               { key: 'wallet', label: t('mfs.wallet'), children: <WalletTag wallet={p.wallet} /> },
               { key: 'kind', label: t('mfs.kind'), children: t(`mfs.kinds.${p.kind}`, p.kind) },
               { key: 'amount', label: t('bill.amount'), children: money(p.amount) },
-              { key: 'trx', label: 'TrxID', children: p.trx_id },
+              { key: 'trx', label: term('TrxID'), children: p.trx_id },
               { key: 'from', label: t('mfs.from'), children: p.from_number || '—' },
-              { key: 'ref', label: 'Ref', children: p.reference || '—' },
+              { key: 'ref', label: term('Ref'), children: p.reference || '—' },
               {
                 key: 'customer',
                 label: t('mfs.customer'),
@@ -238,13 +239,13 @@ function MessageTable({ open }) {
     },
     { title: t('bill.amount'), dataIndex: 'amount', align: 'right', render: (v) => (v ? <b>{money(v)}</b> : '—') },
     {
-      title: 'TrxID',
+      title: term('TrxID'),
       dataIndex: 'trx_id',
       render: (v, r) => (
         <>
           {v ? <Typography.Text copyable>{v}</Typography.Text> : '—'}
           <div style={{ fontSize: 12, color: '#607D8B' }}>
-            {[r.from_number, r.reference && `Ref: ${r.reference}`].filter(Boolean).join(' · ')}
+            {[r.from_number, r.reference && `${term('Ref')}: ${r.reference}`].filter(Boolean).join(' · ')}
           </div>
         </>
       ),
@@ -277,7 +278,7 @@ function MessageTable({ open }) {
               ellipsis={{ rows: 2, tooltip: r.note }}
               style={{ margin: '4px 0 0', fontSize: 12, maxWidth: 220 }}
             >
-              {r.note.startsWith('সন্দেহজনক') && <WarningOutlined />} {r.note}
+              {/^(সন্দেহজনক|Suspicious)/.test(r.note) && <WarningOutlined />} {r.note}
             </Typography.Paragraph>
           )}
           {r.payment && <div style={{ fontSize: 12 }}>{r.payment.receipt_no}</div>}

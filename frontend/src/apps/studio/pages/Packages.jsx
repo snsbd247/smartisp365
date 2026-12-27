@@ -14,6 +14,7 @@ import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
 import { CONNECTION_TYPES } from './customers/constants'
+import { term } from '@/utils/bangla'
 
 // Studio → প্যাকেজ
 export default function Packages() {
@@ -97,7 +98,7 @@ function PackageDrawer({ pkg, onClose }) {
       onClose={onClose}
     >
       <Form.Item name="name" label={t('pkg.name')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
-        <Input maxLength={100} placeholder="Home 20 Mbps" />
+        <Input maxLength={100} placeholder={term('Home 20 Mbps')} />
       </Form.Item>
       <Form.Item name="connection_type" label={t('pkg.connectionType')} rules={required}>
         <Select options={CONNECTION_TYPES.map((value) => ({ value, label: t(`pkg.types.${value}`) }))} />
@@ -105,12 +106,12 @@ function PackageDrawer({ pkg, onClose }) {
       <Row gutter={12}>
         <Col span={12}>
           <Form.Item name="download" label={t('pkg.download')} rules={required}>
-            <InputNumber min={0.1} suffix="Mbps" style={{ width: '100%' }} />
+            <InputNumber min={0.1} suffix={term('Mbps')} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
         <Col span={12}>
           <Form.Item name="upload" label={t('pkg.upload')} rules={required}>
-            <InputNumber min={0.1} suffix="Mbps" style={{ width: '100%' }} />
+            <InputNumber min={0.1} suffix={term('Mbps')} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
       </Row>

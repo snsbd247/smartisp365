@@ -7,6 +7,7 @@ import DateField from '@/components/DateField'
 import { withNulls } from '@/utils/form'
 import { AccDrawer } from '../accounts/shared'
 import { useHrmOptions } from './useHrmOptions'
+import { term } from '@/utils/bangla'
 
 export default function EmployeeForm({ employee, onClose }) {
   const { t } = useTranslation()
@@ -42,7 +43,7 @@ export default function EmployeeForm({ employee, onClose }) {
       </Form.Item>
       <Row gutter={12}>
         <Col xs={24} sm={12}>{text('device_user_id', t('hr.deviceId'), { maxLength: 20, inputMode: 'numeric' })}</Col>
-        <Col xs={24} sm={12}>{text('nid_number', 'NID', { maxLength: 17, inputMode: 'numeric' })}</Col>
+        <Col xs={24} sm={12}>{text('nid_number', term('NID'), { maxLength: 17, inputMode: 'numeric' })}</Col>
         <Col xs={24} sm={12}>{text('address', t('hr.address'), { maxLength: 255 })}</Col>
         <Col xs={24} sm={12}>{text('emergency_contact', t('hr.emergency'))}</Col>
       </Row>

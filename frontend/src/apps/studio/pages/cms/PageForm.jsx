@@ -7,6 +7,7 @@ import FormDrawer from '@/components/FormDrawer'
 import { withNulls } from '@/utils/form'
 import ImageField from './ImageField'
 import MarkdownField from './MarkdownField'
+import { pickerTime } from '@/utils/bangla'
 
 // পাতা বা পোস্ট লেখা; id না থাকলে নতুন
 export default function PageForm({ id, type, onClose }) {
@@ -49,7 +50,7 @@ export default function PageForm({ id, type, onClose }) {
         </Col>
         <Col xs={24} sm={12}>
           <Form.Item name="published_at" label={t('cms.publishAt')} extra={t('cms.publishAtHelp')}>
-            <DatePicker showTime={{ format: 'hh:mm A' }} format="DD-MM-YYYY hh:mm A" style={{ width: '100%' }} />
+            <DatePicker showTime={{ format: pickerTime().slice(11) }} format={pickerTime()} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
       </Row>

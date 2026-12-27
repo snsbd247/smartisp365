@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { mapCredit, zoomControl } from '../gis/leafletParts'
 
 // কভারেজ ম্যাপ: spots = [{ name, lat, lng, radius }] নীল বৃত্তে। onPick(lat, lng) দিলে ম্যাপে চাপ দিয়ে জায়গা বাছা যায় (Studio)
 export default function CoverageMap({ map: settings, spots, onPick, height = 420 }) {
@@ -14,10 +15,10 @@ export default function CoverageMap({ map: settings, spots, onPick, height = 420
   })
 
   useEffect(() => {
-    const m = L.map(box.current, { scrollWheelZoom: false }).setView([settings.lat, settings.lng], settings.zoom)
-    const attribution = document.createElement('span')
-    attribution.textContent = settings.tile_attribution
-    L.tileLayer(settings.tile_url, { attribution: attribution.innerHTML, maxZoom: 19 }).addTo(m)
+    const m = L.map(box.current, { scrollWheelZoom: false, zoomControl: false }).setView([settings.lat, settings.lng], settings.zoom)
+    zoomControl().addTo(m)
+    m.attributionControl.setPrefix(false)
+    L.tileLayer(settings.tile_url, { attribution: mapCredit(settings.tile_attribution), maxZoom: 19 }).addTo(m)
     layer.current = L.featureGroup().addTo(m)
     m.on('click', (e) => pick.current?.(+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)))
     map.current = m

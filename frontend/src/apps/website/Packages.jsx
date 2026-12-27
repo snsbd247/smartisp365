@@ -14,7 +14,7 @@ function Plan({ p, form }) {
       {p.is_popular && c.popular && <span className="w-tag">{c.popular}</span>}
       <h3>{p.name}</h3>
       <div className="w-speed">
-        {speed(p.download_kbps)} <small>speed</small>
+        {speed(p.download_kbps)} <small>{t('website.speed')}</small>
       </div>
       <div className="w-price">
         {money(p.price)} / {p.validity > 1 ? `${p.validity} ` : ''}

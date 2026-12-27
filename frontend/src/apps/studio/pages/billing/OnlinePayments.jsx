@@ -16,6 +16,7 @@ import Tiles from '@/components/Tiles'
 import { money } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 import CustomerCell from './CustomerCell'
+import { term } from '@/utils/bangla'
 
 const STATUS_COLORS = { initiated: 'processing', success: 'success', failed: 'error', cancelled: 'default', expired: 'warning' }
 const GATEWAYS = ['bkash', 'nagad', 'sslcommerz']
@@ -95,7 +96,7 @@ export default function OnlinePayments() {
       ),
     },
     {
-      title: 'TrxID',
+      title: term('TrxID'),
       dataIndex: 'trx_id',
       render: (v, r) => (
         <>

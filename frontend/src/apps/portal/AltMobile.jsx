@@ -3,6 +3,7 @@ import { App, Button, Form, Input, Modal, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
+import { term } from '@/utils/bangla'
 
 // সেকেন্ডারি মোবাইল: কাস্টমার নিজে যে একটা তথ্য যোগ বা বদল করতে পারে। SMS চালু থাকলে নতুন নম্বরে কোড যায়
 export default function AltMobile() {
@@ -64,7 +65,7 @@ export default function AltMobile() {
             </>
           ) : (
             <Form.Item name="mobile" label={t('sreq.newMobile')} extra={t('sreq.altHelp')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
-              <Input autoFocus inputMode="tel" maxLength={16} placeholder="01XXXXXXXXX" />
+              <Input autoFocus inputMode="tel" maxLength={16} placeholder={term('01XXXXXXXXX')} />
             </Form.Item>
           )}
         </Form>

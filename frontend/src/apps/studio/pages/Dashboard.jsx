@@ -22,7 +22,7 @@ import { useActiveAlerts } from '@/hooks/useAlerts'
 import { useBackupStatus } from '@/hooks/useBackupStatus'
 import { money } from '@/utils/money'
 import { AreasCard, AttentionCard, BillingCard, ExpiringCard, FinanceCard, Kpi, MonthsCard, PaymentsCard, ResellersCard, StatusCard, SystemCard } from './dashboard/cards'
-import { digits, percent } from './dashboard/format'
+import { percent } from './dashboard/format'
 
 const count = (n) => Number(n || 0).toLocaleString('en-IN')
 const taka = (value) => money(Math.round(value || 0))
@@ -84,10 +84,10 @@ function Clock() {
   return (
     <div className="dash-date">
       <span>
-        {t('dashboard.todayIs')}: {digits(now.format('DD-MM-YYYY'), i18n.language)} ({weekday})
+        {t('dashboard.todayIs')}: {now.format('DD-MM-YYYY')} ({weekday})
       </span>
       <span>
-        {t('dashboard.time')}: {digits(now.format('hh:mm A'), i18n.language)}
+        {t('dashboard.time')}: {now.format('hh:mm A')}
       </span>
     </div>
   )

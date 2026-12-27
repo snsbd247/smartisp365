@@ -17,6 +17,7 @@ import { bulkToggle } from '@/components/table/bulkToggle'
 import { money } from '@/utils/money'
 import { InvDrawer, Qty } from './shared'
 import { DEVICE_TYPES, UNITS, useInventoryOptions } from './utils'
+import { term } from '@/utils/bangla'
 
 function ProductDrawer({ product, onClose }) {
   const { t } = useTranslation()
@@ -29,7 +30,7 @@ function ProductDrawer({ product, onClose }) {
       onSubmit={(values) => (product?.id ? api.put(`/studio/inventory/products/${product.id}`, values) : api.post('/studio/inventory/products', values))}
     >
       <Form.Item name="name" label={t('common.name')} rules={[{ required: true }]}>
-        <Input maxLength={150} placeholder="XPON ONU / Drop cable 2 core" />
+        <Input maxLength={150} placeholder={term('ONU / Router')} />
       </Form.Item>
       <Space.Compact block>
         <Form.Item name="sku" label={t('inv.sku')} style={{ width: '50%' }}>

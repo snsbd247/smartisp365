@@ -19,6 +19,7 @@ import { EmployeeAvatar } from './EmployeePhoto'
 import IdCards from './IdCards'
 import SetupDrawer from './SetupDrawer'
 import { useHrmOptions } from './useHrmOptions'
+import { term } from '@/utils/bangla'
 
 // HRM → কর্মচারী
 export default function Employees() {
@@ -89,7 +90,7 @@ export default function Employees() {
               [t('hr.department'), e.department],
               [t('profile.branch'), e.branch],
               [t('login.mobile'), e.mobile],
-              ['NID', e.nid_number],
+              [term('NID'), e.nid_number],
               [t('hr.address'), e.address],
               [t('hr.emergency'), e.emergency_contact],
               [t('hr.joinDate'), <DateText key="j" value={e.join_date} withTime={false} />],

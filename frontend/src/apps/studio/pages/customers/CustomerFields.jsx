@@ -2,6 +2,7 @@ import { Col, Form, Input, InputNumber, Row, Select } from 'antd'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import DateField from '@/components/DateField'
+import { term } from '@/utils/bangla'
 
 const MOBILE = /^(\+?88)?01[3-9][\d\s-]{8,10}$/
 
@@ -37,12 +38,12 @@ export default function CustomerFields({ options, customer, span = 24, office = 
       )}
       {field(
         <Form.Item name="mobile" label={t('login.mobile')} rules={[...required, mobile]}>
-          <Input inputMode="tel" placeholder="01XXXXXXXXX" />
+          <Input inputMode="tel" placeholder={term('01XXXXXXXXX')} />
         </Form.Item>,
       )}
       {field(
         <Form.Item name="alt_mobile" label={t('cust.altMobile')} rules={[mobile]}>
-          <Input inputMode="tel" placeholder="01XXXXXXXXX" />
+          <Input inputMode="tel" placeholder={term('01XXXXXXXXX')} />
         </Form.Item>,
       )}
       {field(

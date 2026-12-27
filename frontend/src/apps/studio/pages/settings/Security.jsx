@@ -11,6 +11,7 @@ import ListTable from '@/components/table/ListTable'
 import { useFilters } from '@/hooks/useFilters'
 import { rangeOf } from '@/utils/range'
 import LoginStatusTag from '../../components/LoginStatusTag'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'security']
 const LOGIN_STATUSES = ['success', 'failed', 'denied', 'two_factor_failed', 'throttled']
@@ -83,7 +84,7 @@ function OnlineUsers() {
     },
     { title: t('users.panel'), key: 'panel', render: (_, s) => (s.user.panel ? t(`panels.${s.user.panel}`) : '—') },
     { title: t('security.device'), key: 'device', render: (_, s) => s.device || '—' },
-    { title: 'IP', key: 'ip', render: (_, s) => s.ip || '—' },
+    { title: term('IP'), key: 'ip', render: (_, s) => s.ip || '—' },
     { title: t('security.lastActive'), key: 'last', render: (_, s) => <DateText value={s.last_activity} /> },
     can('users.manage') && {
       title: '',
@@ -147,7 +148,7 @@ function LoginHistory() {
     { title: t('users.panel'), key: 'panel', render: (_, a) => t(`panels.${a.panel}`, a.panel) },
     { title: t('security.result'), key: 'status', render: (_, a) => <LoginStatusTag status={a.status} /> },
     { title: t('security.device'), key: 'device', render: (_, a) => a.device || '—' },
-    { title: 'IP', key: 'ip', render: (_, a) => a.ip || '—' },
+    { title: term('IP'), key: 'ip', render: (_, a) => a.ip || '—' },
   ]
 
   return (

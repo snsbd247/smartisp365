@@ -143,7 +143,7 @@
   border: 0;
   background: none;
   color: var(--st-blue);
-  font: 600 12px 'Hind Siliguri', sans-serif;
+  font: 600 12px var(--font);
   white-space: nowrap;
   cursor: pointer;
 }

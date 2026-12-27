@@ -11,6 +11,7 @@ import DateText from '@/components/DateText'
 import PrintModal from '@/components/PrintModal'
 import { useAction } from '@/hooks/useAction'
 import { money } from '@/utils/money'
+import { term } from '@/utils/bangla'
 import { inWords } from '@/utils/words'
 import { amount, DAY, fiscalYear, rangePresets } from './utils'
 
@@ -97,7 +98,7 @@ export function InvoicePrint({ id, onChallan, onClose }) {
               <tr>
                 <th style={{ width: 32 }}>#</th>
                 <th>{t('bill.description')}</th>
-                <th className="num">Mbps</th>
+                <th className="num">{term('Mbps')}</th>
                 <th className="num">{t('acc.rate')}</th>
                 <th className="num">{t('acc.daysCol')}</th>
                 <th className="num">{t('bill.amount')}</th>
@@ -117,7 +118,7 @@ export function InvoicePrint({ id, onChallan, onClose }) {
               {[
                 (discounted || inv.vat > 0) && [t('bill.subtotal'), money(inv.subtotal)],
                 discounted && [t('bill.discount'), `- ${money(inv.discount)}`],
-                inv.vat > 0 && [`VAT (${inv.vat_rate}%)`, money(inv.vat)],
+                inv.vat > 0 && [`${term('VAT')} (${inv.vat_rate}%)`, money(inv.vat)],
                 [t('bill.total'), money(inv.total), true],
                 inv.paid > 0 && [t('bill.paid'), money(inv.paid)],
                 inv.paid > 0 && [t('bill.due'), money(inv.due), true],
@@ -167,7 +168,7 @@ function challanLines(inv) {
 
 // মূসক-৬.৩ (কর চালানপত্র): সরকারি ছকের লেখা, তাই প্যানেলের ভাষা যা-ই হোক সবসময় বাংলায়
 export function ChallanPrint({ id, onClose }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { can } = useAuth()
   const { run } = useAction()
   const { data: inv, error } = useInvoice(id)
@@ -199,21 +200,21 @@ export function ChallanPrint({ id, onClose }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div style={{ flex: 1 }} />
             <div style={{ textAlign: 'center', flex: 3 }}>
-              <div style={{ fontWeight: 700 }}>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</div>
-              <div style={{ fontWeight: 700 }}>জাতীয় রাজস্ব বোর্ড</div>
-              <div style={{ fontWeight: 700, fontSize: 16, marginTop: 6 }}>কর চালানপত্র</div>
-              <div>[বিধি ৪০ এর উপ-বিধি (১) এর দফা (গ) ও দফা (চ) দ্রষ্টব্য]</div>
+              <div style={{ fontWeight: 700 }}>{t('acc.mushak.government')}</div>
+              <div style={{ fontWeight: 700 }}>{t('acc.mushak.board')}</div>
+              <div style={{ fontWeight: 700, fontSize: 16, marginTop: 6 }}>{t('acc.mushak.title')}</div>
+              <div>{t('acc.mushak.rule')}</div>
             </div>
             <div style={{ flex: 1, textAlign: 'right' }}>
-              <span style={{ border: '1px solid #262626', padding: '2px 8px', fontWeight: 700 }}>মূসক-৬.৩</span>
+              <span style={{ border: '1px solid #262626', padding: '2px 8px', fontWeight: 700 }}>{t('acc.mushak.form')}</span>
             </div>
           </div>
           <div style={{ margin: '12px 0' }}>
             <Info
               rows={[
-                ['নিবন্ধিত ব্যক্তির নাম', inv.seller.name],
-                ['নিবন্ধিত ব্যক্তির BIN', inv.seller.bin],
-                ['চালানপত্র ইস্যুর ঠিকানা', inv.seller.address],
+                [t('acc.mushak.sellerName'), inv.seller.name],
+                [t('acc.mushak.sellerBin'), inv.seller.bin],
+                [t('acc.mushak.sellerAddress'), inv.seller.address],
               ]}
             />
           </div>
@@ -221,19 +222,19 @@ export function ChallanPrint({ id, onClose }) {
             <div style={{ flex: '1 1 360px' }}>
               <Info
                 rows={[
-                  ['ক্রেতার নাম', inv.client.name],
-                  ['ক্রেতার BIN', inv.client.bin || '—'],
-                  ['ক্রেতার ঠিকানা', inv.client.address || '—'],
-                  ['সরবরাহের গন্তব্যস্থল', inv.client.address || '—'],
+                  [t('acc.mushak.buyerName'), inv.client.name],
+                  [t('acc.mushak.buyerBin'), inv.client.bin || '—'],
+                  [t('acc.mushak.buyerAddress'), inv.client.address || '—'],
+                  [t('acc.mushak.destination'), inv.client.address || '—'],
                 ]}
               />
             </div>
             <Info
               rows={[
-                ['চালানপত্র নম্বর', <strong key="n">{inv.challan_no}</strong>],
-                ['ইস্যুর তারিখ', dayjs(inv.challan_at).format('DD-MM-YYYY')],
-                ['ইস্যুর সময়', dayjs(inv.challan_at).format('hh:mm A')],
-                ['বিল নম্বর', inv.number],
+                [t('acc.mushak.number'), <strong key="n">{inv.challan_no}</strong>],
+                [t('acc.mushak.date'), dayjs(inv.challan_at).format('DD-MM-YYYY')],
+                [t('acc.mushak.time'), dayjs(inv.challan_at).format('hh:mm A')],
+                [t('acc.mushak.bill'), inv.number],
               ]}
             />
           </div>
@@ -241,17 +242,17 @@ export function ChallanPrint({ id, onClose }) {
             <table className="print-table" style={{ fontSize: 12 }}>
               <thead>
                 <tr>
-                  <th>ক্রমিক</th>
-                  <th>পণ্য বা সেবার বর্ণনা (প্রযোজ্য ক্ষেত্রে ব্র্যান্ড নামসহ)</th>
-                  <th>সরবরাহের একক</th>
-                  <th>পরিমাণ</th>
-                  <th>একক মূল্য (টাকায়)</th>
-                  <th>মোট মূল্য¹ (টাকায়)</th>
-                  <th>সম্পূরক শুল্কের হার</th>
-                  <th>সম্পূরক শুল্কের পরিমাণ (টাকায়)</th>
-                  <th>মূল্য সংযোজন করের হার / সুনির্দিষ্ট কর</th>
-                  <th>মূল্য সংযোজন কর / সুনির্দিষ্ট কর এর পরিমাণ (টাকায়)</th>
-                  <th>সকল প্রকার শুল্ক ও করসহ মূল্য</th>
+                  <th>{t('acc.mushak.serial')}</th>
+                  <th>{t('acc.mushak.description')}</th>
+                  <th>{t('acc.mushak.unit')}</th>
+                  <th>{t('acc.mushak.quantity')}</th>
+                  <th>{t('acc.mushak.unitPrice')}</th>
+                  <th>{t('acc.mushak.price')}</th>
+                  <th>{t('acc.mushak.sdRate')}</th>
+                  <th>{t('acc.mushak.sd')}</th>
+                  <th>{t('acc.mushak.vatRate')}</th>
+                  <th>{t('acc.mushak.vat')}</th>
+                  <th>{t('acc.mushak.total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -259,7 +260,7 @@ export function ChallanPrint({ id, onClose }) {
                   <tr key={l.id}>
                     <td>{i + 1}</td>
                     <td>{l.description}</td>
-                    <td>{l.mbps ? 'Mbps' : 'সেবা'}</td>
+                    <td>{l.mbps ? term('Mbps') : t('acc.mushak.service')}</td>
                     <td className="num">{l.mbps ?? 1}</td>
                     <td className="num">{plain(l.net / (l.mbps || 1))}</td>
                     <td className="num">{plain(l.net)}</td>
@@ -272,7 +273,7 @@ export function ChallanPrint({ id, onClose }) {
                 ))}
                 <tr style={{ fontWeight: 700 }}>
                   <td colSpan={5} className="num">
-                    সর্বমোট
+                    {t('acc.mushak.grand')}
                   </td>
                   <td className="num">{plain(sum('net'))}</td>
                   <td />
@@ -285,21 +286,22 @@ export function ChallanPrint({ id, onClose }) {
             </table>
           </div>
           <div style={{ marginTop: 8 }}>
-            কথায়: <strong>{inWords(inv.total, 'bn')}</strong>
+            {t('acc.mushak.words')}: <strong>{inWords(inv.total, i18n.language)}</strong>
           </div>
           <div style={{ marginTop: 32 }}>
             <Info
               rows={[
-                ['প্রতিষ্ঠান কর্তৃপক্ষের দায়িত্বপ্রাপ্ত ব্যক্তির নাম', inv.signatory || '………………………………'],
-                ['পদবি', inv.signatory_title || '………………………………'],
-                ['স্বাক্ষর', '………………………………'],
-                ['সিল', ' '],
+                [t('acc.mushak.signatory'), inv.signatory || '………………………………'],
+                [t('acc.mushak.post'), inv.signatory_title || '………………………………'],
+                [t('acc.mushak.signature'), '………………………………'],
+                [t('acc.mushak.seal'), ' '],
               ]}
             />
           </div>
           <div style={{ marginTop: 40, fontSize: 11, borderTop: '1px solid #d9d9d9', paddingTop: 4 }}>
-            * উৎসে কর্তনযোগ্য সরবরাহের ক্ষেত্রে ফরমটি সমন্বিত কর চালানপত্র ও উৎসে কর কর্তন সনদপত্র হিসেবে বিবেচিত হবে এবং তা উৎসে কর কর্তনযোগ্য সরবরাহের ক্ষেত্রে প্রযোজ্য হবে।
-            <br />¹ সকল প্রকার কর ব্যতীত মূল্য
+            {t('acc.mushak.note')}
+            <br />
+            {t('acc.mushak.without')}
           </div>
         </div>
       )}

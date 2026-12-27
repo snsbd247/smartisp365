@@ -13,6 +13,7 @@ import { money } from '@/utils/money'
 import CustomerCell from '../billing/CustomerCell'
 import { InvDrawer, ServiceField, WarehouseField } from './shared'
 import { DEVICE_COLORS, OWNERSHIP_COLORS, useInventoryOptions } from './utils'
+import { term } from '@/utils/bangla'
 
 export function DeviceCell({ device }) {
   return (
@@ -172,7 +173,7 @@ export function RecordDeviceDrawer({ customer, onClose }) {
         <Form.Item name="serial" label={t('inv.serial')} rules={[{ required: true }]} style={{ width: '55%' }}>
           <Input maxLength={100} />
         </Form.Item>
-        <Form.Item name="mac" label="MAC" style={{ width: '45%' }}>
+        <Form.Item name="mac" label={term('MAC')} style={{ width: '45%' }}>
           <Input maxLength={20} placeholder="AA:BB:CC:DD:EE:FF" />
         </Form.Item>
       </Space.Compact>

@@ -9,6 +9,7 @@ import FormDrawer from '@/components/FormDrawer'
 import PageHeader from '@/components/PageHeader'
 import { appBase } from '@/components/payment/payApi'
 import { useAction } from '@/hooks/useAction'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'payment-settings']
 const SECRETS = ['bkash_password', 'bkash_app_secret', 'nagad_private_key', 'sslcommerz_store_password']
@@ -137,12 +138,12 @@ function SettingsForm({ data }) {
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
-            <Form.Item name="bkash_app_key" label="App key">
+            <Form.Item name="bkash_app_key" label={term('App key')}>
               <Input maxLength={200} />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
-            <Form.Item name="bkash_app_secret" label="App secret">
+            <Form.Item name="bkash_app_secret" label={term('App secret')}>
               <SecretInput saved={saved.bkash_app_secret} maxLength={200} />
             </Form.Item>
           </Col>
@@ -153,13 +154,13 @@ function SettingsForm({ data }) {
         <Typography.Paragraph type="secondary">{t('gateway.nagadHelp')}</Typography.Paragraph>
         <Row gutter={16}>
           <Col xs={24} md={12}>
-            <Form.Item name="nagad_merchant_id" label="Merchant ID">
+            <Form.Item name="nagad_merchant_id" label={term('Merchant ID')}>
               <Input maxLength={50} />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item name="nagad_merchant_number" label={t('gateway.merchantNumber')}>
-              <Input maxLength={20} placeholder="01XXXXXXXXX" />
+              <Input maxLength={20} placeholder={term('01XXXXXXXXX')} />
             </Form.Item>
           </Col>
         </Row>
@@ -175,7 +176,7 @@ function SettingsForm({ data }) {
         <Typography.Paragraph type="secondary">{t('gateway.sslHelp')}</Typography.Paragraph>
         <Row gutter={16}>
           <Col xs={24} md={12}>
-            <Form.Item name="sslcommerz_store_id" label="Store ID">
+            <Form.Item name="sslcommerz_store_id" label={term('Store ID')}>
               <Input maxLength={200} />
             </Form.Item>
           </Col>
@@ -186,7 +187,7 @@ function SettingsForm({ data }) {
           </Col>
         </Row>
         <Typography.Text type="secondary">
-          IPN URL: <Typography.Text copyable>{data.urls.ipn}</Typography.Text>
+          {term('IPN URL')}: <Typography.Text className="latin" copyable>{data.urls.ipn}</Typography.Text>
         </Typography.Text>
       </GatewayCard>
 
@@ -272,7 +273,7 @@ function DevicesCard() {
               <>
                 {v}
                 <div style={{ fontSize: 12, color: '#607D8B' }}>
-                  {[d.number, `Token …${d.token_hint}`].filter(Boolean).join(' · ')}
+                  {[d.number, `${term('Token')} …${d.token_hint}`].filter(Boolean).join(' · ')}
                 </div>
                 <div style={{ fontSize: 12, color: '#607D8B' }}>
                   {t('mfs.lastSeen')}: {d.last_seen_at ? <DateText value={d.last_seen_at} /> : t('mfs.neverSeen')}
@@ -342,7 +343,7 @@ function DevicesCard() {
             <Input maxLength={100} placeholder={t('mfs.deviceNameHint')} />
           </Form.Item>
           <Form.Item name="number" label={t('mfs.deviceNumber')}>
-            <Input maxLength={20} placeholder="01XXXXXXXXX" />
+            <Input maxLength={20} placeholder={term('01XXXXXXXXX')} />
           </Form.Item>
         </FormDrawer>
       )}
@@ -375,10 +376,10 @@ export default function Gateways() {
           <Card title={t('gateway.urlsTitle')}>
             <Typography.Paragraph type="secondary">{t('gateway.urlsHelp')}</Typography.Paragraph>
             <Typography.Paragraph>
-              SSLCommerz IPN: <Typography.Text code copyable>{data.urls.ipn}</Typography.Text>
+              {term('SSLCommerz IPN')}: <Typography.Text code copyable>{data.urls.ipn}</Typography.Text>
             </Typography.Paragraph>
             <Typography.Paragraph>
-              Callback: <Typography.Text code>{`${data.urls.callback}{bkash|nagad|sslcommerz}/{ref}`}</Typography.Text>
+              {term('Callback')}: <Typography.Text code>{`${data.urls.callback}{bkash|nagad|sslcommerz}/{ref}`}</Typography.Text>
             </Typography.Paragraph>
             <Typography.Paragraph style={{ marginBottom: 0 }}>
               {t('mfs.devicesTitle')}: <Typography.Text code copyable>{data.urls.inbox}</Typography.Text>

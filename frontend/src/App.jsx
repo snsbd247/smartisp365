@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { App as AntApp, ConfigProvider } from 'antd'
 import bnBD from 'antd/locale/bn_BD'
@@ -29,11 +29,18 @@ const queryClient = new QueryClient({
 export default function App() {
   const { i18n } = useTranslation()
 
+  // ভাষা বদলালে সার্ভারের তথ্যও সেই ভাষায় আবার আসে (key তে পুরো অ্যাপ নতুন করে বসে)
+  useEffect(() => {
+    const clear = () => queryClient.clear()
+    i18n.on('languageChanged', clear)
+    return () => i18n.off('languageChanged', clear)
+  }, [i18n])
+
   return (
     <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enUS}>
       <AntApp>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
+          <AuthProvider key={i18n.language}>
             <BrowserRouter basename={ROUTER_BASENAME}>
               <Suspense fallback={<FullPageSpin />}>
                 <Routes>

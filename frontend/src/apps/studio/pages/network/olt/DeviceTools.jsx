@@ -10,6 +10,7 @@ import { useAction } from '@/hooks/useAction'
 import { bps } from '@/utils/network'
 import { dbm, LEVEL_COLORS, meters } from '@/utils/onu'
 import LiveDrawer from '../LiveGraph'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/network/devices'
 const small = { size: 'small', pagination: false, scroll: { x: 'max-content' } }
@@ -87,7 +88,7 @@ export function PonModal({ device, onClose }) {
         dataSource={data}
         columns={[
           { title: t('olt.port'), dataIndex: 'port', render: (port) => <Link to={`/studio/network/olt?${new URLSearchParams({ tab: 'onus', device: device.id, port })}`} onClick={onClose}>{port}</Link> },
-          { title: 'ONU', render: (_, p) => `${p.online} / ${p.total}` },
+          { title: term('ONU'), render: (_, p) => `${p.online} / ${p.total}` },
           { title: t('olt.status.los'), dataIndex: 'los', render: (n) => (n ? <Tag color="error">{n}</Tag> : 0) },
           { title: t('olt.status.dying_gasp'), dataIndex: 'dying_gasp', render: (n) => (n ? <Tag color="warning">{n}</Tag> : 0) },
           { title: t('olt.sum.bad'), dataIndex: 'bad', render: (n) => (n ? <span style={{ color: LEVEL_COLORS.bad, fontWeight: 700 }}>{n}</span> : 0) },
@@ -128,8 +129,8 @@ export function MacModal({ device, onClose }) {
             pagination={{ pageSize: 25, showSizeChanger: false, showTotal: (total) => t('common.total', { total }) }}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('olt.noMacs')} /> }}
             columns={[
-              { title: 'MAC', dataIndex: 'mac' },
-              { title: 'VLAN', dataIndex: 'vlan', render: (v) => v ?? '—' },
+              { title: term('MAC'), dataIndex: 'mac' },
+              { title: term('VLAN'), dataIndex: 'vlan', render: (v) => v ?? '—' },
               { title: t('olt.port'), dataIndex: 'port' },
             ]}
           />
@@ -166,7 +167,7 @@ export function ProbeModal({ device, onClose }) {
         dataSource={data}
         columns={[
           { title: t('olt.field'), dataIndex: 'field', render: (f) => t(`olt.fields.${f}`) },
-          { title: 'OID', dataIndex: 'oid', render: (v) => <Typography.Text copyable style={{ fontSize: 12 }}>{v}</Typography.Text> },
+          { title: term('OID'), dataIndex: 'oid', render: (v) => <Typography.Text copyable style={{ fontSize: 12 }}>{v}</Typography.Text> },
           {
             title: t('olt.found'),
             render: (_, r) =>
@@ -188,7 +189,7 @@ export function ProbeModal({ device, onClose }) {
         {t('olt.readAgain')}
       </Button>
       <Typography.Title level={5}>{t('olt.walk')}</Typography.Title>
-      <Input.Search defaultValue={walk.oid} enterButton={t('olt.walkGo')} loading={walk.busy} onSearch={run} maxLength={200} aria-label="OID" />
+      <Input.Search defaultValue={walk.oid} enterButton={t('olt.walkGo')} loading={walk.busy} onSearch={run} maxLength={200} aria-label={term('OID')} />
       {walk.rows && (
         <pre style={{ marginTop: 12, maxHeight: 320, overflow: 'auto', fontSize: 12 }}>{walk.rows.length ? walk.rows.map((r) => `${r.oid} = ${r.value}`).join('\n') : t('olt.nothing')}</pre>
       )}

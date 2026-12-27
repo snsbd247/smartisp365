@@ -9,6 +9,7 @@ import PageHeader from '@/components/PageHeader'
 import { useAction } from '@/hooks/useAction'
 import { smsInfo } from '@/utils/sms'
 import SmsComposer from '../sms/SmsComposer'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'sms-settings']
 const BULK_VARS = ['name', 'code', 'due', 'expiry', 'package', 'company', 'hotline']
@@ -48,7 +49,7 @@ function ProviderCard({ data }) {
           <Alert type="info" showIcon title={t('smsSet.testHelp')} style={{ marginBottom: 16 }} />
         ) : (
           <>
-            <Form.Item name="api_key" label="API key" extra={data.has_key ? t('smsSet.keySaved') : undefined}>
+            <Form.Item name="api_key" label={term('API key')} extra={data.has_key ? t('smsSet.keySaved') : undefined}>
               <Input.Password autoComplete="new-password" placeholder={data.has_key ? '••••••••' : ''} />
             </Form.Item>
             <Form.Item name="sender_id" label={t('smsSet.senderId')} extra={t('smsSet.senderHelp')}>
@@ -122,7 +123,7 @@ function TestCard({ live }) {
     <Card title={t('smsSet.testTitle')} style={{ marginBottom: 16 }}>
       <Form form={form} layout="vertical" onFinish={test} requiredMark={false}>
         <Form.Item name="to" label={t('login.mobile')} rules={[{ required: true, message: t('login.required') }]}>
-          <Input placeholder="01XXXXXXXXX" inputMode="tel" />
+          <Input placeholder={term('01XXXXXXXXX')} inputMode="tel" />
         </Form.Item>
         <Form.Item name="body" label={t('sms.message')} extra={t('smsSet.testBodyHelp')}>
           <Input.TextArea rows={2} maxLength={500} />

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import { withNulls } from '@/utils/form'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/btrc/settings'
 const KEY = ['studio', 'btrc-settings']
@@ -70,7 +71,7 @@ function SettingsForm({ data }) {
           {num('flow_port', 1, 65535)}
           <Col span={24}>
             <Form.Item name="store" label={t('btrc.f.store')} extra={t(store === 'clickhouse' ? 'btrc.clickhouseHelp' : 'btrc.databaseHelp')}>
-              <Radio.Group options={[{ value: 'database', label: 'MySQL' }, { value: 'clickhouse', label: 'ClickHouse' }]} />
+              <Radio.Group options={[{ value: 'database', label: term('MySQL') }, { value: 'clickhouse', label: term('ClickHouse') }]} />
             </Form.Item>
           </Col>
           {store === 'clickhouse' && (

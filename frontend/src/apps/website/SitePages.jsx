@@ -12,6 +12,7 @@ import NotFound from './NotFound'
 import { Eyebrow, Page } from './parts'
 import { useConnectionOptions } from './useConnectionOptions'
 import { useContent, useCoverage, useSite, useSitePage, useSitePosts } from './useSite'
+import { term } from '@/utils/bangla'
 
 const CoverageMap = lazy(() => import('@/components/site/CoverageMap'))
 
@@ -191,7 +192,7 @@ function ContactForm() {
         <Input maxLength={100} autoComplete="name" />
       </Form.Item>
       <Form.Item name="mobile" label={t('login.mobile')} rules={required}>
-        <Input inputMode="tel" placeholder="01XXXXXXXXX" autoComplete="tel" />
+        <Input inputMode="tel" placeholder={term('01XXXXXXXXX')} autoComplete="tel" />
       </Form.Item>
       <Form.Item name="email" label={t('website.emailOptional')}>
         <Input type="email" maxLength={150} autoComplete="email" />
@@ -201,7 +202,7 @@ function ContactForm() {
       </Form.Item>
       {/* মানুষ এই ঘর দেখে না; বট পূরণ করলে বার্তা জমা হয় না */}
       <div aria-hidden="true" style={{ position: 'absolute', left: -9999 }}>
-        <Form.Item name="website" label="Website">
+        <Form.Item name="website" label={term('Website')}>
           <Input tabIndex={-1} autoComplete="off" />
         </Form.Item>
       </div>

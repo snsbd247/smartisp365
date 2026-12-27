@@ -13,6 +13,7 @@ import DeviceDrawer from './olt/DeviceDrawer'
 import DeviceList from './olt/DeviceList'
 import OltSettings from './olt/OltSettings'
 import OnuList from './olt/OnuList'
+import { term } from '@/utils/bangla'
 
 const CARDS = [
   ['online', { state: 'online' }, WifiOutlined, 'green'],
@@ -59,8 +60,8 @@ export default function Olt() {
         destroyOnHidden
         onChange={(tab) => go({ tab })}
         items={[
-          { key: 'devices', label: `OLT (${devices?.length ?? 0})`, children: <DeviceList devices={devices} error={error} kind="olt" manage={manage} /> },
-          { key: 'onus', label: `ONU (${sum?.total ?? 0})`, children: <OnuList key={params.toString()} devices={devices} start={Object.fromEntries(params)} manage={manage} /> },
+          { key: 'devices', label: `${term('OLT')} (${devices?.length ?? 0})`, children: <DeviceList devices={devices} error={error} kind="olt" manage={manage} /> },
+          { key: 'onus', label: `${term('ONU')} (${sum?.total ?? 0})`, children: <OnuList key={params.toString()} devices={devices} start={Object.fromEntries(params)} manage={manage} /> },
         ]}
       />
       {open === 'add' && <DeviceDrawer device={{ type: 'olt' }} onClose={() => setOpen(null)} />}

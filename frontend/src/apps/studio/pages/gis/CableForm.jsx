@@ -5,6 +5,7 @@ import api from '@/api/client'
 import FormDrawer from '@/components/FormDrawer'
 import { CABLE_STATUSES, CORE_COUNTS } from '@/components/gis/constants'
 import { withNulls } from '@/utils/form'
+import { term } from '@/utils/bangla'
 
 // ক্যাবলের তথ্য। নতুন হলে দুই মাথা ও রাস্তা ম্যাপে আঁকা থেকে আসে।
 export default function CableForm({ cable, onClose, onSaved }) {
@@ -33,7 +34,7 @@ export default function CableForm({ cable, onClose, onSaved }) {
         <Radio.Group optionType="button" options={CABLE_STATUSES.map((value) => ({ value, label: t(`gis.cableStatus.${value}`) }))} />
       </Form.Item>
       <Form.Item name="length_m" label={t('gis.realLength')} extra={t('gis.realLengthHelp')}>
-        <InputNumber min={1} max={500000} style={{ width: '100%' }} suffix="m" />
+        <InputNumber min={1} max={500000} style={{ width: '100%' }} suffix={term('m')} />
       </Form.Item>
       <Form.Item name="notes" label={t('cust.notes')}>
         <Input.TextArea rows={2} maxLength={1000} />

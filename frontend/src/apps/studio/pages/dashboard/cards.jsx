@@ -21,7 +21,7 @@ import {
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { money } from '@/utils/money'
-import { digits, percent, short, ticks } from './format'
+import { percent, short, ticks } from './format'
 
 const taka = (value) => money(Math.round(value || 0))
 const count = (n) => Number(n || 0).toLocaleString('en-IN')
@@ -193,7 +193,7 @@ export function MonthsCard({ months, to }) {
       <div className="bars">
         <div className="bars-axis" aria-hidden="true">
           {[...scale].reverse().map((v) => (
-            <span key={v}>{digits(short(v, t), i18n.language)}</span>
+            <span key={v}>{short(v, t)}</span>
           ))}
         </div>
         <div className="bars-plot">

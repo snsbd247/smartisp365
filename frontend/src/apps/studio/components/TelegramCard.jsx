@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage, clearFormErrors, formErrors } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
+import { term } from '@/utils/bangla'
 
 const KEY = ['studio', 'telegram']
 
@@ -125,10 +126,10 @@ export default function TelegramCard() {
           onFinish={(values) => run('save', () => api.put('/studio/telegram', values))}
           autoComplete="off"
         >
-          <Form.Item name="bot_token" label="Bot token" rules={[{ required: !data.configured, message: t('login.required') }]}>
+          <Form.Item name="bot_token" label={term('Bot token')} rules={[{ required: !data.configured, message: t('login.required') }]}>
             <Input.Password autoComplete="new-password" placeholder={data.configured ? t('telegram.tokenSaved') : '123456789:AA…'} />
           </Form.Item>
-          <Form.Item name="chat_id" label="Chat ID" rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
+          <Form.Item name="chat_id" label={term('Chat ID')} rules={[{ required: true, whitespace: true, message: t('login.required') }]}>
             <Input placeholder="-1001234567890" />
           </Form.Item>
           <Space wrap>

@@ -69,6 +69,6 @@ class DailySummary
         return implode("\n", $lines);
     }
 
-    private const METHODS = ['cash' => 'নগদ', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'rocket' => 'Rocket', 'bank' => 'ব্যাংক',
-        'reseller_balance' => 'রিসেলার', 'deposit' => 'জামানত সমন্বয়', 'sslcommerz' => 'কার্ড', 'upay' => 'Upay', 'test' => 'টেস্ট', 'online' => 'অনলাইন', 'other' => 'অন্যান্য'];
+    private const METHODS = ['cash' => 'ক্যাশ', 'bkash' => 'বিকাশ', 'nagad' => 'নগদ', 'rocket' => 'রকেট', 'bank' => 'ব্যাংক',
+        'reseller_balance' => 'রিসেলার', 'deposit' => 'জামানত সমন্বয়', 'sslcommerz' => 'কার্ড', 'upay' => 'উপায়', 'test' => 'টেস্ট', 'online' => 'অনলাইন', 'other' => 'অন্যান্য'];
 }

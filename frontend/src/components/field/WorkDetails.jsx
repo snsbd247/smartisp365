@@ -5,6 +5,7 @@ import DateText from '@/components/DateText'
 import StatusTag from '@/components/StatusTag'
 import TicketFiles from '@/components/tickets/TicketFiles'
 import { mapsUrl } from './constants'
+import { term } from '@/utils/bangla'
 
 // কোথায়, কার কাছে: ফোন ও ম্যাপের বাটন (Studio ও স্টাফ অ্যাপ)
 export function ContactCard({ order }) {
@@ -78,9 +79,9 @@ export function OrderResult({ order }) {
       </Typography.Link>,
     ],
     r.feasible !== undefined && ['field.feasible', t(r.feasible ? 'field.feasibleYes' : 'field.feasibleNo')],
-    r.cable_m !== undefined && ['field.cable', `${r.cable_m} m`],
+    r.cable_m !== undefined && ['field.cable', `${r.cable_m} ${term('m')}`],
     r.point && ['field.point', r.point],
-    r.signal !== undefined && ['field.signal', `${r.signal} dBm`],
+    r.signal !== undefined && ['field.signal', `${r.signal} ${term('dBm')}`],
     order.completion_note && ['field.doneNote', order.completion_note],
     order.completed_at && ['field.completedAt', <span key="d"><DateText value={order.completed_at} /> · {order.completed_by}</span>],
     order.otp_skip && ['field.otpNot', order.otp_skip],

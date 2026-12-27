@@ -1,7 +1,10 @@
+import { isBangla, term } from '@/utils/bangla'
+
 // backend MapNode::TYPES এর সাথে মিল রাখতে হবে
 export const NODE_TYPES = ['pop', 'olt', 'joint_box', 'splitter', 'pole', 'other']
 export const NODE_COLORS = { pop: '#5E35B1', olt: '#1565C0', joint_box: '#EF6C00', splitter: '#00897B', pole: '#6D4C41', other: '#546E7A' }
-export const NODE_LETTERS = { pop: 'P', olt: 'O', joint_box: 'J', splitter: 'S', pole: '|', other: '•' }
+const LETTERS = { pop: ['P', 'প'], olt: ['O', 'ও'], joint_box: ['J', 'জ'], splitter: ['S', 'স'], pole: ['|', '|'], other: ['•', '•'] }
+export const nodeLetter = (type) => LETTERS[type]?.[isBangla() ? 1 : 0]
 export const STATE_COLORS = { online: '#2E7D32', offline: '#D32F2F', suspended: '#F9A825', unknown: '#78909C' }
 export const CORE_STATUSES = ['ok', 'reserved', 'broken']
 export const CABLE_STATUSES = ['active', 'cut', 'planned']
@@ -27,4 +30,4 @@ export function cableColor(cable) {
   return cable.total > 0 ? '#2E7D32' : '#1565C0'
 }
 
-export const distance = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m} m`)
+export const distance = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} ${term('km')}` : `${m} ${term('m')}`)

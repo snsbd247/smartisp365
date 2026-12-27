@@ -18,6 +18,7 @@ import { useFilters } from '@/hooks/useFilters'
 import { withNulls } from '@/utils/form'
 import { money, speed } from '@/utils/money'
 import { RouterSelect, SyncTag } from './shared'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/network'
 const COLORS = { unused: 'default', sold: 'processing', active: 'success', expired: 'default', disabled: 'error' }
@@ -352,7 +353,7 @@ function PrintCards({ batch, validity, onClose }) {
               <div style={{ fontWeight: 700 }}>{[company.name, data.package.name].filter(Boolean).join(' · ')}</div>
               <div style={{ fontFamily: 'monospace', fontSize: 18, fontWeight: 700, letterSpacing: 1, margin: '4px 0' }}>{code}</div>
               <div style={{ fontSize: 12 }}>
-                {[validity(data.package), speed(data.package.download_kbps), data.package.data_limit_mb && `${data.package.data_limit_mb} MB`, money(data.price)].filter(Boolean).join(' · ')}
+                {[validity(data.package), speed(data.package.download_kbps), data.package.data_limit_mb && `${data.package.data_limit_mb} ${term('MB')}`, money(data.price)].filter(Boolean).join(' · ')}
               </div>
             </div>
           ))}

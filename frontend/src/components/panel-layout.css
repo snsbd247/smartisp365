@@ -114,7 +114,7 @@
   height: 65px;
   padding: 0 18px;
   color: #fff;
-  font: 800 18px/1.2 Manrope, 'Hind Siliguri', sans-serif;
+  font: 800 18px/1.2 var(--st-num);
   letter-spacing: -0.4px;
 }
 
@@ -193,7 +193,7 @@
   border-radius: 9px;
   background: var(--st-card);
   color: var(--st-ink);
-  font: 500 13px/1.4 'Hind Siliguri', sans-serif;
+  font: 500 13px/1.4 var(--font);
   white-space: nowrap;
 }
 
@@ -242,7 +242,7 @@ button.st-pill .anticon-down,
   border: 0;
   background: none;
   color: var(--st-ink);
-  font: 400 12px/1.4 'Hind Siliguri', sans-serif;
+  font: 400 12px/1.4 var(--font);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -265,7 +265,7 @@ button.st-pill .anticon-down,
   border-radius: 50%;
   background: var(--st-blue-bg);
   color: var(--st-blue);
-  font: 800 13px Manrope, 'Hind Siliguri', sans-serif;
+  font: 800 13px var(--st-num);
 }
 
 .st-content {

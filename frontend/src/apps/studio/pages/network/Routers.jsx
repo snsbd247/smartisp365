@@ -16,6 +16,7 @@ import { withNulls } from '@/utils/form'
 import HotspotSetup from './HotspotSetup'
 import { LiveGraph } from './LiveGraph'
 import { RouterSelect } from './shared'
+import { term } from '@/utils/bangla'
 
 const URL = '/studio/network/routers'
 const STATUS = { online: 'success', offline: 'error', unknown: 'default' }
@@ -116,7 +117,7 @@ function RouterCard({ router: r, manage, onOpen }) {
           {r.name}
           <Tag color={r.is_active ? STATUS[r.status] : 'default'}>{t(r.is_active ? `net.status.${r.status}` : 'status.inactive')}</Tag>
           <Tag color={control ? 'blue' : 'gold'}>{t(`net.mode.${r.mode}`)}</Tag>
-          {r.auth === 'radius' && <Tag color="purple">RADIUS</Tag>}
+          {r.auth === 'radius' && <Tag color="purple">{term('RADIUS')}</Tag>}
         </Space>
       }
       extra={
@@ -140,7 +141,7 @@ function RouterCard({ router: r, manage, onOpen }) {
           <Typography.Text type="secondary">{t('net.onlineOf', { n: r.services })}</Typography.Text>
           {r.cpu_load !== null && (
             <div style={{ marginTop: 8, fontSize: 12 }}>
-              CPU <Progress percent={r.cpu_load} size="small" status={r.cpu_load >= 85 ? 'exception' : 'normal'} />
+              {term('CPU')} <Progress percent={r.cpu_load} size="small" status={r.cpu_load >= 85 ? 'exception' : 'normal'} />
               {t('net.memory')} <Progress percent={r.memory_percent ?? 0} size="small" status={r.memory_percent >= 90 ? 'exception' : 'normal'} />
             </div>
           )}
@@ -217,7 +218,7 @@ function RouterDrawer({ router, onClose }) {
     >
       {isNew && !pull && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={t('net.safeStart')} />}
       <Form.Item name="name" label={t('common.name')} rules={required}>
-        <Input maxLength={100} placeholder="Core Router" />
+        <Input maxLength={100} placeholder={term('Core Router')} />
       </Form.Item>
       <Form.Item name="link" label={t('net.link')} extra={t(`net.linkHelp.${link}`)}>
         <Select onChange={setLink} options={['api', 'pull'].map((value) => ({ value, label: t(`net.links.${value}`) }))} />

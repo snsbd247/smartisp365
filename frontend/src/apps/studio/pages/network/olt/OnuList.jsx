@@ -10,6 +10,7 @@ import { actionsColumn } from '@/utils/actionsColumn'
 import { meters } from '@/utils/onu'
 import CustomerCell from '../../billing/CustomerCell'
 import OnuDrawer from './OnuDrawer'
+import { term } from '@/utils/bangla'
 
 const STATES = ['online', 'down', 'offline', 'los', 'dying_gasp', 'unknown', 'removed']
 
@@ -53,7 +54,7 @@ export default function OnuList({ devices, start, manage }) {
         }
         columns={[
           {
-            title: 'ONU',
+            title: term('ONU'),
             render: (_, o) => (
               <>
                 <Typography.Link onClick={() => setOpen(o.id)}>{o.serial || o.mac || `${o.port}:${o.onu_no}`}</Typography.Link>
