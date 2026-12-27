@@ -1568,7 +1568,7 @@ export default {
     senderId: 'সেন্ডার আইডি / মাস্কিং',
     senderHelp: 'প্রোভাইডার যেটা দিয়েছে (না থাকলে ফাঁকা)',
     customUrl: 'এপিআইয়ের ইউআরএল',
-    customUrlHelp: 'যেখানে বসবে: {api_key} {to} {message} {sender}। নম্বর যায় 8801XXXXXXXXX আকারে।',
+    customUrlHelp: 'যেখানে বসবে: {api_key} {to} {message} {sender}। নম্বর যায় 8801712345678 আকারে।',
     method: 'পদ্ধতি',
     successText: 'সফল হলে উত্তরে যা থাকে',
     successHelp: 'ফাঁকা = শুধু এইচটিটিপি 200 দেখে সফল ধরা হবে',

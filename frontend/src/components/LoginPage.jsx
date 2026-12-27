@@ -183,7 +183,7 @@ export default function LoginPage({ title, loginLabel, loginPlaceholder, backgro
               label={t(loginLabel)}
               rules={[{ required: true, whitespace: true, message: t('login.required') }]}
             >
-              <Input prefix={<UserOutlined />} placeholder={loginPlaceholder} autoComplete="username" autoFocus />
+              <Input prefix={<UserOutlined />} placeholder={term(loginPlaceholder)} autoComplete="username" autoFocus />
             </Form.Item>
             <Form.Item name="password" label={t('login.password')} extra={passwordHelp && t(passwordHelp)} rules={[{ required: true, message: t('login.required') }]}>
               <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />

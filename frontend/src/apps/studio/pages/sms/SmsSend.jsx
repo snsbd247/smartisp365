@@ -138,7 +138,7 @@ export default function SmsSend() {
                 </Row>
               ) : (
                 <Form.Item name="numbers" label={t('sms.numbers')} extra={t('sms.numbersHelp')} rules={[{ required: true, message: t('login.required') }]}>
-                  <Input.TextArea rows={4} placeholder="017XXXXXXXX, 018XXXXXXXX" />
+                  <Input.TextArea rows={4} placeholder="01712345678, 01812345678" />
                 </Form.Item>
               )}
               <Form.Item name="body" label={t('sms.message')} rules={[{ required: true, whitespace: true, message: t('sms.bodyRequired') }]}>
