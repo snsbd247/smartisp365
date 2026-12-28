@@ -54,6 +54,7 @@
 | XAMPP রুট | `F:\web` (C:\xampp থেকে স্থানান্তরিত, 2026-12-19) |
 | htdocs | `F:\web\htdocs` |
 | PHP | `F:\web\php\php.exe` — 8.2.12 (চালু নেই: `sockets`, `snmp`; ফেজ ৩/৬ এ php.ini তে চালু করতে হবে)। OPcache চালু: ২৫৬MB, ২০০০০ ফাইল, `validate_timestamps=1` + `revalidate_freq=2` (কোড বদলালে ২ সেকেন্ডের মধ্যে ধরে), JIT `disable` |
+| PHP 8.3 (শুধু যাচাইয়ের জন্য) | `C:\Users\Administrator\tools\php83\php.exe` — 8.3.38, নিজের php.ini; Apache ও অন্য প্রজেক্ট 8.2 তেই |
 | MySQL | `F:\web\mysql` — MariaDB 10.4.32, root পাসওয়ার্ড খালি, ডাটা `F:\web\mysql\data`, `innodb_buffer_pool_size=1G` (`bin\my.ini`) |
 | Composer | `C:\Users\Administrator\tools\composer\composer.bat` (2.11) |
 | Node.js | v26, npm 11 |

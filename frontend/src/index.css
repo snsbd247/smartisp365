@@ -208,8 +208,17 @@ body:has(.print-area .print-wide) {
   page: list-sheet;
 }
 
-.print-wide {
+.print-wide,
+.print-wide .ant-table {
   font-size: 11px;
+}
+
+.print-wide .ant-table-cell {
+  padding: 4px 6px !important;
+}
+
+.print-wide .ant-table-row {
+  break-inside: avoid;
 }
 
 /* পুরো তালিকার প্রিন্ট (components/table/ListSheet); লিংক ও বাটন সাধারণ লেখার মতো */

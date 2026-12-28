@@ -16,8 +16,8 @@ export function ReportModal({ lookup, onClose }) {
       <div style={{ textAlign: 'center', fontWeight: 600, fontSize: 16, marginBottom: 12 }}>
         {t('btrc.report')} #{lookup.id}
       </div>
-      <LookupResult lookup={lookup} />
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 56 }}>
+      <LookupResult lookup={lookup} all />
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 36, breakInside: 'avoid' }}>
         <span>{t('btrc.preparedBy')}: ____________________</span>
         <span>{t('btrc.signature')}: ____________________</span>
       </div>

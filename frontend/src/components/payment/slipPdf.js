@@ -42,8 +42,8 @@ async function draw({ company, data, t }) {
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
-  const text = (value, x, y, { size = 32, weight = 400, color = '#1f2937', align = 'left' } = {}) => {
-    ctx.font = `${weight} ${size}px ${font()}`
+  const text = (value, x, y, { size = 32, weight = 400, color = '#1f2937', align = 'left', family = font() } = {}) => {
+    ctx.font = `${weight} ${size}px ${family}`
     ctx.fillStyle = color
     ctx.textAlign = align
     ctx.fillText(value, x, y)
@@ -86,16 +86,16 @@ async function draw({ company, data, t }) {
     [t('portal.customerId'), data.customer?.code],
     [t('common.name'), data.customer?.name],
     [t('bill.method'), t(`pay.gateways.${data.gateway}`, data.gateway_label) + (data.sandbox ? ` (${t('pay.sandbox')})` : '')],
-    [term('TrxID'), data.trx_id],
+    [term('TrxID'), data.trx_id, LATIN], // গেটওয়ের নম্বর, মেলাতে হয়
     [t('pay.time'), dayjs(data.paid_at || data.created_at).format('DD-MM-YYYY hh:mm A')],
     [t('pay.ref'), data.ref],
     data.due !== null && [t('pay.dueNow'), money(data.due)],
   ].filter((row) => row && row[1])
-  for (const [label, value] of rows) {
+  for (const [label, value, family = font()] of rows) {
     text(label, M, y, { color: '#4b5563' })
-    ctx.font = `600 34px ${font()}`
+    ctx.font = `600 34px ${family}`
     for (const line of wrap(ctx, value, W - 2 * M - 380)) {
-      text(line, W - M, y, { size: 34, weight: 600, align: 'right' })
+      text(line, W - M, y, { size: 34, weight: 600, align: 'right', family })
       y += 48
     }
     ctx.fillStyle = '#e5e7eb'

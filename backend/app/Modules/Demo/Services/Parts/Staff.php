@@ -72,7 +72,8 @@ final class Staff
 
     private function takeLeave(string $who, Carbon $from, int $days, bool $approved): void
     {
-        while ($from->dayOfWeek >= 5 || $from->dayOfWeek + $days > 5) { // শুক্রবার বাদে টানা দিন
+        $holiday = fn () => Holiday::whereBetween('date', [$from->toDateString(), $from->copy()->addDays($days - 1)->toDateString().' 23:59:59'])->exists();
+        while ($from->dayOfWeek >= 5 || $from->dayOfWeek + $days > 5 || $holiday()) { // শুক্রবার ও সরকারি ছুটি বাদে টানা দিন
             $from->addDay();
         }
         $to = $from->copy()->addDays($days - 1);
