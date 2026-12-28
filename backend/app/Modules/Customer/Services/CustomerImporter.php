@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 use OpenSpout\Reader\CSV\Reader as CsvReader;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use Throwable;
+use ZipArchive;
 
 /**
  * Excel/CSV থেকে আগের কাস্টমার আনা। প্রথমে dry run: ভুলগুলো সারি নম্বরসহ দেখায়।
@@ -28,6 +29,12 @@ use Throwable;
  */
 class CustomerImporter
 {
+    /** xlsx এর ভেতরের সব XML মিলে সর্বোচ্চ কত বড় হতে পারে */
+    private const MAX_UNZIPPED = 200_000_000;
+
+    /** এক ফাইল কতগুণ চেপে থাকলে সন্দেহজনক */
+    private const MAX_RATIO = 250;
+
     public const COLUMNS = [
         'code', 'name', 'father_name', 'mobile', 'alt_mobile', 'nid_number', 'address', 'branch', 'zone', 'area', 'package',
         'username', 'password', 'ip_address', 'mac_address', 'monthly_fee', 'discount', 'billing_day', 'connection_date', 'expiry_date', 'due', 'status', 'notes',
@@ -94,9 +101,39 @@ class CustomerImporter
         }
     }
 
+    /**
+     * xlsx আসলে zip; ভেতরের XML বড় হলে বা অস্বাভাবিক চেপে থাকলে পড়ার আগেই ফিরিয়ে দেওয়া হয়।
+     * openspout এর জানা দুর্বলতা (বানানো ফাইলে অসংখ্য attribute দিয়ে মেমোরি শেষ) এতে কাজে লাগে না।
+     * ঠিকঠাক ফাইলে ৭,০০০ সারির শিটও ১০ MB এর নিচে থাকে।
+     */
+    private function guardArchive(string $path): void
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path) !== true) {
+            throw ValidationException::withMessages(['file' => 'ফাইলটা পড়া যায়নি, আবার সেভ করে দিন']);
+        }
+        $total = 0;
+        try {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                $size = (int) ($stat['size'] ?? 0);
+                $packed = max(1, (int) ($stat['comp_size'] ?? 0));
+                $total += $size;
+                if ($total > self::MAX_UNZIPPED || ($size > 1_000_000 && $size / $packed > self::MAX_RATIO)) {
+                    throw ValidationException::withMessages(['file' => 'ফাইলটা স্বাভাবিক Excel এর মতো নয়। Excel এ খুলে নতুন করে সেভ করে দিন।']);
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+    }
+
     /** @return iterable<int, array<string, mixed>>  Excel এর সারি নম্বর => [কলাম => মান] */
     private function rows(string $path, string $extension): iterable
     {
+        if ($extension !== 'csv') {
+            $this->guardArchive($path);
+        }
         $reader = $extension === 'csv' ? new CsvReader : new XlsxReader;
         $reader->open($path);
         try {

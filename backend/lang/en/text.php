@@ -1669,4 +1669,6 @@ return [
     'API এর ঠিকানা বদলালে API key আবার দিন' => 'Enter the API key again when you change the API address',
     'API key আবার দিন' => 'Enter the API key again',
     'একবারে সর্বোচ্চ ৪০০ দিনের গ্রাফ দেখা যায়' => 'A graph can cover at most 400 days at a time',
+    'ফাইলটা পড়া যায়নি, আবার সেভ করে দিন' => 'The file could not be read, please save it again',
+    'ফাইলটা স্বাভাবিক Excel এর মতো নয়। Excel এ খুলে নতুন করে সেভ করে দিন।' => 'This does not look like a normal Excel file. Open it in Excel and save it again.',
 ];

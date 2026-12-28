@@ -11,6 +11,7 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Models\Zone;
+use App\Modules\Core\Support\Xlsx;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
@@ -649,5 +650,24 @@ class CustomerBillingTest extends TestCase
         $this->get(self::API.'/customers/import/template')->assertOk();
         $bad = UploadedFile::fake()->createWithContent('c.csv', "foo,bar\n1,2\n");
         $this->post(self::API.'/customers/import', ['file' => $bad, 'commit' => 0], self::JSON)->assertUnprocessable();
+    }
+
+    public function test_import_rejects_a_zip_bomb_but_takes_a_real_xlsx(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'bomb').'.xlsx';
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('xl/worksheets/sheet1.xml', str_repeat('a', 50_000_000));
+        $zip->close();
+        $res = $this->post(self::API.'/customers/import',
+            ['file' => new UploadedFile($path, 'c.xlsx', null, null, true), 'commit' => 0], self::JSON);
+        $res->assertUnprocessable();
+        $this->assertStringContainsString('Excel', $res->json('errors.file.0'));
+        @unlink($path);
+
+        $real = Xlsx::download('c.xlsx', ['name', 'mobile'], [['Rahim', '01711111111']])->getFile()->getPathname();
+        $this->post(self::API.'/customers/import',
+            ['file' => new UploadedFile($real, 'c.xlsx', null, null, true), 'commit' => 0], self::JSON)
+            ->assertOk()->assertJsonPath('data.total', 1);
     }
 }
