@@ -96,9 +96,61 @@ final class Network
         $this->devices($services, $online);
         $this->logs($services);
         $this->noc(count($online), $services->count());
+        $this->traffic();
         $this->alerts();
         DB::table('customer_services')->whereNotNull('router_id')->where('sync_status', 'pending')->update(['sync_status' => 'synced', 'last_synced_at' => now()]);
         DB::table('hotspot_vouchers')->where('sync_status', 'pending')->update(['sync_status' => 'synced']);
+    }
+
+    /** প্রতিটা রাউটারের ইন্টারফেস ও তাদের RX/TX ইতিহাস: ১ মিনিট ৩ ঘণ্টা, ৫ মিনিট ১ দিন, ১ ঘণ্টা ৭ দিন */
+    private function traffic(): void
+    {
+        $w = $this->w;
+        $plan = [ // নাম, ধরন, লিংক স্পিড, দিনের ব্যস্ত সময়ের গড় ডাউনলোড (bps)
+            ['ether1-uplink', 'ether', 1000, 620_000_000],
+            ['sfp-sfpplus1', 'ether', 10000, 940_000_000],
+            ['bridge-lan', 'bridge', 1000, 540_000_000],
+        ];
+        foreach ([0, 1, 2] as $r) {
+            $router = $w->things["router.{$r}"];
+            foreach ($plan as [$name, $type, $speed, $busy]) {
+                $peak = (int) ($busy * (1 - 0.18 * $r));
+                $id = DB::table('router_interfaces')->insertGetId(['router_id' => $router->id, 'name' => $name, 'type' => $type, 'enabled' => true, 'running' => true,
+                    'speed_mbps' => $speed, 'watch' => true, 'rx_byte' => mt_rand(900, 9000) * 1_000_000_000, 'tx_byte' => mt_rand(200, 2000) * 1_000_000_000,
+                    'in_bps' => $this->bps($w->now, $peak), 'out_bps' => (int) ($this->bps($w->now, $peak) / 6), 'counted_at' => $w->now, 'seen_at' => $w->now]);
+                $this->samples($id, $peak);
+            }
+        }
+    }
+
+    /** দিনের সময় অনুযায়ী গতি: রাতে কম, সন্ধ্যায় সবচেয়ে বেশি */
+    private function bps(Carbon $at, int $peak): int
+    {
+        $hour = $at->hour + $at->minute / 60;
+        $share = 0.18 + 0.82 * max(0.0, sin((($hour - 4) / 24) * M_PI) ** 3);
+
+        return max(0, (int) ($peak * $share * (mt_rand(85, 115) / 100)));
+    }
+
+    private function samples(int $interfaceId, int $peak): void
+    {
+        $w = $this->w;
+        $rows = [];
+        foreach ([[60, 180], [300, 288], [3600, 168]] as [$step, $count]) {
+            $end = $w->now->copy()->startOfMinute();
+            for ($i = 1; $i <= $count; $i++) {
+                $at = $end->copy()->subSeconds($step * $i);
+                $in = $this->bps($at, $peak);
+                $out = (int) ($in / mt_rand(5, 8));
+                $spread = $step === 60 ? 1.0 : ($step === 300 ? 1.35 : 1.9); // বড় ধাপে চূড়া বেশি
+                $rows[] = ['router_interface_id' => $interfaceId, 'step' => $step, 'at' => $at,
+                    'in_avg' => $in, 'out_avg' => $out, 'in_max' => (int) ($in * $spread), 'out_max' => (int) ($out * $spread),
+                    'in_min' => (int) ($in / $spread), 'out_min' => (int) ($out / $spread)];
+            }
+        }
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('router_traffic_samples')->insert($chunk);
+        }
     }
 
     private function pools(): void

@@ -378,6 +378,16 @@ id, router_id null, name, cidr, type (pppoe / dhcp / static / public / nat), gat
 id, customer_service_id, ip_address, mac_address, source (static / dhcp / pppoe / hotspot), assigned_from, assigned_to (null = চলমান)
 index(ip_address, assigned_from)
 
+### router_interfaces ✔ (migration `2027_01_02_100000`)
+রাউটারের প্রতিটা ইন্টারফেস ও তার এখনকার গতি। `RouterTraffic::sample()` প্রতি পোলে `/interface/print` থেকে লেখে; কাস্টমারের dynamic `<pppoe-…>` বাদ।
+id, router_id, name, type, comment, enabled, running, speed_mbps null (লিংক স্পিড, `/interface/ethernet/print`), watch (গ্রাফের ইতিহাস রাখা হবে কি না; ether/bridge/vlan/wlan/bonding এ নিজে থেকেই চালু), rx_byte, tx_byte (শেষ কাউন্টার), in_bps, out_bps (শেষ হিসাব করা গতি), counted_at, changed_at (running বদলানোর সময়), seen_at — unique(router_id, name), timestamps নেই
+
+### router_traffic_samples ✔ (migration `2027_01_02_100000`)
+ইন্টারফেস গ্রাফের ইতিহাস, RRD ধাঁচে তিন ধাপে। `network:traffic-roll` রোজ ২:২০ এ ছোট ধাপ থেকে বড় ধাপ বানায় ও পুরোনো মোছে।
+id, router_interface_id, step (60 / 300 / 3600 সেকেন্ড), at (ধাপের শুরু), in_avg, out_avg, in_max, out_max, in_min, out_min (সব bps) — unique(router_interface_id, step, at), index(step, at), timestamps নেই
+কত দিন থাকে: settings `network.graph_minute_days` (৩), `graph_five_days` (৪৫), `graph_hour_days` (৭৩০)। গড় ছাড়াও max/min আলাদা রাখা হয়, না হলে পুরোনো দিনের চূড়া হারিয়ে যেত।
+সবচেয়ে সূক্ষ্ম বিন্দুর দূরত্ব আসলে `network.poll_minutes` (ডিফল্ট ২); প্রতি মিনিটে বিন্দু চাইলে ওটা ১ করতে হবে।
+
 ### nat_plans (নির্দিষ্ট পোর্টের NAT) → §১৫
 
 ### network_devices (switch ও অন্যান্য)
@@ -783,3 +793,4 @@ CREATE TABLE syslog (
 | 2026-12-26 | v2.7 | ধাপ ১৫খ, migration `2026_12_31_100000`: নতুন `service_requests`; `field_events.subject_type` এ `service` |
 | 2026-12-26 | v2.8 | ধাপ ১৫গ, migration `2026_12_31_200000`: `hotspot_voucher_sales.customer_id`, `new_customer`; `customers.status` এ `hotspot`; `hotspot_code` টেমপ্লেটে আইডি ও পাসওয়ার্ড (লেখা না বদলানো থাকলে) |
 | 2026-12-27 | v2.9 | ধাপ ১৬, migration `2027_01_01_100000`: `routers.link`, `pull_key`, `pull_hash`, `hotspot_setup`; `host`, `username`, `password` এখন ফাঁকা থাকতে পারে |
+| 2026-12-28 | v3.0 | নতুন টেবিল `router_interfaces`, `router_traffic_samples` (migration `2027_01_02_100000`) — মাইক্রোটিকের প্রতিটা ইন্টারফেসের RX/TX গ্রাফ ও তার ইতিহাস। settings `network.graph_minute_days` (৩), `graph_five_days` (৪৫), `graph_hour_days` (৭৩০)। নতুন permission লাগেনি (`network.view` / `network.manage`)। |

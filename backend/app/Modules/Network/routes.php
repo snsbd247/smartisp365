@@ -2,6 +2,7 @@
 
 use App\Modules\Network\Http\Controllers\IpPoolController;
 use App\Modules\Network\Http\Controllers\RouterController;
+use App\Modules\Network\Http\Controllers\RouterGraphController;
 use App\Modules\Network\Http\Controllers\RouterPullController;
 use App\Modules\Network\Http\Controllers\SessionController;
 use App\Modules\Network\Http\Controllers\VoucherController;
@@ -43,6 +44,9 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::get('routers', [RouterController::class, 'index']);
             Route::get('routers/{router}/interfaces', [RouterController::class, 'interfaces'])->whereNumber('router');
             Route::get('routers/{router}/traffic', [RouterController::class, 'traffic'])->whereNumber('router')->middleware('throttle:live');
+            // ইন্টারফেস গ্রাফ: জমা করা RX/TX
+            Route::get('routers/{router}/graph-interfaces', [RouterGraphController::class, 'index'])->whereNumber('router');
+            Route::get('routers/{router}/graph/{interface}', [RouterGraphController::class, 'graph'])->whereNumber(['router', 'interface']);
             Route::get('routers/{router}/audit', [SessionController::class, 'audit'])->whereNumber('router');
             Route::post('routers/{router}/poll', [RouterController::class, 'poll'])->whereNumber('router');
             Route::get('sessions', [SessionController::class, 'index']);
@@ -58,6 +62,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::get('settings', [RouterController::class, 'settings']);
         });
         Route::middleware('can:network.manage')->group(function () {
+            Route::put('routers/{router}/graph/{interface}/watch', [RouterGraphController::class, 'watch'])->whereNumber(['router', 'interface']);
             Route::post('routers', [RouterController::class, 'store']);
             Route::post('routers/test', [RouterController::class, 'test'])->middleware('throttle:sensitive');
             Route::put('routers/{router}', [RouterController::class, 'update'])->whereNumber('router');

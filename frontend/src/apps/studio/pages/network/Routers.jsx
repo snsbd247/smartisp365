@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, Card, Checkbox, Col, Dropdown, Empty, Form, Input, InputNumber, Modal, Progress, Result, Row, Select, Skeleton, Space, Switch, Tag, Typography } from 'antd'
-import { ApiOutlined, CodeOutlined, LineChartOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SettingOutlined, WifiOutlined } from '@ant-design/icons'
+import { ApiOutlined, AreaChartOutlined, CodeOutlined, LineChartOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SettingOutlined, WifiOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import { useAction } from '@/hooks/useAction'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { withNulls } from '@/utils/form'
 import HotspotSetup from './HotspotSetup'
+import InterfaceGraph from './InterfaceGraph'
 import { LiveGraph } from './LiveGraph'
 import { RouterSelect } from './shared'
 import { term } from '@/utils/bangla'
@@ -70,6 +71,7 @@ export default function Routers() {
       {open?.type === 'form' && <RouterDrawer router={open.router} onClose={close} />}
       {open?.type === 'mode' && <ModeModal router={open.router} onClose={close} />}
       {open?.type === 'traffic' && <TrafficModal router={open.router} onClose={close} />}
+      {open?.type === 'graph' && <InterfaceGraph router={open.router} onClose={close} />}
       {open?.type === 'scripts' && <ScriptsModal router={open.router} onClose={close} />}
       {open?.type === 'hotspot' && <HotspotSetup router={open.router} onClose={close} />}
       {open?.type === 'settings' && <SettingsDrawer onClose={close} />}
@@ -178,6 +180,9 @@ function RouterCard({ router: r, manage, onOpen }) {
         </Button>
         <Button size="small" icon={<LineChartOutlined />} disabled={!r.is_active} onClick={() => onOpen('traffic')}>
           {t('net.live')}
+        </Button>
+        <Button size="small" icon={<AreaChartOutlined />} onClick={() => onOpen('graph')}>
+          {t('net.graph.title')}
         </Button>
         <Link to={`/studio/network/services?tab=audit&router=${r.id}`}>
           <Button size="small">{t('net.audit')}</Button>

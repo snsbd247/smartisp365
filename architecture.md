@@ -656,6 +656,10 @@ telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + 
 প্রথমবার নেওয়া: রাউটারের পুরোনো ইউজারের লাইন কাটে না, হাতে দেওয়া ফিক্সড IP/MAC মোছে না (router_state এ আমাদের লেখা আলাদা রাখা হয়)
 পড়া: network:poll → PollRouter → RouterPoller → network_sessions, service_usage_daily, is_online; ২ বার না পেলে অ্যালার্ট
 সরাসরি (কিউ ছাড়া) শুধু ছোট পড়া: সংযোগ পরীক্ষা, interface, লাইভ গতি, অডিট
+ইন্টারফেস গ্রাফ: প্রতি পোলে RouterTraffic::sample → router_interfaces (এখনকার গতি) + router_traffic_samples step=60
+          → network:traffic-roll (রোজ 02:20) ৬০→৩০০→৩৬০০ জোড়া লাগায় (গড়/সর্বোচ্চ/সর্বনিম্ন আলাদা) ও মেয়াদ শেষ মোছে
+          → GET graph-interfaces (তালিকা), GET graph/{interface}?from&to (সময় অনুযায়ী ধাপ বাছে), PUT graph/{interface}/watch
+          গ্রাফের তথ্য আনতে না পারলে বাকি পোলিং থামে না (আলাদা try/catch + report)
 রাউটারে আমাদের জিনিসের চিহ্ন: profile `sisp-<package>`, comment `sisp:<service id> <code>`, তালিকা `sisp-unpaid` / `sisp-blocked`
 Firewall rule নিজে থেকে বসে না; স্ক্রিপ্ট দেখানো হয়, এডমিন চালান
 টেস্ট: FakeRouter (মেমোরিতে), router-simulator.php (TCP: `php tests/Support/router-simulator.php 18728 data.json`)
@@ -795,6 +799,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | ডেডিকেটেড ও মাসিক ভেন্ডর বিল (`accounts:monthly`) ✔ | দৈনিক 01:30 (মাসের বিল একবারই হয়) |
 | রাউটার: অনলাইন তালিকা, স্বাস্থ্য, ব্যবহার, ভাউচারের মেয়াদ (`network:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ২ ও ৫ মিনিট পরপর পড়ে |
 | RADIUS এর হিসাব থেকে সেশন, সার্ভার চালু কি না (`radius:sync`) ✔ | প্রতি মিনিট |
+| ইন্টারফেস গ্রাফ জোড়া লাগানো ও পুরোনো মোছা (`network:traffic-roll`) ✔ | দৈনিক 02:20 |
 | রাউটারের queue worker (`network`) ✔ | প্রতি মিনিট |
 | OLT ও switch: সংযোগ, পোর্ট, ONU ও সিগন্যাল (`devices:poll`) ✔ | প্রতি মিনিটে চলে, সেটিংস অনুযায়ী ৫ ও ১৫ মিনিট পরপর পড়ে |
 | পুরোনো সিগন্যাল ও সরানো ONU মোছা (`devices:prune`) ✔ | দৈনিক 02:40 |

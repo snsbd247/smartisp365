@@ -27,7 +27,7 @@ class RouterPoller
     /** এতবার পরপর না পেলে "বন্ধ" ও অ্যালার্ট (এক-দুবারের প্যাকেট লসে নয়) */
     private const OFFLINE_AFTER = 2;
 
-    public function __construct(private RouterConnector $connector, private AlertCenter $alerts) {}
+    public function __construct(private RouterConnector $connector, private AlertCenter $alerts, private RouterTraffic $traffic) {}
 
     public function poll(Router $router): bool
     {
@@ -49,6 +49,11 @@ class RouterPoller
             $usage = ! $router->usage_at || $router->usage_at->lte(now()->subMinutes((int) NetworkSettings::get('usage_minutes'))->addSeconds(20));
             $online = $this->online($router, $client, $usage);
             $this->reconcile($router, $online, $usage);
+            try { // গ্রাফের তথ্য না পেলে বাকি পোলিং যেন নষ্ট না হয়
+                $this->traffic->sample($router, $client); // ইন্টারফেসের RX/TX
+            } catch (RouterException $e) {
+                report($e);
+            }
         } catch (RouterException $e) {
             $this->failed($router, $e);
 

@@ -1668,4 +1668,5 @@ return [
     'পাসওয়ার্ড বদলানো হয়েছে, আবার লগিন করুন' => 'The password was changed, please log in again',
     'API এর ঠিকানা বদলালে API key আবার দিন' => 'Enter the API key again when you change the API address',
     'API key আবার দিন' => 'Enter the API key again',
+    'একবারে সর্বোচ্চ ৪০০ দিনের গ্রাফ দেখা যায়' => 'A graph can cover at most 400 days at a time',
 ];
