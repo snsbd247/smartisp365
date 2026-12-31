@@ -13,36 +13,69 @@ class SendReminders extends Command
 {
     protected $signature = 'sms:reminders';
 
-    protected $description = 'মেয়াদ শেষ হওয়ার আগে কাস্টমারকে রিমাইন্ডার SMS (প্রতিদিন সকাল ১০টায়; একই মেয়াদের জন্য একবার)';
+    protected $description = 'মেয়াদ শেষের আগে কাস্টমারকে রিমাইন্ডার SMS (প্রতিদিন সকাল ১০টায়; সেটিংসের প্রতিটি দিনে একবার করে, যেমন ৭/৩/১)';
 
     public function handle(CustomerNotifier $notifier): int
     {
-        $days = (int) SmsSettings::get('expiry_reminder_days');
-        if ($days <= 0 || ! SmsService::template('expiry_reminder')) {
+        $offsets = SmsSettings::reminderOffsets();
+        if (! $offsets || ! SmsService::template('expiry_reminder')) {
             $this->info('রিমাইন্ডার বন্ধ');
 
             return self::SUCCESS;
         }
         $sent = 0;
+        $window = max($offsets);
         CustomerService::with('package')->where('status', 'active')
-            ->whereBetween('expiry_at', [now(), now()->addDays($days)->endOfDay()])
-            ->where(fn ($q) => $q->whereNull('expiry_reminded_for')->orWhereRaw('expiry_reminded_for <> DATE(expiry_at)'))
-            ->chunkById(200, function ($services) use ($notifier, &$sent) {
+            ->whereBetween('expiry_at', [now(), now()->addDays($window)->endOfDay()])
+            ->chunkById(200, function ($services) use ($notifier, $offsets, &$sent) {
                 foreach ($services as $service) {
-                    $customer = Customer::withoutGlobalScopes()->find($service->customer_id);
-                    // ফ্রি কাস্টমার বা যার অগ্রিম দিয়ে পরের বিল শোধ হয়ে আছে তাকে নয়
-                    if (! $customer || $customer->status !== 'active' || ($customer->balance <= 0 && $this->renewed($service))) {
-                        $service->forceFill(['expiry_reminded_for' => $service->expiry_at->toDateString()])->saveQuietly();
-
+                    $date = $service->expiry_at->toDateString();
+                    $done = $this->done($service, $date);
+                    $left = (int) now()->startOfDay()->diffInDays($service->expiry_at->copy()->startOfDay(), false);
+                    // যে দিনগুলোর সময় হয়ে গেছে অথচ যায়নি, তার মধ্যে সবচেয়ে বড়টা
+                    $due = null;
+                    foreach ($offsets as $o) {
+                        if ($left <= $o && ! in_array($o, $done, true)) {
+                            $due = $o;
+                            break;
+                        }
+                    }
+                    if ($due === null) {
                         continue;
                     }
-                    $sent += (int) $notifier->expiryReminder($service, $customer);
-                    $service->forceFill(['expiry_reminded_for' => $service->expiry_at->toDateString()])->saveQuietly();
+                    $customer = Customer::withoutGlobalScopes()->find($service->customer_id);
+                    // ফ্রি কাস্টমার বা যার অগ্রিম দিয়ে পরের বিল শোধ হয়ে আছে তাকে নয়
+                    if ($customer && $customer->status === 'active' && ! ($customer->balance <= 0 && $this->renewed($service))) {
+                        $sent += (int) $notifier->expiryReminder($service, $customer);
+                    }
+                    // আজকের দিনে যেগুলোর সময় পেরিয়ে গেছে সবগুলোই শেষ ধরা হয়, যাতে একদিনে কয়েকটা SMS না যায়
+                    $this->mark($service, $date, array_merge($done, array_filter($offsets, fn ($o) => $o >= $left)));
                 }
             });
         $this->info("রিমাইন্ডার: {$sent}টি");
 
         return self::SUCCESS;
+    }
+
+    /** এই মেয়াদে আগে কোন কোন দিনের রিমাইন্ডার গেছে */
+    private function done(CustomerService $service, string $date): array
+    {
+        [$for, $list] = array_pad(explode(':', (string) $service->expiry_reminded_offsets, 2), 2, '');
+        if ($for !== $date) {
+            return [];
+        }
+
+        return array_map('intval', array_filter(explode(',', $list), 'strlen'));
+    }
+
+    private function mark(CustomerService $service, string $date, array $offsets): void
+    {
+        $offsets = array_values(array_unique($offsets));
+        rsort($offsets);
+        $service->forceFill([
+            'expiry_reminded_for' => $date,
+            'expiry_reminded_offsets' => $date.':'.implode(',', $offsets),
+        ])->saveQuietly();
     }
 
     /** পরের মেয়াদের বিল আগেই পরিশোধ হয়ে আছে (মেয়াদ শেষে নিজেই বাড়বে না, তবে টাকা দেওয়া আছে) */

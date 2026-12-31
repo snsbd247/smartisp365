@@ -246,6 +246,7 @@ id, customer_id, type (nid_front / nid_back / photo / agreement / other), name, 
 | suspend_reason | varchar(50) null | due / manual / ... |
 | temp_extend_until | datetime null | অস্থায়ী মেয়াদ (ধাপ ১): এর আগে বকেয়ায় বন্ধ হয় না; বিল দিলে null, না দিলে আবার বন্ধ |
 | expiry_reminded_for | date null | কোন মেয়াদের রিমাইন্ডার SMS গেছে (ধাপ ৪); মেয়াদ বদলালে আবার যায় |
+| expiry_reminded_offsets | varchar(60) null | ওই মেয়াদে কোন কোন দিনের রিমাইন্ডার গেছে, যেমন `2027-01-07:7,3` (সিরিজ রিমাইন্ডার) |
 | last_synced_at | datetime null | রাউটারের সাথে সিঙ্ক |
 
 ### customer_transactions (ledger) ✔
@@ -794,3 +795,4 @@ CREATE TABLE syslog (
 | 2026-12-26 | v2.8 | ধাপ ১৫গ, migration `2026_12_31_200000`: `hotspot_voucher_sales.customer_id`, `new_customer`; `customers.status` এ `hotspot`; `hotspot_code` টেমপ্লেটে আইডি ও পাসওয়ার্ড (লেখা না বদলানো থাকলে) |
 | 2026-12-27 | v2.9 | ধাপ ১৬, migration `2027_01_01_100000`: `routers.link`, `pull_key`, `pull_hash`, `hotspot_setup`; `host`, `username`, `password` এখন ফাঁকা থাকতে পারে |
 | 2026-12-28 | v3.0 | নতুন টেবিল `router_interfaces`, `router_traffic_samples` (migration `2027_01_02_100000`) — মাইক্রোটিকের প্রতিটা ইন্টারফেসের RX/TX গ্রাফ ও তার ইতিহাস। settings `network.graph_minute_days` (৩), `graph_five_days` (৪৫), `graph_hour_days` (৭৩০)। নতুন permission লাগেনি (`network.view` / `network.manage`)। |
+| 2026-12-31 | v1.9 | `customer_services.expiry_reminded_offsets` (migration `2027_01_03_100000`) — মেয়াদ শেষের আগে একাধিক দিনে (ডিফল্ট ৭/৩/১) রিমাইন্ডার; settings `sms.expiry_reminder_days` এখন কমা দেওয়া তালিকা (আগে একটি সংখ্যা) |

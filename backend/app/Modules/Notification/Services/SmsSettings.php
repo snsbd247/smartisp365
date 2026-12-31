@@ -23,7 +23,7 @@ final class SmsSettings
         'custom_url' => '',       // custom: {api_key} {sender} {to} {message} বসানো URL
         'custom_method' => 'GET', // GET / POST (POST এ URL এর query অংশ form হিসেবে যায়)
         'custom_success' => '',   // উত্তরে এই লেখা থাকলে সফল (খালি = HTTP 200 হলেই)
-        'expiry_reminder_days' => 3, // মেয়াদ শেষের কত দিন আগে রিমাইন্ডার; 0 = বন্ধ
+        'expiry_reminder_days' => '7,3,1', // মেয়াদ শেষের কত দিন আগে রিমাইন্ডার (কমা দিয়ে একাধিক); 0 বা খালি = বন্ধ
     ];
 
     public static function all(): array
@@ -34,6 +34,22 @@ final class SmsSettings
     public static function get(string $key): mixed
     {
         return self::all()[$key];
+    }
+
+    /** রিমাইন্ডারের দিনগুলো, বড় থেকে ছোট — "7,3,1" → [7,3,1]; বন্ধ হলে খালি */
+    public static function reminderOffsets(): array
+    {
+        $days = [];
+        foreach (explode(',', (string) self::get('expiry_reminder_days')) as $part) {
+            $n = (int) trim($part);
+            if ($n >= 1 && $n <= 15) {
+                $days[] = $n;
+            }
+        }
+        $days = array_values(array_unique($days));
+        rsort($days);
+
+        return $days;
     }
 
     public static function apiKey(): ?string

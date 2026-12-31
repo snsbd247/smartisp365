@@ -33,6 +33,8 @@ class SmsSettingsController extends Controller
 
     public function update(Request $request): JsonResponse
     {
+        // সংখ্যা বা কমা দেওয়া তালিকা — দুটোই চলে
+        $request->merge(['expiry_reminder_days' => (string) $request->input('expiry_reminder_days')]);
         $data = $request->validate([
             'driver' => ['required', Rule::in(SmsSettings::DRIVERS)],
             'api_key' => ['nullable', 'string', 'max:300'],
@@ -46,7 +48,7 @@ class SmsSettingsController extends Controller
             }],
             'custom_method' => ['nullable', 'in:GET,POST'],
             'custom_success' => ['nullable', 'string', 'max:100'],
-            'expiry_reminder_days' => ['required', 'integer', 'between:0,15'],
+            'expiry_reminder_days' => ['required', 'string', 'max:40', 'regex:/^\\s*\\d{1,2}\\s*(,\\s*\\d{1,2}\\s*)*$/'],
         ], ['custom_url.required_if' => 'API এর URL দিন']);
         if (in_array($data['driver'], ['bulksmsbd', 'smsnetbd'], true) && empty($data['api_key']) && SmsSettings::apiKey() === null) {
             return $this->fail('API key দিন', 422, ['api_key' => ['API key দিন']]);

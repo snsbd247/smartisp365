@@ -15,6 +15,14 @@
 
 ---
 
+## 2026-12-31 — মেয়াদ শেষের রিমাইন্ডার সিরিজ (৭/৩/১ দিন)
+- **ফেজ:** ৫ক / ৮ (গ্রাহক ধরে রাখা)
+- **কী করা হয়েছে:** আগে মেয়াদ শেষের ঠিক একটি দিনে একবার SMS যেত। এখন সেটিংসে কমা দিয়ে একাধিক দিন দেওয়া যায় (ডিফল্ট `7,3,1`) — প্রতিটি দিনে একবার করে যায়, একদিনে একাধিক নয়, আর বাদ পড়া দিনের জন্য পুরোনো SMS জমে না।
+- **পরিবর্তিত ফাইল:** `SendReminders.php`, `SmsSettings.php` (`reminderOffsets()`), `SmsSettingsController.php` (তালিকা validate), `settings/Sms.jsx`, i18n bn/en, migration `2027_01_03_100000_add_reminder_offsets_to_customer_services`
+- **টেস্ট:** পুরো সুইট ২৮৫ পাস, pint পাস, `npm run build` পাস
+- **পরবর্তী কাজ:** ব্যাকআপের encryption key লাইভে বসানো (মালিক Studio → সেটিংস → ব্যাকআপ থেকে করবেন), তারপর আউটেজ ম্যাপ ও গণ-বিজ্ঞপ্তি
+- **নোট:** লাইভে scheduler ও queue চালু আছে; ব্যাকআপ শুধু key না থাকায় চলছিল না
+
 ## 2026-12-31 — লাইভে deploy (ইন্টারফেস গ্রাফ + KPI দুই লাইন)
 - **ফেজ:** ৮ (নিরাপত্তা ও Go-Live)
 - **কী করা হয়েছে:** smartispapp.com এ deploy। আটকে থাকা SSH সমস্যা মিটেছে — `~/.ssh/smartisp_deploy` নামে নতুন ed25519 কী বানিয়ে সার্ভারের `authorized_keys` এ বসানো হয়েছে, এখন পাসওয়ার্ড ছাড়াই deploy চলে: `DEPLOY_HOST=ismail247@169.40.116.146 DEPLOY_SSH="ssh -i ~/.ssh/smartisp_deploy" bash deploy/cpanel/deploy.sh`

@@ -77,7 +77,7 @@ function ProviderCard({ data }) {
           </>
         )}
         <Form.Item name="expiry_reminder_days" label={t('smsSet.reminderDays')} extra={t('smsSet.reminderHelp')}>
-          <InputNumber min={0} max={15} precision={0} suffix={t('smsSet.days')} style={{ width: 140 }} />
+          <Input placeholder="7,3,1" style={{ width: 200 }} />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={saving}>
           {t('common.save')}

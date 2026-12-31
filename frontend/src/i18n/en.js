@@ -1573,7 +1573,7 @@ export default {
     successText: 'Text in a successful reply',
     successHelp: 'Empty = success is judged by HTTP 200 only',
     reminderDays: 'Remind how many days before expiry',
-    reminderHelp: 'Sent daily at 10 AM, once per expiry. 0 = off.',
+    reminderHelp: 'Sent daily at 10 AM. Use commas for several days, e.g. 7,3,1 — once on each. 0 = off.',
     days: 'days',
     testTitle: 'Test SMS and balance',
     testBodyHelp: 'Leave empty to send a simple test message',
