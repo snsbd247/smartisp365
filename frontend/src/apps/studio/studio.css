@@ -48,7 +48,8 @@
 
 .kpis {
   display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  /* এক লাইনে সর্বোচ্চ ৬টা — বেশি হলে পরের লাইনে যাবে */
+  grid-template-columns: repeat(min(var(--n), 6), minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 11px;
 }
