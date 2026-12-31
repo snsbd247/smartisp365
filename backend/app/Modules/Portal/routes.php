@@ -14,6 +14,7 @@ Route::middleware('panel:customer')->prefix('customer')->group(function () {
     Route::get('payments', [PortalController::class, 'payments']);
     Route::get('payments/{id}', [PortalController::class, 'payment'])->whereNumber('id');
     Route::get('ledger', [PortalController::class, 'ledger']);
+    Route::get('referral', [PortalController::class, 'referral']);
     Route::get('requests', [PortalRequestController::class, 'index']);
     Route::get('requests/options', [PortalRequestController::class, 'options']);
     Route::post('requests/package', [PortalRequestController::class, 'changePackage'])->middleware('throttle:sensitive');

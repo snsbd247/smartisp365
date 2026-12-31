@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Http\Controllers\BillingController;
 use App\Modules\Billing\Http\Controllers\BillLinkController;
+use App\Modules\Billing\Http\Controllers\CouponController;
 use App\Modules\Billing\Http\Controllers\DashboardController;
 use App\Modules\Billing\Http\Controllers\StaffController;
 use App\Modules\Billing\Http\Controllers\StatementController;
@@ -32,6 +33,13 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('billing/invoices/{invoice}/waive', [BillingController::class, 'waiveInvoice']);
         Route::post('billing/payments/{payment}/void', [BillingController::class, 'voidPayment']);
         Route::put('billing/settings', [BillingController::class, 'updateSettings']);
+
+        // কুপন: ছাড়ের কোড তৈরি ও কাস্টমারের বিলে বসানো
+        Route::get('coupons', [CouponController::class, 'index']);
+        Route::post('coupons', [CouponController::class, 'store']);
+        Route::put('coupons/{coupon}', [CouponController::class, 'update'])->whereNumber('coupon');
+        Route::delete('coupons/{coupon}', [CouponController::class, 'destroy'])->whereNumber('coupon');
+        Route::post('customers/{customer}/coupon', [CouponController::class, 'redeem'])->whereNumber('customer');
     });
 });
 

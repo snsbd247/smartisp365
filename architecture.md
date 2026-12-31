@@ -794,6 +794,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Backup restore test | সাপ্তাহিক (শুক্রবার 04:00) |
 | Generate invoices + check expiry / suspend (`billing:run`) ✔ | প্রতি ঘণ্টার ৫ মিনিটে |
 | মেয়াদ শেষের রিমাইন্ডার SMS (`sms:reminders`) ✔ | দৈনিক 10:00 |
+| রেফারেলের পাওনা পুরস্কার বিলে বসানো (`referrals:apply`) ✔ | দৈনিক 01:20 |
 | অনলাইন পেমেন্ট যাচাই ও ২৪ ঘণ্টা পর মেয়াদ শেষ (`payments:verify`) ✔ | প্রতি ৫ মিনিট |
 | বাদ পড়া জার্নাল তোলা (`accounts:sync`) ✔ | প্রতি ১০ মিনিট |
 | ডেডিকেটেড ও মাসিক ভেন্ডর বিল (`accounts:monthly`) ✔ | দৈনিক 01:30 (মাসের বিল একবারই হয়) |

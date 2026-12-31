@@ -3,16 +3,21 @@
 namespace App\Modules\Demo\Services\Parts;
 
 use App\Modules\Accounts\Services\VoucherService;
+use App\Modules\Billing\Models\Coupon;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Services\BillingService;
+use App\Modules\Billing\Services\CouponService;
 use App\Modules\Core\Models\ApprovalRequest;
 use App\Modules\Core\Services\ApprovalService;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerDocument;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Models\Referral;
 use App\Modules\Customer\Services\CustomerRegistrar;
+use App\Modules\Customer\Services\ReferralService;
 use App\Modules\Customer\Services\ResellerService;
+use App\Modules\Customer\Support\ReferralSettings;
 use App\Modules\Demo\Services\DemoWorld;
 use App\Modules\Inventory\Models\InventorySerial;
 use App\Modules\Inventory\Services\DeviceService;
@@ -68,6 +73,7 @@ final class Customers
         $w->on($w->now->copy()->subDays(16)->setTime(16, 0), fn () => $this->wrongPayment());
         $w->on($w->now->copy()->subDays(3)->setTime(19, 0), fn () => $this->promise());
         $w->on($w->now->copy()->subDays(8)->setTime(17, 0), fn () => $this->refund());
+        $w->on($w->now->copy()->subDays(20)->setTime(12, 0), fn () => $this->rewards());
         $w->on($w->now->copy()->subHours(5), fn () => $this->smsInbox());
     }
 
@@ -262,6 +268,59 @@ final class Customers
     }
 
     /** ইনবক্সে অপেক্ষায় থাকা, সন্দেহজনক ও টাকার নয় এমন SMS */
+    /** রেফারেল ও কুপন — কে কাকে এনেছে, আর কোন কুপনে কার বিলে ছাড় পড়েছে */
+    private function rewards(): void
+    {
+        $w = $this->w;
+        $w->setting(ReferralSettings::GROUP, 'enabled', true);
+        $w->setting(ReferralSettings::GROUP, 'reward_amount', 300);
+        $w->setting(ReferralSettings::GROUP, 'reward_referred', 200);
+        $referrals = app(ReferralService::class);
+        // পুরোনো কাস্টমাররা নতুন কাস্টমার এনেছেন: একজনের পুরস্কার বিলে বসেছে, একজনের পাওনা, একজনের অপেক্ষায়
+        foreach ([[2, 50, 'applied'], [5, 54, 'earned'], [9, 58, 'pending']] as [$from, $to, $want]) {
+            $referrer = $this->person($from);
+            $referred = $this->person($to);
+            if (! $referrer || ! $referred || Referral::where('referred_customer_id', $referred->id)->exists()) {
+                continue;
+            }
+            $referrals->attach($referred, $referrals->codeFor($referrer));
+            if ($want !== 'pending') {
+                $referrals->onPayment($referred);
+            }
+            if ($want === 'applied') {
+                $referrals->applyEarned($referrer->refresh());
+            }
+        }
+        $this->coupons();
+    }
+
+    /** কয়েকটা কুপন, তার একটা ব্যবহারও হয়েছে */
+    private function coupons(): void
+    {
+        $w = $this->w;
+        $rows = [
+            ['code' => 'EID25', 'type' => 'percent', 'value' => 25, 'max_uses' => 50, 'status' => 'active', 'note' => 'ঈদ অফার — এক মাসের বিলে ২৫% ছাড়'],
+            ['code' => 'NEW300', 'type' => 'fixed', 'value' => 300, 'max_uses' => 0, 'status' => 'active', 'note' => 'নতুন সংযোগে ৩০০ টাকা ছাড়'],
+            ['code' => 'WINTER10', 'type' => 'percent', 'value' => 10, 'max_uses' => 20, 'status' => 'inactive', 'note' => 'শীতের অফার (এখন বন্ধ)'],
+        ];
+        foreach ($rows as $row) {
+            Coupon::create($row + ['used_count' => 0, 'starts_at' => $w->start, 'expires_at' => $w->now->copy()->addDays(45), 'created_by' => $w->admin->id]);
+        }
+        $invoice = Invoice::whereIn('status', Invoice::OPEN)->where('due', '>', 0)->orderByDesc('id')->first();
+        $customer = $invoice ? Customer::withoutGlobalScopes()->find($invoice->customer_id) : null;
+        if ($customer) {
+            app(CouponService::class)->redeem($customer, 'EID25', $invoice);
+        }
+    }
+
+    /** ডেমো কাস্টমার নম্বর ধরে */
+    private function person(int $i): ?Customer
+    {
+        $id = $this->w->things["customer.{$i}"] ?? null;
+
+        return $id ? Customer::withoutGlobalScopes()->find($id) : null;
+    }
+
     private function smsInbox(): void
     {
         $w = $this->w;

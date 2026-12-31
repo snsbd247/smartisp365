@@ -17,6 +17,7 @@ Schedule::command('backup:restore-test')->weeklyOn(5, '04:00')->withoutOverlappi
 
 // মেয়াদ শেষের আগে বিল, মেয়াদ শেষে বন্ধ
 Schedule::command('billing:run')->hourlyAt(5)->withoutOverlapping(120);
+Schedule::command('referrals:apply')->dailyAt('01:20')->withoutOverlapping(30);
 
 // টিকেটের সময় (SLA) পার হলে অ্যালার্ট ও Telegram; পুরোনো "সমাধান হয়েছে" টিকেট বন্ধ
 Schedule::command('tickets:check')->everyFiveMinutes()->withoutOverlapping(10);

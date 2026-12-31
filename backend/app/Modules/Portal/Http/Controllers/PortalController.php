@@ -12,6 +12,7 @@ use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Services\ReferralService;
 use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Services\OutageService;
 use App\Modules\Network\Http\Controllers\SessionController;
@@ -56,6 +57,14 @@ class PortalController extends Controller
             'company' => ['name' => $company['name'] ?? config('app.name'), 'hotline' => $company['hotline'] ?? null, 'phone' => $company['phone'] ?? null],
             'online_payment' => GatewaySettings::available() !== [], // চালু কোনো গেটওয়ে থাকলে "এখনই পরিশোধ করুন"
         ]);
+    }
+
+    /** নিজের রেফারেল কোড ও কতজন এসেছে (ফিচার: রেফারেল পুরস্কার) */
+    public function referral(Request $request, ReferralService $referrals): JsonResponse
+    {
+        $summary = $referrals->summary($this->me($request));
+
+        return $this->ok($summary['enabled'] ? $summary : ['enabled' => false]);
     }
 
     public function invoices(Request $request): JsonResponse

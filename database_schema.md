@@ -262,6 +262,12 @@ id, reseller_id (cascade), package_id (cascade), rate decimal(12,2), timestamps,
 - `sync_status` (pending / synced / failed / skipped, null = রাউটার নেই), `sync_error`, `router_state` json (আমরা রাউটারে কোন নামে কী লিখেছি: type, key, ip, mac, profile, router_id)
 - `is_online`, `last_online_at`, `last_ip`, `last_mac`
 
+### referrals ✔ (রেফারেল)
+id, referrer_customer_id (যে এনেছে), referred_customer_id (যে এসেছে, unique), code varchar(16), reward_amount decimal(10,2), status (pending / earned / applied / cancelled), earned_at, applied_at, invoice_id (যে বিলে ছাড় বসেছে), timestamps, index(referrer_customer_id, status)
+- `customers.referral_code` varchar(16) unique — কাস্টমারের নিজের কোড (`R` + ৭ অক্ষর), প্রথমবার দরকার হলে তৈরি হয়
+- নতুন কাস্টমার প্রথম টাকা দিলে pending → earned; `referrals:apply` (রোজ ০১:২০) পাওনাগুলো খোলা বিলে ছাড় হিসেবে বসায় → applied
+- settings `referral.enabled`, `referral.reward_amount` (যে এনেছে তার ছাড়), `referral.reward_referred` (নতুন কাস্টমারের ছাড়)
+
 ### customer_services এ নতুন কলাম (খসড়া)
 - ধাপ ৭ (ডেডিকেটেড ক্লায়েন্ট): `billing_mode` (prepaid / postpaid), `bandwidth_mbps`, `rate_per_mbps`, `vat_percent`, `ait_percent`
 
@@ -334,6 +340,15 @@ id, payment_id, invoice_id, amount
 - `invoices.waived` এ জমা হয়, `total` ও `due` কমে; লেজারে `adjustment` এন্ট্রি (credit); সীমার বেশি হলে `approval_requests` দিয়ে
 - "সমন্বয়" আলাদা কিছু নয়: বাড়াতে আলাদা বিল, কমাতে মওকুফ
 - খসড়া (ধাপ ৬): `invoice_items.item_type` এ `product` (পরের বিলে যোগ করা প্রোডাক্ট)
+
+### coupons ✔ (কুপন)
+id, code varchar(24) unique, type (fixed / percent), value decimal(10,2), max_uses (০ = সীমাহীন), used_count, starts_at, expires_at, status (active / inactive), note varchar(255), created_by, timestamps
+- `usable()` স্কোপ: active + তারিখের ভেতরে + ব্যবহারের সীমা বাকি আছে
+- ব্যবহার হয়ে যাওয়া কুপন মোছা যায় না, শুধু `inactive` হয়
+
+### coupon_redemptions ✔
+id, coupon_id (cascade), customer_id (cascade), invoice_id, amount decimal(10,2), created_at, unique(coupon_id, customer_id)
+- এক কুপন এক কাস্টমারে একবারই; ছাড় বিলের `waived` এ বসে (ledger এ `adjustment` credit)
 
 ### mfs_devices ✔ (ধাপ ৫)
 id, name varchar(100), number varchar(20) null (এই ফোনের পার্সোনাল নম্বর, দেখানোর জন্য), token_hash char(64) unique (sha256; টোকেন শুধু তৈরির সময় একবার দেখায়), token_hint varchar(8), last_seen_at datetime null, is_active bool, created_by (users, null on delete), timestamps
@@ -798,3 +813,4 @@ CREATE TABLE syslog (
 | 2026-12-28 | v3.0 | নতুন টেবিল `router_interfaces`, `router_traffic_samples` (migration `2027_01_02_100000`) — মাইক্রোটিকের প্রতিটা ইন্টারফেসের RX/TX গ্রাফ ও তার ইতিহাস। settings `network.graph_minute_days` (৩), `graph_five_days` (৪৫), `graph_hour_days` (৭৩০)। নতুন permission লাগেনি (`network.view` / `network.manage`)। |
 | 2026-12-31 | v1.9 | `customer_services.expiry_reminded_offsets` (migration `2027_01_03_100000`) — মেয়াদ শেষের আগে একাধিক দিনে (ডিফল্ট ৭/৩/১) রিমাইন্ডার; settings `sms.expiry_reminder_days` এখন কমা দেওয়া তালিকা (আগে একটি সংখ্যা) |
 | 2026-12-31 | v3.1 | `alerts.escalated_at` (migration `2027_01_04_100000`) — গুরুতর অ্যালার্ট বেশিক্ষণ খোলা থাকলে SMS গেছে কি না; settings `telegram.escalate_minutes` (১৫), `telegram.escalate_mobiles` |
+| 2027-01-01 | v3.2 | নতুন টেবিল `referrals`, `coupons`, `coupon_redemptions` ও `customers.referral_code` (migration `2027_01_05_100000`) — রেফারেল পুরস্কার ও কুপনে ছাড়; settings গ্রুপ `referral` (enabled, reward_amount, reward_referred); নতুন permission লাগেনি (`customers.view/manage`, `billing.manage`) |

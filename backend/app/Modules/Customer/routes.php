@@ -7,6 +7,7 @@ use App\Modules\Customer\Http\Controllers\CustomerAuthController;
 use App\Modules\Customer\Http\Controllers\CustomerController;
 use App\Modules\Customer\Http\Controllers\CustomerFileController;
 use App\Modules\Customer\Http\Controllers\DocumentController;
+use App\Modules\Customer\Http\Controllers\ReferralController;
 use App\Modules\Customer\Http\Controllers\ResellerController;
 use App\Modules\Customer\Http\Controllers\ResellerPanelController;
 use App\Modules\Customer\Http\Controllers\ServiceBulkController;
@@ -71,6 +72,18 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::put('customers/{customer}/kyc', [CustomerController::class, 'kyc']);
         Route::post('customers/{customer}/documents', [DocumentController::class, 'store']);
         Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
+    });
+});
+
+// Studio → রেফারেল (কে কাকে এনেছে, পুরস্কার)
+Route::middleware('panel:studio')->prefix('studio')->group(function () {
+    Route::middleware('can:customers.view')->group(function () {
+        Route::get('referrals', [ReferralController::class, 'index']);
+        Route::get('customers/{customer}/referral', [ReferralController::class, 'show'])->whereNumber('customer');
+    });
+    Route::middleware('can:customers.manage')->group(function () {
+        Route::post('customers/{customer}/referral', [ReferralController::class, 'attach'])->whereNumber('customer');
+        Route::put('referral-settings', [ReferralController::class, 'settings']);
     });
 });
 

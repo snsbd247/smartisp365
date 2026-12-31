@@ -12,6 +12,7 @@ use App\Modules\Core\Models\ApprovalRequest;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerService;
+use App\Modules\Customer\Services\ReferralService;
 use App\Modules\Customer\Services\ResellerService;
 use App\Modules\Inventory\Models\CustomerDevice;
 use App\Modules\Notification\Services\CustomerNotifier;
@@ -263,6 +264,28 @@ class BillingService
         });
     }
 
+    /**
+     * বিলে পুরস্কার বা কুপনের ছাড় বসায় (রেফারেল, কুপন)। বাকির চেয়ে বেশি হলে যতটুকু বসে ততটুকুই।
+     *
+     * @return float আসলে যত টাকা ছাড় বসল
+     */
+    public function applyReward(Invoice $invoice, float $amount, string $note): float
+    {
+        return $this->locked($invoice->customer_id, function (Customer $customer) use ($invoice, $amount, $note) {
+            $invoice->refresh();
+            $amount = round(min($amount, $invoice->due), 2);
+            if (! in_array($invoice->status, Invoice::OPEN, true) || $amount <= 0) {
+                return 0.0;
+            }
+            $invoice->update(['waived' => round($invoice->waived + $amount, 2), 'total' => round($invoice->total - $amount, 2)]);
+            $this->ledger($customer, 'adjustment', $invoice, 0, $amount, $note);
+            $this->refreshInvoice($invoice);
+            AuditLogger::log('invoice_reward', $invoice, [], ['amount' => $amount, 'note' => $note]);
+
+            return $amount;
+        });
+    }
+
     /** ApprovalService থেকে: অনুমোদিত মওকুফ */
     public function approveWaiver(ApprovalRequest $approval): void
     {
@@ -274,7 +297,7 @@ class BillingService
     /** @param  ?int  $moneyAccountId  টাকা কোন হিসাবে গেল; null = মাধ্যম ও সংগ্রাহক দেখে নিজে (Accounts/MoneyRouter) */
     public function pay(Customer $customer, float $amount, string $method, ?int $collectedBy, ?CarbonInterface $paidAt = null, ?string $reference = null, ?string $note = null, ?int $moneyAccountId = null): Payment
     {
-        return $this->locked($customer->id, function (Customer $customer) use ($amount, $method, $collectedBy, $paidAt, $reference, $note, $moneyAccountId) {
+        $payment = $this->locked($customer->id, function (Customer $customer) use ($amount, $method, $collectedBy, $paidAt, $reference, $note, $moneyAccountId) {
             $amount = round($amount, 2);
             $payment = Payment::create([
                 'receipt_no' => Str::uuid(), 'customer_id' => $customer->id, 'amount' => $amount, 'unallocated' => $amount, 'method' => $method,
@@ -292,6 +315,9 @@ class BillingService
 
             return $payment;
         });
+        app(ReferralService::class)->onPayment($customer); // যে এনেছে তার পুরস্কার পাওনা হয় (লক ছাড়ার পর)
+
+        return $payment;
     }
 
     /** ভুল পেমেন্ট বাতিল: বিল আবার বাকি হয়, বাড়ানো মেয়াদ ফেরত যায় */

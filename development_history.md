@@ -15,6 +15,16 @@
 
 ---
 
+## 2027-01-01 — রেফারেল পুরস্কার ও কুপনে ছাড়
+- **ফেজ:** ৫ক / ৮ (গ্রাহক ধরে রাখা ও বিলিং)
+- **কী করা হয়েছে:** (ক) **রেফারেল** — প্রতিটি কাস্টমারের নিজের কোড (`R` + ৭ অক্ষর), পোর্টালে দেখা যায়। নতুন কাস্টমার সেই কোড দিয়ে এলে তার প্রথম বিলে স্বাগত ছাড়, আর নতুন কাস্টমার প্রথমবার টাকা দিলে যে এনেছে তার পুরস্কার পাওনা হয় — পাওনাগুলো রোজ ০১:২০ এ `referrals:apply` কমান্ডে পরের খোলা বিলে ছাড় হয়ে বসে। Studio → কাস্টমার → রেফারেল পেজে চালু/বন্ধ ও দুই ছাড়ের টাকা সেট করা যায় এবং পুরো তালিকা দেখা যায়। (খ) **কুপন** — Studio → বিলিং → কুপন পেজে টাকা বা শতাংশের কুপন বানানো যায় (মেয়াদ, ব্যবহারের সীমা, বন্ধ/চালু); কোড দিলে কাস্টমারের খোলা বিলে ছাড় বসে, এক কুপন এক কাস্টমারে একবারই। ছাড় সবসময় বিলের `waived` এ যায় আর ledger এ `adjustment` credit হিসেবে থাকে, তাই হিসাব মেলে।
+- **পরিবর্তিত ফাইল:** migration `2027_01_05_100000_create_referrals_and_coupons`; নতুন `Customer/Models/Referral.php`, `Customer/Services/ReferralService.php`, `Customer/Support/ReferralSettings.php`, `Customer/Http/Controllers/ReferralController.php`, `Billing/Models/Coupon.php`, `Billing/Models/CouponRedemption.php`, `Billing/Services/CouponService.php`, `Billing/Http/Controllers/CouponController.php`, `Billing/Console/ApplyReferrals.php`; `BillingService::applyReward()` + `pay()` এ hook; রুট (Customer, Billing, Portal), `routes/console.php`; ফ্রন্টএন্ড `pages/customers/Referrals.jsx`, `pages/billing/Coupons.jsx`, `menu.jsx`, `StudioApp.jsx`, i18n bn/en, `lang/en/text.php` (১৮টি নতুন লাইন); ডেমোতে রেফারেল ও কুপন (`Demo/Services/Parts/Customers.php`); নতুন `tests/Feature/ReferralCouponTest.php` (৬ টেস্ট)
+- **টেস্ট:** পুরো সুইট **২৯৩ পাস** (১১,৩২২ assertion), pint পাস, lint ও `npm run build` পাস
+- **পরবর্তী কাজ:** সাজেশন তালিকার #৭ প্যাকেজ আপগ্রেড অফার, #৮ টিকেট রেটিং ও #১২ IP পুল যাচাই, #১০ FUP রিপোর্ট
+- **সমস্যা/নোট:** পুরস্কার বিলে বসানো হয় কনসোল কমান্ডে (পেমেন্টের ভেতরে নয়) — কারণ পেমেন্টের লক তখনো খোলা থাকে আর রেফারার অন্য ব্রাঞ্চের হতে পারে (কনসোলে BranchScope প্রযোজ্য নয়)।
+
+---
+
 ## 2026-12-31 — গুরুতর অ্যালার্টে SMS এসকেলেশন
 - **ফেজ:** ১ / ৪ (হেলথ ও অ্যালার্ট)
 - **কী করা হয়েছে:** গুরুতর (CRITICAL) অ্যালার্ট নির্ধারিত সময়ের বেশি খোলা থাকলে দায়িত্বশীলদের মোবাইলে SMS যায় — Telegram বা ইমেইল চোখে না পড়লেও খবর পৌঁছায়। প্রতি অ্যালার্টে একবারই, সর্বোচ্চ ২০টা এক রানে। সেটিংসে কত মিনিট (ডিফল্ট ১৫, ০ দিলে বন্ধ) আর কোন নম্বরগুলো (কমা দিয়ে) — টেলিগ্রাম কার্ডের নিচে।

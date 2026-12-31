@@ -31,6 +31,7 @@ export const menuTree = [
       { key: '/studio/customers/kyc', label: 'menu.kyc', phase: 2, perm: 'kyc.view' },
       { key: '/studio/connection-requests', label: 'menu.connectionRequests', phase: 8, perm: 'field.view' },
       { key: '/studio/service-requests', label: 'menu.serviceRequests', phase: 8, perm: 'field.view' },
+      { key: '/studio/customers/referrals', label: 'menu.referrals', phase: 8, perm: 'customers.view' },
       { key: '/studio/resellers', label: 'menu.resellers', phase: 2, perm: 'resellers.view' },
     ],
   },
@@ -44,6 +45,7 @@ export const menuTree = [
       { key: '/studio/billing/approvals', label: 'menu.approvals', phase: 2, perm: 'billing.view' },
       { key: '/studio/billing/online', label: 'menu.onlineTransactions', phase: 5, perm: 'billing.view' },
       { key: '/studio/billing/mfs-inbox', label: 'menu.mfsInbox', phase: 5, perm: 'billing.view' },
+      { key: '/studio/billing/coupons', label: 'menu.coupons', phase: 8, perm: 'billing.manage' },
     ],
   },
   {
