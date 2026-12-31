@@ -47,11 +47,16 @@
 }
 
 .kpis {
-  display: grid;
-  /* এক লাইনে সর্বোচ্চ ৬টা — বেশি হলে পরের লাইনে যাবে */
-  grid-template-columns: repeat(min(var(--n), 6), minmax(0, 1fr));
+  /* এক লাইনে সর্বোচ্চ ৬টা — বেশি হলে পরের লাইনে যাবে (repeat() এ min() ব্রাউজার মানে না) */
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 11px;
+}
+
+.kpis > * {
+  flex: 1 1 calc((100% - 5 * 8px) / 6);
+  min-width: 0;
 }
 
 .dash .kpi {
@@ -504,14 +509,14 @@
 }
 
 @media (max-width: 1250px) {
-  .kpis {
-    grid-template-columns: repeat(min(var(--n), 6), minmax(0, 1fr));
+  .kpis > * {
+    flex-basis: calc((100% - 3 * 8px) / 4);
   }
 }
 
 @media (max-width: 767px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .kpis > * {
+    flex-basis: calc((100% - 8px) / 2);
   }
 
   .kpi-label {
