@@ -15,6 +15,15 @@
 
 ---
 
+## 2026-12-31 — লাইভে deploy (ইন্টারফেস গ্রাফ + KPI দুই লাইন)
+- **ফেজ:** ৮ (নিরাপত্তা ও Go-Live)
+- **কী করা হয়েছে:** smartispapp.com এ deploy। আটকে থাকা SSH সমস্যা মিটেছে — `~/.ssh/smartisp_deploy` নামে নতুন ed25519 কী বানিয়ে সার্ভারের `authorized_keys` এ বসানো হয়েছে, এখন পাসওয়ার্ড ছাড়াই deploy চলে: `DEPLOY_HOST=ismail247@169.40.116.146 DEPLOY_SSH="ssh -i ~/.ssh/smartisp_deploy" bash deploy/cpanel/deploy.sh`
+- **কী গেছে:** ইন্টারফেস RX/TX গ্রাফ (migration `2027_01_02_100000_create_router_traffic_tables` লাইভে চলেছে), zip-বোমা গার্ড, ড্যাশবোর্ডের KPI দুই লাইন
+- **যাচাই:** `https://smartispapp.com/up` → 200; লাইভ `StudioApp-B40O4IYI.css` এ `.kpis{...display:flex}` আছে
+- **সার্ভার:** srv3.syncsolutionbd.com, PHP 8.2.36 (CLI), পাথ `/home/ismail247/public_html`
+- **পরবর্তী কাজ:** লাইভে PHP 8.3 পেলে `composer require openspout/openspout:^4.33.1`; pull-মোড রাউটারে ইন্টারফেস কাউন্টার
+- **নিরাপত্তা নোট:** cPanel পাসওয়ার্ড চ্যাটে দেওয়া হয়েছিল — কোথাও লেখা হয়নি, তবে মালিককে পাসওয়ার্ড বদলে নিতে বলা হয়েছে (কী বসানো আছে, deploy চলতেই থাকবে)
+
 ## 2026-12-31 — ড্যাশবোর্ডের KPI কার্ড দুই লাইনে
 - **ফেজ:** ৮ (নিরাপত্তা ও Go-Live)
 - **কী করা হয়েছে:** স্টুডিও ড্যাশবোর্ডের উপরের ১১টা KPI কার্ড এক লাইনে ঠাসা হয়ে যাচ্ছিল; গ্রিডে এক লাইনে সর্বোচ্চ ৬ কলামের সীমা বসানো হয়েছে, তাই এখন ৬+৫ দুই লাইনে দেখায়।
