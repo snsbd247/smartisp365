@@ -10,7 +10,9 @@ use App\Modules\Monitoring\Services\HealthMonitor;
 use App\Modules\Monitoring\Support\DatabaseWatch;
 use App\Modules\Monitoring\Support\Probe;
 use App\Modules\Notification\Models\Alert;
+use App\Modules\Notification\Models\NotificationLog;
 use App\Modules\Notification\Services\AlertCenter;
+use App\Modules\Notification\Services\AlertEscalation;
 use App\Modules\Notification\Services\Telegram;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -291,6 +293,47 @@ class HealthTest extends TestCase
         $watch->inspect(new PDOException('SQLSTATE[HY000] [2002] refused'));
         $this->runChecks();
         $this->assertSame(0, Alert::count());
+    }
+
+    public function test_critical_alert_escalates_to_sms_once(): void
+    {
+        Setting::put(AlertEscalation::GROUP, 'escalate_minutes', 15);
+        Setting::put(AlertEscalation::GROUP, 'escalate_mobiles', '01711111111, 01822222222, ভুল');
+        $center = $this->app->make(AlertCenter::class);
+        $center->raise('server:cpu', 'cpu', Alert::CRITICAL, 'সিপিইউ ৯৫%');
+        $center->flush();
+        $escalation = $this->app->make(AlertEscalation::class);
+
+        // সময় হয়নি
+        $this->assertSame(0, $escalation->run());
+        $this->assertSame(0, NotificationLog::where('channel', 'sms')->count());
+
+        $this->travel(16)->minutes();
+        $this->assertSame(1, $escalation->run());
+        $logs = NotificationLog::where('channel', 'sms')->get();
+        $this->assertSame(['8801711111111', '8801822222222'], $logs->pluck('to')->all());
+        $this->assertStringContainsString('সিপিইউ ৯৫%', (string) $logs[0]->body);
+        $this->assertNotNull(Alert::sole()->escalated_at);
+
+        // দ্বিতীয়বার আর যায় না
+        $this->travel(30)->minutes();
+        $this->assertSame(0, $escalation->run());
+        $this->assertSame(2, NotificationLog::where('channel', 'sms')->count());
+    }
+
+    public function test_escalation_is_off_without_mobiles_or_minutes(): void
+    {
+        $center = $this->app->make(AlertCenter::class);
+        $center->raise('server:cpu', 'cpu', Alert::CRITICAL, 'সিপিইউ ৯৫%');
+        $center->flush();
+        $this->travel(60)->minutes();
+        $escalation = $this->app->make(AlertEscalation::class);
+        $this->assertSame(0, $escalation->run());
+
+        Setting::put(AlertEscalation::GROUP, 'escalate_mobiles', '01711111111');
+        Setting::put(AlertEscalation::GROUP, 'escalate_minutes', 0);
+        $this->assertSame(0, $escalation->run());
+        $this->assertNull(Alert::sole()->escalated_at);
     }
 
     // ── API ────────────────────────────────────────────────

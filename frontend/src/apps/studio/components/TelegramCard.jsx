@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { App, Button, Card, Checkbox, Divider, Form, Input, Skeleton, Space, Switch, Tag, TimePicker, Typography } from 'antd'
+import { App, Button, Card, Checkbox, Divider, Form, Input, InputNumber, Skeleton, Space, Switch, Tag, TimePicker, Typography } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
@@ -88,6 +88,46 @@ function AlertEvents({ events, muted }) {
   )
 }
 
+// গুরুতর অ্যালার্ট অনেকক্ষণ খোলা থাকলে SMS — কত মিনিট পরে, আর কোন নম্বরে
+function Escalation({ escalation }) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const [minutes, setMinutes] = useState(String(escalation.escalate_minutes ?? 15))
+  const [mobiles, setMobiles] = useState(escalation.escalate_mobiles || '')
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    setBusy(true)
+    try {
+      const res = await api.put('/studio/telegram/escalation', { escalate_minutes: Number(minutes) || 0, escalate_mobiles: mobiles })
+      message.success(res.data.message)
+      queryClient.invalidateQueries({ queryKey: KEY })
+    } catch (e) {
+      message.error(apiErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Divider style={{ margin: '16px 0 12px' }} />
+      <Typography.Text strong>{t('telegram.escTitle')}</Typography.Text>
+      <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
+        {t('telegram.escHelp')}
+      </Typography.Paragraph>
+      <Space wrap>
+        <InputNumber min={0} max={240} value={Number(minutes)} onChange={(v) => setMinutes(String(v ?? 0))} addonAfter={t('telegram.escMinutes')} style={{ width: 170 }} />
+        <Input value={mobiles} onChange={(e) => setMobiles(e.target.value)} placeholder="01XXXXXXXXX, 01YYYYYYYYY" style={{ width: 260 }} />
+        <Button onClick={save} loading={busy}>
+          {t('common.save')}
+        </Button>
+      </Space>
+    </>
+  )
+}
+
 export default function TelegramCard() {
   const { t } = useTranslation()
   const { message } = App.useApp()
@@ -144,6 +184,7 @@ export default function TelegramCard() {
       )}
       {data?.summary && can('health.manage') && <DailySummary summary={data.summary} configured={data.configured} />}
       {data?.events && can('health.manage') && <AlertEvents events={data.events} muted={data.muted} />}
+      {data?.escalation && can('health.manage') && <Escalation escalation={data.escalation} />}
     </Card>
   )
 }

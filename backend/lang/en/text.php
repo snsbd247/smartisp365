@@ -1330,6 +1330,7 @@ return [
     'কম' => 'Low',
     'মাঝারি' => 'Medium',
     'বেশি' => 'High',
+    'জরুরি: {0} ({1} ধরে)' => 'Urgent: {0} (open for {1})',
     'জরুরি' => 'Urgent',
     'ফোন' => 'Phone',
     'অফিসে এসে' => 'At the office',

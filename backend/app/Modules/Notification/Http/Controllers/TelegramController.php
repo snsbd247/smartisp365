@@ -7,6 +7,7 @@ use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Notification\Services\AlertCenter;
+use App\Modules\Notification\Services\AlertEscalation;
 use App\Modules\Notification\Services\DailySummary;
 use App\Modules\Notification\Services\Telegram;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ class TelegramController extends Controller
             'chat_id' => Setting::get(Telegram::GROUP, 'telegram_chat_id'),
             'summary' => DailySummary::settings(), // রাতের দৈনিক সারাংশ
             'events' => array_keys(AlertCenter::EVENTS), 'muted' => AlertCenter::muted(),
+            'escalation' => AlertEscalation::settings(), // অনেকক্ষণ খোলা গুরুতর অ্যালার্টে SMS
         ]);
     }
 
@@ -62,6 +64,23 @@ class TelegramController extends Controller
         AuditLogger::log('settings_updated', null, [AlertCenter::MUTED => $old], ['group' => Telegram::GROUP, AlertCenter::MUTED => $muted]);
 
         return $this->ok(['muted' => AlertCenter::muted()], 'সংরক্ষণ হয়েছে');
+    }
+
+    /** গুরুতর অ্যালার্ট কতক্ষণ খোলা থাকলে কাদের SMS যাবে */
+    public function escalation(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'escalate_minutes' => ['required', 'integer', 'between:0,240'],
+            'escalate_mobiles' => ['nullable', 'string', 'max:200'],
+        ]);
+        $old = AlertEscalation::settings();
+        Setting::withoutEvents(function () use ($data) {
+            Setting::put(AlertEscalation::GROUP, 'escalate_minutes', (int) $data['escalate_minutes']);
+            Setting::put(AlertEscalation::GROUP, 'escalate_mobiles', trim((string) ($data['escalate_mobiles'] ?? '')));
+        });
+        AuditLogger::log('settings_updated', null, $old, ['group' => AlertEscalation::GROUP] + AlertEscalation::settings());
+
+        return $this->ok(['escalation' => AlertEscalation::settings(), 'mobiles' => AlertEscalation::mobiles()], 'সংরক্ষণ হয়েছে');
     }
 
     public function test(Telegram $telegram): JsonResponse

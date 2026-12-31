@@ -20,6 +20,7 @@ Schedule::command('billing:run')->hourlyAt(5)->withoutOverlapping(120);
 
 // টিকেটের সময় (SLA) পার হলে অ্যালার্ট ও Telegram; পুরোনো "সমাধান হয়েছে" টিকেট বন্ধ
 Schedule::command('tickets:check')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('alerts:escalate')->everyFiveMinutes()->withoutOverlapping(10); // গুরুতর অ্যালার্ট অনেকক্ষণ খোলা থাকলে SMS
 
 // মেয়াদ শেষের আগে কাস্টমারকে রিমাইন্ডার SMS
 Schedule::command('sms:reminders')->dailyAt('10:00')->withoutOverlapping(60);

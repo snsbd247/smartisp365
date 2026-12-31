@@ -140,6 +140,7 @@ id, backup_id, status (success / failed), duration_sec, tables_count, rows_check
 | acknowledged_by, acknowledged_at | null | users.id |
 | resolved_at | datetime null | ১৮০ দিন পর মোছা হয় |
 | notified_at, resolve_notified_at | datetime null | Telegram এ কখন গেছে |
+| escalated_at | datetime null | গুরুতর অ্যালার্ট খোলা থাকায় কখন SMS গেছে (একবারই) |
 
 Index: (key, status), (status, opened_at)
 
@@ -796,3 +797,4 @@ CREATE TABLE syslog (
 | 2026-12-27 | v2.9 | ধাপ ১৬, migration `2027_01_01_100000`: `routers.link`, `pull_key`, `pull_hash`, `hotspot_setup`; `host`, `username`, `password` এখন ফাঁকা থাকতে পারে |
 | 2026-12-28 | v3.0 | নতুন টেবিল `router_interfaces`, `router_traffic_samples` (migration `2027_01_02_100000`) — মাইক্রোটিকের প্রতিটা ইন্টারফেসের RX/TX গ্রাফ ও তার ইতিহাস। settings `network.graph_minute_days` (৩), `graph_five_days` (৪৫), `graph_hour_days` (৭৩০)। নতুন permission লাগেনি (`network.view` / `network.manage`)। |
 | 2026-12-31 | v1.9 | `customer_services.expiry_reminded_offsets` (migration `2027_01_03_100000`) — মেয়াদ শেষের আগে একাধিক দিনে (ডিফল্ট ৭/৩/১) রিমাইন্ডার; settings `sms.expiry_reminder_days` এখন কমা দেওয়া তালিকা (আগে একটি সংখ্যা) |
+| 2026-12-31 | v3.1 | `alerts.escalated_at` (migration `2027_01_04_100000`) — গুরুতর অ্যালার্ট বেশিক্ষণ খোলা থাকলে SMS গেছে কি না; settings `telegram.escalate_minutes` (১৫), `telegram.escalate_mobiles` |
