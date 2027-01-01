@@ -17,6 +17,7 @@ use App\Modules\Network\Models\IpAssignment;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
 use App\Modules\Network\Services\HotspotPages;
+use App\Modules\Network\Services\LiveSpeed;
 use App\Modules\Network\Services\RouterOs\ApiClient;
 use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterException;
@@ -375,6 +376,27 @@ class NetworkTest extends TestCase
         $this->assertArrayNotHasKey('remote-address', $this->secret());
         $history = IpAssignment::sole();
         $this->assertSame(['10.10.0.77', '2026-12-10', '2026-12-11'], [$history->ip_address, $history->assigned_from->toDateString(), $history->assigned_to->toDateString()]);
+    }
+
+    /** LiveSpeed সার্ভিস: বট থেকেও ডাকা যায়, কখনো ব্যতিক্রম ছোঁড়ে না */
+    public function test_live_speed_service_never_throws(): void
+    {
+        $router = $this->router();
+        $service = $this->service(['ip_address' => '10.10.0.77']);
+        $speed = $this->app->make(LiveSpeed::class);
+
+        $this->assertNull($speed->for($service), 'অফলাইন লাইনে গতি নেই');
+        $this->active('karim');
+        $this->assertSame(['up' => 1500000, 'down' => 9000000], $speed->for($service));
+
+        // রাউটারে পৌঁছানো গেল না
+        $this->fake->down[] = self::HOST;
+        $this->assertNull($speed->for($service));
+        $this->fake->down = [];
+
+        // রাউটার বাছা নেই
+        $router->update(['is_active' => false]);
+        $this->assertNull($speed->for($service->refresh()));
     }
 
     public function test_taking_over_existing_users_does_not_cut_lines_or_erase_manual_ips(): void

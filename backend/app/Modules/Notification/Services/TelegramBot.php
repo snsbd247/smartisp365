@@ -6,9 +6,11 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Monitoring\Models\ServerMetric;
+use App\Modules\Network\Services\LiveSpeed;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Olt\Models\NetworkDevice;
 use App\Modules\Olt\Models\Onu;
+use App\Modules\Olt\Support\OltSettings;
 use Illuminate\Support\Str;
 
 /**
@@ -132,14 +134,28 @@ class TelegramBot
             return 'এই কোড বা মোবাইলে কোনো গ্রাহক পাওয়া যায়নি: '.$query;
         }
         $service = $customer->services->first();
+        $package = $service?->package;
+        $live = $service ? app(LiveSpeed::class)->for($service) : null;
+        $onu = $service ? Onu::forService($service->id)->first() : null;
 
         return implode("\n", array_filter([
             '👤 '.$customer->name.' ('.$customer->code.')',
             '📱 '.$customer->mobile.($customer->area ? ' · '.$customer->area->name : ''),
-            '📦 '.($service?->package?->name ?? 'প্যাকেজ নেই').' · অবস্থা: '.(self::STATUS[$customer->status] ?? $customer->status),
+            '📦 '.($package?->name ?? 'প্যাকেজ নেই')
+                .($package?->download_kbps ? ' · '.self::mbps($package->download_kbps * 1000).'/'.self::mbps($package->upload_kbps * 1000).' Mbps' : '')
+                .' · অবস্থা: '.(self::STATUS[$customer->status] ?? $customer->status),
+            $live ? '📡 এখন: ডাউন '.self::mbps($live['down']).' · আপ '.self::mbps($live['up']).' Mbps' : null,
+            $onu ? '🔌 ONU '.$onu->serial.' · অবস্থা: '.$onu->status
+                .($onu->rx_power ? ' · সিগন্যাল '.$onu->rx_power.' dBm ('.OltSettings::levelLabel((float) $onu->rx_power).')' : '') : null,
             '💰 বকেয়া: ৳'.CustomerNotifier::money($customer->balance),
             $service?->expiry_at ? '📅 মেয়াদ: '.$service->expiry_at->format('d-m-Y') : null,
         ]));
+    }
+
+    /** bps কে পড়ার মতো Mbps এ */
+    private static function mbps(int $bps): string
+    {
+        return rtrim(rtrim(number_format($bps / 1000000, 2, '.', ''), '0'), '.') ?: '0';
     }
 
     private function onu(string $serial): string

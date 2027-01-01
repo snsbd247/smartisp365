@@ -43,4 +43,15 @@ final class OltSettings
             default => 'bad',
         };
     }
+
+    /** সিগন্যালের বাংলা নাম: ভালো / দুর্বল / খারাপ; rx না থাকলে null */
+    public static function levelLabel(?float $rx): ?string
+    {
+        return match (self::level($rx)) {
+            'good' => 'ভালো',
+            'weak' => 'দুর্বল',
+            'bad' => 'খারাপ',
+            default => null,
+        };
+    }
 }

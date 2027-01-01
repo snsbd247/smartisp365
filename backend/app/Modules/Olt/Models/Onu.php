@@ -48,6 +48,12 @@ class Onu extends Model
         $query->whereNull('onus.removed_at');
     }
 
+    /** এই কানেকশনের এখনকার ONU (সরানো ONU বাদ) */
+    public function scopeForService(Builder $query, int $serviceId): void
+    {
+        $query->whereNull('onus.removed_at')->where('onus.customer_service_id', $serviceId);
+    }
+
     /** সিগন্যালের রঙ অনুযায়ী ছাঁকা; শুধু এখন চালু ONU */
     public function scopeLevel(Builder $query, string $level): void
     {

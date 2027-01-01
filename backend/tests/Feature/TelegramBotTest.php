@@ -2,11 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Models\CustomerService;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Notification\Services\Telegram;
 use App\Modules\Notification\Services\TelegramBot;
+use App\Modules\Olt\Models\NetworkDevice;
+use App\Modules\Olt\Models\Onu;
+use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -96,5 +102,24 @@ class TelegramBotTest extends TestCase
         $this->assertStringContainsString('পাওয়া যায়নি', $bot->answer('customer', '000999'));
         $this->assertStringContainsString('সিরিয়াল লিখুন', $bot->answer('onu'));
         $this->assertStringContainsString('/status', $bot->answer('hello'));
+    }
+
+    public function test_customer_reply_carries_speed_and_onu_signal(): void
+    {
+        $branch = Branch::create(['code' => 'HQ', 'name' => 'Head Office']);
+        $package = Package::create(['name' => 'Home 20', 'connection_type' => 'pppoe', 'download_kbps' => 20000, 'upload_kbps' => 10000,
+            'price' => 1000, 'validity' => 1, 'validity_unit' => 'month', 'status' => 'active']);
+        $customer = Customer::create(['branch_id' => $branch->id, 'code' => '000068', 'name' => 'করিম', 'mobile' => '01711000001', 'address' => 'ঢাকা', 'status' => 'active']);
+        $service = CustomerService::create(['customer_id' => $customer->id, 'package_id' => $package->id, 'username' => 'karim',
+            'password' => 'pw1', 'connection_type' => 'pppoe', 'status' => 'active', 'start_date' => '2026-12-10', 'expiry_at' => '2027-01-10']);
+        $olt = NetworkDevice::create(['type' => 'olt', 'name' => 'OLT-1', 'host' => '10.0.0.9', 'community' => 'public', 'profile' => 'huawei_gpon']);
+        Onu::create(['network_device_id' => $olt->id, 'customer_service_id' => $service->id, 'serial' => 'HWTC0000AA01',
+            'ident' => '0/1/0:0', 'snmp_index' => 4194312448, 'port' => 'GPON 0/1/0', 'status' => 'online', 'rx_power' => -21.34]);
+
+        $reply = $this->app->make(TelegramBot::class)->answer('customer', $customer->code);
+        $this->assertStringContainsString('20/10 Mbps', $reply);
+        $this->assertStringContainsString('HWTC0000AA01', $reply);
+        $this->assertStringContainsString('-21.34 dBm (ভালো)', $reply);
+        $this->assertStringNotContainsString('📡 এখন', $reply, 'রাউটার বাছা নেই — লাইভ গতির লাইনটা বাদ যায়');
     }
 }

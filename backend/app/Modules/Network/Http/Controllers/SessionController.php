@@ -12,6 +12,7 @@ use App\Modules\Network\Jobs\KickSession;
 use App\Modules\Network\Models\IpAssignment;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
+use App\Modules\Network\Services\LiveSpeed;
 use App\Modules\Network\Services\RouterAudit;
 use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterException;
@@ -134,24 +135,15 @@ class SessionController extends Controller
     }
 
     /** লাইভ গ্রাফের এক বিন্দু (bps), কাস্টমারের দিক থেকে */
-    public function live(CustomerService $service, RouterConnector $connector): JsonResponse
+    public function live(CustomerService $service, RouterConnector $connector, LiveSpeed $speed): JsonResponse
     {
-        $router = Router::withoutGlobalScopes()->where('is_active', true)->find($service->router_id);
+        $router = $speed->router($service);
         if (! $router) {
             return $this->fail('এই কানেকশনে চালু রাউটার বাছা নেই', 409);
         }
         try {
-            $client = $connector->open($router, 5);
-            if ($service->connection_type === 'pppoe') {
-                // অফলাইনে interface টাই থাকে না, তখন রাউটার ভুল দেখায়
-                $online = $client->run('/ppp/active/print', ['.proplist' => 'name'], ['name' => (string) $service->username]);
-                $r = $online ? $client->run('/interface/monitor-traffic', ['interface' => "<pppoe-{$online[0]['name']}>", 'once' => ''])[0] ?? [] : null;
-                $rates = $r === null ? null : [(int) ($r['rx-bits-per-second'] ?? 0), (int) ($r['tx-bits-per-second'] ?? 0)];
-            } else {
-                $ip = $service->last_ip ?? $service->ip_address;
-                $queue = collect($client->run('/queue/simple/print', ['.proplist' => 'target,rate']))->first(fn ($q) => explode('/', $q['target'] ?? '')[0] === $ip);
-                $rates = $queue ? array_map(intval(...), explode('/', $queue['rate'] ?? '0/0') + [1 => 0]) : null;
-            }
+            $client = $connector->open($router, LiveSpeed::TIMEOUT);
+            $rates = $speed->rates($service, $client);
             $client->close();
         } catch (RouterException $e) {
             return $this->fail($e->getMessage(), 502);

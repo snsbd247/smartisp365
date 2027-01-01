@@ -26,6 +26,7 @@ use App\Modules\Olt\Services\Snmp\SnmpUnreachable;
 use App\Modules\Olt\Services\Snmp\UdpSnmpClient;
 use App\Modules\Olt\Services\Snmp\Usm;
 use App\Modules\Olt\Services\TrapListener;
+use App\Modules\Olt\Support\OltSettings;
 use App\Modules\Olt\Support\OnuProfiles;
 use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
@@ -241,6 +242,14 @@ class OltTest extends TestCase
         $links = fn () => Onu::orderBy('serial')->get()->map(fn ($o) => [$o->customer_service_id, $o->link_source])->all();
         $this->assertSame([[$karim->id, 'inventory'], [$rahim->id, 'name'], [null, null]], $links());
         $this->assertSame($serial->id, $this->onu('HWTC0000AA01')->inventory_serial_id);
+
+        // সাহায্যকারী: সিগন্যালের বাংলা নাম আর এই কানেকশনের এখনকার ONU
+        $this->assertSame(['ভালো', 'দুর্বল', 'খারাপ', null], array_map(fn ($rx) => OltSettings::levelLabel($rx), [-21.0, -26.0, -28.0, null]));
+        $rahimOnu = $this->onu('HWTC0000AA02');
+        $this->assertSame([$rahimOnu->id], Onu::forService($rahim->id)->pluck('onus.id')->all());
+        $rahimOnu->update(['removed_at' => now()]); // সরানো ONU বাদ
+        $this->assertSame(0, Onu::forService($rahim->id)->count());
+        $rahimOnu->update(['removed_at' => null]);
 
         // প্রোফাইল ও স্টাফ অ্যাপে
         $this->getJson(self::API."/services/{$rahim->id}/onu")->assertOk()->assertJsonPath('data.onus.0.rx_power', -28)->assertJsonPath('data.onus.0.level', 'bad')->assertJsonPath('data.onus.0.device', 'OLT-1')->assertJsonCount(1, 'data.onus.0.history');
