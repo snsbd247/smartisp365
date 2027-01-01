@@ -181,7 +181,7 @@ backend/app/Modules/
 ├── Cms/           # ওয়েবসাইট ✔ (ধাপ ১৪): Support/SiteSettings, SiteContent (সাইটের অংশ ও ঘরের তালিকা), Markdown (নিরাপদ HTML); Services/Seo (title, meta, JSON-LD, sitemap, robots)
 ├── Integration/   # বাইরের সফটওয়্যারের API ✔ (ধাপ ১৪): ApiClient (টোকেন), AuthenticateApiClient (`api.client`), ExtController, ApiCatalog (ডকস)
 ├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদল ও লাইন সরানোর অনুরোধ, WiFi কোড), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
-└── Notification/  # Alert, AlertCenter, Telegram ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪)
+└── Notification/  # Alert, AlertCenter, Telegram (পাঠানো + TelegramBot: কমান্ডের উত্তর) ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪)
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -347,7 +347,8 @@ frontend/src/
 | `POST studio/sms/preview` ও `POST studio/sms/send` {mode = customers/numbers/customer, body, filter (কাস্টমার তালিকার ফিল্টার + `due`), numbers, customer_id} · `POST studio/sms/batches/{id}/cancel` | `sms.send` |
 | `GET/PUT studio/sms-settings` (উত্তরে `dlr_url` — ডেলিভারি রিপোর্টের পুরো ঠিকানা) · `POST studio/sms-settings/test` · `GET studio/sms-settings/balance` · `POST/PUT/DELETE studio/sms-templates` | `settings.manage` |
 | `POST sms/dlr/{token}` (প্রোভাইডারের ডেলিভারি রিপোর্ট — একটা, বা `reports[]` এ অনেকগুলো) | লগিন ছাড়া, গোপন টোকেন দিয়ে |
-| `PUT studio/telegram/summary` {daily_summary, daily_summary_time, send_now} · `PUT studio/telegram/events` {muted[]} (কোন ধরনের খবর Telegram এ যাবে না) | `health.manage` |
+| `PUT studio/telegram/summary` {daily_summary, daily_summary_time, send_now} · `PUT studio/telegram/events` {muted[]} (কোন ধরনের খবর Telegram এ যাবে না) · `PUT studio/telegram/webhook` {enabled, extra_chats} (Telegram এ লেখা কমান্ডের উত্তর চালু/বন্ধ; `throttle:sensitive`) | `health.manage` |
+| `POST telegram/{token}` (Telegram থেকে আসা update — বটকে লেখা কমান্ড) | লগিন ছাড়া, গোপন টোকেন দিয়ে (`throttle:device`) |
 | `POST studio/customers/{id}/mobile-otp` · `POST studio/customers/{id}/mobile-verify` {code} | `customers.manage` |
 | `GET/POST/PUT/DELETE studio/portal-notices` · `POST/PUT/DELETE studio/media-servers` | `portal.manage` (সার্ভার শুধু হেড অফিসের ইউজার) |
 | `GET {studio,staff,reseller}/notifications` (meta.unread) · `POST {studio,staff,reseller}/notifications/read` {id?} | নিজের |
@@ -363,6 +364,11 @@ frontend/src/
   - **`Services/SmsDelivery`:** প্রোভাইডারের লেখা অবস্থা → `delivered` / `failed` / `pending` ম্যাপ করে; `apply()` লগে বসায় (`delivered` হলে `delivered_at`, না পৌঁছালে status `failed` ও error এ "ফোনে পৌঁছায়নি: কারণ"), `byMessageId()` খোঁজে, `poll()` জিজ্ঞেস করে। "গেছে" গোনার সময় (সারাংশ, বাল্ক) `sent` ও `delivered` দুটোই ধরা হয়
 - **`CustomerNotifier`:** অটো SMS এক জায়গায়। `BillingService` (অটো বিল, পেমেন্ট, লাইন বন্ধ/চালু) ও `TicketService` (অভিযোগ গ্রহণ/সমাধান) ডাকে। টেমপ্লেট বন্ধ, মোবাইল নেই, বা কাস্টমার ছেড়ে গেছে হলে কিছু করে না। `CustomerNotifier::muted(fn)` এর ভেতরে SMS যায় না (Excel ইমপোর্ট)
 - **`Notify::user($user, $kind, $title, $body, $link)`:** বেলের নোটিফিকেশন (`PanelNotice`, database channel); যিনি কাজটা করেছেন তাকে পাঠায় না। লিংক প্যানেল অনুযায়ী (Studio/স্টাফ/রিসেলারের টিকেটের পাতা)
+- **Telegram বট দুইমুখী ✔ (2027-01-02):** আগে শুধু সার্ভার থেকে বার্তা যেত; এখন বটকে কমান্ড লিখলে উত্তরও আসে (`Services/TelegramBot.php`)।
+  - **চালু করা:** সেটিংস → সার্ভার ও অ্যালার্ট এর Telegram কার্ডের "কমান্ডের উত্তর" সুইচ → `PUT studio/telegram/webhook` → `TelegramBot::enable()` ৪৮ অক্ষরের গোপন টোকেন বানিয়ে Telegram এর `setWebhook` ডাকে (`url` = `APP_URL/api/v1/telegram/{secret}`, `secret_token` = একই টোকেন, `allowed_updates` = শুধু `message`)। বন্ধ করলে `deleteWebhook`। টোকেন `settings` এর `notification.telegram_webhook_secret` (encrypted)। Telegram শুধু **https** ঠিকানায় webhook বসায়, তাই লোকালে কাজ করবে না
+  - **আসা:** `POST /api/v1/telegram/{token}` (`TelegramWebhookController`, লগিন ছাড়া, `throttle:device`) — URL এর টোকেন **আর** `X-Telegram-Bot-Api-Secret-Token` হেডার দুটোই `hash_equals` দিয়ে মিলতে হয়, না মিললে 404। উত্তর সবসময় 204
+  - **কে উত্তর পায়:** `TelegramBot::allowed()` = `telegram_chat_id` + নতুন সেটিং `telegram_extra_chats` (কমা/স্পেস দেওয়া আরও Chat ID)। অচেনা chat, বা `/` দিয়ে শুরু না হওয়া বার্তায় কোনো উত্তর যায় না
+  - **কমান্ড (সব শুধু দেখার — কিছু বদলায় না):** `/status` (CPU/RAM, ডিভাইস ও ONU চালু, খোলা অ্যালার্ট), `/alerts` (সর্বশেষ ১০টা খোলা অ্যালার্ট), `/customer <কোড|মোবাইল>` (প্যাকেজ, অবস্থা, বকেয়া, মেয়াদ), `/onu <সিরিয়াল|MAC>` (অবস্থা, সিগন্যাল, পোর্ট, গ্রাহক), `/collection` (আজ, এই মাস, মোট বকেয়া), `/help` (ও অচেনা কমান্ড)
 - **বাল্ক:** `SendSmsBatch` সব প্রাপকের লগ আগেই বানিয়ে রাখে, তারপর প্রতিটার জন্য `SendSms`; শেষ হলে বাল্কের সংখ্যা ঠিক করে আর পাঠানো ইউজারকে বেল। বাতিল করলে বাকি `queued` গুলো failed
 - **পোর্টাল:** `panel:customer` গ্রুপে; সব কোয়েরি লগিন করা কাস্টমারের id দিয়ে (BranchScope নয়)। ইনভয়েস/রসিদ Studio এর একই `InvoiceModal`/`ReceiptModal` (`url` prop)। অভিযোগ `TicketService` দিয়েই (source `portal`), `TicketView::detail($ticket, false)` তাই ভেতরের নোট দেখায় না
 - **টেস্টে `Http::fake`:** প্রতিটা fake callback সব রিকোয়েস্টে চলে, শেষ non-null উত্তর জেতে — তাই নিজের URL না হলে `null` ফেরত দিতে হয়
@@ -599,7 +605,7 @@ health:check (প্রতি ৫ মিনিট) → Probe মাপে → He
 - **বার্তা কখন যায়:** নতুন হলে, বেশি খারাপ হলে, ঠিক হলে; জরুরি অ্যালার্ট "দেখেছি" না চাপা পর্যন্ত ২৪ ঘণ্টা পরপর। নেট না থাকলে পরে যায়।
 - **ডাটাবেস বন্ধ হলে** cache ও সেটিংসও পড়া যায় না। তখন `schedule:run` এর এরর থেকে `DatabaseWatch` ধরে; Telegram এর তথ্য নেয় `storage/app/telegram.enc` (এনক্রিপ্টেড) থেকে, অবস্থা রাখে `storage/framework/database-down.json` এ। ডাটাবেস ফিরলে `alerts` এ লেখা হয়।
 - **সার্ভার বন্ধ হলে** নিজে জানাতে পারে না; চালু হওয়ার পর কতক্ষণ বন্ধ ছিল জানায়। সাথে সাথে জানতে বাইরের কোনো সার্ভিস (যেমন UptimeRobot) দিয়ে `/up` দেখতে হবে।
-- **API:** `GET studio/health`, `GET studio/alerts`, `GET studio/alerts/active` (`health.view`); `POST studio/alerts/{id}/acknowledge`, `GET|PUT studio/telegram`, `POST studio/telegram/test` (`health.manage`)
+- **API:** `GET studio/health`, `GET studio/alerts`, `GET studio/alerts/active` (`health.view`); `POST studio/alerts/{id}/acknowledge`, `GET|PUT studio/telegram`, `POST studio/telegram/test`, `PUT studio/telegram/webhook` (`health.manage`); বটকে লেখা কমান্ডের জন্য `POST telegram/{token}` (লগিন ছাড়া, গোপন টোকেন — §৫ দেখুন)
 
 ### ছ) অনুমোদন (ধাপ ১, পরে অ্যাকাউন্টসেও)
 ```

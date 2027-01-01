@@ -1843,4 +1843,43 @@ return [
     '১/১১০৩/অপারেশনাল কোড/২২১৪' => '1/1103/Operational code/2214',
     '১/১১০৩/অপারেশনাল কোড/২২১২' => '1/1103/Operational code/2212',
     '১/১১০৩/অপারেশনাল কোড/২২১৩' => '1/1103/Operational code/2213',
+
+    // Telegram এ লেখা কমান্ডের উত্তর (webhook)
+    'Telegram কমান্ড বন্ধ হয়েছে' => 'Telegram commands turned off',
+    'Telegram কমান্ড চালু হয়েছে' => 'Telegram commands turned on',
+    'Telegram এ webhook বসানো যায়নি। bot token ও সাইটের ঠিকানা (https) ঠিক আছে কি না দেখুন।' => 'Could not set the webhook on Telegram. Check the bot token and the site address (https).',
+    'Telegram অনুরোধ যায়নি' => 'Telegram request failed',
+    'Telegram অনুরোধ যায়নি: {0}' => 'Telegram request failed: {0}',
+    'যা জানতে পারেন:
+/status — সার্ভার, ডিভাইস ও ONU এর অবস্থা
+/alerts — এখন খোলা অ্যালার্ট
+/customer কোড বা মোবাইল — গ্রাহকের তথ্য
+/onu সিরিয়াল — ONU এর অবস্থা
+/collection — আজ ও এই মাসের কালেকশন' => 'What you can ask:
+/status — server, device and ONU state
+/alerts — alerts open right now
+/customer code or mobile — customer details
+/onu serial — ONU state
+/collection — today\'s and this month\'s collection',
+    '🖥 সার্ভার: CPU {0}% · RAM {1}%{2}' => '🖥 Server: CPU {0}% · RAM {1}%{2}',
+    '🌐 ডিভাইস চালু: {0} / {1}' => '🌐 Devices up: {0} / {1}',
+    '🔌 ONU চালু: {0} / {1}' => '🔌 ONUs up: {0} / {1}',
+    '🔔 খোলা অ্যালার্ট: {0} (গুরুতর {1})' => '🔔 Open alerts: {0} (critical {1})',
+    '✅ এখন কোনো খোলা অ্যালার্ট নেই।' => '✅ No alert is open right now.',
+    'গ্রাহকের কোড বা মোবাইল নম্বর লিখুন, যেমন: /customer 000002' => 'Write the customer code or mobile number, for example: /customer 000002',
+    'এই কোড বা মোবাইলে কোনো গ্রাহক পাওয়া যায়নি: {0}' => 'No customer found with this code or mobile: {0}',
+    '📦 {0} · অবস্থা: {1}' => '📦 {0} · state: {1}',
+    'প্যাকেজ নেই' => 'No package',
+    '💰 বকেয়া: ৳{0}' => '💰 Due: Tk {0}',
+    '📅 মেয়াদ: {0}' => '📅 Expires: {0}',
+    'ONU এর সিরিয়াল লিখুন, যেমন: /onu HWTC12345678' => 'Write the ONU serial, for example: /onu HWTC12345678',
+    'এই সিরিয়ালে কোনো ONU পাওয়া যায়নি: {0}' => 'No ONU found with this serial: {0}',
+    '📶 অবস্থা: {0}{1}' => '📶 State: {0}{1}',
+    ' · সিগন্যাল {0} dBm' => ' · signal {0} dBm',
+    '🔗 পোর্ট: {0}' => '🔗 Port: {0}',
+    '🕒 শেষ চালু: {0}' => '🕒 Last up: {0}',
+    '💰 আজ: ৳{0} ({1}টি)' => '💰 Today: Tk {0} ({1})',
+    '🔴 মোট বকেয়া: ৳{0}' => '🔴 Total due: Tk {0}',
+    'চালু' => 'Active',
+    'হটস্পট' => 'Hotspot',
 ];

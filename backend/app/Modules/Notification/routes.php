@@ -8,6 +8,7 @@ use App\Modules\Notification\Http\Controllers\SmsController;
 use App\Modules\Notification\Http\Controllers\SmsDeliveryController;
 use App\Modules\Notification\Http\Controllers\SmsSettingsController;
 use App\Modules\Notification\Http\Controllers\TelegramController;
+use App\Modules\Notification\Http\Controllers\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1/studio/{alerts,telegram}
@@ -28,6 +29,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::put('telegram/events', [TelegramController::class, 'events']);
         Route::put('telegram/escalation', [TelegramController::class, 'escalation']);
         Route::post('telegram/test', [TelegramController::class, 'test'])->middleware('throttle:sensitive');
+        Route::put('telegram/webhook', [TelegramController::class, 'webhook'])->middleware('throttle:sensitive');
         Route::put('telegram/summary', [SmsSettingsController::class, 'summary'])->middleware('throttle:sensitive');
     });
 
@@ -59,6 +61,9 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('customers/{customer}/mobile-verify', [MobileVerifyController::class, 'verify'])->whereNumber('customer')->middleware('throttle:sensitive');
     });
 });
+
+// Telegram এ লেখা কমান্ড (গোপন টোকেন দিয়ে, লগিন ছাড়া)
+Route::post('telegram/{token}', TelegramWebhookController::class)->middleware('throttle:device');
 
 // প্রোভাইডারের ডেলিভারি রিপোর্ট (টোকেন দিয়ে, লগিন ছাড়া)
 Route::post('sms/dlr/{token}', [SmsDeliveryController::class, 'store'])->middleware('throttle:device');

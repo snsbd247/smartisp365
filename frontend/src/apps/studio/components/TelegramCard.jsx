@@ -128,6 +128,61 @@ function Escalation({ escalation }) {
   )
 }
 
+// Telegram এ লেখা কমান্ডের উত্তর — চালু/বন্ধ আর কোন কোন chat উত্তর পাবে
+function Webhook({ webhook, extraChats }) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const [on, setOn] = useState(!!webhook)
+  const [chats, setChats] = useState(extraChats || '')
+  const [busy, setBusy] = useState(false)
+
+  async function save(enabled) {
+    setBusy(true)
+    try {
+      const res = await api.put('/studio/telegram/webhook', { enabled, extra_chats: chats })
+      setOn(!!res.data.data?.webhook)
+      message.success(res.data.message)
+      queryClient.invalidateQueries({ queryKey: KEY })
+    } catch (e) {
+      setOn(!!webhook)
+      message.error(apiErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Divider style={{ margin: '16px 0 12px' }} />
+      <Typography.Text strong>{t('telegram.webhookTitle')}</Typography.Text>
+      <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
+        {t('telegram.webhookHelp')}
+      </Typography.Paragraph>
+      <Space wrap>
+        <Switch
+          checked={on}
+          loading={busy}
+          onChange={(v) => {
+            setOn(v)
+            save(v)
+          }}
+          aria-label={t('telegram.webhookTitle')}
+        />
+        <Input value={chats} onChange={(e) => setChats(e.target.value)} placeholder="-1001234567890 987654321" style={{ width: 260 }} aria-label={t('telegram.webhookChats')} />
+        <Button onClick={() => save(on)} loading={busy}>
+          {t('common.save')}
+        </Button>
+      </Space>
+      <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 12 }}>
+        {t('telegram.webhookCommands')}
+        <br />
+        {t('telegram.webhookSafe')}
+      </Typography.Paragraph>
+    </>
+  )
+}
+
 export default function TelegramCard() {
   const { t } = useTranslation()
   const { message } = App.useApp()
@@ -185,6 +240,7 @@ export default function TelegramCard() {
       {data?.summary && can('health.manage') && <DailySummary summary={data.summary} configured={data.configured} />}
       {data?.events && can('health.manage') && <AlertEvents events={data.events} muted={data.muted} />}
       {data?.escalation && can('health.manage') && <Escalation escalation={data.escalation} />}
+      {data && can('health.manage') && <Webhook webhook={data.webhook} extraChats={data.extra_chats} />}
     </Card>
   )
 }

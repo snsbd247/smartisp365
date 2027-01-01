@@ -29,20 +29,38 @@ class Telegram
         if (! $config = $this->credentials()) {
             return false;
         }
+
+        return $this->api('sendMessage', ['chat_id' => $config['chat_id'], 'text' => $config['company']."\n\n".$text]) !== null;
+    }
+
+    /** বটের যে কোনো chat এ উত্তর (webhook এর জবাব) */
+    public function reply(string $chatId, string $text): bool
+    {
+        return $this->api('sendMessage', ['chat_id' => $chatId, 'text' => $text]) !== null;
+    }
+
+    public function chatId(): ?string
+    {
+        return $this->credentials()['chat_id'] ?? null;
+    }
+
+    /** Bot API তে সরাসরি অনুরোধ; token না থাকলে বা না গেলে null */
+    public function api(string $method, array $payload = []): ?array
+    {
+        if (! $config = $this->credentials()) {
+            return null;
+        }
         try {
-            $response = Http::timeout(15)->post("https://api.telegram.org/bot{$config['token']}/sendMessage", [
-                'chat_id' => $config['chat_id'],
-                'text' => $config['company']."\n\n".$text,
-            ]);
+            $response = Http::timeout(15)->post("https://api.telegram.org/bot{$config['token']}/{$method}", $payload);
             if ($response->successful()) {
-                return true;
+                return (array) $response->json();
             }
-            Log::warning('Telegram বার্তা যায়নি', ['status' => $response->status(), 'reason' => $response->json('description')]);
+            Log::warning('Telegram অনুরোধ যায়নি', ['method' => $method, 'status' => $response->status(), 'reason' => $response->json('description')]);
         } catch (Throwable $e) {
-            Log::warning('Telegram বার্তা যায়নি: '.$e::class); // বার্তায় URL এর সাথে token থাকে, তাই লেখা হয় না
+            Log::warning('Telegram অনুরোধ যায়নি: '.$e::class); // বার্তায় URL এর সাথে token থাকে, তাই লেখা হয় না
         }
 
-        return false;
+        return null;
     }
 
     /** সেটিংস থেকে ফাইলের কপি মিলিয়ে নেয় (সেভ করার সময় ও প্রতিটি health:check এ) */

@@ -15,6 +15,22 @@
 
 ---
 
+## 2027-01-02 — Telegram বট এখন দুইমুখী (webhook দিয়ে কমান্ডের উত্তর)
+- **ফেজ:** ৪ (SMS ও নোটিফিকেশন — Telegram এর বাকি অংশ)
+- **কী করা হয়েছে:** আগে Telegram এ শুধু সার্ভার থেকে খবর যেত। এখন বটকে কমান্ড লিখলে সাথে সাথে উত্তর আসে — মালিক মোবাইল থেকেই সার্ভার, গ্রাহক, ONU ও কালেকশনের অবস্থা দেখতে পারেন।
+  - **`Services/TelegramBot.php` (নতুন):** `enable()` ৪৮ অক্ষরের গোপন টোকেন বানিয়ে Telegram এর `setWebhook` ডাকে (`url` = `APP_URL/api/v1/telegram/{secret}`, `secret_token` = একই টোকেন, `allowed_updates` = শুধু `message`, `drop_pending_updates`), টোকেন রাখে `settings` এর `notification.telegram_webhook_secret` এ (encrypted)। `disable()` → `deleteWebhook` + টোকেন ফাঁকা। `allowed()` = `telegram_chat_id` + নতুন সেটিং `telegram_extra_chats` (কমা/স্পেস দেওয়া আরও Chat ID)। `handle($update)` বার্তা পড়ে — chat অনুমোদিত না হলে বা লেখা `/` দিয়ে শুরু না হলে কোনো উত্তর যায় না; `answer()` কমান্ড অনুযায়ী বাংলা উত্তর বানায়।
+  - **কমান্ড (সব শুধু দেখার — কিছু বদলায় না):** `/status` (CPU/RAM + শেষ চেকের সময়, ডিভাইস ও ONU চালু, খোলা অ্যালার্ট), `/alerts` (সর্বশেষ ১০টা খোলা অ্যালার্ট), `/customer <কোড|মোবাইল>` (নাম, এলাকা, প্যাকেজ, অবস্থা, বকেয়া, মেয়াদ), `/onu <সিরিয়াল|MAC>` (ডিভাইস, অবস্থা, সিগন্যাল, পোর্ট, গ্রাহক, শেষ চালু), `/collection` (আজ, এই মাস, মোট বকেয়া), `/help` (অচেনা কমান্ডেও এটাই)।
+  - **`Http/Controllers/TelegramWebhookController.php` (নতুন):** `POST /api/v1/telegram/{token}` — লগিন ছাড়া, `throttle:device`। URL এর টোকেন **আর** `X-Telegram-Bot-Api-Secret-Token` হেডার দুটোই `hash_equals` দিয়ে মিলতে হয়, না মিললে 404। উত্তর সবসময় 204 (Telegram শুধু 200 চায়)।
+  - **`Services/Telegram.php`:** নতুন `api()` (যেকোনো Bot API মেথড), `reply()` (নির্দিষ্ট chat এ উত্তর), `chatId()`; `send()` এখন `api()` ব্যবহার করে।
+  - **`TelegramController`:** নতুন `webhook()` — `PUT /api/v1/studio/telegram/webhook` (`can:health.manage`, `throttle:sensitive`), বডি `{enabled, extra_chats}` (extra_chats শুধু সংখ্যা/`-`, সর্বোচ্চ ২০০ অক্ষর)। `setWebhook` ব্যর্থ হলে 422 ("bot token ও সাইটের ঠিকানা (https) ঠিক আছে কি না দেখুন")। অডিট: `settings_updated`। `show()` এ নতুন `webhook` (চালু কি না) ও `extra_chats`।
+- **কীভাবে চালু করতে হয়:** Studio → সেটিংস → সার্ভার ও অ্যালার্ট → Telegram কার্ড → **"কমান্ডের উত্তর (webhook)"** সুইচ চালু (চাইলে "আরও Chat ID" দিয়ে অন্যদেরও যোগ করা যায়)। Telegram শুধু **https** ঠিকানায় webhook বসায়, তাই লোকালে কাজ করবে না — লাইভে (smartispapp.com) চালু করতে হবে।
+- **নিরাপত্তা:** দুই টোকেন মিলতে হয় (URL এর গোপন টোকেন + Telegram এর হেডার), টোকেন encrypted, না মিললে 404 (কোনো তথ্য ফাঁস হয় না); উত্তর যায় শুধু অনুমোদিত chat এ; সব কমান্ড **শুধু দেখার** — কোনো কমান্ড টাকা, গ্রাহক বা ডিভাইস বদলায় না; রেট লিমিট `throttle:device`; সুইচ চাপতে `health.manage` অনুমতি লাগে।
+- **পরিবর্তিত ফাইল:** `backend/app/Modules/Notification/Services/TelegramBot.php` (নতুন), `backend/app/Modules/Notification/Http/Controllers/TelegramWebhookController.php` (নতুন), `backend/app/Modules/Notification/Services/Telegram.php`, `backend/app/Modules/Notification/Http/Controllers/TelegramController.php`, `backend/app/Modules/Notification/routes.php`, `backend/lang/en/text.php`, `backend/tests/Feature/TelegramBotTest.php` (নতুন); frontend এর কাজ আলাদা (`frontend/src/apps/studio/components/TelegramCard.jsx`)
+- **ডাটাবেস:** নতুন টেবিল বা কলাম নেই — শুধু `settings` এ দুটো নতুন key: `notification.telegram_webhook_secret` (encrypted) ও `notification.telegram_extra_chats`
+- **টেস্ট:** নতুন `tests/Feature/TelegramBotTest.php` (৪টা টেস্ট পাস)
+- **পরবর্তী কাজ:** লাইভে (https) সুইচ চালু করে আসল বটে কমান্ডগুলো যাচাই
+- **সমস্যা/নোট:** লোকালে (http) `setWebhook` ব্যর্থ হবে — এটা স্বাভাবিক।
+
 ## 2027-01-02 — ONU authorize / deregister / VLAN (OLT এর কমান্ড লাইনে)
 - **ফেজ:** ৬ (OLT ও ONU — ধাপ ৯ এর বাকি আইটেম)
 - **কী করা হয়েছে:** নতুন ONU বসানো (authorize), ONU সরানো (deregister) ও VLAN/profile বসানো — এগুলো প্রায় কোনো OLT এ SNMP দিয়ে লেখা যায় না, শুধু কমান্ড লাইনে (CLI) হয়। তাই OLT এর Telnet এ ঢুকে কমান্ড পাঠানোর একটা স্তর তৈরি হয়েছে।

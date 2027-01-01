@@ -125,7 +125,7 @@ Index: (type, status, started_at)
 ### backup_restore_tests ✔
 id, backup_id, status (success / failed), duration_sec, tables_count, rows_checked, error, tested_at
 
-সেটিং (`settings`): `backup.encryption_key` (encrypted), `notification.telegram_bot_token` (encrypted), `notification.telegram_chat_id`। সময়সূচি ও মেয়াদ `backend/config/backup.php` এ।
+সেটিং (`settings`): `backup.encryption_key` (encrypted), `notification.telegram_bot_token` (encrypted), `notification.telegram_chat_id`, `notification.telegram_webhook_secret` (encrypted — বটকে লেখা কমান্ডের webhook টোকেন; ফাঁকা মানে বন্ধ), `notification.telegram_extra_chats` (কমা/স্পেস দেওয়া আরও Chat ID, যারা বটের উত্তর পাবে)। সময়সূচি ও মেয়াদ `backend/config/backup.php` এ।
 
 ## ২ক. অ্যালার্ট ও সার্ভার হেলথ
 
@@ -835,3 +835,4 @@ id, name, report (ReportService::KEYS এর একটা), params json null (�
 | 2027-01-01 | v3.5 | মূসক (VAT): `invoices` এ `challan_no` + `challan_at` (migration `2027_01_07_100000`) — মূসক-৬.৩ কর চালানপত্র; `vendors.bin`, `vendor_bills.vat_amount` + `supplier_challan_no`, `purchase_orders.vat_amount` + `supplier_challan_no` (migration `2027_01_07_110000`) — মূসক-৬.১ ক্রয় হিসাব পুস্তকের জন্য ক্রয়ে ভ্যাট ও রেয়াত। নতুন permission লাগেনি (`accounts.view/manage`, `billing.view/manage`) |
 | 2027-01-02 | v3.6 | টেবিল বদলায়নি — `notification_logs.status` এ নতুন মান `delivered` (প্রোভাইডারের ডেলিভারি রিপোর্টে ফোনে পৌঁছেছে), `delivered_at` এখন আসলেই বসে; নতুন settings key `sms.dlr_token` (ডেলিভারি রিপোর্টের webhook টোকেন) |
 | 2027-01-02 | v3.7 | `network_devices` এ নতুন দুই কলাম (migration `2027_01_08_100000`): `cli` (text, nullable, encrypted array — OLT এর কমান্ড লাইনের Telnet লগিন `{host, port, user, password, enable}`) ও `cli_commands` (json, nullable — এই OLT এর জন্য বদলানো authorize / deregister / vlan কমান্ড)। ONU authorize, deregister ও VLAN বসানোর জন্য; নতুন permission লাগেনি (`network.view/manage`) |
+| 2027-01-02 | v3.8 | টেবিল বদলায়নি — Telegram বটের দুইমুখী কথা: নতুন settings key `notification.telegram_webhook_secret` (encrypted; webhook এর গোপন টোকেন, ফাঁকা মানে বন্ধ) ও `notification.telegram_extra_chats` (আরও Chat ID)। নতুন permission লাগেনি (`health.manage`) |

@@ -10,6 +10,7 @@ use App\Modules\Notification\Services\AlertCenter;
 use App\Modules\Notification\Services\AlertEscalation;
 use App\Modules\Notification\Services\DailySummary;
 use App\Modules\Notification\Services\Telegram;
+use App\Modules\Notification\Services\TelegramBot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,8 @@ class TelegramController extends Controller
             'summary' => DailySummary::settings(), // রাতের দৈনিক সারাংশ
             'events' => array_keys(AlertCenter::EVENTS), 'muted' => AlertCenter::muted(),
             'escalation' => AlertEscalation::settings(), // অনেকক্ষণ খোলা গুরুতর অ্যালার্টে SMS
+            'webhook' => TelegramBot::secret() !== null, // Telegram এ লেখা কমান্ডের উত্তর
+            'extra_chats' => Setting::get(Telegram::GROUP, TelegramBot::EXTRA) ?: '',
         ]);
     }
 
@@ -81,6 +84,29 @@ class TelegramController extends Controller
         AuditLogger::log('settings_updated', null, $old, ['group' => AlertEscalation::GROUP] + AlertEscalation::settings());
 
         return $this->ok(['escalation' => AlertEscalation::settings(), 'mobiles' => AlertEscalation::mobiles()], 'সংরক্ষণ হয়েছে');
+    }
+
+    /** Telegram এ লেখা কমান্ডের উত্তর চালু বা বন্ধ */
+    public function webhook(Request $request, TelegramBot $bot): JsonResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'extra_chats' => ['nullable', 'string', 'max:200', 'regex:/^[\s,]*-?\d+([\s,]+-?\d+)*[\s,]*$/'],
+        ], ['extra_chats.regex' => 'Chat ID সঠিক নয়']);
+
+        Setting::withoutEvents(fn () => Setting::put(Telegram::GROUP, TelegramBot::EXTRA, trim((string) ($data['extra_chats'] ?? ''))));
+        if (! $data['enabled']) {
+            $bot->disable();
+            AuditLogger::log('settings_updated', null, [], ['group' => Telegram::GROUP, 'telegram_webhook' => false]);
+
+            return $this->ok(['webhook' => false], 'Telegram কমান্ড বন্ধ হয়েছে');
+        }
+        if (! $bot->enable()) {
+            return $this->fail('Telegram এ webhook বসানো যায়নি। bot token ও সাইটের ঠিকানা (https) ঠিক আছে কি না দেখুন।', 422);
+        }
+        AuditLogger::log('settings_updated', null, [], ['group' => Telegram::GROUP, 'telegram_webhook' => true]);
+
+        return $this->ok(['webhook' => true], 'Telegram কমান্ড চালু হয়েছে');
     }
 
     public function test(Telegram $telegram): JsonResponse
