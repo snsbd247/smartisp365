@@ -4,6 +4,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\MushakReports;
+use App\Modules\Accounts\Services\MushakReturn;
 use App\Modules\Accounts\Support\Mushak;
 use App\Modules\Core\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,7 @@ class MushakController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private readonly MushakReports $reports) {}
+    public function __construct(private readonly MushakReports $reports, private readonly MushakReturn $form) {}
 
     public function sales(Request $request): JsonResponse
     {
@@ -28,7 +29,11 @@ class MushakController extends Controller
 
     public function return(Request $request): JsonResponse
     {
-        return $this->report($request, 'ret');
+        if (! Mushak::enabled()) {
+            return $this->fail(Mushak::NEEDS_BIN, 409);
+        }
+
+        return $this->ok($this->form->build($this->month($request)));
     }
 
     private function report(Request $request, string $method): JsonResponse
@@ -36,8 +41,12 @@ class MushakController extends Controller
         if (! Mushak::enabled()) {
             return $this->fail(Mushak::NEEDS_BIN, 409);
         }
-        $month = $request->validate(['month' => ['nullable', 'date_format:Y-m']])['month'] ?? now()->format('Y-m');
 
-        return $this->ok($this->reports->{$method}($month));
+        return $this->ok($this->reports->{$method}($this->month($request)));
+    }
+
+    private function month(Request $request): string
+    {
+        return $request->validate(['month' => ['nullable', 'date_format:Y-m']])['month'] ?? now()->format('Y-m');
     }
 }

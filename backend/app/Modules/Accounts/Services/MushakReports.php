@@ -47,17 +47,21 @@ final class MushakReports
             ->map(fn (VendorBill $bill) => [
                 'date' => $bill->date->toDateString(),
                 'challan_no' => $bill->supplier_challan_no,
+                'challan_date' => $bill->date->toDateString(), // সরবরাহকারীর চালানের আলাদা তারিখ রাখা হয় না, বিলের তারিখই
                 'supplier' => (string) $bill->vendor?->name,
                 'supplier_bin' => $bill->vendor?->bin,
                 'address' => $bill->vendor?->address,
                 'description' => $bill->note ?: ($bill->account?->name ?? 'ক্রয় ও সেবা'),
+                'qty' => 1.0,
+                'unit' => 'সেবা',
                 'net' => round($bill->amount - $bill->vat_amount, 2),
+                'sd' => 0.0,
                 'vat' => round($bill->vat_amount, 2),
                 'total' => round($bill->amount, 2),
                 'rebate' => round($bill->vat_amount, 2),
             ]);
 
-        return ['month' => $month, 'seller' => Mushak::seller(), 'rows' => $rows->all(), 'totals' => $this->totals($rows, ['net', 'vat', 'total', 'rebate'])];
+        return ['month' => $month, 'seller' => Mushak::seller(), 'rows' => $rows->all(), 'totals' => $this->totals($rows, ['net', 'sd', 'vat', 'total', 'rebate'])];
     }
 
     /**
@@ -90,6 +94,7 @@ final class MushakReports
         return [
             'date' => $date,
             'challan_no' => $invoice->challan_no,
+            'challan_date' => $invoice->challan_at?->toDateString(),
             'buyer' => $buyer,
             'buyer_bin' => $bin,
             'address' => $address,

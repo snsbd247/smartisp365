@@ -33,6 +33,8 @@ final class MushakView
                 'name' => $dedicated ? $buyer?->name : trim("{$buyer?->code} {$buyer?->name}"),
                 'bin' => $dedicated ? $buyer?->bin : null,
                 'address' => $buyer?->address,
+                // সরবরাহের গন্তব্যস্থল — আলাদা ঠিকানা না থাকলে ক্রেতার ঠিকানাই
+                'destination' => $buyer?->address,
                 'mobile' => $buyer?->mobile,
             ],
             'vat_rate' => $rate,

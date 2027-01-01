@@ -15,6 +15,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Vendor;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
@@ -60,6 +61,10 @@ class MushakTest extends TestCase
         $this->assertEquals([100, 'Mbps'], [$data['rows'][2]['qty'], $data['rows'][2]['unit']]);
         $this->assertEquals([1, 'সেবা'], [$data['rows'][0]['qty'], $data['rows'][0]['unit']]);
         $this->assertSame('000123456-0101', $data['rows'][2]['buyer_bin']);
+        // মূসক-৬.২ ছকের ঘর: চালানপত্রের তারিখ (চালান ইস্যু না হলে ফাঁকা) ও ক্রেতার ঠিকানা
+        $this->assertArrayHasKey('challan_date', $data['rows'][0]);
+        $this->assertNull($data['rows'][0]['challan_date']);
+        $this->assertSame(['ঢাকা', 'গাজীপুর'], [$data['rows'][0]['address'], $data['rows'][2]['address']]);
         $this->assertEquals(['net' => 31000, 'sd' => 0, 'vat' => 1550, 'total' => 32550], $data['totals']); // বাতিল বিল বাদ
 
         $this->assertSame([], $this->getJson(self::API.'/sales?month=2026-10')->assertOk()->json('data.rows'));
@@ -77,18 +82,24 @@ class MushakTest extends TestCase
         $this->assertCount(1, $purchases['rows']);
         $this->assertSame(['CH-9', 'Summit', '004123456789'], [$purchases['rows'][0]['challan_no'], $purchases['rows'][0]['supplier'], $purchases['rows'][0]['supplier_bin']]);
         $this->assertEquals([10000, 1500, 11500, 1500], [$purchases['rows'][0]['net'], $purchases['rows'][0]['vat'], $purchases['rows'][0]['total'], $purchases['rows'][0]['rebate']]);
-        $this->assertEquals(['net' => 10000, 'vat' => 1500, 'total' => 11500, 'rebate' => 1500], $purchases['totals']);
+        // মূসক-৬.১ ছকের ঘর: চালানের তারিখ, ঠিকানা, পরিমাণ/একক ও সম্পূরক শুল্ক
+        $this->assertSame(['2026-11-10', 'ঢাকা', 'সেবা'], [$purchases['rows'][0]['challan_date'], $purchases['rows'][0]['address'], $purchases['rows'][0]['unit']]);
+        $this->assertEquals([1, 0], [$purchases['rows'][0]['qty'], $purchases['rows'][0]['sd']]);
+        $this->assertEquals(['net' => 10000, 'sd' => 0, 'vat' => 1500, 'total' => 11500, 'rebate' => 1500], $purchases['totals']);
 
+        // মূসক-৯.১ অফিসিয়াল ছক: সব অংশ ও মোট
         $return = $this->getJson(self::API.'/return?month=2026-11')->assertOk()->json('data');
-        $this->assertEquals(['net' => 10000, 'sd' => 0, 'vat' => 500, 'total' => 10500], $return['sales']);
-        $this->assertEquals(['net' => 10000, 'vat' => 1500, 'total' => 11500], $return['purchase']);
-        $this->assertEquals([1500, 0, 1000], [$return['rebate'], $return['payable'], $return['carry']]); // রেয়াত বেশি → পরের মাসে
+        $this->assertEquals(
+            ['supply_value' => 10000, 'output_vat' => 500, 'input_value' => 10000, 'rebate' => 1500],
+            Arr::only($return['totals'], ['supply_value', 'output_vat', 'input_value', 'rebate']),
+        );
+        $this->assertEquals([0, 1300], [$return['totals']['payable'], $return['totals']['closing']]); // রেয়াত বেশি → পরের মাসে
 
         // মাস না দিলে চলতি মাস; ডিসেম্বরে বিক্রয়ের ভ্যাট বেশি → প্রদেয় থাকে
         $this->invoice('INV-2', 40000, 2000, '2026-12-05', 'active');
         $december = $this->getJson(self::API.'/return')->assertOk()->json('data');
         $this->assertSame('2026-12', $december['month']);
-        $this->assertEquals([0, 2000, 0], [$december['rebate'], $december['payable'], $december['carry']]);
+        $this->assertEquals([0, 1000, 0], [$december['totals']['rebate'], $december['totals']['payable'], $december['totals']['closing']]);
     }
 
     // ── সাহায্যকারী ─────────────────────────────────────

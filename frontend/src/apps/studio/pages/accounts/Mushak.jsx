@@ -8,8 +8,9 @@ import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
 import PageHeader from '@/components/PageHeader'
 import PrintModal from '@/components/PrintModal'
-import MushakInfo from '@/components/mushak/MushakInfo'
-import { plain } from '@/components/mushak/plain'
+import Book61 from '@/components/mushak/Book61'
+import Book62 from '@/components/mushak/Book62'
+import Return91 from '@/components/mushak/Return91'
 import { money } from '@/utils/money'
 
 // সরকারি হিসাব পুস্তক: মূসক-৬.১ (ক্রয়), মূসক-৬.২ (বিক্রয়), মূসক-৯.১ (দাখিলপত্র)।
@@ -46,28 +47,7 @@ const COLUMNS = {
   ],
 }
 
-// মূসক-৯.১ এর অংশভিত্তিক ছক: [অংশের key, [মানের key, ডেটার পথ]...]
-const RETURN_SECTIONS = [
-  ['sales', [['net', 'sales.net'], ['sd', 'sales.sd'], ['vat', 'sales.vat'], ['total', 'sales.total']]],
-  ['purchase', [['net', 'purchase.net'], ['vat', 'purchase.vat'], ['total', 'purchase.total'], ['rebate', 'rebate']]],
-  ['payable', [['payableNow', 'payable']]],
-  ['carry', [['carryNext', 'carry']]],
-]
-
-const pick = (data, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), data)
 const showDay = (d) => (d ? dayjs(d).format('DD-MM-YYYY') : '')
-
-// মূসক-৯.১ এর সারি: অংশের শিরোনাম + তার মানগুলো
-function returnRows(data, t) {
-  const rows = []
-  for (const [section, items] of RETURN_SECTIONS) {
-    rows.push({ _k: `h-${section}`, head: true, label: t(`acc.mushak.ret.${section}`) })
-    for (const [key, path] of items) {
-      rows.push({ _k: `${section}-${key}`, label: t(`acc.mushak.ret.${key}`), amount: pick(data, path) })
-    }
-  }
-  return rows
-}
 
 export default function Mushak() {
   const { t } = useTranslation()
@@ -87,7 +67,6 @@ export default function Mushak() {
   const defs = COLUMNS[book] ?? []
   const formNo = t(`acc.mushak.forms.${book}`)
   const heading = `${formNo} · ${t(`acc.mushak.books.${book}`)}`
-  const seller = data?.seller ?? {}
 
   const columns = defs.map(([key, type]) => ({
     key,
@@ -108,23 +87,6 @@ export default function Mushak() {
       return type === 'money' ? <span style={{ whiteSpace: 'nowrap' }}>{text}</span> : text
     },
   }))
-
-  const returnColumns = [
-    {
-      key: 'label',
-      dataIndex: 'label',
-      title: t('acc.mushak.ret.item'),
-      render: (value, row) => (row.head ? <strong>{value}</strong> : value),
-    },
-    {
-      key: 'amount',
-      dataIndex: 'amount',
-      title: t('acc.mushak.ret.amount'),
-      align: 'right',
-      width: 200,
-      render: (value, row) => (row.head ? '' : <span style={{ whiteSpace: 'nowrap' }}>{money(value)}</span>),
-    },
-  ]
 
   return (
     <>
@@ -147,16 +109,7 @@ export default function Mushak() {
         {error ? (
           <Result status="warning" title={apiErrorMessage(error)} extra={<Button onClick={() => refetch()}>{t('common.retry')}</Button>} />
         ) : isReturn ? (
-          <Table
-            rowKey="_k"
-            size="small"
-            bordered
-            loading={isFetching}
-            columns={returnColumns}
-            dataSource={data ? returnRows(data, t) : []}
-            pagination={false}
-            onRow={(row) => (row.head ? { style: { background: token.colorFillQuaternary } } : {})}
-          />
+          <div style={{ overflowX: 'auto' }}>{data ? <Return91 data={data} /> : null}</div>
         ) : (
           <Table
             rowKey={(row) => row._i}
@@ -184,102 +137,12 @@ export default function Mushak() {
           />
         )}
       </Card>
-      {printing && data && (
-        <PrintModal title={heading} width={isReturn ? 760 : 1100} header={false} onClose={() => setPrinting(false)}>
-          <div style={{ fontSize: 13 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div style={{ flex: 1 }} />
-              <div style={{ textAlign: 'center', flex: 3 }}>
-                <div style={{ fontWeight: 700 }}>{t('acc.mushak.government')}</div>
-                <div style={{ fontWeight: 700 }}>{t('acc.mushak.board')}</div>
-                <div style={{ fontWeight: 700, fontSize: 16, marginTop: 6 }}>{t(`acc.mushak.books.${book}`)}</div>
-                <div>{t(`acc.mushak.rules.${book}`)}</div>
-              </div>
-              <div style={{ flex: 1, textAlign: 'right' }}>
-                <span style={{ border: '1px solid #262626', padding: '2px 8px', fontWeight: 700 }}>{formNo}</span>
-              </div>
-            </div>
-            <div style={{ margin: '12px 0' }}>
-              <MushakInfo
-                rows={[
-                  [t('acc.mushak.sellerName'), seller.name || t('app.name')],
-                  [t('acc.mushak.sellerBin'), seller.bin || '………………………………'],
-                  [t('acc.mushak.sellerAddress'), seller.address],
-                  [t('acc.mushak.taxPeriod'), dayjs(`${data.month}-01`).format('MM-YYYY')],
-                ]}
-              />
-            </div>
-            {isReturn ? (
-              <table className="print-table">
-                <thead>
-                  <tr>
-                    <th>{t('acc.mushak.ret.item')}</th>
-                    <th className="num">{t('acc.mushak.ret.amount')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {returnRows(data, t).map((row) =>
-                    row.head ? (
-                      <tr key={row._k} style={{ fontWeight: 700, background: '#fafafa' }}>
-                        <td colSpan={2}>{row.label}</td>
-                      </tr>
-                    ) : (
-                      <tr key={row._k}>
-                        <td>{row.label}</td>
-                        <td className="num">{plain(row.amount)}</td>
-                      </tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table className="print-table print-wide">
-                  <thead>
-                    <tr>
-                      <th>{t('acc.mushak.serial')}</th>
-                      {defs.map(([key, type]) => (
-                        <th key={key} className={type === 'money' ? 'num' : undefined}>
-                          {t(`acc.mushak.col.${key}`)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.rows.map((row, i) => (
-                      <tr key={`${row.challan_no}-${i}`} style={row.cancelled ? { color: '#8c8c8c', background: '#fafafa' } : undefined}>
-                        <td className="num">{i + 1}</td>
-                        {defs.map(([key, type]) => (
-                          <td key={key} className={type === 'money' ? 'num' : type === 'date' ? 'day' : undefined}>
-                            {type === 'money' ? plain(row[key]) : type === 'date' ? showDay(row[key]) : row[key]}
-                            {key === 'challan_no' && row.cancelled ? ` (${t('acc.mushak.cancelled')})` : ''}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                    <tr style={{ fontWeight: 700 }}>
-                      <td />
-                      {defs.map(([key, type], i) => (
-                        <td key={key} className={type === 'money' ? 'num' : undefined}>
-                          {i === 0 ? t('acc.mushak.grand') : type === 'money' && key in data.totals ? plain(data.totals[key]) : ''}
-                        </td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <div style={{ marginTop: 32 }}>
-              <MushakInfo
-                rows={[
-                  [t('acc.mushak.signatory'), seller.signatory || '………………………………'],
-                  [t('acc.mushak.post'), seller.signatory_title || '………………………………'],
-                  [t('acc.mushak.signature'), '………………………………'],
-                  [t('acc.mushak.seal'), ' '],
-                ]}
-              />
-            </div>
-          </div>
+      {printing && data && !isReturn && (book === 'purchases'
+        ? <Book61 data={data} onClose={() => setPrinting(false)} />
+        : <Book62 data={data} onClose={() => setPrinting(false)} />)}
+      {printing && data && isReturn && (
+        <PrintModal title={heading} width={1100} header={false} onClose={() => setPrinting(false)}>
+          <Return91 data={data} />
         </PrintModal>
       )}
     </>

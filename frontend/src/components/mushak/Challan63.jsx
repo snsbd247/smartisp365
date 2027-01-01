@@ -7,7 +7,6 @@ import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import PrintModal from '@/components/PrintModal'
 import { useAction } from '@/hooks/useAction'
-import { inWords } from '@/utils/words'
 import MushakInfo from './MushakInfo'
 import { plain } from './plain'
 
@@ -17,7 +16,7 @@ import { plain } from './plain'
  * দুই ধরনের বিলকেই এক চেহারায় পাঠায়।
  */
 export default function Challan63({ url, permission = 'billing.manage', onClose }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { can } = useAuth()
   const { run } = useAction()
   const { data, error, refetch } = useQuery({ queryKey: ['mushak-challan', url], queryFn: async () => (await api.get(url)).data.data })
@@ -56,7 +55,7 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
           {data.status === 'cancelled' && (
             <div style={{ textAlign: 'center', color: '#cf1322', fontWeight: 700, marginTop: 8 }}>{t('acc.mushak.cancelled')}</div>
           )}
-          <div style={{ margin: '12px 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '12px 0' }}>
             <MushakInfo
               rows={[
                 [t('acc.mushak.sellerName'), data.seller.name || t('app.name')],
@@ -66,22 +65,18 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
             />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
-            <div style={{ flex: '1 1 360px' }}>
-              <MushakInfo
-                rows={[
-                  [t('acc.mushak.buyerName'), data.buyer.name],
-                  [t('acc.mushak.buyerBin'), data.buyer.bin || '—'],
-                  [t('acc.mushak.buyerAddress'), data.buyer.address || '—'],
-                  [t('acc.mushak.destination'), data.buyer.address || '—'],
-                ]}
-              />
-            </div>
+            <MushakInfo
+              rows={[
+                [t('acc.mushak.buyerName'), data.buyer.name],
+                [t('acc.mushak.buyerBin'), data.buyer.bin || '—'],
+                [t('acc.mushak.destination'), data.buyer.destination || data.buyer.address || '—'],
+              ]}
+            />
             <MushakInfo
               rows={[
                 [t('acc.mushak.number'), <strong key="n">{data.challan_no}</strong>],
                 [t('acc.mushak.date'), dayjs(data.challan_at).format('DD-MM-YYYY')],
                 [t('acc.mushak.time'), dayjs(data.challan_at).format('hh:mm A')],
-                [t('acc.mushak.bill'), data.bill_number],
               ]}
             />
           </div>
@@ -95,7 +90,6 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
                   <th>{t('acc.mushak.quantity')}</th>
                   <th>{t('acc.mushak.unitPrice')}</th>
                   <th>{t('acc.mushak.price')}</th>
-                  <th>{t('acc.mushak.sdRate')}</th>
                   <th>{t('acc.mushak.sd')}</th>
                   <th>{t('acc.mushak.vatRate')}</th>
                   <th>{t('acc.mushak.vat')}</th>
@@ -111,7 +105,6 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
                     <td className="num">{l.qty}</td>
                     <td className="num">{plain(l.unit_price)}</td>
                     <td className="num">{plain(l.net)}</td>
-                    <td className="num">{l.sd_rate}%</td>
                     <td className="num">{plain(l.sd)}</td>
                     <td className="num">{l.vat_rate}%</td>
                     <td className="num">{plain(l.vat)}</td>
@@ -123,7 +116,6 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
                     {t('acc.mushak.grand')}
                   </td>
                   <td className="num">{plain(data.totals.net)}</td>
-                  <td />
                   <td className="num">{plain(data.totals.sd)}</td>
                   <td />
                   <td className="num">{plain(data.totals.vat)}</td>
@@ -131,9 +123,6 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
                 </tr>
               </tbody>
             </table>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            {t('acc.mushak.words')}: <strong>{inWords(data.totals.total, i18n.language)}</strong>
           </div>
           <div style={{ marginTop: 32 }}>
             <MushakInfo
@@ -145,9 +134,8 @@ export default function Challan63({ url, permission = 'billing.manage', onClose 
               ]}
             />
           </div>
-          <div style={{ marginTop: 40, fontSize: 11, borderTop: '1px solid #d9d9d9', paddingTop: 4 }}>
-            {t('acc.mushak.note')}
-            <br />
+          <div style={{ marginTop: 24 }}>{t('acc.mushak.note')}</div>
+          <div style={{ marginTop: 40, fontSize: 11, borderTop: '1px solid #d9d9d9', paddingTop: 4, width: 240 }}>
             {t('acc.mushak.without')}
           </div>
         </div>
