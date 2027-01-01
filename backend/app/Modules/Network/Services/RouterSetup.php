@@ -241,9 +241,19 @@ final class RouterSetup
             :set vN 0
             }
             }
+            :local vIf ""
+            :local vC 0
+            :foreach f in=[/interface find] do={
+            :if (\$vC < 40) do={
+            :do {
+            :set vIf (\$vIf . [/interface get \$f name] . "," . [/interface get \$f type] . "," . [/interface get \$f rx-byte] . "," . [/interface get \$f tx-byte] . "," . [/interface get \$f disabled] . "," . [/interface get \$f running] . ";")
+            :set vC (\$vC + 1)
+            } on-error={}
+            }
+            }
             :local vSn ""
             :do {:set vSn [/system routerboard get serial-number]} on-error={}
-            :set vBody (\$vKey . "&on=" . \$vOn . "&u=" . [:len [/ip hotspot user find comment~"^sisp-voucher:"]] . "&v=" . [/system resource get version] . "&b=" . [/system resource get board-name] . "&up=" . [/system resource get uptime] . "&c=" . [/system resource get cpu-load] . "&mf=" . [/system resource get free-memory] . "&mt=" . [/system resource get total-memory] . "&sn=" . \$vSn . "&n=" . [/system identity get name])
+            :set vBody (\$vKey . "&if=" . \$vIf . "&on=" . \$vOn . "&u=" . [:len [/ip hotspot user find comment~"^sisp-voucher:"]] . "&v=" . [/system resource get version] . "&b=" . [/system resource get board-name] . "&up=" . [/system resource get uptime] . "&c=" . [/system resource get cpu-load] . "&mf=" . [/system resource get free-memory] . "&mt=" . [/system resource get total-memory] . "&sn=" . \$vSn . "&n=" . [/system identity get name])
             }
             :set sispTurn (\$sispTurn + 1)
             :local vGo true

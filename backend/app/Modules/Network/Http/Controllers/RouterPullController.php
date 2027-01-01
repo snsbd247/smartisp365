@@ -23,7 +23,7 @@ class RouterPullController extends Controller
             return $this->text('', 403);
         }
 
-        return $this->text($pull->handle($router, $request->only(['ack', 'on', 'more', 'u', 'v', 'b', 'up', 'n', 'sn', 'c', 'mf', 'mt'])));
+        return $this->text($pull->handle($router, $request->only(['ack', 'on', 'more', 'u', 'v', 'b', 'up', 'n', 'sn', 'c', 'mf', 'mt', 'if'])));
     }
 
     /** Studio থেকে বানানো কমান্ড ফাইল, অল্প সময়ের গোপন লিংকে */

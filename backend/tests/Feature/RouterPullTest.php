@@ -8,6 +8,8 @@ use App\Modules\Core\Models\User;
 use App\Modules\Network\Models\HotspotVoucher;
 use App\Modules\Network\Models\NetworkSession;
 use App\Modules\Network\Models\Router;
+use App\Modules\Network\Models\RouterInterface;
+use App\Modules\Network\Models\RouterTrafficSample;
 use App\Modules\Network\Services\HotspotPages;
 use App\Modules\Network\Services\RouterOs\RouterConnector;
 use App\Modules\Network\Services\RouterOs\RouterUnreachable;
@@ -112,6 +114,32 @@ class RouterPullTest extends TestCase
         // রাউটার রিসেট হলে (কোড কম) সব চালু কোড আবার
         $this->assertCount(20, explode("\n", trim($this->pull($router, ['on' => '', 'u' => 0] + $info))));
         $this->assertSame(23, HotspotVoucher::where('router_id', $router->id)->where('sync_status', 'pending')->count());
+    }
+
+    public function test_pull_router_sends_interface_counters_for_graph(): void
+    {
+        $router = $this->pullRouter();
+        $info = ['on' => '', 'v' => '6.49', 'u' => 0];
+        // ভাঙা বা PPPoE এর সারি বাদ, বাকিগুলো জমা
+        $this->pull($router, ['if' => 'ether1,ether,1000,2000,false,true;<pppoe-rahim>,pppoe-in,5,5,false,true;ether2,ether,x,1,false,true;br,bridge,10,20,true,false;'] + $info);
+        $names = RouterInterface::where('router_id', $router->id)->orderBy('name')->get();
+        $this->assertSame(['br', 'ether1'], $names->pluck('name')->all());
+        $this->assertNull($names[1]->in_bps); // প্রথম পড়ায় গতি হয় না, শুধু কাউন্টার
+        $this->assertSame([false, true], [$names[0]->enabled, $names[1]->running]);
+
+        // এক মিনিট পরের কাউন্টার → গতি ও গ্রাফের সারি
+        $this->travel(60)->seconds();
+        $this->pull($router, ['if' => 'ether1,ether,8500,14000,false,true;'] + $info);
+        $ether = RouterInterface::where('name', 'ether1')->sole();
+        $this->assertSame([1000, 1600], [$ether->in_bps, $ether->out_bps]);
+        $this->assertSame(1, RouterTrafficSample::where('router_interface_id', $ether->id)->where('step', 60)->count());
+
+        $graph = $this->getJson(self::API."/{$router->id}/graph/{$ether->id}?from=2026-12-10T09:00:00&to=2026-12-10T11:00:00")->assertOk()->json('data');
+        $this->assertSame(1000, collect($graph['points'])->firstWhere('in_avg', 1000)['in_avg']);
+        $this->assertSame(1000, $this->getJson(self::API."/{$router->id}/graph-interfaces")->assertOk()->json('data.interfaces.1.in_bps'));
+
+        // রাউটারের স্ক্রিপ্টে কাউন্টার পাঠানোর অংশ আছে
+        $this->assertStringContainsString('&if=', RouterSetup::pullScript('http://x/api/v1/router/pull', 'k'));
     }
 
     public function test_silent_pull_router_goes_offline_and_server_never_connects(): void

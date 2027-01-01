@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Public IP ছাড়া রাউটার (routers.link = pull): রাউটারের স্ক্রিপ্ট (RouterSetup::pullScript) কয়েক সেকেন্ড পরপর এখানে POST করে।
- * পাঠায়: আগের বারের কাজের ফল (ack) ও মিনিটে একবার কারা চালু আছে। উত্তরে পায় শুধু তথ্যের সারি, কোনো কমান্ড নয়:
+ * পাঠায়: আগের বারের কাজের ফল (ack) ও মিনিটে একবার কারা চালু আছে আর ইন্টারফেসের RX/TX কাউন্টার (if)। উত্তরে পায় শুধু তথ্যের সারি, কোনো কমান্ড নয়:
  *   a|আইডি|কোড|প্রোফাইল|গতি|সময়|ডাটা|সার্ভার   (যোগ বা বদল)
  *   d|আইডি|কোড                                (মুছে দেওয়া)
  * ফাঁকা ঘর "-"। শুধু Hotspot ভাউচার; PPPoE বা মাসিক ইউজার এভাবে যায় না।
@@ -18,7 +18,7 @@ class RouterPull
     /** এক উত্তরে এত সারি; RouterOS এর লেখার সীমা ছোট, বাকিগুলো রাউটার সাথে সাথে আবার চায় */
     public const BATCH = 20;
 
-    public function __construct(private RouterPoller $poller) {}
+    public function __construct(private RouterPoller $poller, private RouterTraffic $traffic) {}
 
     public function handle(Router $router, array $input): string
     {
@@ -70,11 +70,38 @@ class RouterPull
         if (isset($input['u'])) {
             $this->restore($router, (int) $input['u']);
         }
+        $this->interfaces($router, (string) ($input['if'] ?? ''));
         $text = fn (string $k, int $max = 100) => isset($input[$k]) && is_string($input[$k]) && $input[$k] !== '' ? mb_substr(mb_scrub($input[$k]), 0, $max) : null;
         $this->poller->received($router, $rows, [
             'ros_version' => $text('v', 50), 'model' => $text('b'), 'uptime' => $text('up', 50), 'identity' => $text('n'), 'serial' => $text('sn', 50),
             'cpu_load' => min(100, (int) $text('c')), 'memory_free' => (int) $text('mf', 15), 'memory_total' => (int) $text('mt', 15),
         ]);
+    }
+
+    /**
+     * ইন্টারফেসের কাউন্টার: "নাম,ধরন,rx,tx,বন্ধ,চালু;…" — গ্রাফের জন্য পোলিংয়ের মতোই জমা হয়।
+     * পাবলিক আইপি ছাড়া রাউটারেও তাই RX/TX গ্রাফ পাওয়া যায়।
+     */
+    private function interfaces(Router $router, string $text): void
+    {
+        $rows = [];
+        foreach (array_filter(explode(';', $text)) as $row) {
+            $f = explode(',', $row);
+            if (count($f) !== 6 || $f[0] === '' || str_starts_with($f[0], '<pppoe-') || ! ctype_digit($f[2]) || ! ctype_digit($f[3])) {
+                continue;
+            }
+            $rows[] = [
+                'name' => mb_substr(mb_scrub($f[0]), 0, 64),
+                'type' => mb_substr(mb_scrub($f[1]), 0, 30),
+                'enabled' => $f[4] !== 'true',
+                'running' => $f[5] === 'true',
+                'rx_byte' => (int) $f[2],
+                'tx_byte' => (int) $f[3],
+            ];
+        }
+        if ($rows) {
+            $this->traffic->store($router, array_slice($rows, 0, 60));
+        }
     }
 
     /** রাউটার রিসেট হলে বা কোডগুলো কেউ মুছে দিলে সবগুলো আবার পাঠানো */

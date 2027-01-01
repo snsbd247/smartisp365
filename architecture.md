@@ -699,9 +699,11 @@ Studio → POST studio/network/routers/{id}/hotspot-setup {wan, port, network}
 link = pull: রাউটারের scheduler ১০ সেকেন্ডে → POST router/pull {key, ack, on, u, …} → RouterPull
        উত্তর শুধু তথ্যের সারি: a|id|code|profile|rate|uptime|bytes|server বা d|id|code (এক বারে ২০টা); পরের বার ack = a12,d13,e14
        মিনিটে একবার কারা চালু ও কত কোড আছে (u); কম থাকলে (রাউটার রিসেট) সব আবার পাঠানো হয়
+       সাথে ইন্টারফেসের কাউন্টার (if = নাম,ধরন,rx,tx,বন্ধ,চালু;… সর্বোচ্চ ৪০টা) → RouterTraffic::store, তাই pull রাউটারেও RX/TX গ্রাফ
 ```
 - উত্তরে কোনো কমান্ড থাকে না, তাই সার্ভার থেকে রাউটারে যা খুশি চালানো যায় না। `pull_key` রাউটারের নিজের, ডাটাবেসে encrypted ও খোঁজার জন্য hash; limiter `router` (মিনিটে ২৪০)
 - pull রাউটারে শুধু Hotspot ভাউচার; `RouterConnector` সেখানে সংযোগই করে না, PPPoE/DHCP কানেকশন skipped
+- pull রাউটারের ইন্টারফেস গ্রাফে লিংক স্পিড (`speed_mbps`) ও comment থাকে না — রাউটার শুধু কাউন্টার পাঠায়; গতি হিসাব ও ধাপ জোড়া পোলিংয়ের মতোই
 - আমাদের বসানো সবকিছুর নাম বা comment `sisp-hotspot`: আবার চালালে দুবার বসে না, আলাদা মোছা যায়
 - রাউটারের `/tool fetch` HTTPS সার্টিফিকেট যাচাই করে না (RouterOS এ CA আগে থেকে থাকে না)
 - লগিন পেজ `Network/Resources/hotspot/`: বাইরের কোনো ফাইল লাগে না; CHAP এর md5 নিজের ভেতরে; লিংকে `#code=` থাকলে নিজে লগিন

@@ -173,21 +173,28 @@ function RouterCard({ router: r, manage, onOpen }) {
           }
         />
       )}
-      {!pull && (
+      {(!pull || r.last_seen_at) && (
       <Space wrap style={{ marginTop: 12 }}>
-        <Button size="small" icon={<ReloadOutlined />} disabled={!r.is_active} onClick={() => run(() => api.post(`${URL}/${r.id}/poll`))}>
-          {t('net.checkNow')}
-        </Button>
-        <Button size="small" icon={<LineChartOutlined />} disabled={!r.is_active} onClick={() => onOpen('traffic')}>
-          {t('net.live')}
-        </Button>
+        {!pull && (
+          <Button size="small" icon={<ReloadOutlined />} disabled={!r.is_active} onClick={() => run(() => api.post(`${URL}/${r.id}/poll`))}>
+            {t('net.checkNow')}
+          </Button>
+        )}
+        {!pull && (
+          <Button size="small" icon={<LineChartOutlined />} disabled={!r.is_active} onClick={() => onOpen('traffic')}>
+            {t('net.live')}
+          </Button>
+        )}
+        {/* রাউটার নিজে কাউন্টার পাঠায়, তাই pull এও গ্রাফ দেখা যায় */}
         <Button size="small" icon={<AreaChartOutlined />} onClick={() => onOpen('graph')}>
           {t('net.graph.title')}
         </Button>
-        <Link to={`/studio/network/services?tab=audit&router=${r.id}`}>
-          <Button size="small">{t('net.audit')}</Button>
-        </Link>
-        {manage && (
+        {!pull && (
+          <Link to={`/studio/network/services?tab=audit&router=${r.id}`}>
+            <Button size="small">{t('net.audit')}</Button>
+          </Link>
+        )}
+        {!pull && manage && (
           <Button size="small" type={control ? 'default' : 'primary'} disabled={!r.is_active} onClick={() => onOpen('mode')}>
             {t(control ? 'net.toMonitor' : 'net.toControl')}
           </Button>
