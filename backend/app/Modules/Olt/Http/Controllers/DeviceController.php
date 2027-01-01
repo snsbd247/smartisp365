@@ -8,16 +8,19 @@ use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Notification\Models\Alert;
 use App\Modules\Olt\Jobs\PollDevice;
+use App\Modules\Olt\Jobs\RunOnuCommand;
 use App\Modules\Olt\Models\NetworkDevice;
 use App\Modules\Olt\Models\NetworkPort;
 use App\Modules\Olt\Models\Onu;
 use App\Modules\Olt\Services\DevicePoller;
 use App\Modules\Olt\Services\MacTable;
+use App\Modules\Olt\Services\OnuCli;
 use App\Modules\Olt\Services\OnuReader;
 use App\Modules\Olt\Services\Snmp\SnmpConnector;
 use App\Modules\Olt\Services\Snmp\SnmpException;
 use App\Modules\Olt\Services\Snmp\Usm;
 use App\Modules\Olt\Support\OltSettings;
+use App\Modules\Olt\Support\OnuCommands;
 use App\Modules\Olt\Support\OnuProfiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -251,6 +254,54 @@ class DeviceController extends Controller
         return $this->ok(['sent' => 4, 'received' => count($times), 'avg_ms' => $times ? round(array_sum($times) / count($times), 1) : null, 'times' => $times]);
     }
 
+    // ── ONU authorize / deregister / VLAN (OLT এর কমান্ড লাইনে) ──────────
+
+    /** ব্র্যান্ডভিত্তিক কমান্ডের নমুনা ও কোন কাজে কোন ঘর লাগে */
+    public function commands(): JsonResponse
+    {
+        return $this->ok(['needs' => OnuCommands::NEEDS, 'templates' => OnuCommands::all()]);
+    }
+
+    /** শেষবার পাঠানো কমান্ডের ফল (OLT যা লিখেছে) */
+    public function commandResult(NetworkDevice $device): JsonResponse
+    {
+        return $this->ok(Cache::get(RunOnuCommand::key($device->id)));
+    }
+
+    /** কমান্ড পাঠানো; preview হলে শুধু দেখায়, পাঠায় না */
+    public function onuCommand(Request $request, NetworkDevice $device): JsonResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(OnuCommands::ACTIONS)], 'preview' => ['sometimes', 'boolean'], 'onu_id' => ['nullable', 'integer'],
+            'slot' => ['nullable', 'string', 'max:10'], 'pon' => ['nullable', 'string', 'max:10'], 'onu' => ['nullable', 'string', 'max:10'],
+            'sn' => ['nullable', 'string', 'max:32'], 'mac' => ['nullable', 'string', 'max:32'], 'name' => ['nullable', 'string', 'max:40'],
+            'vlan' => ['nullable', 'integer', 'between:1,4094'], 'profile' => ['nullable', 'string', 'max:40'],
+        ]);
+        $onu = ($id = $data['onu_id'] ?? null) ? Onu::where('network_device_id', $device->id)->findOrFail($id) : null;
+        $values = self::values($data, $onu);
+        if ($why = OnuCli::check($device, $data['action'], $values)) {
+            return $this->fail($why, 409);
+        }
+        $commands = OnuCli::commands($device, $data['action'], $values);
+        if ($request->boolean('preview')) {
+            return $this->ok(['commands' => $commands]);
+        }
+        RunOnuCommand::dispatch($device->id, $data['action'], $commands, $onu?->id);
+        AuditLogger::log('onu_command', $device, [], ['action' => $data['action'], 'onu' => $values['onu'] ?? null, 'port' => $values['pon'] ?? null, 'commands' => $commands]);
+
+        return $this->ok(['commands' => $commands], 'কমান্ড পাঠানো হচ্ছে। এক মিনিটের মধ্যে ফল দেখা যাবে।');
+    }
+
+    /** ONU বাছা থাকলে তার তথ্য ধরে নেওয়া হয়, ফর্মে দেওয়া মান আগে */
+    private static function values(array $data, ?Onu $onu): array
+    {
+        $parts = $onu ? array_values(array_filter(preg_split('/\D+/', (string) $onu->port), fn ($v) => $v !== '')) : [];
+        $from = $onu ? ['slot' => count($parts) > 1 ? $parts[0] : '0', 'pon' => $parts ? end($parts) : null, 'onu' => $onu->onu_no,
+            'sn' => $onu->serial, 'mac' => $onu->mac, 'name' => $onu->name] : [];
+
+        return array_filter(array_merge($from, array_filter($data, fn ($v) => $v !== null && $v !== '')), fn ($v) => $v !== null && $v !== '');
+    }
+
     public function settings(): JsonResponse
     {
         return $this->ok(OltSettings::all());
@@ -328,6 +379,11 @@ class DeviceController extends Controller
             'profile_custom.fields.*.map' => ['nullable', 'array', 'max:50'], 'profile_custom.fields.*.map.*' => [Rule::in(OnuProfiles::STATUSES)],
             'profile_custom.reboot' => ['nullable', 'array:oid,value'],
             'profile_custom.reboot.oid' => ['required_with:profile_custom.reboot', 'string', 'max:200', self::OID], 'profile_custom.reboot.value' => ['required_with:profile_custom.reboot', 'integer'],
+            'cli' => ['nullable', 'array:host,port,user,password,enable'], 'cli.host' => ['nullable', 'string', 'max:100', self::HOST],
+            'cli.port' => ['nullable', 'integer', 'between:1,65535'], 'cli.user' => ['nullable', 'string', 'max:40'],
+            'cli.password' => ['nullable', 'string', 'max:100'], 'cli.enable' => ['nullable', 'string', 'max:100'],
+            'cli_commands' => ['nullable', 'array:'.implode(',', OnuCommands::ACTIONS)], 'cli_commands.*' => ['array', 'max:30'],
+            'cli_commands.*.*' => ['string', 'max:200', 'regex:/^[^\r\n;]*$/'],
             'is_active' => ['sometimes', 'boolean'], 'notes' => ['nullable', 'string', 'max:500'],
         ], ['host.regex' => 'IP বা হোস্টের নাম দিন', 'profile.required' => 'OLT এর ব্র্যান্ড বাছুন', 'profile_custom.fields.*.oid.regex' => 'OID সংখ্যা ও ডট দিয়ে লিখুন, যেমন 1.3.6.1.4.1…',
             'snmp_v3.user.required_if' => 'ইউজারের নাম দিন', 'snmp_v3.auth.required_with' => 'privacy চালু করতে auth ও লাগে',
@@ -353,6 +409,20 @@ class DeviceController extends Controller
         } else {
             $data['profile_custom'] = null;
         }
+        if (! $olt) {
+            $data['cli'] = $data['cli_commands'] = null;
+        } else {
+            $saved_cli = $device?->cli ?? [];
+            $cli = array_filter($data['cli'] ?? [], fn ($v) => $v !== null && $v !== '');
+            foreach (['password', 'enable'] as $secret) { // খালি = আগেরটাই থাকবে
+                $cli[$secret] ??= $saved_cli[$secret] ?? null;
+            }
+            $data['cli'] = array_filter($cli, fn ($v) => $v !== null && $v !== '') ?: null;
+            $data['cli_commands'] = array_filter(array_map(
+                fn ($lines) => array_values(array_filter(array_map(fn ($l) => trim((string) $l), (array) $lines), fn ($l) => $l !== '')),
+                $data['cli_commands'] ?? []
+            )) ?: null;
+        }
         if ($branch = $request->user()->branch_id) {
             $data['branch_id'] = $branch;
         }
@@ -366,7 +436,10 @@ class DeviceController extends Controller
             'status', 'sys_name', 'sys_descr', 'uptime_seconds', 'onu_total', 'onu_online', 'last_error', 'onu_error']) + [
                 'branch' => $d->branch?->name, 'profile_label' => $d->onuProfile()['label'] ?? null, 'has_write' => $d->writable(),
                 'snmp_v3' => $d->snmp_v3 ? array_intersect_key($d->snmp_v3, array_flip(['user', 'auth', 'priv', 'write'])) : null,
-                'can_reboot' => $d->writable() && isset($d->onuProfile()['reboot']),
+                'can_reboot' => $d->writable() && isset($d->onuProfile()['reboot']), 'can_command' => $d->cliReady(),
+                'cli' => $d->cli ? ['host' => $d->cli['host'] ?? null, 'port' => $d->cli['port'] ?? null, 'user' => $d->cli['user'] ?? null,
+                    'has_password' => ! empty($d->cli['password']), 'has_enable' => ! empty($d->cli['enable'])] : null,
+                'cli_commands' => $d->cli_commands,
                 'last_seen_at' => $d->last_seen_at?->toIso8601String(), 'last_checked_at' => $d->last_checked_at?->toIso8601String(), 'onu_at' => $d->onu_at?->toIso8601String(), 'last_trap_at' => $d->last_trap_at?->toIso8601String(),
             ];
     }

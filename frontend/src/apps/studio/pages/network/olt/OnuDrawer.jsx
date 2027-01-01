@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, Descriptions, Drawer, Segmented, Select, Skeleton, Space, Tag, Typography } from 'antd'
-import { PoweroffOutlined } from '@ant-design/icons'
+import { ApiOutlined, DeleteOutlined, PoweroffOutlined } from '@ant-design/icons'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { apiErrorMessage } from '@/api/client'
@@ -10,8 +10,10 @@ import OnuHistory from '@/components/OnuHistory'
 import OnuLive from '@/components/OnuLive'
 import OnuSignal, { OnuStatus } from '@/components/OnuSignal'
 import { useAction } from '@/hooks/useAction'
+import { useDevices } from '@/hooks/useDevices'
 import { dbm, meters, onuName } from '@/utils/onu'
 import CustomerCell from '../../billing/CustomerCell'
+import OnuCommandModal from './OnuCommandModal'
 import { term } from '@/utils/bangla'
 
 // একটা ONU: সিগন্যাল, গ্রাফ, কার ONU, রিবুট
@@ -19,8 +21,11 @@ export default function OnuDrawer({ id, manage, onClose }) {
   const { t } = useTranslation()
   const { run, confirm } = useAction()
   const [days, setDays] = useState(7)
+  const [command, setCommand] = useState(null) // deregister / vlan
   const url = `/studio/network/onus/${id}`
   const { data: o, error } = useQuery({ queryKey: ['studio', 'onu', id, days], queryFn: async () => (await api.get(url, { params: { days } })).data.data, placeholderData: keepPreviousData, refetchInterval: 60_000 })
+  const { data: devices } = useDevices('olt')
+  const device = devices?.find((d) => d.id === o?.device_id) // কমান্ড লাইন আছে কিনা ডিভাইস থেকেই জানা যায়
   return (
     <Drawer open size={640} title={o ? `${term('ONU')} — ${onuName(o)}` : term('ONU')} onClose={onClose}>
       {error && <Alert type="warning" showIcon title={apiErrorMessage(error)} />}
@@ -74,13 +79,26 @@ export default function OnuDrawer({ id, manage, onClose }) {
           )}
           {manage && !o.customer && <LinkForm url={url} canAuto={o.link_source === 'none'} run={run} />}
 
-          {manage && o.can_reboot && (
-            <div style={{ marginTop: 24 }}>
-              <Button danger icon={<PoweroffOutlined />} onClick={() => confirm({ title: t('olt.rebootConfirm', { name: o.customer?.name ?? onuName(o) }), content: t('olt.rebootHelp'), okText: t('olt.reboot'), request: () => api.post(`${url}/reboot`) })}>
-                {t('olt.reboot')}
-              </Button>
-            </div>
+          {manage && (o.can_reboot || device?.can_command) && (
+            <Space wrap style={{ marginTop: 24 }}>
+              {o.can_reboot && (
+                <Button danger icon={<PoweroffOutlined />} onClick={() => confirm({ title: t('olt.rebootConfirm', { name: o.customer?.name ?? onuName(o) }), content: t('olt.rebootHelp'), okText: t('olt.reboot'), request: () => api.post(`${url}/reboot`) })}>
+                  {t('olt.reboot')}
+                </Button>
+              )}
+              {device?.can_command && (
+                <>
+                  <Button icon={<ApiOutlined />} onClick={() => setCommand('vlan')}>
+                    {t('olt.cmd.actions.vlan')}
+                  </Button>
+                  <Button danger icon={<DeleteOutlined />} onClick={() => setCommand('deregister')}>
+                    {t('olt.cmd.actions.deregister')}
+                  </Button>
+                </>
+              )}
+            </Space>
           )}
+          {command && <OnuCommandModal device={device} action={command} onu={o} onClose={() => setCommand(null)} />}
         </>
       )}
     </Drawer>

@@ -9,10 +9,16 @@ import { useAction } from '@/hooks/useAction'
 import { duration } from '@/utils/network'
 import DeviceDrawer from './DeviceDrawer'
 import { MacModal, PonModal, PortsDrawer, ProbeModal } from './DeviceTools'
+import OnuCommandModal from './OnuCommandModal'
 
 const URL = '/studio/network/devices'
 const STATUS = { online: 'success', offline: 'error', unknown: 'default' }
-const WINDOWS = { form: DeviceDrawer, ports: PortsDrawer, pons: PonModal, macs: MacModal, probe: ProbeModal }
+const WINDOWS = { form: DeviceDrawer, ports: PortsDrawer, pons: PonModal, macs: MacModal, probe: ProbeModal, authorize: AuthorizeWindow }
+
+// নতুন ONU বসানো (authorize): OLT এর কমান্ড লাইনে যায়
+function AuthorizeWindow({ device, onClose }) {
+  return <OnuCommandModal device={device} action="authorize" onClose={onClose} />
+}
 
 export default function DeviceList({ devices, error, kind, manage }) {
   const { t } = useTranslation()
@@ -147,6 +153,11 @@ function DeviceCard({ device: d, manage, onOpen }) {
             <Link to={onus({})}>
               <Button size="small">{t('olt.onuList')}</Button>
             </Link>
+            {manage && d.can_command && (
+              <Button size="small" onClick={() => onOpen('authorize')}>
+                {t('olt.cmd.actions.authorize')}
+              </Button>
+            )}
           </>
         )}
         <Button size="small" onClick={() => onOpen('ports')}>

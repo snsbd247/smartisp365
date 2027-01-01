@@ -27,6 +27,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::get('onus/summary', [OnuController::class, 'summary']);
             Route::get('onus/{onu}', [OnuController::class, 'show'])->whereNumber('onu');
             Route::get('onus/{onu}/live', [OnuController::class, 'live'])->whereNumber('onu')->middleware('throttle:live');
+            Route::get('devices/{device}/onu-command', [DeviceController::class, 'commandResult'])->whereNumber('device');
             Route::get('olt-settings', [DeviceController::class, 'settings']);
         });
         Route::middleware('can:network.manage')->group(function () {
@@ -41,6 +42,8 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::post('devices/{device}/walk', [DeviceController::class, 'walk'])->whereNumber('device')->middleware('throttle:sensitive');
             Route::put('onus/{onu}/link', [OnuController::class, 'link'])->whereNumber('onu');
             Route::post('onus/{onu}/reboot', [OnuController::class, 'reboot'])->whereNumber('onu');
+            Route::get('device-commands', [DeviceController::class, 'commands']);
+            Route::post('devices/{device}/onu-command', [DeviceController::class, 'onuCommand'])->whereNumber('device')->middleware('throttle:sensitive');
             Route::put('olt-settings', [DeviceController::class, 'updateSettings']);
         });
     });

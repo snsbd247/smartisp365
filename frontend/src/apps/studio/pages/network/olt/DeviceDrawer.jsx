@@ -8,6 +8,8 @@ import FormDrawer from '@/components/FormDrawer'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { withNulls } from '@/utils/form'
 import { duration } from '@/utils/network'
+import CliFields from './CliFields'
+import { cliBody, cliInitial, commandsBody } from './cli'
 import ProfileFields from './ProfileFields'
 import { fromCustom, toCustom } from './profile'
 import { term } from '@/utils/bangla'
@@ -26,14 +28,14 @@ export default function DeviceDrawer({ device, onClose }) {
   const required = [{ required: true, whitespace: true, message: t('login.required') }]
   if (olt && !profiles) return null
 
-  const body = ({ customize, custom, clear_write, snmp_v3, ...values }) => ({ ...withNulls(values), ...(values.snmp_version === '3' && { snmp_v3: withNulls(snmp_v3 ?? {}) }), type: values.type ?? 'olt', clear_write: !!clear_write, profile_custom: olt && (customize || values.profile === 'custom') ? toCustom(custom) : null })
+  const body = ({ customize, custom, clear_write, snmp_v3, cli, cli_commands, ...values }) => ({ ...withNulls(values), ...(values.snmp_version === '3' && { snmp_v3: withNulls(snmp_v3 ?? {}) }), type: values.type ?? 'olt', clear_write: !!clear_write, profile_custom: olt && (customize || values.profile === 'custom') ? toCustom(custom) : null, ...(olt && { cli: cliBody(cli), cli_commands: commandsBody(cli_commands) }) })
 
   return (
     <FormDrawer
       onValuesChange={(changed) => changed.snmp_version && setVersion(changed.snmp_version)}
       size={olt ? 640 : 520}
       title={isNew ? t(olt ? 'olt.addOlt' : 'olt.addSwitch') : `${t('common.edit')} — ${device.name}`}
-      initialValues={{ snmp_port: 161, snmp_version: '2c', ...device, community: undefined, customize: !!device.profile_custom, custom: fromCustom(device.profile_custom) }}
+      initialValues={{ snmp_port: 161, snmp_version: '2c', ...device, community: undefined, customize: !!device.profile_custom, custom: fromCustom(device.profile_custom), ...(olt && cliInitial(device)) }}
       onClose={onClose}
       onSubmit={async (values) => {
         const res = isNew ? await api.post(URL, body(values)) : await api.put(`${URL}/${device.id}`, body(values))
@@ -108,6 +110,7 @@ export default function DeviceDrawer({ device, onClose }) {
           <Switch />
         </Form.Item>
       )}
+      {olt && <CliFields device={device} />}
       {olt && <ProfileFields profiles={profiles} />}
     </FormDrawer>
   )

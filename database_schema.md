@@ -429,7 +429,10 @@ id, branch_id, type (switch / server / ap / other), name, host, snmp_version, sn
 
 ### network_devices [SD] ✔ (ধাপ ৯)
 OLT, switch ও অন্য SNMP ডিভাইস এক টেবিলে।
-id, type (olt / switch / other), branch_id null, name, host, snmp_port, snmp_version (1 / 2c / 3), community [ENC], write_community [ENC] null (শুধু ONU রিবুটে), snmp_v3 [ENC] json null (user, auth, auth_key, priv, priv_key, write), profile null (OLT এর ব্র্যান্ড, `OnuProfiles`), profile_custom json null (নিজে বসানো OID), is_active, notes, status (unknown / online / offline), sys_name, sys_descr, uptime_seconds, onu_total, onu_online, fail_count, last_error, onu_error, last_seen_at, last_checked_at, last_trap_at (ডিভাইস শেষ কবে নিজে খবর পাঠিয়েছে), ports_at, onu_at
+id, type (olt / switch / other), branch_id null, name, host, snmp_port, snmp_version (1 / 2c / 3), community [ENC], write_community [ENC] null (শুধু ONU রিবুটে), snmp_v3 [ENC] json null (user, auth, auth_key, priv, priv_key, write), profile null (OLT এর ব্র্যান্ড, `OnuProfiles`), profile_custom json null (নিজে বসানো OID), is_active, notes, status (unknown / online / offline), sys_name, sys_descr, uptime_seconds, onu_total, onu_online, fail_count, last_error, onu_error, last_seen_at, last_checked_at, last_trap_at (ডিভাইস শেষ কবে নিজে খবর পাঠিয়েছে), ports_at, onu_at, cli [ENC] text null, cli_commands json null
+- `cli` [ENC]: OLT এর কমান্ড লাইনের (Telnet) লগিন — `{host, port, user, password, enable}`; মডেলে `encrypted:array` ও `$hidden`, API তে পাসওয়ার্ড যায় না (শুধু host/port/user/has_password/has_enable)। `host` খালি হলে ডিভাইসের নিজের IP, `port` খালি হলে ২৩
+- `cli_commands`: এই OLT এর জন্য বদলানো কমান্ড — `{authorize: [...], deregister: [...], vlan: [...]}`; খালি থাকলে ব্র্যান্ডের ডিফল্ট টেমপ্লেট (`Support/OnuCommands`) চলে
+- `NetworkDevice::cliReady()` — ডিভাইস সক্রিয় ও Telnet লগিন বসানো আছে কি না
 
 ### network_ports ✔ (ধাপ ৯)
 id, network_device_id, if_index, name, alias, admin_up, oper_up, speed_mbps, watch (বন্ধ হলে অ্যালার্ট), in_octets, out_octets, in_bps, out_bps, counted_at, changed_at
@@ -831,3 +834,4 @@ id, name, report (ReportService::KEYS এর একটা), params json null (�
 | 2027-01-01 | v3.3 | টেবিল বদলায়নি — নতুন settings গ্রুপ `upsell` (enabled, min_months, max_offers, allow_due, note): পোর্টালে প্যাকেজ আপগ্রেডের অফার |
 | 2027-01-01 | v3.5 | মূসক (VAT): `invoices` এ `challan_no` + `challan_at` (migration `2027_01_07_100000`) — মূসক-৬.৩ কর চালানপত্র; `vendors.bin`, `vendor_bills.vat_amount` + `supplier_challan_no`, `purchase_orders.vat_amount` + `supplier_challan_no` (migration `2027_01_07_110000`) — মূসক-৬.১ ক্রয় হিসাব পুস্তকের জন্য ক্রয়ে ভ্যাট ও রেয়াত। নতুন permission লাগেনি (`accounts.view/manage`, `billing.view/manage`) |
 | 2027-01-02 | v3.6 | টেবিল বদলায়নি — `notification_logs.status` এ নতুন মান `delivered` (প্রোভাইডারের ডেলিভারি রিপোর্টে ফোনে পৌঁছেছে), `delivered_at` এখন আসলেই বসে; নতুন settings key `sms.dlr_token` (ডেলিভারি রিপোর্টের webhook টোকেন) |
+| 2027-01-02 | v3.7 | `network_devices` এ নতুন দুই কলাম (migration `2027_01_08_100000`): `cli` (text, nullable, encrypted array — OLT এর কমান্ড লাইনের Telnet লগিন `{host, port, user, password, enable}`) ও `cli_commands` (json, nullable — এই OLT এর জন্য বদলানো authorize / deregister / vlan কমান্ড)। ONU authorize, deregister ও VLAN বসানোর জন্য; নতুন permission লাগেনি (`network.view/manage`) |

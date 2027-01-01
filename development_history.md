@@ -15,6 +15,23 @@
 
 ---
 
+## 2027-01-02 — ONU authorize / deregister / VLAN (OLT এর কমান্ড লাইনে)
+- **ফেজ:** ৬ (OLT ও ONU — ধাপ ৯ এর বাকি আইটেম)
+- **কী করা হয়েছে:** নতুন ONU বসানো (authorize), ONU সরানো (deregister) ও VLAN/profile বসানো — এগুলো প্রায় কোনো OLT এ SNMP দিয়ে লেখা যায় না, শুধু কমান্ড লাইনে (CLI) হয়। তাই OLT এর Telnet এ ঢুকে কমান্ড পাঠানোর একটা স্তর তৈরি হয়েছে।
+  - **কমান্ড টেমপ্লেট (`Olt/Support/OnuCommands.php`):** ব্র্যান্ডভিত্তিক — vsol/cdata (EPON ও GPON), bdcom EPON, bdcom GPON, huawei (GPON/EPON), zte GPON, আর `custom` (খালি, নিজে বসাতে হয়)। ঘর: `{slot} {pon} {onu} {sn} {mac} {name} {vlan} {profile} {pon_if}`। `safe()` — প্রতিটা ঘর থেকে `[^A-Za-z0-9 ._:/-]` বাদ দিয়ে ৬৪ অক্ষরে কাটা হয়, যাতে একটা ঘরে অন্য কমান্ড লিখে পাঠানো না যায়।
+  - **Telnet (`Olt/Services/Cli/`):** `TelnetClient` (সাধারণ সকেট — নতুন কোনো লাইব্রেরি নয়; Telnet এর IAC আলোচনায় সবসময় "পারব না" বলে, তাই OLT সাধারণ লাইন মোডে কথা বলে), `CliSession` (interface), `CliConnector` (ডিভাইসের তথ্য দিয়ে সংযোগ; টেস্টে নকল বসানো যায়), `CliException`।
+  - **`Olt/Services/OnuCli.php`:** লগিন (user → password, দরকার হলে enable পাসওয়ার্ড), কমান্ড পাঠানো, OLT যা লিখেছে তা (transcript, শেষ ৪০০০ অক্ষর) ফেরত; `check()` (OLT নিষ্ক্রিয় / লগিন নেই / কমান্ড বসানো নেই / ঘর বাকি) আর `rejected()` (OLT কমান্ড নেয়নি বুঝতে `% …`, invalid input ইত্যাদি)।
+  - **`Olt/Jobs/RunOnuCommand.php`:** queue `network`, `$tries = 1`, ১০ মিনিটের পুরোনো অনুরোধ বাতিল; ফল ১ ঘণ্টা cache এ (`olt.cli.{device_id}`); ব্যর্থ হলে নতুন অ্যালার্ট `onu_command_failed` (AlertCenter এর `olt` ভাগে, NOC এর NETWORK_ALERTS এও যোগ হয়েছে)।
+  - **নতুন API** (Studio; পাঠাতে `network.manage`, শুধু ফল দেখতে `network.view`): `GET network/device-commands` (ব্র্যান্ডের নমুনা কমান্ড ও কোন কাজে কোন ঘর), `POST network/devices/{device}/onu-command` (action + ঘর + ঐচ্ছিক `onu_id`; `preview=true` হলে শুধু দেখায়, OLT এ কিছু যায় না; throttle:sensitive), `GET network/devices/{device}/onu-command` (শেষবারের ফল: commands, transcript, error)। ডিভাইসের response এ নতুন `can_command`, `cli` (পাসওয়ার্ড ছাড়া: host/port/user/has_password/has_enable), `cli_commands`। অডিট: `onu_command`।
+  - **UI (Studio → নেটওয়ার্ক → OLT):** ডিভাইস ফর্মে "কমান্ড লাইন (Telnet)" অংশ ও নিজের কমান্ড বসানো, ONU ড্রয়ারে "deregister" ও "VLAN বসান", OLT পেজে "নতুন ONU বসান (authorize)"; সবগুলোতেই পাঠানোর আগে কমান্ড preview ও পরে OLT এর উত্তর দেখা যায়।
+- **পরিবর্তিত ফাইল:** `backend/app/Modules/Olt/Support/OnuCommands.php` (নতুন), `backend/app/Modules/Olt/Services/Cli/` (নতুন: TelnetClient, CliSession, CliConnector, CliException), `backend/app/Modules/Olt/Services/OnuCli.php` (নতুন), `backend/app/Modules/Olt/Jobs/RunOnuCommand.php` (নতুন), `backend/app/Modules/Olt/Http/Controllers/DeviceController.php`, `backend/app/Modules/Olt/Models/NetworkDevice.php`, `backend/app/Modules/Olt/routes.php`, `backend/app/Modules/Notification/Services/AlertCenter.php`, `backend/app/Modules/Monitoring/Http/Controllers/NocController.php`, `backend/database/migrations/2027_01_08_100000_add_cli_to_network_devices.php` (নতুন), `backend/tests/Feature/OltCliTest.php` (নতুন), `backend/tests/Support/FakeCli.php` (নতুন); frontend এর কাজ আলাদা
+- **ডাটাবেস:** `network_devices` এ দুটো নতুন কলাম — `cli` (text, nullable, encrypted array `{host, port, user, password, enable}`) ও `cli_commands` (json, nullable; authorize / deregister / vlan)। মডেলে `cli` => `encrypted:array` (`$hidden` এও), `cli_commands` => `array`, দুটোই `$fillable`; নতুন মেথড `cliReady()`
+- **টেস্ট:** নতুন `tests/Feature/OltCliTest.php` (৫টা টেস্ট) ও `tests/Support/FakeCli.php` (সকেটের বদলে মেমোরিতে নকল CLI)
+- **পরবর্তী কাজ:** আসল OLT তে কমান্ডগুলো যাচাই (ব্র্যান্ড ও মডেল অনুযায়ী বদলাতে হতে পারে)
+- **সমস্যা/নোট:** কমান্ডগুলো নির্মাতার ডক থেকে নেওয়া, আসল OLT তে যাচাই হয়নি — তাই প্রতি OLT এ নিজের কমান্ড বসানো যায় এবং পাঠানোর আগে preview দেখা যায়। SSH নয় Telnet, কারণ এই OLT গুলোতে সাধারণত শুধু Telnet খোলা থাকে আর SSH এর জন্য নতুন লাইব্রেরি লাগত।
+
+---
+
 ## 2027-01-02 — pull রাউটারের ইন্টারফেস গ্রাফ
 - **ফেজ:** ৩ (MikroTik — ইন্টারফেস গ্রাফের বাকি অংশ)
 - **কী করা হয়েছে:** পাবলিক আইপি ছাড়া রাউটার (`routers.link = pull`, সার্ভার যেখানে ঢুকতে পারে না) এখন নিজেই ইন্টারফেসের RX/TX কাউন্টার পাঠায়, তাই সেখানেও ইন্টারফেস গ্রাফ পাওয়া যায়।

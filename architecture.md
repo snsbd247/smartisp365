@@ -732,6 +732,52 @@ devices:poll → PollDevice জব (network কিউ) → DevicePoller (সং�
 টেস্ট: FakeSnmp (মেমোরিতে), snmp-simulator.php (UDP: `php tests/Support/snmp-simulator.php 16101 data.json live`)
 ```
 
+**ONU authorize / deregister / VLAN — OLT এর কমান্ড লাইন (2027-01-02)**
+```
+কেন SNMP নয়: পড়া (পোর্ট, ONU, সিগন্যাল) SNMP তেই হয়, কিন্তু নতুন ONU বসানো (authorize),
+  সরানো (deregister) ও VLAN/profile বসানো প্রায় কোনো OLT এ SNMP দিয়ে লেখা যায় না —
+  নির্মাতারা এগুলো শুধু কমান্ড লাইনে (CLI) রাখে। তাই লেখার এই কাজগুলোর জন্য আলাদা CLI স্তর।
+কেন Telnet: বাংলাদেশে ব্যবহৃত EPON/GPON OLT গুলোতে (VSOL, BDCOM, C-Data) বেশিরভাগ সময়
+  শুধু Telnet খোলা থাকে; SSH এর জন্য নতুন লাইব্রেরি লাগত। তাই সাধারণ সকেটে Telnet
+  (`Services/Cli/TelnetClient`) — নতুন কোনো dependency নেই, Telnet এর IAC আলোচনায়
+  সবসময় "পারব না" বলা হয়, তাই OLT সাধারণ লাইন মোডেই কথা বলে।
+
+স্তর:
+  Support/OnuCommands   → ব্র্যান্ডভিত্তিক কমান্ড টেমপ্লেট: vsol/cdata (EPON ও GPON),
+                          bdcom EPON, bdcom GPON, huawei (GPON/EPON), zte GPON, custom (খালি)।
+                          ঘর: {slot} {pon} {onu} {sn} {mac} {name} {vlan} {profile} {pon_if}
+  Services/Cli/         → TelnetClient (সকেট), CliSession (interface), CliConnector (ডিভাইসের
+                          তথ্য দিয়ে সংযোগ; টেস্টে নকল বসানো যায়), CliException
+  Services/OnuCli       → লগিন (user → password, দরকার হলে enable পাসওয়ার্ড) → কমান্ড পাঠানো
+                          → OLT যা লিখেছে তা (transcript, শেষ ৪০০০ অক্ষর) ফেরত
+                          check()   = OLT নিষ্ক্রিয় / লগিন নেই / কমান্ড বসানো নেই / ঘর বাকি
+                          rejected() = OLT কমান্ড নেয়নি বুঝতে (`% …`, invalid input ইত্যাদি)
+  Jobs/RunOnuCommand    → queue `network`, $tries = 1, ১০ মিনিটের পুরোনো অনুরোধ বাতিল;
+                          ফল ১ ঘণ্টা cache এ (`olt.cli.{device_id}`);
+                          ব্যর্থ হলে অ্যালার্ট `onu_command_failed` (AlertCenter এর `olt` ভাগ,
+                          NOC এর NETWORK_ALERTS এও আছে)
+
+নিরাপত্তা:
+  - Telnet লগিন `network_devices.cli` এ encrypted array ({host, port, user, password, enable});
+    মডেলে $hidden, API তে পাসওয়ার্ড কখনো ফেরত যায় না (শুধু host/port/user/has_password/has_enable)
+  - OnuCommands::safe() — প্রতিটা ঘর থেকে `[^A-Za-z0-9 ._:/-]` বাদ, ৬৪ অক্ষরে কাটা
+    (একটা ঘরে অন্য কমান্ড লিখে পাঠানো ঠেকাতে)
+  - পাঠানোর আগে preview: `preview=true` দিলে কোনো সংযোগ হয় না, শুধু কমান্ডগুলো দেখায়
+  - কমান্ড সবসময় Queue Job এ (HTTP অনুরোধ OLT এর জন্য বসে থাকে না), throttle:sensitive
+  - permission: পাঠাতে `network.manage`, শুধু ফল দেখতে `network.view`; অডিট `onu_command`
+  - কমান্ডগুলো নির্মাতার ডক থেকে নেওয়া, আসল OLT তে যাচাই হয়নি — তাই প্রতি OLT এ নিজের
+    কমান্ড বসানো যায় (`network_devices.cli_commands`) এবং পাঠানোর আগে preview দেখা যায়
+
+API (Studio):
+  GET  network/device-commands                  → ব্র্যান্ডের নমুনা কমান্ড ও কোন কাজে কোন ঘর
+  POST network/devices/{device}/onu-command     → action (authorize / deregister / vlan) + ঘর
+                                                  + ঐচ্ছিক onu_id; preview=true হলে শুধু দেখায়
+  GET  network/devices/{device}/onu-command     → শেষবারের ফল: commands, transcript, error
+  ডিভাইসের response এ নতুন: can_command, cli (পাসওয়ার্ড ছাড়া), cli_commands
+
+টেস্ট: FakeCli (`tests/Support/FakeCli.php`) — সকেটের বদলে মেমোরিতে; `tests/Feature/OltCliTest.php`
+```
+
 ### ঢ) মাঠের কাজ (ধাপ ১১)
 ```
 আবেদন: new → survey → approved (কাস্টমার তৈরি) → installing → completed | rejected

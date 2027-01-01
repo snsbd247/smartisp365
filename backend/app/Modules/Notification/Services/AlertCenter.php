@@ -20,7 +20,7 @@ class AlertCenter
         'backup' => ['backup', 'backup_failed', 'backup_upload', 'restore_test'],
         'billing' => ['billing', 'accounts', 'online_payment'],
         'router' => ['router_offline', 'radius_down'],
-        'olt' => ['device_offline', 'port_down', 'pon_down', 'onu_reboot_failed'],
+        'olt' => ['device_offline', 'port_down', 'pon_down', 'onu_reboot_failed', 'onu_command_failed'],
         'signal' => ['onu_low_signal'],
         'ticket' => ['ticket'],
         'inventory' => ['inventory'],

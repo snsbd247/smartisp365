@@ -19,9 +19,9 @@ class NetworkDevice extends Model
 
     public const TYPES = ['olt', 'switch', 'other'];
 
-    protected $fillable = ['branch_id', 'type', 'name', 'host', 'snmp_port', 'snmp_version', 'community', 'write_community', 'snmp_v3', 'profile', 'profile_custom', 'is_active', 'notes'];
+    protected $fillable = ['branch_id', 'type', 'name', 'host', 'snmp_port', 'snmp_version', 'community', 'write_community', 'snmp_v3', 'cli', 'cli_commands', 'profile', 'profile_custom', 'is_active', 'notes'];
 
-    protected $hidden = ['community', 'write_community', 'snmp_v3'];
+    protected $hidden = ['community', 'write_community', 'snmp_v3', 'cli'];
 
     protected static function booted(): void
     {
@@ -35,7 +35,7 @@ class NetworkDevice extends Model
 
     protected function casts(): array
     {
-        return ['community' => 'encrypted', 'write_community' => 'encrypted', 'snmp_v3' => 'encrypted:array', 'profile_custom' => 'array', 'is_active' => 'boolean',
+        return ['community' => 'encrypted', 'write_community' => 'encrypted', 'snmp_v3' => 'encrypted:array', 'cli' => 'encrypted:array', 'cli_commands' => 'array', 'profile_custom' => 'array', 'is_active' => 'boolean',
             'last_seen_at' => 'datetime', 'last_checked_at' => 'datetime', 'ports_at' => 'datetime', 'onu_at' => 'datetime', 'last_trap_at' => 'datetime'];
     }
 
@@ -58,6 +58,12 @@ class NetworkDevice extends Model
     public function writable(): bool
     {
         return $this->snmp_version === '3' ? ! empty($this->snmp_v3['write']) : (bool) $this->write_community;
+    }
+
+    /** ONU authorize/VLAN এর কমান্ড পাঠানোর তথ্য আছে কি না */
+    public function cliReady(): bool
+    {
+        return $this->type === 'olt' && ! empty($this->cli['user']) && ! empty($this->cli['password']);
     }
 
     public function onuProfile(): ?array
