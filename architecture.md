@@ -651,6 +651,7 @@ telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + 
 ```
 
 ### ট২) মূসক / VAT (মডিউল `Accounts/`)
+ভ্যাটের হার ও হিসাবের ধরন সেটিংস → বিলিং নিয়ম এ (`Billing/Support/BillingSettings::DEFAULTS`): `vat_percent` (লাইভে ১৫) ও `vat_mode` — `exclusive` (ডিফল্ট: ভ্যাট = (subtotal − discount) × হার, মোট টাকা বাড়ে) বা `inclusive` (দামের ভেতরেই ভ্যাট — `BillingService::exVat()` আইটেমের দাম ও ডিসকাউন্ট থেকে ভ্যাট আলাদা করে, মোট অপরিবর্তিত)। নতুন বিলেই কেবল কাজ করে; ডেডিকেটেড ক্লায়েন্টের নিজস্ব `vat_percent` আলাদা।
 সেটিংস → কোম্পানি তে **BIN** দেওয়া থাকলেই পুরো মূসক ব্যবস্থা চালু; না থাকলে সব মূসক endpoint 409 + "BIN লাগে" বার্তা (`Support/Mushak.php` → `enabled()`, `bin()`, `seller()`)।
 ```
 ৬.৩ কর চালানপত্র: বিল তৈরির সাথে সাথেই চালান নম্বর বসে (BillingService ও DedicatedBilling → MushakService::issueQuietly)

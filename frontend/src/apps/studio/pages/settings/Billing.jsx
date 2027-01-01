@@ -61,6 +61,9 @@ export default function Billing() {
             <Radio.Group vertical options={['payment', 'expiry'].map((value) => ({ value, label: t(`billSet.renew.${value}`) }))} />
           </Form.Item>
           {number('vat_percent', 50, '%')}
+          <Form.Item name="vat_mode" label={t('billSet.vat_mode')} extra={t('billSet.vat_mode_help')}>
+            <Radio.Group vertical options={['exclusive', 'inclusive'].map((value) => ({ value, label: t(`billSet.vatMode.${value}`) }))} />
+          </Form.Item>
           {number('waiver_approval_above', 9999999, '৳')}
           {number('temp_extend_max_days', 15, t('billSet.days'))}
           {can('billing.manage') && (

@@ -64,7 +64,7 @@ id, zone_id, parent_id (null = মূল এলাকা, অন্যথা স
 id, group (company/billing/sms/payment/backup/btrc/...), key, value (json), is_encrypted
 unique(group, key)
 `company` গ্রুপের key: name, tagline, phone, hotline, email, whatsapp, address, website_url, facebook_url, btrc_license, bin, logo_path, form_terms (কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা; পাবলিক API তে যায় না)
-`billing` গ্রুপের key: `Billing/Support/BillingSettings::DEFAULTS` এ (auto_invoice, invoice_days_before, auto_suspend, new_connection_days, first_bill, renew_from, vat_percent, waiver_approval_above, temp_extend_max_days)
+`billing` গ্রুপের key: `Billing/Support/BillingSettings::DEFAULTS` এ (auto_invoice, invoice_days_before, auto_suspend, new_connection_days, first_bill, renew_from, vat_percent, vat_mode (exclusive/inclusive), waiver_approval_above, temp_extend_max_days)
 `tickets` গ্রুপের key (ধাপ ৩): `Support/Services/TicketSettings::DEFAULTS` এ — sla_urgent ২, sla_high ৬, sla_medium ২৪, sla_low ৭২ (ঘণ্টা), auto_close_days ৩ (০ = নিজে বন্ধ হবে না)
 `website` গ্রুপের key (ধাপ ১৪): `Cms/Support/SiteSettings::DEFAULTS` এ — content (সাইটের সব লেখা, ছবি ও রং: `{ভাষা: {অংশ: {ঘর: মান}}}`, শুধু বদলানো ঘর; ঘরের তালিকা `Cms/Support/SiteContent::SCHEMA`), seo_title, seo_description, google_verification, contact_form, coverage_note, coverage_spots
 `referral` গ্রুপের key: `Customer/Support/ReferralSettings::DEFAULTS` এ — enabled, reward_amount, reward_referred

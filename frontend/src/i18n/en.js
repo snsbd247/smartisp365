@@ -975,6 +975,12 @@ export default {
     },
     vat_percent: 'VAT',
     vat_percent_help: 'Added on top of the bill; 0 = no VAT',
+    vat_mode: 'How VAT is calculated',
+    vat_mode_help: 'Whether VAT is added on top of the price, or the price already includes VAT',
+    vatMode: {
+      exclusive: 'Added on top of the price (Exclusive)',
+      inclusive: 'Already included in the price (Inclusive)',
+    },
     waiver_approval_above: 'Waivers above this need approval',
     waiver_approval_above_help: 'If total waivers on one bill exceed this amount it goes for approval; 0 = every waiver. Not needed with the "Approve large waivers" permission.',
     temp_extend_max_days: 'Temporary extension up to',

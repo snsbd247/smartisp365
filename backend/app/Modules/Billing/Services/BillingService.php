@@ -424,7 +424,13 @@ class BillingService
     {
         $subtotal = round(array_sum(array_column($items, 1)), 2);
         $discount = round(min($discount, $subtotal), 2);
-        $vat = round(($subtotal - $discount) * (float) BillingSettings::get('vat_percent') / 100, 2);
+        $rate = (float) BillingSettings::get('vat_percent');
+        // inclusive = প্যাকেজের দামের ভেতরেই ভ্যাট, তাই দাম থেকে ভ্যাট আলাদা করা হয়; exclusive = দামের উপর যোগ
+        if ($rate > 0 && BillingSettings::get('vat_mode') === 'inclusive') {
+            [$items, $subtotal, $discount, $vat] = $this->exVat($items, $subtotal, $discount, $rate);
+        } else {
+            $vat = round(($subtotal - $discount) * $rate / 100, 2);
+        }
         $total = round($subtotal - $discount + $vat, 2);
 
         $invoice = Invoice::create([
@@ -446,6 +452,28 @@ class BillingService
         }
 
         return $invoice;
+    }
+
+    /**
+     * inclusive ভ্যাট: দামের ভেতর থেকে ভ্যাট আলাদা করা হয় — কাস্টমারের মোট টাকা একই থাকে।
+     * পয়সার পার্থক্য শেষ আইটেমে বসে।
+     *
+     * @param  array<int, array{0: string, 1: float, 2: string}>  $items
+     * @return array{0: array<int, array{0: string, 1: float, 2: string}>, 1: float, 2: float, 3: float}
+     */
+    private function exVat(array $items, float $subtotal, float $discount, float $rate): array
+    {
+        $ex = fn (float $amount) => round($amount * 100 / (100 + $rate), 2);
+        $net = $ex($subtotal);
+        foreach ($items as $i => $item) {
+            $items[$i][1] = $ex((float) $item[1]);
+        }
+        $last = count($items) - 1;
+        $items[$last][1] = round($items[$last][1] + $net - array_sum(array_column($items, 1)), 2);
+        $payable = round($subtotal - $discount, 2);
+
+        // মোট টাকা যেন হুবহু ঠিক থাকে: ছাড় ও ভ্যাট দুটোই নিট দাম থেকে হিসাব
+        return [$items, $net, round($net - $ex($payable), 2), round($payable - $ex($payable), 2)];
     }
 
     /** জমা থাকা টাকা পুরোনো বিল থেকে শুরু করে বসায় */

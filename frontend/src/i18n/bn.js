@@ -975,6 +975,12 @@ export default {
     },
     vat_percent: 'ভ্যাট',
     vat_percent_help: 'বিলের সাথে যোগ হবে; ০ = ভ্যাট নেই',
+    vat_mode: 'ভ্যাট হিসাবের ধরন',
+    vat_mode_help: 'দামের উপর ভ্যাট যোগ হবে, নাকি দামের ভেতরেই ভ্যাট ধরা আছে',
+    vatMode: {
+      exclusive: 'দামের উপর যোগ (Exclusive)',
+      inclusive: 'দামের ভেতরেই (Inclusive)',
+    },
     waiver_approval_above: 'এর বেশি মওকুফে অনুমোদন',
     waiver_approval_above_help: 'একটা বিলে মোট মওকুফ এই টাকার বেশি হলে অনুমোদনের জন্য যাবে; ০ = সব মওকুফে। "বড় মওকুফ অনুমোদন" অনুমতি থাকলে লাগে না।',
     temp_extend_max_days: 'অস্থায়ী মেয়াদ সর্বোচ্চ',

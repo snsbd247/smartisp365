@@ -213,6 +213,7 @@ class BillingController extends Controller
             'first_due_days' => ['required', 'integer', 'between:0,60'],
             'renew_from' => ['required', 'in:payment,expiry'],
             'vat_percent' => ['required', 'numeric', 'between:0,50'],
+            'vat_mode' => ['required', 'in:exclusive,inclusive'],
             'waiver_approval_above' => ['required', 'numeric', 'between:0,9999999'],
             'temp_extend_max_days' => ['required', 'integer', 'between:0,15'],
         ]);

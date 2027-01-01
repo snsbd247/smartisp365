@@ -533,6 +533,18 @@ class CustomerBillingTest extends TestCase
         $this->putJson(self::API.'/billing/settings', $settings)->assertForbidden();
     }
 
+    public function test_inclusive_vat_keeps_the_total_unchanged(): void
+    {
+        $settings = $this->getJson(self::API.'/billing/settings')->assertOk()->json('data');
+        $this->putJson(self::API.'/billing/settings', ['vat_percent' => 15, 'vat_mode' => 'inclusive'] + $settings)->assertOk();
+        $this->service($this->customer(), ['monthly_fee' => 1150]);
+        $invoice = Invoice::sole();
+        $this->assertEquals([1000, 150, 1150], [$invoice->subtotal, $invoice->vat, $invoice->total]);
+        $this->assertEquals(1000, $invoice->items()->sum('amount'));
+
+        $this->putJson(self::API.'/billing/settings', ['vat_mode' => 'nope'] + $settings)->assertUnprocessable()->assertJsonValidationErrors('vat_mode');
+    }
+
     public function test_random_operations_keep_books_balanced(): void
     {
         mt_srand(7);
