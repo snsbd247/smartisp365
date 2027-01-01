@@ -822,8 +822,8 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 
 ## ১১. নিরাপত্তা
 
-- 2FA (TOTP) — Super Admin, Admin, Accountant, Log Officer এর জন্য বাধ্যতামূলক ✔
-  - নিয়ম `config/auth.php` → `two_factor`: `mandatory` (`.env` এ `TWO_FACTOR_MANDATORY`, ডিফল্ট true; `phpunit.xml` এ false) ও `roles`
+- 2FA (TOTP) — **ডিফল্টে বাধ্যতামূলক নয়**, যে চায় সে Studio → প্রোফাইল → "দুই ধাপের যাচাই" থেকে নিজে চালু করে ✔
+  - নিয়ম `config/auth.php` → `two_factor`: `mandatory` (`.env` এ `TWO_FACTOR_MANDATORY`, **ডিফল্ট false**) ও `roles` (Super Admin, Admin, Accountant, Log Officer) — `mandatory=true` দিলেই কেবল ওই রোলে বাধ্যতামূলক হয়
   - `User::requiresTwoFactor()` / `needsTwoFactorSetup()`; 2FA চালু না থাকলে `EnsurePanel` Studio এর `api/v1/studio/auth/*` ছাড়া সব রিকোয়েস্টে 403 `code: two_factor_setup_required` দেয়
   - এই রোল 2FA বন্ধ করতে পারে না (409); `UserResource` এ `two_factor_mandatory`
   - রিকভারি: অন্য এডমিন ইউজার পেজ থেকে রিসেট, অথবা সার্ভারে `php artisan user:reset-two-factor <মোবাইল/ইমেইল>` (নিশ্চিত করতে হয়, audit log এ `two_factor_reset`)
