@@ -30,7 +30,7 @@ class VendorBillController extends Controller
         $total = round((float) (clone $query)->where('status', 'active')->sum('amount'), 2);
         $page = $query->with(['vendor:id,name', 'account:id,name', 'creator:id,name'])->latest('date')->latest('id')->paginate($this->perPage($request));
 
-        return $this->ok($page->getCollection()->map(fn (VendorBill $b) => $b->only(['id', 'bill_no', 'amount', 'note', 'status', 'cancel_reason', 'is_auto'])
+        return $this->ok($page->getCollection()->map(fn (VendorBill $b) => $b->only(['id', 'bill_no', 'supplier_challan_no', 'amount', 'vat_amount', 'note', 'status', 'cancel_reason', 'is_auto'])
             + ['date' => $b->date->toDateString(), 'month' => $b->month?->format('Y-m'), 'vendor' => $b->vendor->only(['id', 'name']), 'account' => $b->account->name, 'by' => $b->creator?->name])->all(), '',
             ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'amount' => $total]);
     }
@@ -41,7 +41,9 @@ class VendorBillController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999'], 'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', ...($locked ? ["after:{$locked}"] : [])],
             'month' => ['nullable', 'date_format:Y-m'], 'account_id' => ['nullable', 'integer', $this->expense()], 'bill_no' => ['nullable', 'string', 'max:50'], 'note' => ['nullable', 'string', 'max:500'],
-        ], ['date.after' => 'এই তারিখ পর্যন্ত হিসাব বন্ধ করা আছে']);
+            // মূসক-৬.১: amount ভ্যাটসহ মোট, vat_amount তার ভেতরের রেয়াতযোগ্য অংশ
+            'vat_amount' => ['nullable', 'numeric', 'min:0', 'lte:amount'], 'supplier_challan_no' => ['nullable', 'string', 'max:40'],
+        ], ['date.after' => 'এই তারিখ পর্যন্ত হিসাব বন্ধ করা আছে', 'vat_amount.lte' => 'ভ্যাটের টাকা বিলের মোট টাকার চেয়ে বেশি হতে পারবে না']);
         $data['account_id'] ??= $vendor->monthly_account_id ?? app(Journal::class)->id('bandwidth');
         $data['month'] = empty($data['month']) ? null : Carbon::createFromFormat('!Y-m', $data['month'])->toDateString();
         $this->purchases->bill($vendor, $data);

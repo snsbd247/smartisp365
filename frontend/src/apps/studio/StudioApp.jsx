@@ -50,6 +50,7 @@ const PAGES = {
   '/studio/accounts/vendors': lazy(() => import('./pages/accounts/Vendors')),
   '/studio/accounts/dedicated': lazy(() => import('./pages/accounts/Dedicated')),
   '/studio/accounts/reports': lazy(() => import('./pages/accounts/AccountReports')),
+  '/studio/accounts/mushak': lazy(() => import('./pages/accounts/Mushak')),
   '/studio/accounts/journal': lazy(() => import('./pages/accounts/Journal')),
   '/studio/network/routers': lazy(() => import('./pages/network/Routers')),
   '/studio/network/services': lazy(() => import('./pages/network/Services')),

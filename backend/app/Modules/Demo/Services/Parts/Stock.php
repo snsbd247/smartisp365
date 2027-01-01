@@ -41,7 +41,7 @@ final class Stock
                 'device_type' => $device, 'purchase_price' => $buy, 'sale_price' => $sell, 'min_stock' => $min]);
         }
         foreach ([['fiberhub', 'ফাইবার হাব ট্রেডার্স', 'equipment', 0], ['netgear', 'নেট গ্যালারি', 'equipment', 0], ['iig', 'সংযোগ আইআইজি লিমিটেড', 'bandwidth', 45000], ['pole', 'বিদ্যুৎ খুঁটি ভাড়া', 'service', 0]] as $i => [$key, $name, $type, $monthly]) {
-            $w->things["vendor.{$key}"] = Vendor::create(['name' => $name, 'mobile' => $w->mobile(700 + $i), 'address' => 'ঢাকা', 'type' => $type, 'monthly_bill' => $monthly]);
+            $w->things["vendor.{$key}"] = Vendor::create(['name' => $name, 'mobile' => $w->mobile(700 + $i), 'address' => 'ঢাকা', 'type' => $type, 'monthly_bill' => $monthly, 'bin' => '00012'.(3456 + $i).'-0'.($i + 1).'01']);
         }
         $this->purchases->opening($w->things['vendor.fiberhub'], 12000);
         foreach ([0, 1] as $b) {
@@ -66,8 +66,11 @@ final class Stock
 
     private function order(string $vendor, int $store, array $items): PurchaseOrder
     {
+        $lines = array_map(fn ($key, $qty) => ['product_id' => $this->w->things["product.{$key}"]->id, 'quantity' => $qty, 'unit_price' => self::PRODUCTS[$key][5]], array_keys($items), $items);
+        $net = array_sum(array_map(fn ($l) => $l['quantity'] * $l['unit_price'], $lines));
+
         return $this->purchases->create(['vendor_id' => $this->w->things["vendor.{$vendor}"]->id, 'warehouse_id' => $this->w->things["store.{$store}"]->id, 'date' => today()->toDateString(), 'vendor_bill_no' => 'B-'.mt_rand(1000, 9999),
-            'items' => array_map(fn ($key, $qty) => ['product_id' => $this->w->things["product.{$key}"]->id, 'quantity' => $qty, 'unit_price' => self::PRODUCTS[$key][5]], array_keys($items), $items)]);
+            'supplier_challan_no' => 'CH-'.mt_rand(1000, 9999), 'vat_amount' => round($net * 0.05, 2), 'items' => $lines]);
     }
 
     private function buy(string $vendor, int $store, array $items, float $paid, float $part = 1): void

@@ -9,14 +9,13 @@ import { useAuth } from '@/auth/AuthContext'
 import Balance from '@/components/Balance'
 import DateText from '@/components/DateText'
 import PrintModal from '@/components/PrintModal'
-import { useAction } from '@/hooks/useAction'
+import Challan63 from '@/components/mushak/Challan63'
 import { money } from '@/utils/money'
 import { term } from '@/utils/bangla'
 import { inWords } from '@/utils/words'
 import { amount, DAY, fiscalYear, rangePresets } from './utils'
 
 const BASE = '/studio/accounts/dedicated'
-const plain = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const round = (n) => Math.round(n * 100) / 100
 
 function useInvoice(id) {
@@ -153,160 +152,9 @@ export function InvoicePrint({ id, onChallan, onClose }) {
 }
 
 // বিলের ছাড় প্রতিটা লাইনে ভাগ করে VAT ছাড়া দাম ও VAT; পয়সার পার্থক্য শেষ লাইনে
-function challanLines(inv) {
-  const net = round(inv.subtotal - inv.discount)
-  const lines = inv.items.map((item) => ({ ...item, net: inv.subtotal > 0 ? round((item.amount * net) / inv.subtotal) : 0 }))
-  const fix = (key, total) => {
-    const last = lines[lines.length - 1]
-    last[key] = round(last[key] + total - lines.reduce((s, l) => s + l[key], 0))
-  }
-  fix('net', net)
-  lines.forEach((l) => (l.tax = round((l.net * inv.vat_rate) / 100)))
-  fix('tax', inv.vat)
-  return lines
-}
-
-// মূসক-৬.৩ (কর চালানপত্র): সরকারি ছকের লেখা, তাই প্যানেলের ভাষা যা-ই হোক সবসময় বাংলায়
+// মূসক-৬.৩: ছকটা শেয়ার্ড (components/mushak/Challan63.jsx), এখানে শুধু ডেডিকেটেড বিলের ঠিকানা
 export function ChallanPrint({ id, onClose }) {
-  const { t, i18n } = useTranslation()
-  const { can } = useAuth()
-  const { run } = useAction()
-  const { data: inv, error } = useInvoice(id)
-  const [busy, setBusy] = useState(false)
-  const issued = !!inv?.challan_no
-
-  async function issue() {
-    setBusy(true)
-    await run(() => api.post(`${BASE}/invoices/${id}/challan`))
-    setBusy(false)
-  }
-
-  const lines = inv ? challanLines(inv) : []
-  const sum = (key) => round(lines.reduce((s, l) => s + l[key], 0))
-  return (
-    <PrintModal title={t('acc.challanTitle')} width={1060} loading={!inv} error={error} header={false} onClose={onClose}>
-      {inv && !issued && (
-        <div style={{ textAlign: 'center', padding: 24 }}>
-          <p>{t('acc.challanHelp')}</p>
-          {can('accounts.manage') && (
-            <Button type="primary" loading={busy} icon={<FileProtectOutlined />} onClick={issue}>
-              {t('acc.issueChallan')}
-            </Button>
-          )}
-        </div>
-      )}
-      {inv && issued && (
-        <div style={{ fontSize: 13 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div style={{ flex: 1 }} />
-            <div style={{ textAlign: 'center', flex: 3 }}>
-              <div style={{ fontWeight: 700 }}>{t('acc.mushak.government')}</div>
-              <div style={{ fontWeight: 700 }}>{t('acc.mushak.board')}</div>
-              <div style={{ fontWeight: 700, fontSize: 16, marginTop: 6 }}>{t('acc.mushak.title')}</div>
-              <div>{t('acc.mushak.rule')}</div>
-            </div>
-            <div style={{ flex: 1, textAlign: 'right' }}>
-              <span style={{ border: '1px solid #262626', padding: '2px 8px', fontWeight: 700 }}>{t('acc.mushak.form')}</span>
-            </div>
-          </div>
-          <div style={{ margin: '12px 0' }}>
-            <Info
-              rows={[
-                [t('acc.mushak.sellerName'), inv.seller.name || t('app.name')],
-                [t('acc.mushak.sellerBin'), inv.seller.bin || '………………………………'],
-                [t('acc.mushak.sellerAddress'), inv.seller.address],
-              ]}
-            />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
-            <div style={{ flex: '1 1 360px' }}>
-              <Info
-                rows={[
-                  [t('acc.mushak.buyerName'), inv.client.name],
-                  [t('acc.mushak.buyerBin'), inv.client.bin || '—'],
-                  [t('acc.mushak.buyerAddress'), inv.client.address || '—'],
-                  [t('acc.mushak.destination'), inv.client.address || '—'],
-                ]}
-              />
-            </div>
-            <Info
-              rows={[
-                [t('acc.mushak.number'), <strong key="n">{inv.challan_no}</strong>],
-                [t('acc.mushak.date'), dayjs(inv.challan_at).format('DD-MM-YYYY')],
-                [t('acc.mushak.time'), dayjs(inv.challan_at).format('hh:mm A')],
-                [t('acc.mushak.bill'), inv.number],
-              ]}
-            />
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table className="print-table print-wide">
-              <thead>
-                <tr>
-                  <th>{t('acc.mushak.serial')}</th>
-                  <th>{t('acc.mushak.description')}</th>
-                  <th>{t('acc.mushak.unit')}</th>
-                  <th>{t('acc.mushak.quantity')}</th>
-                  <th>{t('acc.mushak.unitPrice')}</th>
-                  <th>{t('acc.mushak.price')}</th>
-                  <th>{t('acc.mushak.sdRate')}</th>
-                  <th>{t('acc.mushak.sd')}</th>
-                  <th>{t('acc.mushak.vatRate')}</th>
-                  <th>{t('acc.mushak.vat')}</th>
-                  <th>{t('acc.mushak.total')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((l, i) => (
-                  <tr key={l.id}>
-                    <td>{i + 1}</td>
-                    <td>{l.description}</td>
-                    <td>{l.mbps ? term('Mbps') : t('acc.mushak.service')}</td>
-                    <td className="num">{l.mbps ?? 1}</td>
-                    <td className="num">{plain(l.net / (l.mbps || 1))}</td>
-                    <td className="num">{plain(l.net)}</td>
-                    <td className="num">0%</td>
-                    <td className="num">0.00</td>
-                    <td className="num">{inv.vat_rate}%</td>
-                    <td className="num">{plain(l.tax)}</td>
-                    <td className="num">{plain(l.net + l.tax)}</td>
-                  </tr>
-                ))}
-                <tr style={{ fontWeight: 700 }}>
-                  <td colSpan={5} className="num">
-                    {t('acc.mushak.grand')}
-                  </td>
-                  <td className="num">{plain(sum('net'))}</td>
-                  <td />
-                  <td className="num">0.00</td>
-                  <td />
-                  <td className="num">{plain(sum('tax'))}</td>
-                  <td className="num">{plain(sum('net') + sum('tax'))}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            {t('acc.mushak.words')}: <strong>{inWords(inv.total, i18n.language)}</strong>
-          </div>
-          <div style={{ marginTop: 32 }}>
-            <Info
-              rows={[
-                [t('acc.mushak.signatory'), inv.signatory || '………………………………'],
-                [t('acc.mushak.post'), inv.signatory_title || '………………………………'],
-                [t('acc.mushak.signature'), '………………………………'],
-                [t('acc.mushak.seal'), ' '],
-              ]}
-            />
-          </div>
-          <div style={{ marginTop: 40, fontSize: 11, borderTop: '1px solid #d9d9d9', paddingTop: 4 }}>
-            {t('acc.mushak.note')}
-            <br />
-            {t('acc.mushak.without')}
-          </div>
-        </div>
-      )}
-    </PrintModal>
-  )
+  return <Challan63 url={`${BASE}/invoices/${id}/challan`} permission="accounts.manage" onClose={onClose} />
 }
 
 // ক্লায়েন্টের হিসাব: বিল, পেমেন্ট ও ব্যালেন্স

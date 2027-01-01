@@ -24,7 +24,7 @@ class Invoice extends Model
     protected function casts(): array
     {
         return [
-            'period_start' => 'date', 'period_end' => 'date', 'due_date' => 'date', 'paid_at' => 'datetime', 'previous_expiry_at' => 'datetime',
+            'period_start' => 'date', 'period_end' => 'date', 'due_date' => 'date', 'paid_at' => 'datetime', 'challan_at' => 'datetime', 'previous_expiry_at' => 'datetime',
             'subtotal' => 'float', 'discount' => 'float', 'vat' => 'float', 'waived' => 'float', 'total' => 'float', 'paid' => 'float', 'due' => 'float',
         ];
     }

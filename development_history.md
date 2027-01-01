@@ -15,6 +15,22 @@
 
 ---
 
+## 2027-01-01 — মূসক (VAT): ৬.১, ৬.২, ৬.৩ ও ৯.১
+- **ফেজ:** ৯খ (অ্যাকাউন্টস)
+- **কী করা হয়েছে:** মালিকের চাহিদা অনুযায়ী বাংলাদেশের মূসক ব্যবস্থা পুরোটা। **সেটিংস → কোম্পানি তে BIN দেওয়া থাকলেই** সব চালু; না থাকলে মূসকের সব endpoint 409 + "আগে BIN দিন" বার্তা (`Accounts/Support/Mushak.php`)।
+  - **মূসক-৬.৩ কর চালানপত্র** — প্রতিটা বিলে। বিল তৈরির সাথে সাথেই চালান নম্বর বসে (`MushakService::issueQuietly`), নম্বর অর্থবছর + ক্রম (`2627-00001`), সাধারণ ও ডেডিকেটেড দুই টেবিলের সর্বোচ্চ ধরে `lockForUpdate` দিয়ে +১ — একই নম্বর দুবার বসে না। বিল বাতিল হলেও নম্বর থাকে (সিরিজে ফাঁক নয়), চালানে ও পুস্তকে লাল "বাতিল" দেখায়। ছক এখন শেয়ার্ড (`components/mushak/Challan63.jsx`) — বিল ও ডেডিকেটেড বিল দুটোতেই একই কাগজ। পুরোনো বিলের জন্য `artisan mushak:backfill`।
+  - **মূসক-৬.২ বিক্রয় হিসাব পুস্তক** — মাসের সব বিল (সাধারণ + ডেডিকেটেড), ওপেনিং ব্যালেন্সের বিল বাদ।
+  - **ক্রয়ে ভ্যাট ও মূসক-৬.১ ক্রয় হিসাব পুস্তক** — ভেন্ডর ফর্মে সরবরাহকারীর BIN, ভেন্ডর বিল ও ক্রয় আদেশে "এর মধ্যে ভ্যাট" ও সরবরাহকারীর চালান নম্বর; ভ্যাট মোট টাকার ভেতরেই ধরা (মোটের চেয়ে বেশি দিলে 422) আর পুরোটাই রেয়াতযোগ্য ধরা হয়।
+  - **মূসক-৯.১ দাখিলপত্র** — সরকারি ছকে: বিক্রয়, ক্রয় ও রেয়াত, প্রদেয় কর (বিক্রয় ভ্যাট − রেয়াত; ঋণাত্মক হলে ০) আর পরের মাসের জের।
+  - সব পাতায় **A4 প্রিন্ট → ব্রাউজারের Save as PDF** (নতুন প্যাকেজ লাগেনি)। স্ক্রিন: Studio → হিসাব → **মূসক**, তিন ট্যাব ও মাস বাছাই।
+- **নতুন ফাইল:** `Accounts/Support/Mushak.php`, `Accounts/Services/{MushakService,MushakView,MushakReports}.php`, `Accounts/Http/Controllers/MushakController.php`, `Accounts/Console/MushakBackfill.php`, migration `2027_01_07_100000_add_challan_to_invoices`, `2027_01_07_110000_add_vat_to_purchases`, `frontend/src/components/mushak/{Challan63,MushakInfo,plain}.jsx|js`, `frontend/src/apps/studio/pages/accounts/Mushak.jsx`, `backend/tests/Feature/MushakTest.php`
+- **নতুন কলাম (schema v3.5):** `invoices.challan_no` + `challan_at`; `vendors.bin`; `vendor_bills.vat_amount` + `supplier_challan_no`; `purchase_orders.vat_amount` + `supplier_challan_no`
+- **নতুন API:** `GET studio/accounts/mushak/{sales|purchases|return}?month=YYYY-MM` (`accounts.view`), `GET|POST studio/billing/invoices/{invoice}/challan`, `GET studio/accounts/dedicated/invoices/{invoice}/challan`
+- **পরিবর্তিত ফাইল:** `Billing/Services/BillingService.php`, `Billing/Models/Invoice.php`, `Billing/Http/{Controllers/BillingController,Resources/InvoiceResource}.php`, `Billing/routes.php`, `Accounts/Services/DedicatedBilling.php`, `Accounts/Http/Controllers/{DedicatedController,VendorBillController}.php`, `Accounts/routes.php`, `Accounts/Models/VendorBill.php`, `Inventory/Models/{Vendor,PurchaseOrder}.php`, `Inventory/Http/Controllers/PurchaseController.php`, `Inventory/Services/PurchaseService.php`, `Demo/Services/Parts/{Website,Stock}.php`, `lang/en/text.php`, frontend: `billing/InvoiceModal.jsx`, `accounts/{DedicatedPrints,Vendors}.jsx`, `inventory/{Vendors,Purchases}.jsx`, `studio/{StudioApp,menu}.jsx`, `i18n/{bn,en}.js`
+- **কাজের ধরন:** মালিকের নির্দেশে ৩টি এজেন্ট সমান্তরালে — ক্রয়ের ডেটা স্তর, মূসক রিপোর্ট সার্ভিস, আর frontend পাতা; ফাইল আগে থেকে ভাগ করে দেওয়ায় সংঘর্ষ হয়নি
+- **টেস্ট:** `MushakTest` ৩ পাস (৩৪ assertions), `AccountsTest` ২০ পাস, `InventoryTest` ৬ পাস, `DemoTest` ২ পাস, `TranslationTest` ৬ পাস, ফুল স্যুট পাস; frontend `oxlint` ক্লিন ও `npm run build` সফল
+- **সমস্যা/নোট:** সাধারণ কাস্টমারের BIN রাখার ঘর নেই, তাই ৬.২ তে ক্রেতার BIN ডেডিকেটেড ক্লায়েন্ট ছাড়া ফাঁকা। রিপোর্ট পুরো কোম্পানির (ব্রাঞ্চ ফিল্টার নেই) — দাখিলপত্র কোম্পানিভিত্তিক বলে। ক্রয়ের ভ্যাটের পুরোটাই রেয়াতযোগ্য ধরা হয়েছে; আংশিক রেয়াতের নিয়ম লাগলে পরে যোগ করতে হবে।
+
 ## 2027-01-01 — 2FA আর বাধ্যতামূলক নয়
 - **ফেজ:** নিরাপত্তা
 - **কী করা হয়েছে:** লগিনের পর "আগে টুএফএ চালু করুন" পর্দা এডমিনদের আটকে রাখছিল। এখন `config/auth.php` → `two_factor.mandatory` এর ডিফল্ট **false** — লগিনের পর সরাসরি ড্যাশবোর্ড। যে চায় সে Studio → প্রোফাইল → "দুই ধাপের যাচাই" থেকে নিজে চালু করে। কোম্পানি চাইলে `.env` এ `TWO_FACTOR_MANDATORY=true` দিলে আগের নিয়মে (super_admin, admin, accountant, log_officer) ফিরে যায়। BTRC লগ খোঁজার আলাদা 2FA শর্ত আগের মতোই আছে।

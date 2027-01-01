@@ -105,6 +105,7 @@ export const menuTree = [
       { key: '/studio/accounts/vendors', label: 'menu.vendors', phase: 9, perm: 'accounts.view' },
       { key: '/studio/accounts/dedicated', label: 'menu.dedicated', phase: 9, perm: 'accounts.view' },
       { key: '/studio/accounts/reports', label: 'menu.accountReports', phase: 9, perm: 'accounts.view' },
+      { key: '/studio/accounts/mushak', label: 'menu.mushak', phase: 9, perm: 'accounts.view' },
       { key: '/studio/accounts/journal', label: 'menu.journal', phase: 9, perm: 'accounts.view' },
       { key: '/studio/accounts/chart', label: 'menu.chartOfAccounts', phase: 9, perm: 'accounts.view' },
     ],

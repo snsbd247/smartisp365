@@ -17,7 +17,7 @@ class VendorBill extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'month' => 'date', 'amount' => 'float', 'is_auto' => 'boolean'];
+        return ['date' => 'date', 'month' => 'date', 'amount' => 'float', 'vat_amount' => 'float', 'is_auto' => 'boolean'];
     }
 
     public function vendor(): BelongsTo

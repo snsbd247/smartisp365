@@ -4,6 +4,9 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\MoneyRouter;
+use App\Modules\Accounts\Services\MushakService;
+use App\Modules\Accounts\Services\MushakView;
+use App\Modules\Accounts\Support\Mushak;
 use App\Modules\Billing\Http\Resources\InvoiceResource;
 use App\Modules\Billing\Http\Resources\PaymentResource;
 use App\Modules\Billing\Models\CustomerTransaction;
@@ -59,6 +62,24 @@ class BillingController extends Controller
     public function invoice(Invoice $invoice): JsonResponse
     {
         return $this->ok(new InvoiceResource($invoice->load(['customer', 'items', 'allocations.payment'])));
+    }
+
+    /** মূসক-৬.৩ (কর চালানপত্র) ছাপার তথ্য */
+    public function challan(Invoice $invoice, MushakView $view): JsonResponse
+    {
+        if (! Mushak::enabled()) {
+            return $this->fail(Mushak::NEEDS_BIN, 409);
+        }
+
+        return $this->ok($view->challan($invoice->load(['customer', 'items'])));
+    }
+
+    /** BIN পরে দেওয়া হয়েছে বা পুরোনো বিল — চালান নম্বর এখন বসানো */
+    public function issueChallan(Invoice $invoice, MushakService $mushak, MushakView $view): JsonResponse
+    {
+        $invoice = $mushak->issue($invoice);
+
+        return $this->ok($view->challan($invoice->load(['customer', 'items'])), 'চালান তৈরি হয়েছে');
     }
 
     public function storeInvoice(Request $request, Customer $customer): JsonResponse

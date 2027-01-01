@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import PrintModal from '@/components/PrintModal'
+import Challan63 from '@/components/mushak/Challan63'
 import { money } from '@/utils/money'
 import { InvoiceBody } from './documents'
 import ReasonDrawer from './ReasonDrawer'
@@ -15,6 +16,7 @@ export default function InvoiceModal({ id, url, start = null, autoPrint, onClose
   const { t } = useTranslation()
   const { can } = useAuth()
   const [action, setAction] = useState(start) // waive / cancel; start = তালিকা থেকে সরাসরি
+  const [challan, setChallan] = useState(false) // মূসক-৬.৩ কর চালানপত্র
   const endpoint = url || `/studio/billing/invoices/${id}`
   const { data: inv, error } = useQuery({ queryKey: [endpoint, 'invoice'], queryFn: async () => (await api.get(endpoint)).data.data })
   const { data: settings } = useQuery({
@@ -23,6 +25,10 @@ export default function InvoiceModal({ id, url, start = null, autoPrint, onClose
     enabled: action === 'waive',
   })
   const open = !url && inv && (inv.status === 'unpaid' || inv.status === 'partial') && can('billing.manage')
+
+  if (challan) {
+    return <Challan63 url={`/studio/billing/invoices/${id}/challan`} onClose={() => setChallan(false)} />
+  }
 
   if (action && inv) {
     const help =
@@ -57,6 +63,11 @@ export default function InvoiceModal({ id, url, start = null, autoPrint, onClose
       extra={
         !url && inv && inv.status !== 'cancelled' && [
           <ShareButton key="share" type="invoice" id={id} />,
+          inv.challan_no && (
+            <Button key="challan" onClick={() => setChallan(true)}>
+              {t('acc.challanTitle')}
+            </Button>
+          ),
           open && inv.paid === 0 && (
             <Button key="cancel" danger onClick={() => setAction('cancel')}>
               {t('bill.cancelInvoice')}

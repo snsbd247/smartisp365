@@ -288,6 +288,8 @@ id, referrer_customer_id (যে এনেছে), referred_customer_id (যে 
 | status | unpaid / partial / paid / cancelled |
 | due_date | date |
 | generated_by | auto / manual |
+| challan_no | varchar(20) null, index — মূসক-৬.৩ কর চালানপত্রের নম্বর (`2627-00001`, অর্থবছর + ক্রম); কোম্পানির BIN থাকলে বিল তৈরির সাথেই বসে |
+| challan_at | timestamp null — চালান ইস্যুর সময় |
 | paid_at | datetime null |
 | previous_expiry_at | datetime null — পেমেন্ট বাতিল হলে মেয়াদ ফেরানোর জন্য |
 | note, created_by | |
@@ -600,7 +602,7 @@ id, settlement_no (unique), user_id, date, amount, money_account_id, status (pen
 id, money_account_id, date, system_balance, counted, difference (+ বেশি, − কম), voucher_id null, note, created_by
 
 ### vendor_bills ✔
-id, vendor_id, account_id, bill_no, date, month, amount, note, status (active / cancelled), cancel_reason, is_auto, created_by
+id, vendor_id, account_id, bill_no, date, month, amount, note, status (active / cancelled), cancel_reason, is_auto, created_by, vat_amount (ভ্যাটসহ `amount` এর ভেতরের রেয়াতযোগ্য ভ্যাট, ডিফল্ট ০), supplier_challan_no (সরবরাহকারীর চালান নম্বর)
 - পাওনা থাকে `vendors.balance` ও `vendor_transactions` এ (§১২)
 
 ### dedicated_clients ✔
@@ -650,10 +652,10 @@ id, product_id, warehouse_id, type, quantity (+ এলো, − গেল), balan
 - সিরিয়ালের প্রোডাক্টে প্রতিটা সিরিয়ালের আলাদা সারি
 
 ### vendors ✔
-id, name, mobile, address, type (equipment / bandwidth / service / other), opening_balance, balance (+ = আমরা দেব), is_active, note
+id, name, mobile, address, bin (সরবরাহকারীর BIN, মূসক-৬.১ এ লাগে), type (equipment / bandwidth / service / other), opening_balance, balance (+ = আমরা দেব), is_active, note
 
 ### purchase_orders ✔
-id, po_no (PO-2612-000001), vendor_id, warehouse_id, date, status (ordered / partial / received / cancelled), total, received_total (যতটুকু এসেছে তার দাম = সাপ্লায়ারের পাওনা), vendor_bill_no, note, created_by
+id, po_no (PO-2612-000001), vendor_id, warehouse_id, date, status (ordered / partial / received / cancelled), total, received_total (যতটুকু এসেছে তার দাম = সাপ্লায়ারের পাওনা), vendor_bill_no, supplier_challan_no (সরবরাহকারীর চালান নম্বর), vat_amount (মালের দামের ভেতরের ভ্যাট), note, created_by
 
 ### purchase_order_items ✔
 id, purchase_order_id, product_id, quantity, unit_price, received_qty, amount
@@ -827,3 +829,4 @@ id, name, report (ReportService::KEYS এর একটা), params json null (�
 | 2027-01-01 | v3.2 | নতুন টেবিল `referrals`, `coupons`, `coupon_redemptions` ও `customers.referral_code` (migration `2027_01_05_100000`) — রেফারেল পুরস্কার ও কুপনে ছাড়; settings গ্রুপ `referral` (enabled, reward_amount, reward_referred); নতুন permission লাগেনি (`customers.view/manage`, `billing.manage`) |
 | 2027-01-01 | v3.4 | নতুন টেবিল `report_templates` (§১৮): সেভ করা রিপোর্ট — রিপোর্ট, ফিল্টার, কলাম ও সময়কাল নাম দিয়ে রাখা, চাইলে সবার জন্য খোলা। নতুন অনুমতি লাগেনি (`reports.view` দিয়েই) |
 | 2027-01-01 | v3.3 | টেবিল বদলায়নি — নতুন settings গ্রুপ `upsell` (enabled, min_months, max_offers, allow_due, note): পোর্টালে প্যাকেজ আপগ্রেডের অফার |
+| 2027-01-01 | v3.5 | মূসক (VAT): `invoices` এ `challan_no` + `challan_at` (migration `2027_01_07_100000`) — মূসক-৬.৩ কর চালানপত্র; `vendors.bin`, `vendor_bills.vat_amount` + `supplier_challan_no`, `purchase_orders.vat_amount` + `supplier_challan_no` (migration `2027_01_07_110000`) — মূসক-৬.১ ক্রয় হিসাব পুস্তকের জন্য ক্রয়ে ভ্যাট ও রেয়াত। নতুন permission লাগেনি (`accounts.view/manage`, `billing.view/manage`) |

@@ -6,7 +6,6 @@ use App\Modules\Accounts\Models\DedicatedClient;
 use App\Modules\Accounts\Models\DedicatedInvoice;
 use App\Modules\Accounts\Models\DedicatedLink;
 use App\Modules\Accounts\Models\DedicatedPayment;
-use App\Modules\Core\Services\AuditLogger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -102,6 +101,7 @@ class DedicatedBilling
                 'rate' => round(($i['rate'] ?? $i['amount']) * $net, 2), 'days' => $i['days'] ?? null, 'amount' => round($i['amount'] * $net, 2)], array_values($items));
             $rows[count($rows) - 1]['amount'] = round($rows[count($rows) - 1]['amount'] + $subtotal - array_sum(array_column($rows, 'amount')), 2); // পয়সার পার্থক্য শেষ লাইনে
             $invoice->items()->createMany($rows);
+            app(MushakService::class)->issueQuietly($invoice); // মূসক-৬.৩: BIN দেওয়া থাকলে বিলের সাথেই চালান
 
             $party = ['dedicated', $client->id];
             $this->journal->post("di:{$invoice->id}", $by === 'opening' ? 'opening' : 'invoice', $issue, "{$client->name}: বিল {$invoice->number}", [
@@ -167,22 +167,7 @@ class DedicatedBilling
     /** মূসক-৬.৩ এর নম্বর: অর্থবছর (জুলাই–জুন) ধরে ধারাবাহিক, একবার দিলে আর বদলায় না */
     public function challan(DedicatedInvoice $invoice): DedicatedInvoice
     {
-        return DB::transaction(function () use ($invoice) {
-            $invoice = DedicatedInvoice::lockForUpdate()->findOrFail($invoice->id);
-            if ($invoice->challan_no) {
-                return $invoice;
-            }
-            if ($invoice->status === 'cancelled' || $invoice->generated_by === 'opening') {
-                throw new ConflictHttpException('এই বিলের চালান হয় না');
-            }
-            $year = $invoice->issue_date->month >= 7 ? $invoice->issue_date->year : $invoice->issue_date->year - 1;
-            $prefix = sprintf('%02d%02d-', $year % 100, ($year + 1) % 100);
-            $last = DedicatedInvoice::where('challan_no', 'like', "{$prefix}%")->lockForUpdate()->orderByDesc('challan_no')->value('challan_no');
-            $invoice->forceFill(['challan_no' => $prefix.sprintf('%05d', (int) substr((string) $last, strlen($prefix)) + 1), 'challan_at' => now()])->saveQuietly();
-            AuditLogger::log('challan_issued', $invoice, [], ['number' => $invoice->number, 'challan_no' => $invoice->challan_no]);
-
-            return $invoice;
-        });
+        return app(MushakService::class)->issue($invoice); // নম্বরের সিরিজ সাধারণ বিলের সাথে একই
     }
 
     /** সব পেমেন্ট পুরোনো বিল থেকে বসিয়ে প্রতিটা বিলের বাকি আর ক্লায়েন্টের ব্যালেন্স */

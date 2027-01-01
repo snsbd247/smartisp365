@@ -537,6 +537,22 @@ class AccountsTest extends TestCase
         $this->assertTrue($bill->json('success'));
     }
 
+    /** মূসক-৬.১: ক্রয়ে ভ্যাট ও সরবরাহকারীর চালান */
+    public function test_vendor_bill_keeps_vat_and_supplier_challan(): void
+    {
+        $vendor = $this->postJson(self::API.'/accounts/vendors', ['name' => 'Summit', 'type' => 'bandwidth', 'bin' => '004123456789'])
+            ->assertCreated()->assertJsonPath('data.bin', '004123456789')->json('data.id');
+        $this->postJson(self::API."/accounts/vendors/{$vendor}/bills", ['amount' => 11500, 'date' => today()->toDateString(),
+            'bill_no' => 'SM-2', 'vat_amount' => 1500, 'supplier_challan_no' => 'CH-9'])->assertCreated();
+        $bill = VendorBill::latest('id')->first();
+        $this->assertSame([1500.0, 'CH-9'], [$bill->vat_amount, $bill->supplier_challan_no]);
+        $this->getJson(self::API.'/accounts/vendor-bills')->assertOk()->assertJsonPath('data.0.vat_amount', 1500)
+            ->assertJsonPath('data.0.supplier_challan_no', 'CH-9');
+
+        $this->postJson(self::API."/accounts/vendors/{$vendor}/bills", ['amount' => 1000, 'date' => today()->toDateString(), 'vat_amount' => 1200])
+            ->assertStatus(422)->assertJsonValidationErrors('vat_amount');
+    }
+
     private function client(array $extra = []): DedicatedClient
     {
         return DedicatedClient::findOrFail($this->postJson(self::API.'/accounts/dedicated/clients', $extra + ['name' => 'ABC Garments', 'bin' => '000123456-0101', 'vat_rate' => 5, 'vat_included' => false,

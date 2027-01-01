@@ -4,6 +4,7 @@ use App\Modules\Accounts\Http\Controllers\AccountController;
 use App\Modules\Accounts\Http\Controllers\CustomerSettlementController;
 use App\Modules\Accounts\Http\Controllers\DedicatedController;
 use App\Modules\Accounts\Http\Controllers\JournalController;
+use App\Modules\Accounts\Http\Controllers\MushakController;
 use App\Modules\Accounts\Http\Controllers\VendorBillController;
 use App\Modules\Accounts\Http\Controllers\VoucherController;
 use App\Modules\Accounts\Http\Controllers\WalletController;
@@ -36,6 +37,12 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
             Route::get('clients/{client}/statement', [DedicatedController::class, 'statement'])->whereNumber('client');
             Route::get('preview', [DedicatedController::class, 'preview']);
             Route::get('invoices/{invoice}', [DedicatedController::class, 'invoice'])->whereNumber('invoice');
+            Route::get('invoices/{invoice}/challan', [DedicatedController::class, 'challanView'])->whereNumber('invoice'); // মূসক-৬.৩
+        });
+        Route::prefix('mushak')->group(function () { // মূসক ছক: ৬.২ বিক্রয়, ৬.১ ক্রয়, ৯.১ দাখিলপত্র
+            Route::get('sales', [MushakController::class, 'sales']);
+            Route::get('purchases', [MushakController::class, 'purchases']);
+            Route::get('return', [MushakController::class, 'return']);
         });
         Route::get('journal', [JournalController::class, 'index']);
         Route::get('journal/{entry}', [JournalController::class, 'show'])->whereNumber('entry');

@@ -13,7 +13,7 @@ class Vendor extends Model
 
     public const TYPES = ['equipment', 'bandwidth', 'service', 'other'];
 
-    protected $fillable = ['name', 'mobile', 'address', 'type', 'opening_balance', 'balance', 'monthly_bill', 'monthly_account_id', 'is_active', 'note'];
+    protected $fillable = ['name', 'mobile', 'bin', 'address', 'type', 'opening_balance', 'balance', 'monthly_bill', 'monthly_account_id', 'is_active', 'note'];
 
     protected $attributes = ['opening_balance' => 0, 'balance' => 0, 'monthly_bill' => 0, 'is_active' => true];
 

@@ -59,8 +59,20 @@ function BillDrawer({ vendor, onClose }) {
           </Form.Item>
         </Col>
       </Row>
-      <Form.Item name="bill_no" label={t('acc.vendorBillNo')}>
-        <Input maxLength={50} />
+      <Row gutter={12}>
+        <Col span={12}>
+          <Form.Item name="bill_no" label={t('acc.vendorBillNo')}>
+            <Input maxLength={50} />
+          </Form.Item>
+        </Col>
+        <Col span={12}>
+          <Form.Item name="supplier_challan_no" label={t('acc.supplierChallan')}>
+            <Input maxLength={40} />
+          </Form.Item>
+        </Col>
+      </Row>
+      <Form.Item name="vat_amount" label={t('acc.vatAmount')} extra={t('acc.vatAmountHelp')}>
+        <InputNumber min={0} prefix="৳" style={{ width: '100%' }} />
       </Form.Item>
       <NoteField />
     </AccDrawer>

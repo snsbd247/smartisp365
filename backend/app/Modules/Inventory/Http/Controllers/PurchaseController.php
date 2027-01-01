@@ -175,22 +175,31 @@ class PurchaseController extends Controller
     {
         return [
             'id' => $o->id, 'po_no' => $o->po_no, 'date' => $o->date->toDateString(), 'status' => $o->status, 'total' => $o->total,
-            'received_total' => $o->received_total, 'paid' => round((float) ($o->paid ?? 0), 2), 'vendor_bill_no' => $o->vendor_bill_no, 'note' => $o->note,
+            'received_total' => $o->received_total, 'paid' => round((float) ($o->paid ?? 0), 2), 'vendor_bill_no' => $o->vendor_bill_no,
+            'supplier_challan_no' => $o->supplier_challan_no, 'vat_amount' => $o->vat_amount, 'note' => $o->note,
             'vendor' => $o->vendor?->only(['id', 'name', 'mobile']), 'warehouse' => $o->warehouse?->only(['id', 'name']), 'by' => $o->creator?->name,
         ];
     }
 
     private function data(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'vendor_id' => ['required', 'integer', 'exists:vendors,id'], 'warehouse_id' => ['required', 'integer'],
             'date' => ['required', 'date', 'before_or_equal:today'], 'vendor_bill_no' => ['nullable', 'string', 'max:50'], 'note' => ['nullable', 'string', 'max:500'],
             'receive_now' => ['nullable', 'boolean'],
+            // মূসক-৬.১: মালের মোট দাম ভ্যাটসহ, vat_amount তার ভেতরের রেয়াতযোগ্য অংশ
+            'vat_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'supplier_challan_no' => ['nullable', 'string', 'max:40'],
             'items' => ['required', 'array', 'min:1', 'max:100'], 'items.*.product_id' => ['required', 'integer', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:9999999'], 'items.*.unit_price' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'items.*.serials' => ['nullable', 'array', 'max:1000'], 'items.*.serials.*.serial' => ['required', 'string', 'max:100'],
             'items.*.serials.*.mac' => ['nullable', 'string', 'max:20'],
         ]);
+        $total = round(collect($data['items'])->sum(fn (array $i) => (float) $i['quantity'] * (float) $i['unit_price']), 2);
+        if (round((float) ($data['vat_amount'] ?? 0), 2) > $total) {
+            throw ValidationException::withMessages(['vat_amount' => 'ভ্যাটের টাকা মালের মোট দামের চেয়ে বেশি হতে পারবে না']);
+        }
+
+        return $data;
     }
 
     private function vendorData(Request $request): array
@@ -198,6 +207,7 @@ class PurchaseController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:150'], 'mobile' => ['nullable', 'string', 'max:20'], 'address' => ['nullable', 'string', 'max:255'],
             'type' => ['required', Rule::in(Vendor::TYPES)], 'is_active' => ['sometimes', 'boolean'], 'note' => ['nullable', 'string', 'max:500'],
+            'bin' => ['nullable', 'string', 'max:30'],
         ]);
     }
 

@@ -77,6 +77,9 @@ function VendorDrawer({ vendor, base, defaultType, onClose }) {
       <Form.Item name="address" label={t('inv.address')}>
         <Input maxLength={255} />
       </Form.Item>
+      <Form.Item name="bin" label={t('acc.supplierBin')} extra={t('acc.supplierBinHelp')}>
+        <Input maxLength={30} />
+      </Form.Item>
       {!editing && (
         <Form.Item name="opening_balance" label={t('inv.openingBalance')} extra={t('inv.openingBalanceHelp')}>
           <InputNumber prefix="৳" style={{ width: '100%' }} />

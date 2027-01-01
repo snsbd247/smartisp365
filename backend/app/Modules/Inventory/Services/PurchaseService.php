@@ -32,7 +32,8 @@ class PurchaseService
         return DB::transaction(function () use ($data) {
             $order = PurchaseOrder::create([
                 'vendor_id' => $data['vendor_id'], 'warehouse_id' => $data['warehouse_id'], 'date' => $data['date'], 'status' => 'ordered',
-                'vendor_bill_no' => $data['vendor_bill_no'] ?? null, 'note' => $data['note'] ?? null, 'created_by' => Auth::guard('web')->id(),
+                'vendor_bill_no' => $data['vendor_bill_no'] ?? null, 'supplier_challan_no' => $data['supplier_challan_no'] ?? null,
+                'vat_amount' => round((float) ($data['vat_amount'] ?? 0), 2), 'note' => $data['note'] ?? null, 'created_by' => Auth::guard('web')->id(),
             ]);
             $order->update(['po_no' => sprintf('PO-%s-%06d', now()->format('ym'), $order->id)]);
             $this->putItems($order, $data['items']);
@@ -50,7 +51,7 @@ class PurchaseService
             if ($order->status !== 'ordered' || $order->received_total > 0) {
                 throw new ConflictHttpException('মাল আসা শুরু হয়েছে, তাই অর্ডার আর বদলানো যায় না');
             }
-            $order->update(array_intersect_key($data, array_flip(['vendor_id', 'warehouse_id', 'date', 'vendor_bill_no', 'note'])));
+            $order->update(array_intersect_key($data, array_flip(['vendor_id', 'warehouse_id', 'date', 'vendor_bill_no', 'supplier_challan_no', 'vat_amount', 'note'])));
             $order->items()->delete();
             $this->putItems($order, $data['items']);
 
@@ -152,7 +153,9 @@ class PurchaseService
     {
         return DB::transaction(function () use ($vendor, $data, $auto) {
             $bill = VendorBill::create(['vendor_id' => $vendor->id, 'account_id' => $data['account_id'], 'bill_no' => $data['bill_no'] ?? null, 'date' => $data['date'],
-                'month' => $data['month'] ?? null, 'amount' => round((float) $data['amount'], 2), 'note' => $data['note'] ?? null, 'is_auto' => $auto,
+                'supplier_challan_no' => $data['supplier_challan_no'] ?? null,
+                'month' => $data['month'] ?? null, 'amount' => round((float) $data['amount'], 2), 'vat_amount' => round((float) ($data['vat_amount'] ?? 0), 2),
+                'note' => $data['note'] ?? null, 'is_auto' => $auto,
                 'created_by' => Auth::guard('web')->id()]);
             $this->post($vendor, 'bill', 0, $bill->amount, Date::parse($data['date']), 'vendor_bill', $bill->id,
                 'বিল'.($bill->bill_no ? " {$bill->bill_no}" : '').($bill->month ? " ({$bill->month->format('m-Y')})" : '').($bill->note ? ": {$bill->note}" : ''));

@@ -3,6 +3,7 @@
 namespace App\Modules\Billing\Services;
 
 use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\MushakService;
 use App\Modules\Billing\Models\CustomerTransaction;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
@@ -436,6 +437,7 @@ class BillingService
         foreach ($items as [$description, $amount, $type]) {
             $invoice->items()->create(['description' => $description, 'qty' => 1, 'unit_price' => $amount, 'amount' => $amount, 'item_type' => $type]);
         }
+        app(MushakService::class)->issueQuietly($invoice); // মূসক-৬.৩: BIN দেওয়া থাকলে বিলের সাথেই চালান নম্বর
         $this->ledger($customer, 'invoice', $invoice, $total, 0, "বিল {$invoice->number}");
         $total > 0 ? $this->applyCredit($customer) : $this->refreshInvoice($invoice);
         $invoice->refresh();

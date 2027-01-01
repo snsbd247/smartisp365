@@ -64,8 +64,16 @@ function OrderFields({ editing }) {
           <DatePicker format="DD-MM-YYYY" style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
       </Space.Compact>
-      <Form.Item name="vendor_bill_no" label={t('inv.vendorBillNo')}>
-        <Input maxLength={50} />
+      <Space.Compact block>
+        <Form.Item name="vendor_bill_no" label={t('inv.vendorBillNo')} style={{ width: '50%' }}>
+          <Input maxLength={50} />
+        </Form.Item>
+        <Form.Item name="supplier_challan_no" label={t('acc.supplierChallan')} style={{ width: '50%' }}>
+          <Input maxLength={40} />
+        </Form.Item>
+      </Space.Compact>
+      <Form.Item name="vat_amount" label={t('acc.vatAmount')} extra={t('acc.vatAmountHelp')}>
+        <InputNumber min={0} prefix="৳" style={{ width: '100%' }} />
       </Form.Item>
       {!editing && (
         <Form.Item name="receive_now" valuePropName="checked" extra={t('inv.receiveNowHelp')}>

@@ -650,6 +650,22 @@ telegram:daily-summary (প্রতি ১৫ মিনিট): চালু + 
 মাস শেষে: accounts:monthly (১ তারিখ) → ডেডিকেটেড ক্লায়েন্টের ও মাসিক ভেন্ডরের আগের মাসের বিল
 ```
 
+### ট২) মূসক / VAT (মডিউল `Accounts/`)
+সেটিংস → কোম্পানি তে **BIN** দেওয়া থাকলেই পুরো মূসক ব্যবস্থা চালু; না থাকলে সব মূসক endpoint 409 + "BIN লাগে" বার্তা (`Support/Mushak.php` → `enabled()`, `bin()`, `seller()`)।
+```
+৬.৩ কর চালানপত্র: বিল তৈরির সাথে সাথেই চালান নম্বর বসে (BillingService ও DedicatedBilling → MushakService::issueQuietly)
+                  নম্বর = অর্থবছর + ক্রম, যেমন 2627-00001; invoices ও dedicated_invoices দুই টেবিলের সর্বোচ্চ ধরে +১ (lockForUpdate, idempotent)
+                  বিল বাতিল হলেও নম্বর থাকে (সিরিজে ফাঁক নয়) — চালানে ও পুস্তকে "বাতিল" দেখায়
+                  পুরোনো বিলে: artisan mushak:backfill {--from=} {--limit=}
+                  ছক: MushakView::challan() → frontend components/mushak/Challan63.jsx (বিল ও ডেডিকেটেড বিল দুটোতেই একই ছক)
+৬.২ বিক্রয় হিসাব পুস্তক: MushakReports::sales('YYYY-MM') — মাসের সব বিল (সাধারণ + ডেডিকেটেড), ওপেনিং বিল বাদ
+৬.১ ক্রয় হিসাব পুস্তক: MushakReports::purchases() — ভেন্ডর বিলের vat_amount = রেয়াতযোগ্য ভ্যাট; সরবরাহকারীর BIN ও চালান নম্বর সারিতে
+৯.১ দাখিলপত্র: MushakReports::ret() — বিক্রয় ভ্যাট − ক্রয়ে রেয়াত = প্রদেয়; ঋণাত্মক হলে ০, বাকিটা পরের মাসে জের
+API: GET /api/v1/studio/accounts/mushak/{sales|purchases|return}?month=YYYY-MM (can:accounts.view)
+     GET|POST /api/v1/studio/billing/invoices/{invoice}/challan · GET /api/v1/studio/accounts/dedicated/invoices/{invoice}/challan
+স্ক্রিন: হিসাব → মূসক (/studio/accounts/mushak) — তিন ট্যাব, মাস বাছাই, A4 প্রিন্ট → ব্রাউজারের Save as PDF
+```
+
 ### ঠ) MikroTik (ধাপ ৮)
 ```
 লেখা: কানেকশন/প্যাকেজ/স্ট্যাটাস বদল → RouterSync::listen → sync_status = pending → SyncRouter জব (network কিউ)

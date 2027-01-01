@@ -12,7 +12,9 @@ use App\Modules\Accounts\Models\JournalLine;
 use App\Modules\Accounts\Services\DedicatedBilling;
 use App\Modules\Accounts\Services\Journal;
 use App\Modules\Accounts\Services\MoneyRouter;
+use App\Modules\Accounts\Services\MushakView;
 use App\Modules\Accounts\Support\AccountSettings;
+use App\Modules\Accounts\Support\Mushak;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -176,14 +178,23 @@ class DedicatedController extends Controller
         return $this->ok(null, 'বিল বাতিল হয়েছে');
     }
 
-    public function challan(Request $request, int $invoice): JsonResponse
+    /** মূসক-৬.৩ ছাপার তথ্য (সাধারণ বিলের সাথে একই ছক) */
+    public function challanView(Request $request, int $invoice, MushakView $view): JsonResponse
     {
-        $invoice = $this->findInvoice($request, $invoice);
-        if (! Setting::get('company', 'bin')) {
-            return $this->fail('মূসক-৬.৩ এ কোম্পানির BIN লাগে। আগে সেটিংস → কোম্পানি তে BIN দিন।', 409);
+        if (! Mushak::enabled()) {
+            return $this->fail(Mushak::NEEDS_BIN, 409);
         }
 
-        return $this->ok($this->printable($this->billing->challan($invoice)->load(['client', 'items'])), 'চালান তৈরি হয়েছে');
+        return $this->ok($view->challan($this->findInvoice($request, $invoice)));
+    }
+
+    public function challan(Request $request, int $invoice, MushakView $view): JsonResponse
+    {
+        if (! Mushak::enabled()) {
+            return $this->fail(Mushak::NEEDS_BIN, 409);
+        }
+
+        return $this->ok($view->challan($this->billing->challan($this->findInvoice($request, $invoice))->load(['client', 'items'])), 'চালান তৈরি হয়েছে');
     }
 
     // ── পেমেন্ট ────────────────────────────────

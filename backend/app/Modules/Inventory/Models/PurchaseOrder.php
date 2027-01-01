@@ -11,11 +11,11 @@ class PurchaseOrder extends Model
 {
     public const STATUSES = ['ordered', 'partial', 'received', 'cancelled'];
 
-    protected $fillable = ['po_no', 'vendor_id', 'warehouse_id', 'date', 'status', 'total', 'received_total', 'vendor_bill_no', 'note', 'created_by'];
+    protected $fillable = ['po_no', 'vendor_id', 'warehouse_id', 'date', 'status', 'total', 'received_total', 'vat_amount', 'vendor_bill_no', 'supplier_challan_no', 'note', 'created_by'];
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'total' => 'float', 'received_total' => 'float'];
+        return ['date' => 'date', 'total' => 'float', 'received_total' => 'float', 'vat_amount' => 'float'];
     }
 
     public function vendor(): BelongsTo

@@ -54,7 +54,7 @@ final class Website
     private function company(): void
     {
         $have = Setting::group('company');
-        foreach (['phone' => $this->w->mobile(900), 'hotline' => $this->w->mobile(901), 'email' => 'info@example.com', 'address' => 'বাজার রোড, সাভার, ঢাকা (ডেমো)'] as $key => $value) {
+        foreach (['phone' => $this->w->mobile(900), 'hotline' => $this->w->mobile(901), 'email' => 'info@example.com', 'address' => 'বাজার রোড, সাভার, ঢাকা (ডেমো)', 'bin' => '000123456-0101'] as $key => $value) {
             empty($have[$key]) && $this->w->setting('company', $key, $value);
         }
     }
