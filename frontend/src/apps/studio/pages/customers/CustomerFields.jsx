@@ -2,6 +2,7 @@ import { Col, Form, Input, InputNumber, Row, Select } from 'antd'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import DateField from '@/components/DateField'
+import NidScanButton from '@/components/NidScanButton'
 import { term } from '@/utils/bangla'
 
 const MOBILE = /^(\+?88)?01[3-9][\d\s-]{8,10}$/
@@ -58,7 +59,11 @@ export default function CustomerFields({ options, customer, span = 24, office = 
           extra={customer?.nid_masked && t('cust.nidKeep', { nid: customer.nid_masked })}
           rules={[{ pattern: /^(\d{10}|\d{13}|\d{17})$/, message: t('cust.nidInvalid') }]}
         >
-          <Input inputMode="numeric" maxLength={17} />
+          <Input
+            inputMode="numeric"
+            maxLength={17}
+            addonAfter={<NidScanButton type="link" size="small" onFound={(nid) => form.setFieldsValue({ nid_number: nid })} />}
+          />
         </Form.Item>,
       )}
       {field(<DateField name="dob" label={t('cust.dob')} disabledDate={(d) => d.isAfter(dayjs())} />)}

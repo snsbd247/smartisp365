@@ -1616,6 +1616,12 @@ export default {
       hotline: 'Hotline',
     },
   },
+  nidScan: {
+    button: 'Scan NID',
+    title: 'Scan the NID card',
+    help: 'Hold the QR or barcode on the card in front of the camera. The number fills in by itself. No picture is sent anywhere.',
+    noCamera: 'The camera could not be opened — allow access or type the number',
+  },
   smsSet: {
     provider: 'SMS provider',
     live: 'Live',

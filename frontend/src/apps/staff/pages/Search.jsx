@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
 import Balance from '@/components/Balance'
+import NidScanButton from '@/components/NidScanButton'
 import StatusTag from '@/components/StatusTag'
 import RowList from '../components/RowList'
 
@@ -35,6 +36,13 @@ export default function Search() {
         loading={isFetching}
         onChange={(e) => setText(e.target.value)}
         onSearch={(value) => setParams(value.trim() ? { q: value.trim() } : {}, { replace: true })}
+      />
+      <NidScanButton
+        size="large"
+        onFound={(nid) => {
+          setText(nid)
+          setParams({ q: nid }, { replace: true })
+        }}
       />
       <Card style={{ marginTop: 16 }} styles={{ body: { padding: 0 } }}>
         {q.length < 2 ? (

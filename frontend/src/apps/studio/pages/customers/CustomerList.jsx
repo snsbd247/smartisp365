@@ -9,6 +9,7 @@ import Balance from '@/components/Balance'
 import DataTable from '@/components/DataTable'
 import DateText from '@/components/DateText'
 import Face from '@/components/Face'
+import NidScanButton from '@/components/NidScanButton'
 import OnlineTag from '@/components/OnlineTag'
 import PageHeader from '@/components/PageHeader'
 import StatusTag from '@/components/StatusTag'
@@ -151,6 +152,7 @@ export default function CustomerList() {
         toolbar={
           <>
             <Input.Search key={q} defaultValue={q} placeholder={t('cust.searchHint')} onSearch={(value) => set({ q: value.trim() })} />
+            <NidScanButton onFound={(nid) => set({ q: nid })} />
             {options?.all_branches && options.branches.length > 1 && select('branch_id', t('locations.branch'), named(options.branches), (v) => set({ branch_id: v, zone_id: null, area_id: null }))}
             {select('zone_id', t('locations.zone'), named(zones), (v) => set({ zone_id: v, area_id: null }))}
             {select('area_id', t('locations.area'), named(areas))}
