@@ -76,6 +76,25 @@ function ProviderCard({ data }) {
             </Row>
           </>
         )}
+        {driver === 'whatsapp' && (
+          <>
+            <Form.Item name="whatsapp_phone_id" label={t('smsSet.waPhoneId')} extra={t('smsSet.waPhoneHelp')}>
+              <Input maxLength={40} style={{ maxWidth: 320 }} />
+            </Form.Item>
+            <Row gutter={12}>
+              <Col span={14}>
+                <Form.Item name="whatsapp_template" label={t('smsSet.waTemplate')} extra={t('smsSet.waTemplateHelp')}>
+                  <Input maxLength={80} />
+                </Form.Item>
+              </Col>
+              <Col span={10}>
+                <Form.Item name="whatsapp_lang" label={t('smsSet.waLang')}>
+                  <Input maxLength={10} placeholder="bn" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </>
+        )}
         <Form.Item name="expiry_reminder_days" label={t('smsSet.reminderDays')} extra={t('smsSet.reminderHelp')}>
           <Input placeholder="7,3,1" style={{ width: 200 }} />
         </Form.Item>

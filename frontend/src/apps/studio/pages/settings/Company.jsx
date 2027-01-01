@@ -91,6 +91,7 @@ function CompanyForm({ data, editable }) {
           {field('btrc_license')}
           {field('bin')}
           {field('address', { span: 24, input: <Input.TextArea rows={2} /> })}
+          {field('print_footer', { span: 24, extra: t('company.print_footer_help'), input: <Input.TextArea rows={3} maxLength={500} /> })}
           {field('form_terms', { span: 24, extra: t('company.form_terms_help'), input: <Input.TextArea rows={6} maxLength={5000} /> })}
         </Row>
         {editable && (

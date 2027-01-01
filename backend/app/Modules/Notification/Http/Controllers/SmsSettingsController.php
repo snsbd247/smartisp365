@@ -48,9 +48,12 @@ class SmsSettingsController extends Controller
             }],
             'custom_method' => ['nullable', 'in:GET,POST'],
             'custom_success' => ['nullable', 'string', 'max:100'],
+            'whatsapp_phone_id' => ['nullable', 'required_if:driver,whatsapp', 'string', 'max:40'],
+            'whatsapp_template' => ['nullable', 'string', 'max:80'],
+            'whatsapp_lang' => ['nullable', 'string', 'max:10'],
             'expiry_reminder_days' => ['required', 'string', 'max:40', 'regex:/^\\s*\\d{1,2}\\s*(,\\s*\\d{1,2}\\s*)*$/'],
-        ], ['custom_url.required_if' => 'API এর URL দিন']);
-        if (in_array($data['driver'], ['bulksmsbd', 'smsnetbd'], true) && empty($data['api_key']) && SmsSettings::apiKey() === null) {
+        ], ['custom_url.required_if' => 'API এর URL দিন', 'whatsapp_phone_id.required_if' => 'WhatsApp নম্বরের ID দিন']);
+        if (in_array($data['driver'], ['bulksmsbd', 'smsnetbd', 'whatsapp'], true) && empty($data['api_key']) && SmsSettings::apiKey() === null) {
             return $this->fail('API key দিন', 422, ['api_key' => ['API key দিন']]);
         }
         $before = SmsSettings::all();

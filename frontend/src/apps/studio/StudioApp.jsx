@@ -105,6 +105,10 @@ export default function StudioApp() {
   return (
     <PanelProvider panel="studio">
       <ThemeModeProvider>
+        {/* ফোনের হোম স্ক্রিনে অ্যাপ হিসেবে বসানো (HTTPS এ) */}
+        <link rel="manifest" href={`${import.meta.env.BASE_URL}studio.json`} />
+        <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}studio-192.png`} />
+        <meta name="theme-color" content="#0868DF" />
         <Routes>
           <Route index element={<Login />} />
           <Route

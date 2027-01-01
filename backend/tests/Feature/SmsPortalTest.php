@@ -141,6 +141,24 @@ class SmsPortalTest extends TestCase
         $this->postJson(self::API.'/sms-settings/test', ['to' => '01611111111', 'body' => 'a b'])->assertOk()->assertJsonPath('data.status', 'sent');
         Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://sms.example.com/send?key='.self::KEY.'&to=8801611111111&text=a%20b');
 
+        // WhatsApp Cloud API: সাধারণ text, আর টেমপ্লেটের নাম দিলে approved টেমপ্লেট
+        $wa = ['driver' => 'whatsapp', 'expiry_reminder_days' => 3];
+        $this->putJson(self::API.'/sms-settings', $wa)->assertUnprocessable()->assertJsonValidationErrors('whatsapp_phone_id');
+        $this->putJson(self::API.'/sms-settings', $wa + ['whatsapp_phone_id' => '1234567890', 'api_key' => self::KEY])->assertOk();
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.1']]])]);
+        $this->postJson(self::API.'/sms-settings/test', ['to' => '01511111111', 'body' => 'বকেয়া ৪০০'])->assertOk()->assertJsonPath('data.status', 'sent');
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://graph.facebook.com/v21.0/1234567890/messages'
+            && $r->hasHeader('Authorization', 'Bearer '.self::KEY)
+            && $r['to'] === '8801511111111' && $r['type'] === 'text' && $r['text']['body'] === 'বকেয়া ৪০০');
+        $this->assertSame(['whatsapp', 'wamid.1'], [NotificationLog::latest('id')->first()->provider, NotificationLog::latest('id')->first()->provider_message_id]);
+        $this->getJson(self::API.'/sms-settings/balance')->assertUnprocessable(); // Cloud API তে ব্যালেন্স নেই
+        $this->putJson(self::API.'/sms-settings', $wa + ['whatsapp_phone_id' => '1234567890', 'whatsapp_template' => 'bill_due', 'whatsapp_lang' => 'bn'])->assertOk();
+        $this->postJson(self::API.'/sms-settings/test', ['to' => '01511111111', 'body' => 'মেয়াদ শেষ'])->assertOk();
+        Http::assertSent(fn (HttpRequest $r) => $r['type'] === 'template' && $r['template']['name'] === 'bill_due'
+            && $r['template']['language']['code'] === 'bn'
+            && $r['template']['components'][0]['parameters'][0]['text'] === 'মেয়াদ শেষ');
+        $this->useBulkSmsBd();
+
         // টেমপ্লেট: ৮টা অটো; OTP বন্ধ বা {otp} ছাড়া নয়; অটো টেমপ্লেট মোছা যায় না
         $templates = $this->getJson(self::API.'/sms/templates')->assertOk()->json('data');
         $this->assertCount(13, $templates);

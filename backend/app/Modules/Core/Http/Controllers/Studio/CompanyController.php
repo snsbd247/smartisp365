@@ -31,11 +31,12 @@ class CompanyController extends Controller
         'whatsapp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\- ]+$/'],
         'btrc_license' => ['nullable', 'string', 'max:100'],
         'bin' => ['nullable', 'string', 'max:50'],
+        'print_footer' => ['nullable', 'string', 'max:500'], // সব প্রিন্টের নিচের লেখা, প্রতি লাইনে একটা
         'form_terms' => ['nullable', 'string', 'max:5000'], // কাস্টমার ফর্মের শর্তাবলি, প্রতি লাইনে একটা
     ];
 
     /** লগিন ছাড়াই দেখা যাবে এমন ফিল্ড */
-    private const PUBLIC_FIELDS = ['name', 'tagline', 'phone', 'hotline', 'email', 'address', 'website_url', 'facebook_url', 'whatsapp'];
+    private const PUBLIC_FIELDS = ['name', 'tagline', 'phone', 'hotline', 'email', 'address', 'website_url', 'facebook_url', 'whatsapp', 'print_footer'];
 
     public function show(): JsonResponse
     {

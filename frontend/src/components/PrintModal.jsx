@@ -4,6 +4,7 @@ import { PrinterOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/client'
 import PrintHeader from './PrintHeader'
+import PrintFooter from './PrintFooter'
 import { lightTheme } from '@/theme'
 
 // রসিদ, বিল, স্টেটমেন্ট ও ফর্ম দেখা এবং প্রিন্ট; প্রিন্টে শুধু .print-area যায় (index.css এর @media print)।
@@ -46,6 +47,7 @@ export default function PrintModal({ title, loading, error, onClose, extra, tool
           <div className="print-area">
             {header && <PrintHeader />}
             {children}
+            <PrintFooter />
           </div>
         )}
       </Modal>

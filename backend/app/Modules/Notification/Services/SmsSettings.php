@@ -8,6 +8,7 @@ use App\Modules\Notification\Services\Sms\CustomGateway;
 use App\Modules\Notification\Services\Sms\LogGateway;
 use App\Modules\Notification\Services\Sms\SmsGateway;
 use App\Modules\Notification\Services\Sms\SmsNetBdGateway;
+use App\Modules\Notification\Services\Sms\WhatsAppGateway;
 
 /** SMS প্রোভাইডার ও অটো SMS এর সেটিং (settings group `sms`; api_key এনক্রিপ্টেড) */
 final class SmsSettings
@@ -15,7 +16,7 @@ final class SmsSettings
     public const GROUP = 'sms';
 
     /** log = টেস্ট মোড: কিছু পাঠায় না, শুধু লগে "টেস্ট" হিসেবে থাকে */
-    public const DRIVERS = ['log', 'bulksmsbd', 'smsnetbd', 'custom'];
+    public const DRIVERS = ['log', 'bulksmsbd', 'smsnetbd', 'custom', 'whatsapp'];
 
     public const DEFAULTS = [
         'driver' => 'log',
@@ -23,6 +24,9 @@ final class SmsSettings
         'custom_url' => '',       // custom: {api_key} {sender} {to} {message} বসানো URL
         'custom_method' => 'GET', // GET / POST (POST এ URL এর query অংশ form হিসেবে যায়)
         'custom_success' => '',   // উত্তরে এই লেখা থাকলে সফল (খালি = HTTP 200 হলেই)
+        'whatsapp_phone_id' => '',   // whatsapp: WhatsApp Business নম্বরের ID
+        'whatsapp_template' => '',   // approved টেমপ্লেটের নাম (খালি = সাধারণ text, ২৪ ঘণ্টার ভিতরে)
+        'whatsapp_lang' => 'bn',     // টেমপ্লেটের ভাষার কোড
         'expiry_reminder_days' => '7,3,1', // মেয়াদ শেষের কত দিন আগে রিমাইন্ডার (কমা দিয়ে একাধিক); 0 বা খালি = বন্ধ
     ];
 
@@ -72,6 +76,7 @@ final class SmsSettings
             'bulksmsbd' => new BulkSmsBdGateway($key, $settings['sender_id']),
             'smsnetbd' => new SmsNetBdGateway($key, $settings['sender_id']),
             'custom' => new CustomGateway($key, $settings['sender_id'], $settings['custom_url'], $settings['custom_method'], $settings['custom_success']),
+            'whatsapp' => new WhatsAppGateway($key, $settings['sender_id'], $settings['whatsapp_phone_id'], $settings['whatsapp_template'], $settings['whatsapp_lang'] ?: 'bn'),
             default => new LogGateway,
         };
     }

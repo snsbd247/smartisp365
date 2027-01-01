@@ -1728,4 +1728,6 @@ return [
     'হাতে এসেছে' => 'Received',
     'উৎসে কাটা কর' => 'Tax withheld at source',
     'নতুন' => 'New',
+    'WhatsApp নম্বরের ID দিন' => 'Enter the WhatsApp phone number ID',
+    'WhatsApp নম্বরের ID দেওয়া নেই' => 'The WhatsApp phone number ID is not set',
 ];

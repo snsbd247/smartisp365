@@ -15,6 +15,19 @@
 
 ---
 
+## 2027-01-01 — WhatsApp নোটিফিকেশন, Studio PWA ও প্রিন্টের ফুটার
+- **ফেজ:** ৪ (নোটিফিকেশন) ও ১৪ (অ্যাপ)
+- **কী করা হয়েছে:**
+  1. **WhatsApp প্রোভাইডার** — সেটিংস → SMS এ নতুন প্রোভাইডার "হোয়াটসঅ্যাপ" (Meta WhatsApp Cloud API)। বেছে নিলে বিল, মেয়াদ, টিকেট, OTP — সব অটো বার্তা SMS এর বদলে WhatsApp এ যায়, লগ ও টেমপ্লেট আগের মতোই। লাগবে: permanent access token (API key) ও WhatsApp নম্বরের ID। Meta থেকে অনুমোদিত টেমপ্লেটের নাম দিলে যেকোনো সময় পাঠানো যাবে; না দিলে গ্রাহকের শেষ মেসেজের ২৪ ঘণ্টার ভিতরেই পৌঁছাবে।
+  2. **Studio ফোনের হোম স্ক্রিনে** — পোর্টাল ও স্টাফ অ্যাপের মতো এখন Studio ও ফোনে অ্যাপ হিসেবে বসে (`public/studio.json` + নতুন আইকন), ব্রাউজারের বার ছাড়াই ড্যাশবোর্ড খোলে — মালিকের মোবাইল অ্যাপ।
+  3. **প্রিন্টের নিচের লেখা** — সেটিংস → কোম্পানি তে নতুন ঘর; যা লেখা হবে তা সব বিল, রসিদ, স্টেটমেন্ট ও রিপোর্টের কাগজের নিচে ছাপা হয় (শর্ত, স্বাক্ষরের লাইন, ধন্যবাদ)।
+- **পরিবর্তিত ফাইল:** `backend/app/Modules/Notification/Services/Sms/WhatsAppGateway.php` (নতুন), `.../Services/SmsSettings.php`, `.../Http/Controllers/SmsSettingsController.php`, `backend/app/Modules/Core/Http/Controllers/Studio/CompanyController.php`, `backend/lang/en/text.php`, `backend/tests/Feature/SmsPortalTest.php`, `frontend/public/studio.json` ও `studio-192/512.png` (নতুন), `frontend/src/apps/studio/StudioApp.jsx`, `frontend/src/apps/studio/pages/settings/{Sms,Company}.jsx`, `frontend/src/components/PrintFooter.jsx` (নতুন) ও `PrintModal.jsx`, `frontend/src/index.css`, `frontend/src/i18n/{bn,en}.js`
+- **টেস্ট:** `php artisan test` — **২৯৯ পাস** (১১,৫০১ assertions); `npm run lint` পরিষ্কার, `npm run build` পাস। নতুন টেস্ট: WhatsApp ড্রাইভারে নম্বরের ID বাধ্যতামূলক, Cloud API তে সঠিক payload (text ও template), লগে provider/message id, ব্যালেন্স নেই।
+- **পরবর্তী কাজ:** মালিকের কাছে অপেক্ষমাণ: আসল ডিভাইসে যাচাই, bKash/Nagad merchant, SMS/WhatsApp অ্যাকাউন্ট, cPanel পাসওয়ার্ড বদল
+- **সমস্যা/নোট:** WhatsApp অন্য চ্যানেল নয়, প্রোভাইডার হিসেবে বসেছে — একসাথে SMS ও WhatsApp দুটোই চাইলে পরে `NotificationLog.channel` আলাদা করতে হবে। দাম: WhatsApp Cloud API তে বার্তাপ্রতি নয়, কথোপকথনপ্রতি চার্জ হয়।
+
+---
+
 ## 2027-01-01 — Churn রিপোর্ট ও মূসক-৯.১ / AIT রিপোর্ট
 - **ফেজ:** ৩ / ১০ (রিপোর্ট) ও ৯খ / ৭ (অ্যাকাউন্টস)
 - **কী করা হয়েছে:**
