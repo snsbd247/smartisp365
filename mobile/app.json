@@ -19,7 +19,8 @@
       "expo-router",
       "expo-secure-store",
       "expo-notifications",
-      "expo-font"
+      "expo-font",
+      "./plugins/with-worklets-stable-api"
     ],
     "scheme": "smartisp",
     "extra": {

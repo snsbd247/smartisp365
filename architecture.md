@@ -256,6 +256,21 @@ mobile/
 
 - **স্ক্রিন:** হোম (প্রোফাইল, প্যাকেজ, মেয়াদ, বকেয়া, নোটিশ, **প্রতি ৫ সেকেন্ডে লাইভ স্পিড**) · বিল (ইনভয়েস ও পেমেন্টের তালিকা, অনলাইন পেমেন্ট → `POST customer/pay` এর `url` ফোনের ব্রাউজারে খোলে) · ব্যবহার (৩০ দিনের দৈনিক ডাটা + লাইভ স্পিড) · সাপোর্ট (টিকেটের তালিকা ও নতুন টিকেট; বিস্তারিত স্ক্রিনে timeline, উত্তর, আবার খোলা ও রেটিং) · প্রোফাইল (তথ্য, ভাষা বদল, নোটিফিকেশন চালু, লগআউট)
 - **কীভাবে চালাবেন:** `cd mobile && npm install`, তারপর `npx expo start` (ফোনে Expo Go দিয়ে QR, বা `a` চেপে এমুলেটর)। এমুলেটর থেকে এই পিসির Apache এর ঠিকানা `http://10.0.2.2/smartisp/api/v1` — সেটাই `extra.devApiUrl`।
+
+#### APK কীভাবে বানাবেন (Windows, লোকাল বিল্ড)
+লাগে **JDK 17** (`C:\Program Files\Microsoft\jdk-17.*`) আর **Android SDK** (`cmdline-tools`, `platform-tools`, `platforms;android-36`, `build-tools;36.0.0`) — NDK Gradle নিজেই নামিয়ে নেয়। `JAVA_HOME`, `ANDROID_HOME`, `ANDROID_SDK_ROOT` সেট থাকতে হবে।
+
+১. `npx expo prebuild --platform android --no-install` — `android/` তৈরি হয়।
+২. **প্রজেক্টটা ছোট পথে কপি করুন** (যেমন `C:\mb`): Windows এর ২৬০ অক্ষরের পথসীমার জন্য `F:\web\htdocs\...` থেকে নেটিভ অংশ বিল্ড হয় না। Junction (`mklink /J`) চলবে না — Expo CLI দুই ড্রাইভ মেলাতে পারে না, আসল কপি লাগে। কপির সাথে পুরোনো `android/.gradle`, `build`, `.cxx` গেলে সেগুলো মুছে ফেলুন, না হলে পুরোনো পথ ধরে বিল্ড হয়।
+৩. `android/gradle.properties` এ `reactNativeArchitectures=armeabi-v7a,arm64-v8a` (৪টা ABI দরকার নেই)।
+৪. `./gradlew assembleRelease` — প্রথমবার `:app:buildCMakeRelWithDebInfo` এ `react-native-gesture-handler` এর codegen অবজেক্ট ফাইলের পথ ২৬০ অক্ষর ছাড়ায় (শুধু relative অংশই ২৫৪)। ninja লম্বা পথ চেনে না, Windows এর `LongPathsEnabled` বা `CMAKE_OBJECT_PATH_MAX` দিয়েও হয় না। সমাধান: `.cxx\RelWithDebInfo\<hash>\<abi>` ফোল্ডারে `mklink /J C:\x1 ...` করে **সেই ছোট ফোল্ডার থেকে ninja চালান**, তারপর নেটিভ টাস্ক বাদ দিয়ে প্যাকেজ করুন:
+   ```
+   ./gradlew assembleRelease -x ":app:buildCMakeRelWithDebInfo[arm64-v8a]" -x ":app:buildCMakeRelWithDebInfo[armeabi-v7a]"
+   ```
+   APK: `android/app/build/outputs/apk/release/app-release.apk` (~৪৫ MB)।
+
+- **worklets ম্যাক্রো:** `plugins/with-worklets-stable-api.js` (app.json এর `plugins` এ আছে) root `build.gradle` এ `WORKLETS_STABLE_API_TARGET` যোগ করে — expo-modules-core 58.2.4 নিজে এটা দেয় না, অথচ react-native-worklets 0.15 দাবি করে। Groovy → CMake → ninja → cmd প্রতিটি ধাপ একটা ব্যাকস্ল্যাশ খায়, তাই ছয়টা ব্যাকস্ল্যাশ দিতে হয়, নইলে C++ ম্যাক্রোটাকে ভগ্নাংশ সংখ্যা ধরে।
+- **সাইনিং:** release APK এখন React Native টেমপ্লেটের **debug keystore** দিয়েই সাইন হয় — sideload/টেস্টের জন্য যথেষ্ট, Play Store এ দিতে হলে আলাদা keystore বানাতে হবে।
 - **লাইভ API:** `extra.apiUrl` = `https://smartispapp.com/api/v1`। অন্য সার্ভারে দিতে হলে শুধু `app.json` বদলালেই হয়।
 - **APK বানানো বাকি** — `eas build -p android --profile preview` (Expo অ্যাকাউন্ট লাগবে)।
 

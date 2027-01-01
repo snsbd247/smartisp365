@@ -15,6 +15,17 @@
 
 ---
 
+## 2027-01-02 — কাস্টমার অ্যাপের release APK লোকালি তৈরি
+- **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
+- **কী করা হয়েছে:** মালিকের নির্দেশ ছিল "JDK আর Android SDK বসিয়ে লোকালি APK বানাও"। Microsoft OpenJDK 17 ও Android SDK (cmdline-tools, platform-tools, android-36, build-tools 36.0.0) বসিয়ে `expo prebuild` দিয়ে `android/` তৈরি করে Gradle দিয়ে release APK বানানো হয়েছে। তিনটা আলাদা সমস্যা পেরোতে হয়েছে:
+  ১. **worklets ম্যাক্রো** — expo-modules-core 58.2.4 `WORKLETS_STABLE_API_TARGET` দেয় না, অথচ react-native-worklets 0.15 সেটা দাবি করে। `mobile/plugins/with-worklets-stable-api.js` নামে Expo config plugin বানিয়ে root `build.gradle` এ ম্যাক্রোটা যোগ করা হয়েছে। Groovy → CMake → ninja → cmd প্রতিটি ধাপ একটা করে ব্যাকস্ল্যাশ খায়, তাই ছয়টা ব্যাকস্ল্যাশ দিতে হয়েছে (নইলে C++ `0.15.0` কে ভগ্নাংশ সংখ্যা ধরে)।
+  ২. **Windows এর ২৬০ অক্ষরের পথসীমা** — `F:\web\htdocs\...` থেকে reanimated ও gesture-handler এর C++ অবজেক্ট ফাইল বানানো যায় না। প্রজেক্ট `C:\mb` তে কপি করে বিল্ড করা হয়েছে (junction চলে না — Expo CLI দুই ড্রাইভ মেলাতে পারে না)। তাতেও gesture-handler এর codegen পথ (শুধু relative অংশই ২৫৪ অক্ষর) বাকি ছিল; `LongPathsEnabled` ও `CMAKE_OBJECT_PATH_MAX` কাজ করেনি, তাই `.cxx` এর ABI ফোল্ডারে junction (`C:\x1`, `C:\x2`) বানিয়ে সেখান থেকে ninja চালিয়ে নেটিভ অংশ বিল্ড করে, শেষে নেটিভ টাস্ক বাদ দিয়ে (`-x ":app:buildCMakeRelWithDebInfo[...]"`) APK প্যাকেজ করা হয়েছে।
+  ৩. **ABI** — ৪টার বদলে `armeabi-v7a,arm64-v8a` (সময় ও সাইজ দুটোই কমে)।
+- **পরিবর্তিত ফাইল:** `mobile/plugins/with-worklets-stable-api.js` (নতুন), `mobile/app.json` (plugins এ যোগ), `architecture.md` (নতুন "APK কীভাবে বানাবেন" অংশ), `plan.md`, `development_history.md`, `chat_history.md`
+- **টেস্ট:** `gradlew assembleRelease` — BUILD SUCCESSFUL; APK যাচাই: প্যাকেজ `com.smartisp365.app` 1.0.0, minSdk 24, targetSdk 36, ভেতরে `assets/index.android.bundle` ও দুই ABI এর সব `.so` (appmodules, reanimated, worklets ইত্যাদি) আছে। ফাইল: `C:\Users\Administrator\Downloads\SmartISP365-customer-1.0.0.apk` (~৪৫ MB)
+- **পরবর্তী কাজ:** আসল ফোনে অ্যাপ যাচাই (লগিন, লাইভ স্পিড, পেমেন্ট, push)। Play Store এ দিতে হলে আলাদা release keystore — এখন RN টেমপ্লেটের debug keystore দিয়ে সাইন হচ্ছে, যা sideload এর জন্য যথেষ্ট।
+- **সমস্যা/নোট:** `android/` ফোল্ডার ও `C:\mb` কপি commit হয়নি (generated); `expo prebuild` দিলে আবার তৈরি হয়। মেশিনে `LongPathsEnabled` 1 করা হয়েছে (ninja নিজে কাজে লাগায় না, কিন্তু অন্য টুলের জন্য ক্ষতি নেই)।
+
 ## 2027-01-02 — কাস্টমারের জন্য নেটিভ Android অ্যাপ (`mobile/`), টোকেন লগিন ও push নোটিফিকেশন
 - **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
 - **কী করা হয়েছে:** মালিকের চাহিদা ছিল — "কাজ শেষ হলে কাস্টমার এর জন্য একটা এপ তৈরি করবে", "ন্যাটিভ এপ হলে ভালো হয়। কিন্তু অনলাইনে ডাটা আপডেট হলে কাস্টমার এপ এও আপডেট হয়ে যাবে"। তাই পোর্টালের PWA এর পাশাপাশি আলাদা একটা **নেটিভ Android অ্যাপ** বানানো হয়েছে। অ্যাপ নিজের কোনো ডাটা রাখে না — সব তথ্য লাইভ সার্ভারের `/api/v1/customer/*` থেকেই পড়ে, তাই অফিসে কিছু বদলালে অ্যাপেও সাথে সাথে বদলায়।
