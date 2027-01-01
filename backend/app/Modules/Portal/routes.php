@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 // কাস্টমার পোর্টাল (/account) — /api/v1/customer/...
 Route::middleware('panel:customer')->prefix('customer')->group(function () {
     Route::get('home', [PortalController::class, 'home']);
+    Route::get('services/{id}/live', [PortalController::class, 'live'])->whereNumber('id')->middleware('throttle:device');
     Route::get('invoices', [PortalController::class, 'invoices']);
     Route::get('invoices/{id}', [PortalController::class, 'invoice'])->whereNumber('id');
     Route::get('payments', [PortalController::class, 'payments']);

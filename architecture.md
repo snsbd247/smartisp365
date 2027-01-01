@@ -150,6 +150,7 @@ smartisp365/
 ├── CLAUDE.md                # কাজের নিয়ম (AI সহকারীর জন্য)
 ├── backend/                 # Laravel 12 API
 ├── frontend/                # React (Admin, Portal, Tech App, Hotspot, Website)
+├── mobile/                  # কাস্টমারের Android অ্যাপ (Expo, React Native) ✔
 └── deploy/
     ├── ubuntu/              # নিজের সার্ভার: setup.sh (একবার), radius.sh (ঐচ্ছিক), deploy.sh, remote.sh ✔ (আসল Ubuntu তে এখনো চালানো হয়নি)
     ├── windows/             # install-scheduler.ps1 (প্রতি মিনিটে schedule:run), install-log-collector.ps1 (BTRC লগ) ✔
@@ -181,7 +182,7 @@ backend/app/Modules/
 ├── Cms/           # ওয়েবসাইট ✔ (ধাপ ১৪): Support/SiteSettings, SiteContent (সাইটের অংশ ও ঘরের তালিকা), Markdown (নিরাপদ HTML); Services/Seo (title, meta, JSON-LD, sitemap, robots)
 ├── Integration/   # বাইরের সফটওয়্যারের API ✔ (ধাপ ১৪): ApiClient (টোকেন), AuthenticateApiClient (`api.client`), ExtController, ApiCatalog (ডকস)
 ├── Portal/        # কাস্টমার পোর্টালের API (হোম, বিল, অভিযোগ, প্যাকেজ বদল ও লাইন সরানোর অনুরোধ, WiFi কোড), নোটিশ ও মুভি/FTP সার্ভার ✔ (ধাপ ৪)
-└── Notification/  # Alert, AlertCenter, Telegram (পাঠানো + TelegramBot: কমান্ডের উত্তর) ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪)
+└── Notification/  # Alert, AlertCenter, Telegram (পাঠানো + TelegramBot: কমান্ডের উত্তর) ও দৈনিক সারাংশ; SMS (গেটওয়ে, টেমপ্লেট, কিউ, বাল্ক, লগ), OTP, অটো SMS (CustomerNotifier), বেল (Notify) ✔ (ধাপ ৪); OfficeMail (SMTP) ✔ (ধাপ ১৪); মোবাইল অ্যাপের push (CustomerAppDevice, PushNotifier, Jobs/SendPush, CustomerDeviceController) ✔ (2027-01-02)
 ```
 প্রতি মডিউলে: `Models/`, `Http/Controllers/`, `Http/Requests/`, `Http/Resources/`, `Services/`, `Jobs/`, `Events/`, `Policies/`, `routes.php`, `Database/Migrations/`।
 
@@ -220,6 +221,43 @@ frontend/src/
 - **বিল্ড:** `cd frontend && npm run build` → `backend/public/app` (Apache থেকে `/smartisp/...` এ দেখা যায়)।
 - **ডেভ সার্ভার:** `cd frontend && npm run dev` → http://localhost:5173 (`/api` ও `/sanctum` প্রক্সি → `127.0.0.1:8000`, তাই `php artisan serve` চালু রাখতে হবে)।
 - Windows এ `.env` ফাইল PowerShell দিয়ে লিখলে BOM যোগ হয়, তখন Vite ভেরিয়েবল পড়ে না। BOM ছাড়া UTF-8 এ লিখতে হবে।
+
+### কাস্টমারের মোবাইল অ্যাপ (`mobile/`) ✔ (2027-01-02)
+কাস্টমারের জন্য **নেটিভ Android অ্যাপ** — Expo SDK 58, React Native 0.88, `expo-router`, পুরোটাই **JavaScript** (TypeScript নয়)। অনলাইনে তথ্য বদলালে অ্যাপেও সাথে সাথে বদলায়, কারণ অ্যাপ নিজের কোনো ডাটা রাখে না — পোর্টালের `/api/v1/customer/*` API থেকেই সব পড়ে। **অ্যাপের জন্য আলাদা কোনো API বানাতে হয়নি**, শুধু টোকেন লগিন, লাইভ স্পিড ও push ডিভাইসের এন্ডপয়েন্ট যোগ হয়েছে।
+
+```
+mobile/
+├── app.json              # Expo config: android package com.smartisp365.app, scheme smartisp,
+│                         # extra.apiUrl (লাইভ) ও extra.devApiUrl (ডেভ) — API এর ঠিকানা কোডে হার্ডকোড নয়
+├── app/                  # expo-router এর ফাইলভিত্তিক রাউট
+│   ├── _layout.jsx       # AuthProvider + <Stack.Protected> গার্ড (লগিন না থাকলে login, থাকলে (tabs))
+│   ├── login.jsx         # কাস্টমার আইডি/মোবাইল + পাসওয়ার্ড, অথবা SMS কোড দিয়ে লগিন
+│   ├── (tabs)/
+│   │   ├── _layout.jsx   # নিচের ৫ ট্যাব
+│   │   ├── index.jsx     # হোম
+│   │   ├── bills.jsx     # বিল ও পেমেন্ট
+│   │   ├── usage.jsx     # ব্যবহার
+│   │   ├── support.jsx   # সাপোর্ট (টিকেট)
+│   │   └── profile.jsx   # প্রোফাইল
+│   └── ticket/[id].jsx   # টিকেটের বিস্তারিত
+└── src/
+    ├── api/config.js     # app.json এর extra থেকে বেস URL (dev হলে devApiUrl)
+    ├── api/token.js      # টোকেন expo-secure-store এ (পড়া/লেখা/মোছা)
+    ├── api/client.js     # get/post/del; Authorization: Bearer, X-Lang হেডার, 401 হলে লগআউট
+    ├── api/auth.js       # login / otp / otpLogin / me / logout
+    ├── state/AuthContext.jsx  # লগিন অবস্থা, কাস্টমার, ভাষা, লগআউট
+    ├── hooks/useApi.js   # যেকোনো এন্ডপয়েন্ট আনা (loading / error / refresh / interval)
+    ├── i18n/             # index.js, bn.js, en.js — বাংলা ডিফল্ট
+    ├── theme.js          # লাইট ও ডার্ক থিম (ফোনের সেটিং অনুযায়ী)
+    ├── format.js         # বাংলা অঙ্ক, টাকা, তারিখ, Mbps, বাইট
+    ├── push.js           # Expo push টোকেন নেওয়া ও সার্ভারে পাঠানো
+    └── components/       # Screen, Card, Button, Field, Loading, Empty, ErrorView, Row, Badge
+```
+
+- **স্ক্রিন:** হোম (প্রোফাইল, প্যাকেজ, মেয়াদ, বকেয়া, নোটিশ, **প্রতি ৫ সেকেন্ডে লাইভ স্পিড**) · বিল (ইনভয়েস ও পেমেন্টের তালিকা, অনলাইন পেমেন্ট → `POST customer/pay` এর `url` ফোনের ব্রাউজারে খোলে) · ব্যবহার (৩০ দিনের দৈনিক ডাটা + লাইভ স্পিড) · সাপোর্ট (টিকেটের তালিকা ও নতুন টিকেট; বিস্তারিত স্ক্রিনে timeline, উত্তর, আবার খোলা ও রেটিং) · প্রোফাইল (তথ্য, ভাষা বদল, নোটিফিকেশন চালু, লগআউট)
+- **কীভাবে চালাবেন:** `cd mobile && npm install`, তারপর `npx expo start` (ফোনে Expo Go দিয়ে QR, বা `a` চেপে এমুলেটর)। এমুলেটর থেকে এই পিসির Apache এর ঠিকানা `http://10.0.2.2/smartisp/api/v1` — সেটাই `extra.devApiUrl`।
+- **লাইভ API:** `extra.apiUrl` = `https://smartispapp.com/api/v1`। অন্য সার্ভারে দিতে হলে শুধু `app.json` বদলালেই হয়।
+- **APK বানানো বাকি** — `eas build -p android --profile preview` (Expo অ্যাকাউন্ট লাগবে)।
 
 ---
 
@@ -354,6 +392,9 @@ frontend/src/
 | `GET {studio,staff,reseller}/notifications` (meta.unread) · `POST {studio,staff,reseller}/notifications/read` {id?} | নিজের |
 | `GET reseller/notices` | রিসেলার |
 | `GET customer/auth/options` → {otp} · `POST customer/auth/otp` {login} · `POST customer/auth/otp/login` {login, code} | লগিন ছাড়া (`throttle:login`) |
+| `POST customer/login` ও `POST customer/auth/otp/login` এ ঐচ্ছিক `device_name` (সর্বোচ্চ ৬৪ অক্ষর) → সেশনের বদলে Sanctum টোকেন (`data.token`) | মোবাইল অ্যাপ (`throttle:login`) |
+| `GET customer/services/{id}/live` → {at, online, up, down} | কাস্টমার, শুধু নিজের সার্ভিস |
+| `POST customer/devices` {token, platform?, app_version?} · `DELETE customer/devices` {token} | কাস্টমার (`throttle:sensitive`) |
 | `GET customer/home` · `invoices`, `invoices/{id}` · `payments`, `payments/{id}` · `ledger` · `vouchers` · `GET customer/requests`, `requests/options` · `POST customer/requests/{package, transfer}`, `requests/{id}/cancel` · `POST customer/alt-mobile` · `GET/POST customer/tickets` · `GET customer/tickets/options`, `tickets/{id}` · `POST customer/tickets/{id}/comments`, `/reopen`, `/rating` · `GET customer/ticket-files/{id}` | কাস্টমার, শুধু নিজের |
 
 - **`SmsService::send($to, $body, $meta, now: false)`:** নম্বর ঠিক করে (8801XXXXXXXXX) লগ বানায় → `SendSms` job (`notifications` কিউ)। `now: true` (OTP) সাথে সাথে পাঠায়। টেস্ট মোডে (`log` ড্রাইভার) status `test`। `meta.log_body` দিলে লগে সেই লেখা থাকে (OTP ঢাকতে)
@@ -373,6 +414,14 @@ frontend/src/
   - লাইভ স্পিড **কখনো ব্যতিক্রম ছোঁড়ে না**: চালু রাউটার বাছা না থাকলে, লাইন অফলাইন হলে, বা রাউটারে ৫ সেকেন্ডে পৌঁছানো না গেলে `LiveSpeed::for()` `null` ফেরে আর বট চুপচাপ ওই লাইনটা বাদ দেয় (বাকি তথ্য ঠিকই যায়)। ওই গ্রাহকের ONU না থাকলে সিগন্যালের লাইনও বাদ
 - **বাল্ক:** `SendSmsBatch` সব প্রাপকের লগ আগেই বানিয়ে রাখে, তারপর প্রতিটার জন্য `SendSms`; শেষ হলে বাল্কের সংখ্যা ঠিক করে আর পাঠানো ইউজারকে বেল। বাতিল করলে বাকি `queued` গুলো failed
 - **পোর্টাল:** `panel:customer` গ্রুপে; সব কোয়েরি লগিন করা কাস্টমারের id দিয়ে (BranchScope নয়)। ইনভয়েস/রসিদ Studio এর একই `InvoiceModal`/`ReceiptModal` (`url` prop)। অভিযোগ `TicketService` দিয়েই (source `portal`), `TicketView::detail($ticket, false)` তাই ভেতরের নোট দেখায় না
+- **মোবাইল অ্যাপের টোকেন লগিন ✔ (2027-01-02):** ব্রাউজারে আগের মতোই cookie সেশন; কিন্তু লগিনের বডিতে `device_name` (সর্বোচ্চ ৬৪ অক্ষর) থাকলে সেশন তৈরি হয় না, বদলে **Sanctum personal access token** (`portal` ability) বানিয়ে `data.token` এ ফেরত যায় (`POST customer/login` ও `POST customer/auth/otp/login` দুটোতেই)। একই নামের পুরোনো টোকেন থাকলে আগে মুছে যায়, তাই এক ফোনে একটাই টোকেন থাকে।
+  - **`EnsurePanel` middleware** (`panel:customer`) এখন প্রথমে সেশন দেখে; না পেলে `Authorization: Bearer` টোকেন দেখে — টোকেনে `portal` ability থাকতে হবে আর কাস্টমারের `canUsePortal()` সত্য হতে হবে, না হলে 401। তাই একই কন্ট্রোলার ও রুট দুই পথেই চলে, কোনো আলাদা "app API" নেই।
+  - **টোকেন বাতিল:** `portal_password` বদলালে (কাস্টমার নিজে বা অফিস), বা `portal_enabled` বন্ধ করলে ওই কাস্টমারের **সব টোকেন ও push ডিভাইস মুছে যায়** (`Customer` মডেলে) — তখন ফোন আপনা-আপনি লগআউট হয়ে যায়।
+- **লাইভ স্পিড (`GET customer/services/{id}/live`) ✔ (2027-01-02):** উত্তর `{at, online, up|null, down|null}` — ভেতরে `Network/Services/LiveSpeed::for($service)`। অন্য কারও সার্ভিসের id দিলে 404। রাউটার বাছা না থাকলে, লাইন অফলাইন হলে বা রাউটারে পৌঁছানো না গেলেও **200** আসে, শুধু `up`/`down` `null` — অ্যাপ প্রতি ৫ সেকেন্ডে ডাকে বলে এতে কোনো এরর দেখায় না।
+- **Push নোটিফিকেশন (Expo Push) ✔ (2027-01-02):** অ্যাপ চালু হলে Expo থেকে টোকেন নিয়ে `POST customer/devices` এ পাঠায় (`CustomerDeviceController`, `throttle:sensitive`) — টোকেন অবশ্যই `ExponentPushToken[...]` ফরম্যাটের হতে হবে, না হলে 422। একই টোকেন আবার এলে সারি আপডেট হয় (`last_seen_at`)। লগআউটে `DELETE customer/devices`।
+  - **`Services/PushNotifier::toCustomer($customer, $title, $body, $data)`** কাস্টমারের সব ডিভাইসের জন্য `Jobs/SendPush` ছাড়ে (কিউ `notifications`, `afterCommit`) → Expo এর `/v2/push/send`। উত্তরে কোনো টোকেনের বিপরীতে `DeviceNotRegistered` এলে সেই সারি মুছে যায় (অ্যাপ আনইনস্টল হলে আপনা-আপনি পরিষ্কার)।
+  - **কখন যায়:** `CustomerNotifier::notify()` এখন SMS এর সাথে push ও পাঠায় — `data.type` হয় `bill_created`, `payment_received`, `expiry_reminder`, `service_suspended`, `service_reactivated`, `ticket_created` বা `ticket_resolved`; অ্যাপ এই `type` দেখে ঠিক স্ক্রিনে নিয়ে যায়। `CustomerNotifier::muted(fn)` এর ভেতরে push ও যায় না।
+  - **নিরাপত্তা:** push টোকেন কোনো লগে লেখা হয় না (`notification_logs` এ শুধু SMS থাকে)।
 - **টেস্টে `Http::fake`:** প্রতিটা fake callback সব রিকোয়েস্টে চলে, শেষ non-null উত্তর জেতে — তাই নিজের URL না হলে `null` ফেরত দিতে হয়
 
 ### অনলাইন পেমেন্ট ও পার্সোনাল ইনবক্স API (ধাপ ৫)
@@ -897,7 +946,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | SMS এর queue worker (`queue:work --queue=notifications --stop-when-empty`) ✔ | প্রতি মিনিট |
 
 ## ১০. Queue তালিকা
-`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup` (এখন চালু: `network` — রাউটার ✔, `notifications` — SMS ✔, `backup`, `default`)
+`default`, `network`, `billing`, `payments`, `notifications`, `logs`, `backup` (এখন চালু: `network` — রাউটার ✔, `notifications` — SMS ও মোবাইল অ্যাপের push ✔, `backup`, `default`)
 
 ---
 

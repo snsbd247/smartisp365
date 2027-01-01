@@ -20,28 +20,7 @@ class EnsurePanel
     public function handle(Request $request, Closure $next, string $panel): Response
     {
         if ($panel === Panel::CUSTOMER) {
-            $customer = Auth::guard('customer')->user();
-            if (! $customer) {
-                return $this->deny('লগিন প্রয়োজন', 401);
-            }
-            if (! $customer->canUsePortal()) {
-                Auth::guard('customer')->logout();
-
-                return $this->deny('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ', 403);
-            }
-            // পাসওয়ার্ড বদলালে (নিজে বা অফিস) অন্য ফোন ও ব্রাউজারের লগিন আর চলে না
-            if ($request->hasSession()) {
-                if (! hash_equals($request->session()->get(Customer::SESSION_KEY) ?? $customer->sessionMark(), $customer->sessionMark())) {
-                    Auth::guard('customer')->logout();
-                    $request->session()->invalidate();
-
-                    return $this->deny('পাসওয়ার্ড বদলানো হয়েছে, আবার লগিন করুন', 401);
-                }
-                $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark());
-            }
-            Auth::shouldUse('customer');
-
-            return $next($request);
+            return $this->customer($request, $next);
         }
 
         $user = Auth::guard('web')->user();
@@ -67,6 +46,42 @@ class EnsurePanel
             ], 403);
         }
         Auth::shouldUse('web');
+
+        return $next($request);
+    }
+
+    /** ওয়েব পোর্টাল সেশন দিয়ে, মোবাইল অ্যাপ Sanctum টোকেন দিয়ে ঢোকে */
+    private function customer(Request $request, Closure $next): Response
+    {
+        $customer = Auth::guard('customer')->user();
+        $viaSession = $customer !== null;
+        if (! $viaSession) {
+            $customer = Auth::guard('sanctum')->user();
+            if (! $customer instanceof Customer || ! $customer->tokenCan('portal')) {
+                return $this->deny('লগিন প্রয়োজন', 401);
+            }
+        }
+        if (! $customer->canUsePortal()) {
+            if ($viaSession) {
+                Auth::guard('customer')->logout();
+            }
+
+            return $this->deny('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ', 403);
+        }
+        // পাসওয়ার্ড বদলালে (নিজে বা অফিস) অন্য ফোন ও ব্রাউজারের লগিন আর চলে না; টোকেন মুছে যায় (Customer::booted)
+        if ($viaSession && $request->hasSession()) {
+            if (! hash_equals($request->session()->get(Customer::SESSION_KEY) ?? $customer->sessionMark(), $customer->sessionMark())) {
+                Auth::guard('customer')->logout();
+                $request->session()->invalidate();
+
+                return $this->deny('পাসওয়ার্ড বদলানো হয়েছে, আবার লগিন করুন', 401);
+            }
+            $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark());
+        }
+        if (! $viaSession) {
+            Auth::guard('customer')->setUser($customer); // কন্ট্রোলার যেন দুই পথেই একই কাস্টমার পায় (সেশনে কিছু লেখা হয় না)
+        }
+        Auth::shouldUse('customer');
 
         return $next($request);
     }

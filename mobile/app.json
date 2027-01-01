@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Smart ISP 365",
+    "slug": "smartisp365",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.smartisp365.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-font"
+    ],
+    "scheme": "smartisp",
+    "extra": {
+      "apiUrl": "https://smartispapp.com/api/v1",
+      "devApiUrl": "http://10.0.2.2/smartisp/api/v1"
+    }
+  }
+}

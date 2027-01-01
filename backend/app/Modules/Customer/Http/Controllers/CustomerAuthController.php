@@ -19,8 +19,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
 
-/** কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি + পাসওয়ার্ড (নিজে না বদলালে মোবাইল নম্বর), অথবা মোবাইলে আসা কোড (OTP; SMS প্রোভাইডার বসানো থাকলে)। */
+/**
+ * কাস্টমার পোর্টাল লগিন (`/login`) — কাস্টমার আইডি + পাসওয়ার্ড (নিজে না বদলালে মোবাইল নম্বর), অথবা মোবাইলে আসা কোড (OTP; SMS প্রোভাইডার বসানো থাকলে)।
+ * ওয়েব পোর্টাল সেশনে থাকে; মোবাইল অ্যাপ `device_name` পাঠিয়ে Bearer টোকেন নেয়।
+ */
 class CustomerAuthController extends Controller
 {
     use ApiResponse;
@@ -33,6 +37,7 @@ class CustomerAuthController extends Controller
             'login' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:255'],
             'remember' => ['sometimes', 'boolean'],
+            'device_name' => ['sometimes', 'nullable', 'string', 'max:64'],
         ], [
             'login.required' => 'কাস্টমার আইডি দিন',
             'password.required' => 'পাসওয়ার্ড দিন',
@@ -64,7 +69,7 @@ class CustomerAuthController extends Controller
             return $this->fail('এই অ্যাকাউন্টের পোর্টাল অ্যাক্সেস বন্ধ। অফিসে যোগাযোগ করুন।', 403);
         }
 
-        return $this->complete($request, $customer, (bool) ($data['remember'] ?? false));
+        return $this->complete($request, $customer, (bool) ($data['remember'] ?? false), $data['device_name'] ?? null);
     }
 
     /** লগিন পেজ জানতে চায় OTP দেখাবে কি না */
@@ -95,6 +100,7 @@ class CustomerAuthController extends Controller
             'login' => ['required', 'string', 'max:50'],
             'code' => ['required', 'digits:6'],
             'remember' => ['sometimes', 'boolean'],
+            'device_name' => ['sometimes', 'nullable', 'string', 'max:64'],
         ], ['code.required' => 'কোড দিন', 'code.digits' => '৬ অঙ্কের কোড দিন']);
         $customer = $this->otpCustomer($data['login']);
         if ($customer instanceof JsonResponse) {
@@ -106,7 +112,7 @@ class CustomerAuthController extends Controller
             return $this->fail('কোড সঠিক নয় বা মেয়াদ শেষ', 422, ['code' => ['কোড সঠিক নয় বা মেয়াদ শেষ']]);
         }
 
-        return $this->complete($request, $customer, (bool) ($data['remember'] ?? false));
+        return $this->complete($request, $customer, (bool) ($data['remember'] ?? false), $data['device_name'] ?? null);
     }
 
     /** OTP এর জন্য কাস্টমার খোঁজা; না মিললে এরর রেসপন্স */
@@ -129,17 +135,26 @@ class CustomerAuthController extends Controller
         return $customer;
     }
 
-    private function complete(Request $request, Customer $customer, bool $remember): JsonResponse
+    private function complete(Request $request, Customer $customer, bool $remember, ?string $device): JsonResponse
     {
-        Auth::guard('customer')->login($customer, $remember);
-        $request->session()->regenerate();
-        $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark());
+        if ($device === null) {
+            Auth::guard('customer')->login($customer, $remember);
+            $request->session()->regenerate();
+            $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark());
+        }
 
         $customer->forceFill(['portal_last_login_at' => now()])->saveQuietly();
         AuditLogger::log('customer_login', $customer, [], [], null);
         LoginRecorder::record($request, 'portal', 'success', null, $customer);
 
-        return $this->ok(new CustomerSelfResource($customer), 'লগিন সফল');
+        if ($device === null) {
+            return $this->ok(new CustomerSelfResource($customer), 'লগিন সফল');
+        }
+
+        $customer->tokens()->where('name', $device)->delete(); // এক ফোনে একটাই টোকেন
+        $token = $customer->createToken($device, ['portal'])->plainTextToken;
+
+        return $this->ok((new CustomerSelfResource($customer))->resolve($request) + ['token' => $token], 'লগিন সফল');
     }
 
     public function me(Request $request): JsonResponse
@@ -151,9 +166,14 @@ class CustomerAuthController extends Controller
     {
         AuditLogger::log('customer_logout', Auth::guard('customer')->user(), [], [], null);
 
-        Auth::guard('customer')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $token = $request->user()->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete(); // অ্যাপ: শুধু এই ফোনের টোকেন
+        } else {
+            Auth::guard('customer')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return $this->ok(null, 'লগআউট হয়েছে');
     }
@@ -177,7 +197,9 @@ class CustomerAuthController extends Controller
         }
 
         $customer->setPortalPassword($data['password'])->save();
-        $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark()); // এই ফোনে লগিন থাকে
+        if ($request->hasSession()) {
+            $request->session()->put(Customer::SESSION_KEY, $customer->sessionMark()); // ওয়েবে এই ব্রাউজারের লগিন থাকে; অ্যাপের সব টোকেন বাতিল
+        }
 
         return $this->ok(null, 'পাসওয়ার্ড পরিবর্তন হয়েছে');
     }

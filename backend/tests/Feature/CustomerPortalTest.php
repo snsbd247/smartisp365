@@ -125,6 +125,80 @@ class CustomerPortalTest extends TestCase
         $this->getJson($me, self::ORIGIN)->assertOk();
     }
 
+    /** অ্যাপের অনুরোধ: Origin নেই, সেশন নেই, শুধু Bearer টোকেন */
+    private function appJson(string $method, string $uri, ?string $token, array $data = []): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->flushHeaders();
+
+        return $this->json($method, '/api/v1/customer/'.$uri, $data, $token ? ['Authorization' => 'Bearer '.$token] : []);
+    }
+
+    private function appLogin(string $device, string $password = '01711000001'): TestResponse
+    {
+        $this->travel(61)->seconds();
+
+        return $this->appJson('POST', 'auth/login', null, ['login' => '000001', 'password' => $password, 'device_name' => $device]);
+    }
+
+    public function test_app_token_login_and_logout(): void
+    {
+        $customer = $this->customer();
+        $old = $this->appLogin('Pixel')->assertOk()->assertJsonPath('data.code', '000001')->json('data.token');
+        $this->assertNotEmpty($old);
+        $this->appJson('GET', 'home', $old)->assertOk()->assertJsonPath('data.customer.code', '000001');
+        $this->appJson('GET', 'auth/me', $old)->assertOk();
+
+        // একই ফোনে আবার লগিন করলে আগের টোকেন বাতিল, অন্য ফোনেরটা থাকে
+        $new = $this->appLogin('Pixel')->assertOk()->json('data.token');
+        $tab = $this->appLogin('Tab')->assertOk()->json('data.token');
+        $this->assertSame(2, $customer->tokens()->count());
+        $this->appJson('GET', 'home', $old)->assertUnauthorized();
+        $this->appJson('POST', 'auth/logout', $new)->assertOk();
+        $this->appJson('GET', 'home', $new)->assertUnauthorized();
+        $this->appJson('GET', 'home', $tab)->assertOk();
+
+        // পোর্টাল বন্ধ করলে টোকেনও বাতিল, তাই ফোনে আর কিছু খোলে না
+        $customer->forceFill(['portal_enabled' => false])->save();
+        $this->appJson('GET', 'home', $tab)->assertUnauthorized();
+        $this->assertSame(0, $customer->tokens()->count());
+    }
+
+    public function test_web_login_gets_no_token(): void
+    {
+        $customer = $this->customer();
+        $this->portalLogin('000001', '01711000001')->assertOk()->assertJsonMissingPath('data.token');
+        $this->getJson('/api/v1/customer/home', self::ORIGIN)->assertOk();
+        $this->assertSame(0, $customer->tokens()->count());
+    }
+
+    public function test_password_change_revokes_app_tokens(): void
+    {
+        $customer = $this->customer();
+        $token = $this->appLogin('Pixel')->assertOk()->json('data.token');
+        $this->appJson('PUT', 'auth/password', $token, ['password' => 'secret1', 'password_confirmation' => 'secret1'])->assertOk();
+        $this->appJson('GET', 'home', $token)->assertUnauthorized();
+
+        // অফিস থেকে বদলালেও
+        $token = $this->appLogin('Pixel', 'secret1')->assertOk()->json('data.token');
+        $this->staff('admin');
+        $this->putJson(self::API."/customers/{$customer->id}/portal", ['portal_enabled' => true, 'use_mobile' => true])->assertOk();
+        $this->appJson('GET', 'home', $token)->assertUnauthorized();
+    }
+
+    public function test_live_speed_is_only_for_own_line(): void
+    {
+        $mine = $this->line($this->customer())->assertCreated()->json('data.id');
+        $other = $this->line($this->customer('01711000002'))->assertCreated()->json('data.id');
+        $token = $this->appLogin('Pixel')->assertOk()->json('data.token');
+
+        // রাউটার বাছা নেই: error নয়, গতি null
+        $this->appJson('GET', "services/{$mine}/live", $token)->assertOk()->assertJsonPath('data.online', false)
+            ->assertJsonPath('data.up', null)->assertJsonPath('data.down', null)->assertJsonStructure(['data' => ['at']]);
+        $this->appJson('GET', "services/{$other}/live", $token)->assertNotFound();
+    }
+
     public function test_one_password_cannot_be_tried_on_every_id(): void
     {
         $this->customer();

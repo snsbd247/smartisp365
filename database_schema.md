@@ -791,6 +791,18 @@ id, name, report (ReportService::KEYS এর একটা), params json null (�
 
 ---
 
+## ১৯. কাস্টমারের মোবাইল অ্যাপ ✔ (2027-01-02)
+
+### customer_app_devices ✔ (migration `2027_01_09_100000`)
+id, customer_id (FK → customers, cascade delete), token (string, unique — Expo এর push টোকেন `ExponentPushToken[...]`), platform (string 16, ডিফল্ট `android`), app_version (string 32, null), last_seen_at (dateTime, null), timestamps
+- কাস্টমারের অ্যাপ যে ফোনে চালু আছে তার তালিকা — push নোটিফিকেশন এখান থেকেই যায় (`Notification/Services/PushNotifier`)
+- একই টোকেন আবার এলে নতুন সারি হয় না, পুরোনোটাই আপডেট হয় (`token` unique; `last_seen_at`, `app_version` নতুন করে বসে)
+- **মুছে যায়:** (ক) কাস্টমার মুছলে (cascade), (খ) অ্যাপ থেকে লগআউট করলে (`DELETE customer/devices`), (গ) `portal_password` বদলালে বা `portal_enabled` বন্ধ হলে (টোকেনের সাথে), (ঘ) Expo যদি ওই টোকেনের বিপরীতে `DeviceNotRegistered` বলে (অ্যাপ আনইনস্টল)
+- টোকেন কোনো লগে লেখা হয় না; `notification_logs` এ শুধু SMS থাকে
+- অ্যাপের লগিনের টোকেন আলাদা টেবিলে নয় — আগের `personal_access_tokens` (Sanctum) এই কাজে ব্যবহার হয়, `name` = `device_name`, ability = `portal`
+
+---
+
 ## ১৭. পরিবর্তনের লগ (Schema Changelog)
 
 | তারিখ | ভার্সন | পরিবর্তন |
@@ -827,6 +839,7 @@ id, name, report (ReportService::KEYS এর একটা), params json null (�
 | 2026-12-26 | v2.8 | ধাপ ১৫গ, migration `2026_12_31_200000`: `hotspot_voucher_sales.customer_id`, `new_customer`; `customers.status` এ `hotspot`; `hotspot_code` টেমপ্লেটে আইডি ও পাসওয়ার্ড (লেখা না বদলানো থাকলে) |
 | 2026-12-27 | v2.9 | ধাপ ১৬, migration `2027_01_01_100000`: `routers.link`, `pull_key`, `pull_hash`, `hotspot_setup`; `host`, `username`, `password` এখন ফাঁকা থাকতে পারে |
 | 2026-12-28 | v3.0 | নতুন টেবিল `router_interfaces`, `router_traffic_samples` (migration `2027_01_02_100000`) — মাইক্রোটিকের প্রতিটা ইন্টারফেসের RX/TX গ্রাফ ও তার ইতিহাস। settings `network.graph_minute_days` (৩), `graph_five_days` (৪৫), `graph_hour_days` (৭৩০)। নতুন permission লাগেনি (`network.view` / `network.manage`)। |
+| 2027-01-02 | v3.1 | কাস্টমারের Android অ্যাপ: নতুন টেবিল `customer_app_devices` (migration `2027_01_09_100000`) — অ্যাপের Expo push টোকেন (§১৯)। অ্যাপের লগিনের জন্য নতুন টেবিল লাগেনি, আগের `personal_access_tokens` (Sanctum, ability `portal`) ব্যবহার হয়। নতুন permission বা settings নেই। |
 | 2026-12-31 | v1.9 | `customer_services.expiry_reminded_offsets` (migration `2027_01_03_100000`) — মেয়াদ শেষের আগে একাধিক দিনে (ডিফল্ট ৭/৩/১) রিমাইন্ডার; settings `sms.expiry_reminder_days` এখন কমা দেওয়া তালিকা (আগে একটি সংখ্যা) |
 | 2026-12-31 | v3.1 | `alerts.escalated_at` (migration `2027_01_04_100000`) — গুরুতর অ্যালার্ট বেশিক্ষণ খোলা থাকলে SMS গেছে কি না; settings `telegram.escalate_minutes` (১৫), `telegram.escalate_mobiles` |
 | 2027-01-01 | v3.2 | নতুন টেবিল `referrals`, `coupons`, `coupon_redemptions` ও `customers.referral_code` (migration `2027_01_05_100000`) — রেফারেল পুরস্কার ও কুপনে ছাড়; settings গ্রুপ `referral` (enabled, reward_amount, reward_referred); নতুন permission লাগেনি (`customers.view/manage`, `billing.manage`) |

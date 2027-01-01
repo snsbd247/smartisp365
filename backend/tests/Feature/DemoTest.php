@@ -34,7 +34,7 @@ class DemoTest extends TestCase
 
     /** ডেমোতে যেগুলো ফাঁকা থাকার কথা: সিস্টেমের নিজের, অথবা আসল ঘটনা ছাড়া হয় না */
     private const EMPTY = ['cache', 'cache_locks', 'job_batches', 'jobs', 'failed_jobs', 'sessions', 'password_reset_tokens', 'personal_access_tokens', 'model_has_permissions', 'server_metrics', 'backups', 'backup_restore_tests',
-        'otp_codes', 'nas', 'radacct', 'radcheck', 'radgroupcheck', 'radgroupreply', 'radpostauth', 'radreply', 'radusergroup', 'ticket_attachments', 'trash_items'];
+        'otp_codes', 'nas', 'radacct', 'radcheck', 'radgroupcheck', 'radgroupreply', 'radpostauth', 'radreply', 'radusergroup', 'ticket_attachments', 'trash_items', 'customer_app_devices'];
 
     protected function setUp(): void
     {

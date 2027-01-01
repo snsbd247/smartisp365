@@ -17,6 +17,7 @@ use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Services\OutageService;
 use App\Modules\Network\Http\Controllers\SessionController;
 use App\Modules\Network\Models\HotspotVoucher;
+use App\Modules\Network\Services\LiveSpeed;
 use App\Modules\Package\Services\UpgradeOffer;
 use App\Modules\Package\Support\UpsellSettings;
 use App\Modules\Payment\Services\GatewaySettings;
@@ -60,6 +61,20 @@ class PortalController extends Controller
             'offers' => UpgradeOffer::forCustomer($customer),
             'offer_note' => UpsellSettings::get('note') ?: null,
             'online_payment' => GatewaySettings::available() !== [], // চালু কোনো গেটওয়ে থাকলে "এখনই পরিশোধ করুন"
+        ]);
+    }
+
+    /** এই মুহূর্তের গতি (bps)। অ্যাপ বারবার ডাকে, তাই রাউটার না পেলেও error নয়, up/down null। */
+    public function live(Request $request, int $id): JsonResponse
+    {
+        $service = $this->me($request)->services()->findOrFail($id);
+        $live = app(LiveSpeed::class)->for($service);
+
+        return $this->ok([
+            'at' => now()->toIso8601String(),
+            'online' => (bool) $service->is_online,
+            'up' => $live['up'] ?? null,
+            'down' => $live['down'] ?? null,
         ]);
     }
 

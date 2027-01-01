@@ -10,6 +10,7 @@ use App\Modules\Core\Models\Zone;
 use App\Modules\Core\Support\BranchScope;
 use App\Modules\Core\Traits\Auditable;
 use App\Modules\Customer\Support\Rules;
+use App\Modules\Notification\Models\CustomerAppDevice;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,6 +38,15 @@ class Customer extends Authenticatable
     protected static function booted(): void
     {
         static::addGlobalScope(new BranchScope);
+
+        // পাসওয়ার্ড বদলালে (নিজে বা অফিস) অ্যাপের সব টোকেন বাতিল, পোর্টাল বন্ধ হলেও
+        static::updated(function (Customer $customer) {
+            if ($customer->wasChanged('portal_password') || ($customer->wasChanged('portal_enabled') && ! $customer->portal_enabled)) {
+                $customer->tokens()->delete();
+                // ফোনে আর push যাবে না — নতুন লগিনে অ্যাপ আবার টোকেন বসাবে
+                CustomerAppDevice::where('customer_id', $customer->id)->delete();
+            }
+        });
     }
 
     protected function casts(): array

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Notification\Http\Controllers\AlertController;
+use App\Modules\Notification\Http\Controllers\CustomerDeviceController;
 use App\Modules\Notification\Http\Controllers\MailController;
 use App\Modules\Notification\Http\Controllers\MobileVerifyController;
 use App\Modules\Notification\Http\Controllers\NotificationController;
@@ -60,6 +61,12 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('customers/{customer}/mobile-otp', [MobileVerifyController::class, 'send'])->whereNumber('customer')->middleware('throttle:sensitive');
         Route::post('customers/{customer}/mobile-verify', [MobileVerifyController::class, 'verify'])->whereNumber('customer')->middleware('throttle:sensitive');
     });
+});
+
+// কাস্টমার অ্যাপের push token — /api/v1/customer/devices
+Route::middleware('panel:customer')->prefix('customer')->group(function () {
+    Route::post('devices', [CustomerDeviceController::class, 'store'])->middleware('throttle:sensitive');
+    Route::delete('devices', [CustomerDeviceController::class, 'destroy']);
 });
 
 // Telegram এ লেখা কমান্ড (গোপন টোকেন দিয়ে, লগিন ছাড়া)
