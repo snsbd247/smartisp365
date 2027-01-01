@@ -564,6 +564,16 @@ class AccountsTest extends TestCase
         $paid = $this->postJson(self::API."/accounts/dedicated/clients/{$client->id}/payments", ['amount' => 29000, 'ait' => 3287.5, 'date' => today()->toDateString(), 'method' => 'bank', 'reference' => 'CHQ-9'])
             ->assertCreated()->assertJsonPath('data.balance', 2000)->json('data.id');
         $this->assertSame([3287.5, 29000.0], [$this->bal('ait'), $this->cash($this->money('bank'))]);
+
+        // মূসক-৯.১ সারাংশ (নভেম্বরের সরবরাহ) ও উৎসে কাটা করের তালিকা
+        $vat91 = $this->getJson(self::API.'/accounts/reports/vat91?from=2026-11-01&to=2026-11-30')->assertOk()->json('data');
+        $this->assertEquals([30750, 1537.5, 0, 1537.5], array_values($vat91['summary']));
+        $dedicatedRow = collect($vat91['rows'])->firstWhere('name', 'ডেডিকেটেড ব্যান্ডউইথের বিল');
+        $this->assertEquals([30750, 1537.5], [$dedicatedRow['value'], $dedicatedRow['vat']]);
+        $ait = $this->getJson(self::API.'/accounts/reports/ait')->assertOk()->json('data');
+        $this->assertCount(1, $ait['rows']);
+        $this->assertEquals([29000, 3287.5, 32287.5], [$ait['rows'][0]['amount'], $ait['rows'][0]['ait'], $ait['rows'][0]['total']]);
+        $this->assertEquals([0, 3287.5, 3287.5], array_values($ait['summary']));
         $this->assertSame('paid', $invoice->refresh()->status);
         $this->postJson(self::API."/accounts/dedicated/invoices/{$invoice->id}/cancel", ['reason' => 'x'])->assertStatus(409);
         $this->assertBooksMatch();

@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReportService
 {
-    public const KEYS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'usage', 'btrc', 'tickets'];
+    public const KEYS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'churn', 'expiry', 'usage', 'btrc', 'tickets'];
 
     public const TITLES = [
         'dues' => 'বকেয়ার বয়স',
@@ -36,6 +36,7 @@ final class ReportService
         'packages' => 'প্যাকেজভিত্তিক হিসাব',
         'resellers' => 'রিসেলারভিত্তিক হিসাব',
         'customers' => 'নতুন ও বন্ধ কাস্টমার',
+        'churn' => 'কাস্টমার ছেড়ে যাওয়ার হার (Churn)',
         'expiry' => 'যাদের মেয়াদ শেষ হবে',
         'usage' => 'ডাটা ব্যবহার ও এফইউপি',
         'btrc' => 'BTRC গ্রাহক তালিকা',
@@ -68,6 +69,7 @@ final class ReportService
             'packages' => $this->packages($p),
             'resellers' => $this->resellers($p, $user),
             'customers' => $this->customers($p),
+            'churn' => $this->churn($p),
             'expiry' => $this->expiry($p),
             'usage' => $this->usage($p),
             'btrc' => $this->btrc($p),
@@ -475,6 +477,66 @@ final class ReportService
                 $this->stat('late', 'সময় পার', $tickets->filter($late)->count(), 'number'),
                 $this->stat('avg_hours', 'গড় সমাধানের সময় (ঘণ্টা)', $solved->count() ? round($solved->avg($hours), 1) : 0, 'number'),
                 $this->stat('avg_rating', 'গড় রেটিং', $rated->count() ? round($rated->avg('rating'), 1) : 0, 'number'),
+            ],
+            'period' => $this->periodOut($from, $to),
+        ];
+    }
+
+    /** মাসে মাসে কতজন ছিল, কতজন নতুন এলো, কতজন ছেড়ে গেল ও ছেড়ে যাওয়ার হার */
+    private function churn(array $p): array
+    {
+        [$from, $to] = $this->period($p, now()->subMonths(11)->startOfMonth(), today());
+        $from = $from->copy()->startOfMonth();
+        $start = $from->toDateString();
+        $last = $to->toDateString();
+        $base = fn () => Customer::where($this->customerFilter($p))->where('status', '!=', 'hotspot');
+        $joinDate = 'COALESCE(connection_date, DATE(created_at))';
+
+        // সময়কালের শুরুতে যারা চালু ছিল
+        $running = $base()->whereRaw("{$joinDate} < ?", [$start])
+            ->where(fn ($q) => $q->whereNull('left_at')->orWhere('left_at', '>=', $start))
+            ->count();
+
+        $byMonth = fn (Collection $dates) => $dates->map(fn ($d) => substr((string) $d, 0, 7))->countBy();
+        $joined = $byMonth($base()->whereRaw("{$joinDate} >= ? AND {$joinDate} <= ?", [$start, $last])
+            ->selectRaw("{$joinDate} AS d")->pluck('d'));
+        $leavers = $base()->where('status', 'left')->whereBetween('left_at', [$start, $last])
+            ->selectRaw("left_at AS d, {$joinDate} AS joined_on")->get();
+        $gone = $byMonth($leavers->pluck('d'));
+
+        $rows = collect();
+        for ($m = $from->copy(); $m->lte($to); $m->addMonth()) {
+            $key = $m->format('Y-m');
+            $new = (int) ($joined[$key] ?? 0);
+            $left = (int) ($gone[$key] ?? 0);
+            $rows->push([
+                'month' => $key,
+                'start' => $running,
+                'new' => $new,
+                'left' => $left,
+                'end' => $running + $new - $left,
+                'churn_pct' => $running > 0 ? round($left / $running * 100, 2) : 0.0,
+                'growth_pct' => $running > 0 ? round(($new - $left) / $running * 100, 2) : 0.0,
+            ]);
+            $running = $running + $new - $left;
+        }
+
+        // যারা ছেড়ে গেছে তারা গড়ে কত মাস ছিল
+        $months = $leavers->filter(fn ($c) => $c->joined_on)
+            ->map(fn ($c) => Carbon::parse($c->joined_on)->diffInDays(Carbon::parse($c->d)) / 30.44);
+
+        return [
+            'columns' => [$this->col('month', 'মাস'), $this->col('start', 'মাসের শুরুতে', 'number'), $this->col('new', 'নতুন', 'number'),
+                $this->col('left', 'ছেড়ে গেছে', 'number'), $this->col('end', 'মাসের শেষে', 'number'),
+                $this->col('churn_pct', 'ছেড়ে যাওয়ার হার (%)', 'number'), $this->col('growth_pct', 'বৃদ্ধির হার (%)', 'number')],
+            'rows' => $rows->all(),
+            'totals' => $this->sums($rows, ['new', 'left']),
+            'summary' => [
+                $this->stat('new', 'নতুন কাস্টমার', (int) $rows->sum('new'), 'number'),
+                $this->stat('left', 'বন্ধ হয়েছে', (int) $rows->sum('left'), 'number'),
+                $this->stat('net', 'নিট বৃদ্ধি', (int) ($rows->sum('new') - $rows->sum('left')), 'number'),
+                $this->stat('avg_churn', 'গড়ে প্রতি মাসে কত শতাংশ ছেড়ে যায়', $rows->count() ? round($rows->avg('churn_pct'), 2) : 0, 'number'),
+                $this->stat('avg_life', 'যারা ছেড়ে গেছে, গড়ে কত মাস ছিল', $months->count() ? round($months->avg(), 1) : 0, 'number'),
             ],
             'period' => $this->periodOut($from, $to),
         ];

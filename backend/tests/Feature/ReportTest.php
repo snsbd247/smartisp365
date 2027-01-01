@@ -219,4 +219,36 @@ class ReportTest extends TestCase
         $this->assertSame(['Karim'], array_column($this->report('usage', ['package_id' => $this->home->id])['rows'], 'name'));
         $this->assertSame([], $this->report('usage', ['from' => '2026-11-01', 'to' => '2026-11-30'])['rows']);
     }
+
+    public function test_churn_report_counts_each_month_and_the_rate(): void
+    {
+        // ২০২৬-১০ এ দুজন এলো, ২০২৬-১১ তে একজন এলো ও একজন গেল, ২০২৬-১২ তে একজন গেল
+        $a = $this->customer('Ak', '01711111111', $this->area1, $this->home);
+        $b = $this->customer('Dui', '01722222222', $this->area1, $this->home);
+        $c = $this->customer('Tin', '01733333333', $this->area2, $this->pro);
+        $a->update(['connection_date' => '2026-10-05']);
+        $b->update(['connection_date' => '2026-10-20']);
+        $c->update(['connection_date' => '2026-11-10']);
+        $a->update(['status' => 'left', 'left_at' => '2026-11-25']);
+        $b->update(['status' => 'left', 'left_at' => '2026-12-06']);
+
+        $report = $this->report('churn', ['from' => '2026-10-01', 'to' => '2026-12-10']);
+        $this->assertSame(['2026-10', '2026-11', '2026-12'], array_column($report['rows'], 'month'));
+        [$oct, $nov, $dec] = $report['rows'];
+        $this->assertSame([0, 2, 0, 2], [$oct['start'], $oct['new'], $oct['left'], $oct['end']]);
+        $this->assertSame([2, 1, 1, 2], [$nov['start'], $nov['new'], $nov['left'], $nov['end']]);
+        $this->assertEquals(50, $nov['churn_pct']);
+        $this->assertEquals(0, $nov['growth_pct']);
+        $this->assertSame([2, 0, 1, 1], [$dec['start'], $dec['new'], $dec['left'], $dec['end']]);
+        $this->assertEquals(50, $dec['churn_pct']);
+        $this->assertEquals(3, $report['totals']['new']);
+        $this->assertEquals(2, $report['totals']['left']);
+        $summary = collect($report['summary'])->keyBy('key');
+        $this->assertEquals(1, $summary['net']['value']);
+        $this->assertGreaterThan(0, $summary['avg_life']['value']);
+
+        // শুরুতে যারা চালু ছিল তারা প্রথম মাসের "শুরুতে" গোনা হয়
+        $later = $this->report('churn', ['from' => '2026-11-01', 'to' => '2026-11-30']);
+        $this->assertSame(2, $later['rows'][0]['start']);
+    }
 }

@@ -15,7 +15,7 @@ import { EntryModal } from './JournalEntry'
 import { accountGroups, DAY, fiscalYear, rangePresets, useAccountOptions } from './utils'
 
 // backend AccountReports::KEYS
-const REPORTS = ['pl', 'balance', 'cashflow', 'months', 'trial', 'ledger', 'daybook', 'vat']
+const REPORTS = ['pl', 'balance', 'cashflow', 'months', 'trial', 'ledger', 'daybook', 'vat', 'vat91', 'ait']
 const AS_OF = ['balance', 'trial'] // একটা তারিখ পর্যন্ত; বাকিগুলোয় সময়কাল
 const SUMMARY = {
   pl: ['income', 'expense', 'profit'],
@@ -23,6 +23,8 @@ const SUMMARY = {
   cashflow: ['opening', 'in', 'out', 'closing'],
   ledger: ['opening', 'closing'],
   vat: ['opening', 'added', 'paid', 'closing'],
+  vat91: ['supply', 'vat', 'paid', 'closing'],
+  ait: ['opening', 'added', 'closing'],
 }
 
 function format(type, value) {

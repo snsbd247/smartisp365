@@ -395,7 +395,7 @@ frontend/src/
 | API | অনুমতি |
 |---|---|
 | `GET studio/money-accounts` (শুধু নাম, টাকার ফর্মে) | Studio |
-| `GET studio/accounts/{summary, options, chart, settings, vouchers, wallets, settlements, vendors, vendor-bills, journal}` · `money/{id}/counts` · `wallets/{user}/statement` · `dedicated/{clients, preview, invoices/{id}}` · `reports/{pl,balance,cashflow,months,trial,ledger,daybook,vat}` (+ `/export` Excel) | `accounts.view` |
+| `GET studio/accounts/{summary, options, chart, settings, vouchers, wallets, settlements, vendors, vendor-bills, journal}` · `money/{id}/counts` · `wallets/{user}/statement` · `dedicated/{clients, preview, invoices/{id}}` · `reports/{pl,balance,cashflow,months,trial,ledger,daybook,vat,vat91,ait}` (+ `/export` Excel) | `accounts.view` |
 | `POST/PUT/DELETE studio/accounts/chart` · `POST/PUT money`, `money/{id}/counts` · `POST vouchers`, `vouchers/{id}/{cancel, attachment}` · `POST wallets/{user}/receive`, `settlements/{id}/{approve, reject}` · ভেন্ডরের `bills`, `monthly`, `payments`, বাতিল · `dedicated/*` (ক্লায়েন্ট, লিংক, বিল, `generate`, `challan`, পেমেন্ট) | `accounts.manage` |
 | `PUT studio/accounts/settings` | `accounts.approve` |
 | `GET studio/customers/{id}/settlement` (শেষ হিসাব) · `POST studio/customers/{id}/refund` | `billing.view` · `accounts.manage` |

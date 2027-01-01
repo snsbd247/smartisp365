@@ -5,6 +5,7 @@ namespace App\Modules\Accounts\Services;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\DedicatedClient;
 use App\Modules\Accounts\Models\DedicatedInvoice;
+use App\Modules\Accounts\Models\DedicatedPayment;
 use App\Modules\Accounts\Models\JournalEntry;
 use App\Modules\Accounts\Models\JournalLine;
 use App\Modules\Billing\Models\Invoice;
@@ -24,10 +25,11 @@ use Illuminate\Support\Collection;
  */
 class AccountReports
 {
-    public const KEYS = ['pl', 'balance', 'cashflow', 'months', 'trial', 'ledger', 'daybook', 'vat'];
+    public const KEYS = ['pl', 'balance', 'cashflow', 'months', 'trial', 'ledger', 'daybook', 'vat', 'vat91', 'ait'];
 
     public const TITLES = ['trial' => 'রেওয়ামিল (Trial Balance)', 'pl' => 'লাভ-ক্ষতি (P&L)', 'balance' => 'ব্যালেন্স শিট', 'cashflow' => 'ক্যাশ ফ্লো',
-        'ledger' => 'খতিয়ান (Ledger)', 'daybook' => 'দৈনিক জাবেদা (Day Book)', 'months' => 'মাসভিত্তিক আয়-ব্যয়', 'vat' => 'VAT রিপোর্ট'];
+        'ledger' => 'খতিয়ান (Ledger)', 'daybook' => 'দৈনিক জাবেদা (Day Book)', 'months' => 'মাসভিত্তিক আয়-ব্যয়', 'vat' => 'VAT রিপোর্ট',
+        'vat91' => 'মূসক-৯.১ পূরণের সারাংশ', 'ait' => 'উৎসে কাটা কর (AIT)'];
 
     private const EXPENSE_GROUPS = ['direct' => 'সরাসরি খরচ', 'operating' => 'অফিস ও পরিচালনার খরচ'];
 
@@ -309,6 +311,89 @@ class AccountReports
             'totals' => ['net' => round($rows->sum('net'), 2), 'vat' => round($rows->sum('vat'), 2), 'total' => round($rows->sum('total'), 2)],
             'summary' => ['opening' => round(-($this->sums(null, $from->copy()->subDay(), [$account])[$account] ?? 0), 2), 'added' => round((float) $move->c, 2), 'paid' => round((float) $move->d, 2),
                 'closing' => round(-($this->sums(null, $to, [$account])[$account] ?? 0), 2)],
+        ];
+    }
+
+    /**
+     * মূসক-৯.১ দাখিলপত্র পূরণের সারাংশ: সময়কালের সরবরাহ ও তার ভ্যাট, ক্রয়, আর ভ্যাট হিসাবের ওঠা-নামা।
+     * ঘর নম্বর ইচ্ছে করে দেওয়া হয়নি — ফরমের ঘর মিলিয়ে নেওয়ার দায়িত্ব যিনি দাখিল করবেন তাঁর।
+     */
+    private function vat91(array $p): array
+    {
+        [$from, $to] = $this->period($p);
+        $between = fn (Builder $q, string $column) => $q->whereDate($column, '>=', $from->toDateString())->whereDate($column, '<=', $to->toDateString());
+        $branch = $this->branch;
+
+        $invoices = $between(Invoice::withoutGlobalScopes()->where('status', '!=', 'cancelled'), 'created_at')
+            ->when($branch, fn ($q, $b) => $q->whereIn('customer_id', Customer::withoutGlobalScopes()->where('branch_id', $b)->select('id')))
+            ->selectRaw('COALESCE(SUM(total), 0) AS total, COALESCE(SUM(vat), 0) AS vat')->first();
+        $dedicated = $between(DedicatedInvoice::where('status', '!=', 'cancelled'), 'issue_date')
+            ->when($branch, fn ($q, $b) => $q->whereHas('client', fn ($c) => $c->where('branch_id', $b)))
+            ->selectRaw('COALESCE(SUM(total), 0) AS total, COALESCE(SUM(vat), 0) AS vat')->first();
+        $vatFree = $between(Invoice::withoutGlobalScopes()->where('status', '!=', 'cancelled')->where('vat', '<=', 0), 'created_at')
+            ->when($branch, fn ($q, $b) => $q->whereIn('customer_id', Customer::withoutGlobalScopes()->where('branch_id', $b)->select('id')))
+            ->selectRaw('COALESCE(SUM(total), 0) AS total')->value('total');
+
+        $line = fn (string $name, float $value, float $vat = 0.0, array $extra = []) => $extra + ['name' => $name, 'value' => round($value, 2), 'vat' => round($vat, 2)];
+        $netOf = fn ($row) => round((float) $row->total - (float) $row->vat, 2);
+
+        $purchase = $between($this->lines()->whereIn('account_id', Account::where('type', 'expense')->select('id')), 'date')
+            ->selectRaw('COALESCE(SUM(debit) - SUM(credit), 0) AS net')->value('net');
+
+        $account = app(Journal::class)->id('vat_payable');
+        $move = $between($this->lines()->where('account_id', $account), 'date')
+            ->selectRaw('COALESCE(SUM(debit), 0) AS d, COALESCE(SUM(credit), 0) AS c')->first();
+        $opening = round(-($this->sums(null, $from->copy()->subDay(), [$account])[$account] ?? 0), 2);
+        $closing = round(-($this->sums(null, $to, [$account])[$account] ?? 0), 2);
+
+        $supplyValue = $netOf($invoices) + $netOf($dedicated);
+        $supplyVat = (float) $invoices->vat + (float) $dedicated->vat;
+
+        $rows = [
+            ['kind' => 'head', 'label' => 'supply', 'name' => 'সরবরাহ (বিক্রয়)'],
+            $line('ইন্টারনেট ও সার্ভিসের বিল', $netOf($invoices), (float) $invoices->vat),
+            $line('ডেডিকেটেড ব্যান্ডউইথের বিল', $netOf($dedicated), (float) $dedicated->vat),
+            $line('যে বিলে ভ্যাট বসেনি', round((float) $vatFree, 2)),
+            ['kind' => 'sub', 'label' => 'total'] + $line('মোট সরবরাহ ও প্রদেয় ভ্যাট', $supplyValue, $supplyVat),
+            ['kind' => 'head', 'label' => 'purchase', 'name' => 'ক্রয় ও খরচ'],
+            $line('সময়কালের মোট খরচ (ভ্যাট চালান আলাদা রাখা নেই, তাই রেয়াত ০)', round((float) $purchase, 2)),
+            ['kind' => 'head', 'label' => 'account', 'name' => 'ভ্যাট হিসাব'],
+            $line('সময়কালের শুরুতে সরকারকে দিতে হতো', $opening),
+            $line('সময়কালে যোগ হয়েছে', 0, round((float) $move->c, 2)),
+            $line('সময়কালে জমা দেওয়া হয়েছে', 0, round((float) $move->d, 2)),
+            ['kind' => 'sub', 'label' => 'total'] + $line('সময়কালের শেষে সরকারকে দিতে হবে', 0, $closing),
+        ];
+
+        return [
+            'columns' => [$this->col('name', 'বিবরণ'), $this->col('value', 'ভ্যাট ছাড়া মূল্য', 'money'), $this->col('vat', 'ভ্যাট', 'money')],
+            'rows' => $rows, 'period' => $this->dates($from, $to),
+            'summary' => ['supply' => round($supplyValue, 2), 'vat' => round($supplyVat, 2), 'paid' => round((float) $move->d, 2), 'closing' => $closing],
+        ];
+    }
+
+    /** ক্লায়েন্ট উৎসে যে কর (AIT) কেটে রেখেছে: রসিদভিত্তিক তালিকা ও হিসাবের ব্যালেন্স */
+    private function ait(array $p): array
+    {
+        [$from, $to] = $this->period($p);
+        $payments = DedicatedPayment::with('client:id,name,bin')->where('status', 'valid')->where('ait', '>', 0)
+            ->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
+            ->when($this->branch, fn ($q, $b) => $q->whereHas('client', fn ($c) => $c->where('branch_id', $b)))
+            ->orderBy('date')->orderBy('id')->get();
+        $rows = $payments->map(fn (DedicatedPayment $pay) => [
+            'date' => $pay->date->toDateString(), 'receipt_no' => $pay->receipt_no, 'client' => $pay->client?->name, 'bin' => $pay->client?->bin,
+            'amount' => round($pay->amount, 2), 'ait' => round($pay->ait, 2), 'total' => round($pay->amount + $pay->ait, 2),
+        ])->all();
+
+        $account = app(Journal::class)->id('ait');
+        $opening = round($this->sums(null, $from->copy()->subDay(), [$account])[$account] ?? 0, 2);
+        $closing = round($this->sums(null, $to, [$account])[$account] ?? 0, 2);
+
+        return [
+            'columns' => [$this->col('date', 'তারিখ', 'date'), $this->col('receipt_no', 'রসিদ'), $this->col('client', 'গ্রাহক'), $this->col('bin', 'BIN'),
+                $this->col('amount', 'হাতে এসেছে', 'money'), $this->col('ait', 'উৎসে কাটা কর', 'money'), $this->col('total', 'মোট', 'money')],
+            'rows' => $rows, 'period' => $this->dates($from, $to),
+            'totals' => ['amount' => round($payments->sum('amount'), 2), 'ait' => round($payments->sum('ait'), 2), 'total' => round($payments->sum('amount') + $payments->sum('ait'), 2)],
+            'summary' => ['opening' => $opening, 'added' => round($payments->sum('ait'), 2), 'closing' => $closing],
         ];
     }
 
