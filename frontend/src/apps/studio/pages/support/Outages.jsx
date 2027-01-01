@@ -13,6 +13,7 @@ import RowActions from '@/components/RowActions'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { actionsColumn } from '@/utils/actionsColumn'
 import { withNulls } from '@/utils/form'
+import OutageMap from './OutageMap'
 import WhenField from './WhenField'
 
 const SCOPES = ['area', 'zone', 'branch', 'pon', 'device', 'router']
@@ -39,8 +40,8 @@ export default function Outages() {
           )
         }
       />
-      <Segmented style={{ marginBottom: 16 }} value={state} onChange={setState} options={['open', 'resolved'].map((value) => ({ value, label: t(`outage.${value}`) }))} />
-      <DataTable
+      <Segmented style={{ marginBottom: 16 }} value={state} onChange={setState} options={['open', 'resolved', 'map'].map((value) => ({ value, label: t(`outage.${value}`) }))} />
+      {state === 'map' ? <OutageMap /> : <DataTable
         url="/studio/outages"
         queryKey={['studio', 'outages']}
         filters={{ state }}
@@ -72,7 +73,7 @@ export default function Outages() {
               </RowActions>
             )),
         ].filter(Boolean)}
-      />
+      />}
       {creating && <OutageForm onClose={() => setCreating(false)} />}
       {editing && <EditOutage outage={editing} onClose={() => setEditing(null)} />}
       {resolving && <ResolveForm outage={resolving} onClose={() => setResolving(null)} />}

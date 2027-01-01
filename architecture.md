@@ -411,7 +411,7 @@ frontend/src/
 | `GET studio/field/counts` · `field/settings` · `connection-requests` · `work-orders` (`options`, `report`) · `work-order-photos/{id}` | `field.view` |
 | `POST/PUT studio/connection-requests`, `/{id}/schedule·approve·reject·reopen·finish`; `studio/work-orders`, `/{id}/assign·note·photos·complete·cancel·reopen` | `field.manage` (approve এ `customers.manage` ও) |
 | `PUT studio/field/settings` | `settings.manage` |
-| `GET studio/outages` · `POST outages/preview`, `outages`, `/{id}/resolve` · `PUT outages/{id}` (খোলা নোটিশের লেখা ও সময়) | `outages.view` · `outages.manage` (SMS এ `sms.send` ও) |
+| `GET studio/outages`, `outages/map` (চলমান সমস্যার আক্রান্ত কাস্টমারের বিন্দু) · `POST outages/preview`, `outages`, `/{id}/resolve` · `PUT outages/{id}` (খোলা নোটিশের লেখা ও সময়) | `outages.view` · `outages.manage` (SMS এ `sms.send` ও) |
 | `GET studio/noc` | `network.view`; যেটার অনুমতি নেই সেটা null |
 | `staff/work-orders`, `/{id}/checkin·otp·failed·photos·note·materials·complete` · `staff/connection-requests` | নিজের নামে দেওয়া কাজ, নিজের জমা দেওয়া আবেদন |
 | `GET public/connection-options` · `POST public/connection-requests` | লগিন ছাড়া; rate limit, বট ফাঁদ, একই নম্বরে একটাই খোলা আবেদন |

@@ -256,6 +256,11 @@ class FieldTest extends TestCase
         $this->getJson(self::API.'/noc')->assertOk()->assertJsonPath('data.outages.0.title', 'ফাইবার কাটা')->assertJsonPath('data.devices.0.name', 'OLT-1');
         $this->getJson("{$url}/{$id}")->assertJsonPath('data.customers.0.name', 'A');
 
+        // ম্যাপে: জায়গা বসানো কাস্টমারই বিন্দু হয়ে আসে
+        $a->update(['lat' => 23.78, 'lng' => 90.41]);
+        $this->getJson("{$url}/map")->assertOk()->assertJsonPath('data.total', 1)->assertJsonCount(1, 'data.points')
+            ->assertJsonPath('data.points.0.name', 'A')->assertJsonPath('data.points.0.outages.0', $id)->assertJsonPath('data.outages.0.id', $id);
+
         $portal = fn (Customer $c) => $this->actingAs($c, 'customer')->getJson('/api/v1/customer/home');
         $portal($a)->assertOk()->assertJsonPath('data.outages.0.title', 'ফাইবার কাটা');
         $portal($b)->assertOk()->assertJsonCount(0, 'data.outages');
@@ -265,6 +270,7 @@ class FieldTest extends TestCase
         $this->postJson("{$url}/{$id}/resolve")->assertStatus(409);
         $this->assertSame(2, NotificationLog::whereNotNull('batch_id')->count());
         $portal($a)->assertJsonCount(0, 'data.outages');
+        $this->getJson("{$url}/map")->assertOk()->assertJsonCount(0, 'data.outages')->assertJsonCount(0, 'data.points');
         $this->assertNotNull(Outage::find($id)->resolved_by);
     }
 

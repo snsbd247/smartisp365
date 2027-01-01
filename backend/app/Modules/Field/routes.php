@@ -40,6 +40,7 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
 
     Route::middleware('can:outages.view')->group(function () {
         Route::get('outages', [OutageController::class, 'index']);
+        Route::get('outages/map', [OutageController::class, 'map']);
         Route::get('outages/{outage}', [OutageController::class, 'show'])->whereNumber('outage');
     });
     Route::middleware('can:outages.manage')->group(function () {

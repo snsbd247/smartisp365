@@ -2724,6 +2724,11 @@ export default {
     smsTest: 'The SMS gateway is not live yet, so no real SMS is sent',
     smsDefault: 'Dear {name}, there is a line problem in your area. We are fixing it and are sorry for the trouble.',
     smsResolved: 'Dear {name}, the line problem in your area is fixed. Thank you.',
+    map: 'On map',
+    noOpen: 'No outage is going on now',
+    allOpen: 'All ({{n}})',
+    noPlace: '{{n}} customers have no place set on the map, so they are not shown',
+    located: '{{n}} customers on the map',
   },
   noc: {
     wall: 'Wall view',
