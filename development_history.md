@@ -28,8 +28,9 @@
 - **পরিবর্তিত ফাইল:** `backend/app/Modules/Notification/Services/TelegramBot.php` (নতুন), `backend/app/Modules/Notification/Http/Controllers/TelegramWebhookController.php` (নতুন), `backend/app/Modules/Notification/Services/Telegram.php`, `backend/app/Modules/Notification/Http/Controllers/TelegramController.php`, `backend/app/Modules/Notification/routes.php`, `backend/lang/en/text.php`, `backend/tests/Feature/TelegramBotTest.php` (নতুন); frontend এর কাজ আলাদা (`frontend/src/apps/studio/components/TelegramCard.jsx`)
 - **ডাটাবেস:** নতুন টেবিল বা কলাম নেই — শুধু `settings` এ দুটো নতুন key: `notification.telegram_webhook_secret` (encrypted) ও `notification.telegram_extra_chats`
 - **টেস্ট:** নতুন `tests/Feature/TelegramBotTest.php` (৪টা টেস্ট পাস)
-- **পরবর্তী কাজ:** লাইভে (https) সুইচ চালু করে আসল বটে কমান্ডগুলো যাচাই
-- **সমস্যা/নোট:** লোকালে (http) `setWebhook` ব্যর্থ হবে — এটা স্বাভাবিক।
+- **লাইভে যাচাই (2027-01-02):** release `20270102022111` এ deploy; লাইভে webhook বসানো হয়েছে (`getWebhookInfo` → url ঠিক, pending 0, কোনো error নেই)। পুরো পথ পরীক্ষা: ভুল টোকেন → 404, হেডার ছাড়া → 404, দুটোই ঠিক → 204 এবং বট মালিকের চ্যাটে `/status` এর উত্তর পাঠিয়েছে।
+- **পরবর্তী কাজ:** নেই (মালিকের টেলিগ্রাম থেকে কমান্ডগুলো ব্যবহার করলেই হবে)
+- **সমস্যা/নোট:** লোকালে (http) `setWebhook` ব্যর্থ হবে — এটা স্বাভাবিক; তাই সুইচটা লাইভেই কাজ করে।
 
 ## 2027-01-02 — ONU authorize / deregister / VLAN (OLT এর কমান্ড লাইনে)
 - **ফেজ:** ৬ (OLT ও ONU — ধাপ ৯ এর বাকি আইটেম)

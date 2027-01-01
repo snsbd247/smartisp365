@@ -173,7 +173,7 @@
   - [ ] মালিক: Studio থেকে encryption key তৈরি করে পিসির বাইরে লিখে রাখা
   - [ ] মালিক: Google Drive যুক্ত করা (`php artisan backup:connect-drive`), তারপর আসল Drive এ আপলোড যাচাই
 - [x] **Server Health Monitor + অ্যালার্ট** (`/studio/settings/health`): প্রতি ৫ মিনিটে ১০ ধরনের চেক, হেডারে বেল, ড্যাশবোর্ডে অ্যালার্ট, Telegram এ খবর
-- [ ] মালিক: Telegram বট যুক্ত করে টেস্ট বার্তা পাঠানো
+- [x] মালিক: Telegram বট যুক্ত করে টেস্ট বার্তা পাঠানো (2027-01-02; লোকাল ও লাইভ দুই জায়গায়, বট `@smartisp365_alert_bot`)
 - [x] cPanel deploy (মডেল B) → smartispapp.com এ চালু (2026-12-26, `deploy/cpanel/`)
 
 **ডেলিভারেবল:** লাইভ সার্ভারে লগিন, ড্যাশবোর্ড, ইউজার ম্যানেজমেন্ট, অটো ব্যাকআপ চালু।
