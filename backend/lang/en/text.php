@@ -1136,6 +1136,8 @@ return [
     'কোড পাঠানো যায়নি, একটু পরে আবার চেষ্টা করুন' => 'Could not send the code, try again a little later',
     'API URL বসানো নেই' => 'The API URL is not set',
     'SMS পাঠাতে সমস্যা: {0}' => 'Problem sending SMS: {0}',
+    'ফোনে পৌঁছায়নি{0}' => 'Not delivered to the phone{0}',
+    'ডেলিভারি রিপোর্ট আনতে সমস্যা: {0}' => 'Problem fetching the delivery report: {0}',
     'পাঠাতে সমস্যা ({0})' => 'Problem sending ({0})',
     'Telegram বার্তা যায়নি' => 'The Telegram message was not sent',
     'Telegram বার্তা যায়নি: {0}' => 'The Telegram message was not sent: {0}',

@@ -26,6 +26,9 @@ Schedule::command('alerts:escalate')->everyFiveMinutes()->withoutOverlapping(10)
 // মেয়াদ শেষের আগে কাস্টমারকে রিমাইন্ডার SMS
 Schedule::command('sms:reminders')->dailyAt('10:00')->withoutOverlapping(60);
 
+// প্রোভাইডারের ডেলিভারি রিপোর্ট (যে প্রোভাইডারকে জিজ্ঞেস করা যায়)
+Schedule::command('sms:delivery')->everyFifteenMinutes()->withoutOverlapping(30);
+
 // মালিকের জন্য দিনের সারাংশ Telegram এ (সেটিংসের সময় হলে দিনে একবার)
 Schedule::command('telegram:daily-summary')->everyFifteenMinutes()->withoutOverlapping(10);
 

@@ -345,7 +345,8 @@ frontend/src/
 |---|---|
 | `GET studio/sms/logs` (filter: status, template_key, batch_id, customer_id, search, from, to) · `GET studio/sms/summary` (আজ ও এই মাস, অবস্থা ধরে সংখ্যা ও ভাগ; live, driver) · `GET studio/sms/batches` · `GET studio/sms/templates` | `sms.view` |
 | `POST studio/sms/preview` ও `POST studio/sms/send` {mode = customers/numbers/customer, body, filter (কাস্টমার তালিকার ফিল্টার + `due`), numbers, customer_id} · `POST studio/sms/batches/{id}/cancel` | `sms.send` |
-| `GET/PUT studio/sms-settings` · `POST studio/sms-settings/test` · `GET studio/sms-settings/balance` · `POST/PUT/DELETE studio/sms-templates` | `settings.manage` |
+| `GET/PUT studio/sms-settings` (উত্তরে `dlr_url` — ডেলিভারি রিপোর্টের পুরো ঠিকানা) · `POST studio/sms-settings/test` · `GET studio/sms-settings/balance` · `POST/PUT/DELETE studio/sms-templates` | `settings.manage` |
+| `POST sms/dlr/{token}` (প্রোভাইডারের ডেলিভারি রিপোর্ট — একটা, বা `reports[]` এ অনেকগুলো) | লগিন ছাড়া, গোপন টোকেন দিয়ে |
 | `PUT studio/telegram/summary` {daily_summary, daily_summary_time, send_now} · `PUT studio/telegram/events` {muted[]} (কোন ধরনের খবর Telegram এ যাবে না) | `health.manage` |
 | `POST studio/customers/{id}/mobile-otp` · `POST studio/customers/{id}/mobile-verify` {code} | `customers.manage` |
 | `GET/POST/PUT/DELETE studio/portal-notices` · `POST/PUT/DELETE studio/media-servers` | `portal.manage` (সার্ভার শুধু হেড অফিসের ইউজার) |
@@ -356,6 +357,10 @@ frontend/src/
 
 - **`SmsService::send($to, $body, $meta, now: false)`:** নম্বর ঠিক করে (8801XXXXXXXXX) লগ বানায় → `SendSms` job (`notifications` কিউ)। `now: true` (OTP) সাথে সাথে পাঠায়। টেস্ট মোডে (`log` ড্রাইভার) status `test`। `meta.log_body` দিলে লগে সেই লেখা থাকে (OTP ঢাকতে)
 - **গেটওয়ে:** `Services/Sms/SmsGateway` interface → `LogGateway`, `BulkSmsBdGateway`, `SmsNetBdGateway`, `CustomGateway`, `WhatsAppGateway` (WhatsApp Cloud API — টেমপ্লেট বা সাধারণ text; সবাই `HttpGateway` থেকে)। নতুন প্রোভাইডার = নতুন ক্লাস + `SmsSettings::DRIVERS`
+- **ডেলিভারি রিপোর্ট ✔ (2027-01-02):** SMS আসলে ফোনে পৌঁছেছে কি না, দুই পথে জানা যায় —
+  - **পুশ (webhook):** `POST /api/v1/sms/dlr/{token}` (`SmsDeliveryController`) — লগিন ছাড়া, গোপন টোকেন দিয়ে। টোকেন `SmsSettings::dlrToken()` (settings group `sms` এর `dlr_token`, প্রথমবার নিজেই তৈরি হয়); পুরো ঠিকানা `GET studio/sms-settings` এর `dlr_url` এ আসে আর সেটিংস → SMS এ কপি করা যায় — সেটাই প্রোভাইডারের প্যানেলে বসাতে হবে। একটা রিপোর্ট বা `reports` অ্যারে নেয়; message id ও status এর বিভিন্ন নাম চেনে। BulkSMSBD এই পথে আসে
+  - **জিজ্ঞেস করা (poll):** `Services/Sms/DeliveryReport` interface যে গেটওয়ে বাস্তবায়ন করে (এখন `SmsNetBdGateway` — sms.net.bd এর `report/request/{id}`) তাকে `sms:delivery` কমান্ড (`Notification/Console/CheckDelivery.php`, শিডিউল প্রতি ১৫ মিনিট) জিজ্ঞেস করে — গত ৩ দিনের সর্বোচ্চ ১০০টা `sent` লগ
+  - **`Services/SmsDelivery`:** প্রোভাইডারের লেখা অবস্থা → `delivered` / `failed` / `pending` ম্যাপ করে; `apply()` লগে বসায় (`delivered` হলে `delivered_at`, না পৌঁছালে status `failed` ও error এ "ফোনে পৌঁছায়নি: কারণ"), `byMessageId()` খোঁজে, `poll()` জিজ্ঞেস করে। "গেছে" গোনার সময় (সারাংশ, বাল্ক) `sent` ও `delivered` দুটোই ধরা হয়
 - **`CustomerNotifier`:** অটো SMS এক জায়গায়। `BillingService` (অটো বিল, পেমেন্ট, লাইন বন্ধ/চালু) ও `TicketService` (অভিযোগ গ্রহণ/সমাধান) ডাকে। টেমপ্লেট বন্ধ, মোবাইল নেই, বা কাস্টমার ছেড়ে গেছে হলে কিছু করে না। `CustomerNotifier::muted(fn)` এর ভেতরে SMS যায় না (Excel ইমপোর্ট)
 - **`Notify::user($user, $kind, $title, $body, $link)`:** বেলের নোটিফিকেশন (`PanelNotice`, database channel); যিনি কাজটা করেছেন তাকে পাঠায় না। লিংক প্যানেল অনুযায়ী (Studio/স্টাফ/রিসেলারের টিকেটের পাতা)
 - **বাল্ক:** `SendSmsBatch` সব প্রাপকের লগ আগেই বানিয়ে রাখে, তারপর প্রতিটার জন্য `SendSms`; শেষ হলে বাল্কের সংখ্যা ঠিক করে আর পাঠানো ইউজারকে বেল। বাতিল করলে বাকি `queued` গুলো failed
@@ -622,6 +627,8 @@ tickets:check (প্রতি ৫ মিনিট): চলমান টিক�
 ```
 অটো বিল / পেমেন্ট / লাইন বন্ধ-চালু / টিকেট → CustomerNotifier → টেমপ্লেট + চলক → SmsService::send
    → notification_logs (queued) → SendSms (notifications কিউ) → গেটওয়ে → sent / failed (টেস্ট মোডে test)
+ডেলিভারি রিপোর্ট: প্রোভাইডার → POST sms/dlr/{token} (পুশ)  অথবা  sms:delivery (প্রতি ১৫ মিনিট, গত ৩ দিনের সর্বোচ্চ ১০০টা sent) → প্রোভাইডারকে জিজ্ঞেস
+   → SmsDelivery::apply → delivered (+ delivered_at) / failed ("ফোনে পৌঁছায়নি: কারণ") / pending (অপেক্ষা)
 sms:reminders (রোজ 10:00): মেয়াদ শেষ হবে expiry_reminder_days (৩) দিনের মধ্যে, আর এই মেয়াদের রিমাইন্ডার যায়নি → SMS → expiry_reminded_for = মেয়াদের দিন
 বাল্ক: preview (কতজন, নমুনা) → send → sms_batches + সব লগ queued → SendSmsBatch → প্রতিটা SendSms → done → পাঠানো ইউজারের বেল
 OTP: পোর্টাল/প্রোফাইল → OtpService::send (মিনিটে ১টা, দিনে ১০টা) → hash রাখা, কোড সাথে সাথে SMS (লগে ঢাকা) → verify (৫ মিনিট, ৫ বার)
@@ -812,6 +819,7 @@ OS থেকে প্রতি মিনিটে `php artisan schedule:run` �
 | Backup restore test | সাপ্তাহিক (শুক্রবার 04:00) |
 | Generate invoices + check expiry / suspend (`billing:run`) ✔ | প্রতি ঘণ্টার ৫ মিনিটে |
 | মেয়াদ শেষের রিমাইন্ডার SMS (`sms:reminders`) ✔ | দৈনিক 10:00 |
+| SMS ফোনে পৌঁছেছে কি না (`sms:delivery`) ✔ | প্রতি ১৫ মিনিট |
 | রেফারেলের পাওনা পুরস্কার বিলে বসানো (`referrals:apply`) ✔ | দৈনিক 01:20 |
 | অনলাইন পেমেন্ট যাচাই ও ২৪ ঘণ্টা পর মেয়াদ শেষ (`payments:verify`) ✔ | প্রতি ৫ মিনিট |
 | বাদ পড়া জার্নাল তোলা (`accounts:sync`) ✔ | প্রতি ১০ মিনিট |

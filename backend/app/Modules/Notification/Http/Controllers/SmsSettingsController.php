@@ -20,10 +20,12 @@ class SmsSettingsController extends Controller
 {
     use ApiResponse;
 
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse
     {
         return $this->ok([
             'settings' => SmsSettings::all(),
+            // প্রোভাইডারের প্যানেলে বসানোর ডেলিভারি রিপোর্টের ঠিকানা
+            'dlr_url' => rtrim($request->getSchemeAndHttpHost().$request->getBasePath(), '/').'/api/v1/sms/dlr/'.SmsSettings::dlrToken(),
             'has_key' => SmsSettings::apiKey() !== null,
             'drivers' => SmsSettings::DRIVERS,
             'live' => SmsSettings::live(),

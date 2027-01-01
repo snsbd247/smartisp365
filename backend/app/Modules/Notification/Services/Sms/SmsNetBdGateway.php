@@ -2,8 +2,10 @@
 
 namespace App\Modules\Notification\Services\Sms;
 
-/** sms.net.bd (Alpha SMS) — error 0 = জমা হয়েছে */
-final class SmsNetBdGateway extends HttpGateway
+use App\Modules\Notification\Services\SmsDelivery;
+
+/** sms.net.bd (Alpha SMS) — error 0 = জমা হয়েছে; request id দিয়ে ডেলিভারি রিপোর্টও পাওয়া যায় */
+final class SmsNetBdGateway extends HttpGateway implements DeliveryReport
 {
     public function name(): string
     {
@@ -22,6 +24,24 @@ final class SmsNetBdGateway extends HttpGateway
         }
 
         return SmsResult::fail($this->scrub(trim(($response->json('error') ?? $response->status()).' '.($response->json('msg') ?: $response->body()))));
+    }
+
+    /** প্রতি request id এর জন্য একটা করে খোঁজ (API একসাথে একটার বেশি নেয় না) */
+    public function delivery(array $ids): array
+    {
+        $statuses = [];
+        foreach ($ids as $id) {
+            $response = $this->call(fn () => $this->http()->get('https://api.sms.net.bd/report/request/'.rawurlencode($id), ['api_key' => $this->apiKey]));
+            if (is_string($response) || ! $response->successful()) {
+                continue;
+            }
+            $recipients = $response->json('data.recipients');
+            $statuses[$id] = SmsDelivery::map(is_array($recipients) && $recipients !== []
+                ? (string) ($recipients[0]['status'] ?? '')
+                : (string) ($response->json('data.status') ?? ''));
+        }
+
+        return $statuses;
     }
 
     public function balance(): ?string

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, DatePicker, Input, Progress, Select, Space, Tabs, Tag, Typography } from 'antd'
-import { ClockCircleOutlined, CloseCircleOutlined, MessageOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, ClockCircleOutlined, CloseCircleOutlined, MessageOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api from '@/api/client'
@@ -15,7 +15,7 @@ import Tiles from '@/components/Tiles'
 import { num } from '@/utils/money'
 import { rangeOf } from '@/utils/range'
 
-const LOG_COLORS = { queued: 'default', sent: 'success', failed: 'error', test: 'processing' }
+const LOG_COLORS = { queued: 'default', sent: 'processing', delivered: 'success', failed: 'error', test: 'cyan' }
 const TEMPLATE_KEYS = ['bill_created', 'payment_received', 'expiry_reminder', 'service_suspended', 'service_reactivated', 'ticket_created', 'ticket_resolved', 'bill_link', 'receipt_link', 'hotspot_code', 'otp']
 
 export function LogStatus({ status }) {
@@ -59,6 +59,11 @@ export function SmsLogTable({ customerId, batchId, toolbar = true }) {
       render: (status, r) => (
         <>
           <LogStatus status={status} />
+          {status === 'delivered' && r.delivered_at && (
+            <div style={{ fontSize: 12, color: '#607D8B' }}>
+              <DateText value={r.delivered_at} />
+            </div>
+          )}
           {r.error && (
             <Typography.Paragraph type="danger" ellipsis={{ rows: 2, tooltip: r.error }} style={{ margin: '4px 0 0', fontSize: 12, maxWidth: 220 }}>
               {r.error}
@@ -155,6 +160,7 @@ function Batches() {
               <Progress percent={Math.round(((b.sent + b.failed) / Math.max(1, total)) * 100)} size="small" status={b.status === 'cancelled' ? 'exception' : undefined} />
               <div style={{ fontSize: 12 }}>
                 {t('sms.batchCounts', { total, sent: b.sent, failed: b.failed })}
+                {b.delivered > 0 && ` · ${t('sms.batchCountsDelivered', { delivered: b.delivered })}`}
               </div>
             </div>
           ),
@@ -203,7 +209,8 @@ function Summary() {
       <Tiles
         min={210}
         items={[
-          { label: t('sms.todaySent'), value: data && n('today', 'sent') + n('today', 'test'), icon: SendOutlined, color: 'green' },
+          { label: t('sms.todaySent'), value: data && n('today', 'sent') + n('today', 'test') + n('today', 'delivered'), icon: SendOutlined, color: 'green' },
+          { label: t('sms.todayDelivered'), value: data && n('today', 'delivered'), icon: CheckCircleOutlined, color: 'purple' },
           { label: t('sms.todayFailed'), value: data && n('today', 'failed'), tone: n('today', 'failed') ? 'bad' : '', icon: CloseCircleOutlined, color: 'red' },
           { label: t('sms.todayQueued'), value: data && n('today', 'queued'), icon: ClockCircleOutlined, color: 'orange' },
           { label: t('sms.monthParts'), value: data && num(parts('month')), icon: MessageOutlined, color: 'blue' },

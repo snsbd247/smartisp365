@@ -58,6 +58,8 @@ class SendSmsBatch implements ShouldQueue
     private function count(SmsBatch $batch): void
     {
         $counts = NotificationLog::where('batch_id', $batch->id)->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
-        $batch->update(['sent' => (int) ($counts['sent'] ?? 0) + (int) ($counts['test'] ?? 0), 'failed' => (int) ($counts['failed'] ?? 0)]);
+        // পরে ডেলিভারি রিপোর্ট এলে status delivered হয়, সেটাও পাঠানো হিসেবেই গোনা হয়
+        $batch->update(['sent' => (int) ($counts['sent'] ?? 0) + (int) ($counts['test'] ?? 0) + (int) ($counts['delivered'] ?? 0),
+            'failed' => (int) ($counts['failed'] ?? 0)]);
     }
 }

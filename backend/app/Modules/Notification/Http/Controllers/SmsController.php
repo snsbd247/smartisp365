@@ -112,6 +112,7 @@ class SmsController extends Controller
             'template_key' => $log->template_key, 'provider' => $log->provider, 'error' => $log->error, 'batch_id' => $log->batch_id,
             'customer' => $log->customer ? $log->customer->only(['id', 'code', 'name']) : null,
             'by' => $log->creator?->name, 'created_at' => $log->created_at?->toIso8601String(), 'sent_at' => $log->sent_at?->toIso8601String(),
+            'delivered_at' => $log->delivered_at?->toIso8601String(),
         ]), '', ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()]);
     }
 
@@ -132,9 +133,13 @@ class SmsController extends Controller
         $page = SmsBatch::with('creator:id,name')
             ->when($user->branch_id !== null || $user->locationScope(), fn ($q) => $q->where('created_by', $user->id))
             ->latest('id')->paginate($this->perPage($request));
+        // কয়টা ফোনে পৌঁছেছে (প্রোভাইডারের ডেলিভারি রিপোর্ট থাকলে)
+        $delivered = NotificationLog::whereIn('batch_id', $page->getCollection()->pluck('id'))->where('status', 'delivered')
+            ->selectRaw('batch_id, COUNT(*) n')->groupBy('batch_id')->pluck('n', 'batch_id');
 
         return $this->ok($page->getCollection()->map(fn (SmsBatch $b) => [
             'id' => $b->id, 'body' => $b->body, 'filters' => $b->filters, 'total' => $b->total, 'sent' => $b->sent, 'failed' => $b->failed,
+            'delivered' => (int) ($delivered[$b->id] ?? 0),
             'status' => $b->status, 'by' => $b->creator?->name, 'created_at' => $b->created_at?->toIso8601String(),
             'finished_at' => $b->finished_at?->toIso8601String(),
         ]), '', ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()]);

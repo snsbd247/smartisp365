@@ -294,6 +294,18 @@ export default function SmsSettings() {
         </Col>
         <Col xs={24} lg={12}>
           <TestCard live={data.live} />
+          {data.dlr_url && (
+            <Card title={t('sms.dlrUrl')} style={{ marginBottom: 16 }}>
+              <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
+                {t('sms.dlrUrlHelp')}
+              </Typography.Paragraph>
+              <Typography.Paragraph style={{ marginBottom: 0 }}>
+                <Typography.Text code copyable>
+                  {data.dlr_url}
+                </Typography.Text>
+              </Typography.Paragraph>
+            </Card>
+          )}
           <Alert type="info" showIcon title={t('smsSet.autoHelp')} />
         </Col>
         <Col span={24}>

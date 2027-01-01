@@ -5,6 +5,7 @@ use App\Modules\Notification\Http\Controllers\MailController;
 use App\Modules\Notification\Http\Controllers\MobileVerifyController;
 use App\Modules\Notification\Http\Controllers\NotificationController;
 use App\Modules\Notification\Http\Controllers\SmsController;
+use App\Modules\Notification\Http\Controllers\SmsDeliveryController;
 use App\Modules\Notification\Http\Controllers\SmsSettingsController;
 use App\Modules\Notification\Http\Controllers\TelegramController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,9 @@ Route::middleware('panel:studio')->prefix('studio')->group(function () {
         Route::post('customers/{customer}/mobile-verify', [MobileVerifyController::class, 'verify'])->whereNumber('customer')->middleware('throttle:sensitive');
     });
 });
+
+// প্রোভাইডারের ডেলিভারি রিপোর্ট (টোকেন দিয়ে, লগিন ছাড়া)
+Route::post('sms/dlr/{token}', [SmsDeliveryController::class, 'store'])->middleware('throttle:device');
 
 // নিজের নোটিফিকেশন (বেল) — Studio, স্টাফ, রিসেলার
 foreach (['studio', 'staff', 'reseller'] as $panel) {

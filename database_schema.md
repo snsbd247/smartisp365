@@ -547,13 +547,13 @@ id, filters (json — কাস্টমার তালিকার ফিল�
 | template_key | varchar(40) null | |
 | body | text | OTP এর কোড `******` দিয়ে ঢাকা |
 | parts | tinyint | কয় ভাগ (বাংলা ৭০/৬৭, ইংরেজি ১৬০/১৫৩) |
-| status | varchar(10) | queued / sent / failed / test (টেস্ট মোড, আসলে যায়নি) |
+| status | varchar(10) | queued / sent / delivered (প্রোভাইডারের রিপোর্টে ফোনে পৌঁছেছে) / failed / test (টেস্ট মোড, আসলে যায়নি) |
 | provider, provider_message_id | varchar null | |
 | error | varchar(500) null | |
 | created_by | bigint null | |
-| sent_at, delivered_at | timestamp null | delivered_at প্রোভাইডারের রিপোর্ট পেলে (পরে) |
+| sent_at, delivered_at | timestamp null | delivered_at প্রোভাইডারের ডেলিভারি রিপোর্ট পেলে বসে ✔ (2027-01-02) |
 index: (status, id), (customer_id, id), (batch_id, status), created_at
-- SMS প্রোভাইডারের তথ্য `settings` এ (group `sms`: driver, sender_id, custom_url, custom_method, custom_success, expiry_reminder_days; `api_key` এনক্রিপ্টেড)
+- SMS প্রোভাইডারের তথ্য `settings` এ (group `sms`: driver, sender_id, custom_url, custom_method, custom_success, expiry_reminder_days, dlr_token (ডেলিভারি রিপোর্টের গোপন টোকেন, প্রথমবার নিজেই তৈরি হয়); `api_key` এনক্রিপ্টেড)
 
 ### otp_codes ✔
 id, mobile (8801...), purpose (login / verify), customer_id null (cascade), code_hash (HMAC-SHA256, APP_KEY দিয়ে), attempts, expires_at **datetime**, used_at, ip, created_at
@@ -830,3 +830,4 @@ id, name, report (ReportService::KEYS এর একটা), params json null (�
 | 2027-01-01 | v3.4 | নতুন টেবিল `report_templates` (§১৮): সেভ করা রিপোর্ট — রিপোর্ট, ফিল্টার, কলাম ও সময়কাল নাম দিয়ে রাখা, চাইলে সবার জন্য খোলা। নতুন অনুমতি লাগেনি (`reports.view` দিয়েই) |
 | 2027-01-01 | v3.3 | টেবিল বদলায়নি — নতুন settings গ্রুপ `upsell` (enabled, min_months, max_offers, allow_due, note): পোর্টালে প্যাকেজ আপগ্রেডের অফার |
 | 2027-01-01 | v3.5 | মূসক (VAT): `invoices` এ `challan_no` + `challan_at` (migration `2027_01_07_100000`) — মূসক-৬.৩ কর চালানপত্র; `vendors.bin`, `vendor_bills.vat_amount` + `supplier_challan_no`, `purchase_orders.vat_amount` + `supplier_challan_no` (migration `2027_01_07_110000`) — মূসক-৬.১ ক্রয় হিসাব পুস্তকের জন্য ক্রয়ে ভ্যাট ও রেয়াত। নতুন permission লাগেনি (`accounts.view/manage`, `billing.view/manage`) |
+| 2027-01-02 | v3.6 | টেবিল বদলায়নি — `notification_logs.status` এ নতুন মান `delivered` (প্রোভাইডারের ডেলিভারি রিপোর্টে ফোনে পৌঁছেছে), `delivered_at` এখন আসলেই বসে; নতুন settings key `sms.dlr_token` (ডেলিভারি রিপোর্টের webhook টোকেন) |

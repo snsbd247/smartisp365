@@ -9,6 +9,7 @@ use App\Modules\Notification\Services\Sms\LogGateway;
 use App\Modules\Notification\Services\Sms\SmsGateway;
 use App\Modules\Notification\Services\Sms\SmsNetBdGateway;
 use App\Modules\Notification\Services\Sms\WhatsAppGateway;
+use Illuminate\Support\Str;
 
 /** SMS প্রোভাইডার ও অটো SMS এর সেটিং (settings group `sms`; api_key এনক্রিপ্টেড) */
 final class SmsSettings
@@ -54,6 +55,18 @@ final class SmsSettings
         rsort($days);
 
         return $days;
+    }
+
+    /** প্রোভাইডারের ডেলিভারি রিপোর্ট আসার গোপন টোকেন (webhook URL এ বসে); প্রথমবার নিজেই তৈরি হয় */
+    public static function dlrToken(): string
+    {
+        $token = (string) Setting::get(self::GROUP, 'dlr_token');
+        if ($token === '') {
+            $token = Str::random(40);
+            Setting::put(self::GROUP, 'dlr_token', $token);
+        }
+
+        return $token;
     }
 
     public static function apiKey(): ?string

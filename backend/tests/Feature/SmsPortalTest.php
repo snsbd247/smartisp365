@@ -176,6 +176,60 @@ class SmsPortalTest extends TestCase
         $this->getJson(self::API.'/sms-settings')->assertForbidden();
     }
 
+    public function test_delivery_report_webhook_and_poll(): void
+    {
+        $sent = [];
+        $this->useBulkSmsBd();
+        $this->fakeProvider($sent);
+        $url = $this->getJson(self::API.'/sms-settings')->assertOk()->json('data.dlr_url');
+        $this->assertStringContainsString('/api/v1/sms/dlr/', (string) $url);
+        $path = '/api/v1/sms/dlr/'.substr((string) $url, strrpos((string) $url, '/') + 1);
+
+        // প্রোভাইডারে জমা হলে status sent, ফোনে পৌঁছানোর খবর আসেনি
+        $this->postJson(self::API.'/sms-settings/test', ['to' => '01711111111'])->assertOk();
+        $first = NotificationLog::latest('id')->first();
+        $this->assertSame(['sent', 'M1'], [$first->status, $first->provider_message_id]);
+
+        // টোকেন না মিললে কিছুই বদলায় না
+        $this->postJson('/api/v1/sms/dlr/wrong-token', ['message_id' => 'M1', 'status' => 'Delivered'])->assertStatus(401);
+        $this->assertSame('sent', $first->fresh()->status);
+
+        // প্রোভাইডার জানাল পৌঁছেছে
+        $this->postJson($path, ['message_id' => 'M1', 'status' => 'Delivered'])->assertOk()->assertJsonPath('data.updated', 1);
+        $this->assertSame('delivered', $first->fresh()->status);
+        $this->assertNotNull($first->fresh()->delivered_at);
+
+        // একসাথে কয়েকটা; অজানা id বাদ; পৌঁছায়নি হলে কারণসহ failed
+        $this->postJson(self::API.'/sms-settings/test', ['to' => '01811111111'])->assertOk();
+        $second = NotificationLog::latest('id')->first();
+        $this->postJson($path, ['reports' => [
+            ['message_id' => 'M2', 'status' => 'Failed', 'reason' => 'Blocked number'],
+            ['message_id' => 'নেই', 'status' => 'Delivered'],
+            ['status' => 'Delivered'],
+        ]])->assertOk()->assertJsonPath('data.updated', 1);
+        $this->assertSame('failed', $second->fresh()->status);
+        $this->assertStringContainsString('ফোনে পৌঁছায়নি', (string) $second->fresh()->error);
+
+        // লগ ও বাল্কের তালিকায় নতুন অবস্থা
+        $this->getJson(self::API.'/sms/logs?filter[status]=delivered')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson(self::API.'/sms/summary')->assertOk()->assertJsonPath('data.today.delivered.count', 1);
+
+        // প্রোভাইডারকে জিজ্ঞেস করে জানা (sms.net.bd): request id দিয়ে রিপোর্ট
+        $this->putJson(self::API.'/sms-settings', ['driver' => 'smsnetbd', 'api_key' => self::KEY, 'sender_id' => '8809617', 'expiry_reminder_days' => 3])->assertOk();
+        Http::fake(function (HttpRequest $request) {
+            if (str_contains($request->url(), 'report/request/R1')) {
+                return Http::response(['error' => 0, 'data' => ['recipients' => [['number' => '8801911111111', 'status' => 'Delivered']]]]);
+            }
+
+            return str_contains($request->url(), 'sms.net.bd') ? Http::response(['error' => '0', 'data' => ['request_id' => 'R1']]) : null;
+        });
+        $this->postJson(self::API.'/sms-settings/test', ['to' => '01911111111'])->assertOk();
+        $third = NotificationLog::latest('id')->first();
+        $this->assertSame(['smsnetbd', 'R1'], [$third->provider, $third->provider_message_id]);
+        $this->artisan('sms:delivery')->assertSuccessful();
+        $this->assertSame('delivered', $third->fresh()->status);
+    }
+
     public function test_auto_sms_from_billing_tickets_and_reminders(): void
     {
         $customer = $this->customer('Karim', '01711111111', null, ['first_bill' => 'none', 'expiry_date' => '2026-12-20', 'grace_days' => 0]);

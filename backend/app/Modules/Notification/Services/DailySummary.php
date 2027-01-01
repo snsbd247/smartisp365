@@ -51,7 +51,7 @@ class DailySummary
         $methods = (clone $payments)->selectRaw('method, SUM(amount) total')->groupBy('method')->get()
             ->map(fn ($row) => (self::METHODS[$row->method] ?? $row->method).' ৳'.CustomerNotifier::money($row->total))->implode(', ');
         $month = Payment::where('status', 'verified')->where('paid_at', '>=', now()->startOfMonth())->sum('amount');
-        $sms = NotificationLog::where('created_at', '>=', $today)->whereIn('status', ['sent', 'test'])->sum('parts');
+        $sms = NotificationLog::where('created_at', '>=', $today)->whereIn('status', ['sent', 'delivered', 'test'])->sum('parts');
 
         $lines = [
             '📊 আজকের সারাংশ — '.$today->format('d-m-Y'),

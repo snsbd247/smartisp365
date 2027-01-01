@@ -15,6 +15,25 @@
 
 ---
 
+## 2027-01-02 — SMS ডেলিভারি রিপোর্ট
+- **ফেজ:** ৫ক (SMS ও নোটিফিকেশন — ধাপ ৪)
+- **কী করা হয়েছে:** SMS আসলে ফোনে পৌঁছেছে কি না তা প্রোভাইডারের কাছ থেকে জেনে লগে বসানো হয় — দুই পথেই (প্রোভাইডার নিজে জানালে, আর আমরা জিজ্ঞেস করলে)।
+  - **নতুন interface `Services/Sms/DeliveryReport`:** যে গেটওয়েকে জিজ্ঞেস করে জানা যায় একটা SMS এর কী হলো, সে এটা বাস্তবায়ন করে। `SmsNetBdGateway` এখন এটা বাস্তবায়ন করে (sms.net.bd এর `report/request/{id}` API)। BulkSMSBD জিজ্ঞেস করার পথ দেয় না, তার রিপোর্ট পুশ (webhook) হয়ে আসে।
+  - **নতুন সার্ভিস `Services/SmsDelivery`:** প্রোভাইডারের লেখা অবস্থা (DELIVERED, Sent, rejected ইত্যাদি) → `delivered` / `failed` / `pending` ম্যাপ করে; `apply()` লগে বসায়, `byMessageId()` message id দিয়ে লগ খোঁজে, `poll()` প্রোভাইডারকে জিজ্ঞেস করে (গত ৩ দিনের, সর্বোচ্চ ১০০টা `sent` লগ)।
+  - **নতুন webhook `POST /api/v1/sms/dlr/{token}`** (`SmsDeliveryController`) — লগিন ছাড়া, গোপন টোকেন দিয়ে। একটা রিপোর্ট বা `reports` অ্যারেতে অনেকগুলো নেয়; message id ও status এর বিভিন্ন নাম (`message_id`, `msg_id`, `id`, `status`, `state`, `dlr` ইত্যাদি) চেনে।
+  - **টোকেন:** `SmsSettings::dlrToken()` — settings group `sms` এর `dlr_token`, প্রথমবার নিজেই তৈরি হয়। `GET /api/v1/studio/sms-settings` এর উত্তরে নতুন `dlr_url` ফিল্ডে পুরো ঠিকানা আসে, যা প্রোভাইডারের প্যানেলে বসাতে হবে।
+  - **নতুন কমান্ড `sms:delivery`** (`Notification/Console/CheckDelivery.php`), শিডিউল প্রতি ১৫ মিনিটে (`routes/console.php`) — যে প্রোভাইডার জিজ্ঞেস করতে দেয় তার জন্য।
+  - **অবস্থা:** `notification_logs.status` এ নতুন মান `delivered` (queued / sent / delivered / failed / test)। পৌঁছালে `delivered_at` বসে; না পৌঁছালে status `failed` আর error এ "ফোনে পৌঁছায়নি: কারণ"।
+  - **API:** SMS লগে নতুন ফিল্ড `delivered_at`; বাল্কের তালিকায় নতুন ফিল্ড `delivered` (কয়টা পৌঁছেছে); দৈনিক সারাংশ ও বাল্কের "গেছে" গণনায় `delivered` ও ধরা হয়।
+  - **UI (Studio):** SMS লগে "পৌঁছেছে" ট্যাগ ও সময়, উপরের কার্ডে "আজ পৌঁছেছে", বাল্কের তালিকায় পৌঁছানোর সংখ্যা; সেটিংস → SMS এ ডেলিভারি রিপোর্টের URL (কপি করা যায়)।
+- **পরিবর্তিত ফাইল:** নতুন — `Notification/Services/Sms/DeliveryReport.php`, `Notification/Services/SmsDelivery.php`, `Notification/Http/Controllers/SmsDeliveryController.php`, `Notification/Console/CheckDelivery.php`; বদল — `Notification/Services/Sms/SmsNetBdGateway.php`, `Notification/Services/SmsSettings.php`, `Notification/Models/NotificationLog.php`, `Notification/Jobs/SendSmsBatch.php`, `Notification/Services/DailySummary.php`, `Notification/Http/Controllers/{SmsController,SmsSettingsController}.php`, `Notification/routes.php`, `routes/console.php`, `lang/en/text.php`, `frontend/src/apps/studio/pages/sms/SmsLogs.jsx`, `frontend/src/apps/studio/pages/settings/Sms.jsx`, `frontend/src/i18n/{bn,en}.js`
+- **ডাটাবেস:** কোনো টেবিল বা কলাম বদলায়নি — `notification_logs.status` এ নতুন মান `delivered` আর `settings` এ `sms.dlr_token` row (schema changelog v3.6)
+- **টেস্ট:** `tests/Feature/SmsPortalTest.php` এ নতুন `test_delivery_report_webhook_and_poll` — ৮টি টেস্ট পাস (২৫২ assertions); `lang/en/text.php` এ দুটি নতুন ইংরেজি লাইন
+- **পরবর্তী কাজ:** আসল SMS প্রোভাইডারের অ্যাকাউন্ট পেলে তার প্যানেলে সেটিংস → SMS এ দেখানো ডেলিভারি রিপোর্টের URL বসাতে হবে — এটা মালিকের কাছ থেকে অপেক্ষমাণ
+- **সমস্যা/নোট:** টেস্ট মোডে (`log` ড্রাইভার) ডেলিভারি রিপোর্ট আসে না, status `test` ই থাকে। প্রোভাইডার message id না দিলে (নিজের URL গেটওয়ে) রিপোর্ট মেলানো যায় না। webhook এর টোকেন ফাঁস হলে সেটিংস থেকে নতুন টোকেন নেওয়া যাবে।
+
+---
+
 ## 2027-01-01 — ভ্যাটের হার ১৫% ও ভ্যাট ইনক্লুডিং/এক্সক্লুডিং
 - **ফেজ:** ২ (বিলিং) / ৯খ (অ্যাকাউন্টস — মূসক)
 - **কী করা হয়েছে:** মালিকের নির্দেশে বিলিং সেটিংসে ভ্যাটের দুটি পরিবর্তন —

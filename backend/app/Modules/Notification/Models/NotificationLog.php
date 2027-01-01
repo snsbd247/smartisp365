@@ -10,10 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 
-/** প্রতিটা SMS (database_schema.md §১০)। status: queued / sent / failed / test */
+/** প্রতিটা SMS (database_schema.md §১০)। status: queued / sent / delivered / failed / test */
 class NotificationLog extends Model
 {
-    public const STATUSES = ['queued', 'sent', 'failed', 'test'];
+    public const STATUSES = ['queued', 'sent', 'delivered', 'failed', 'test'];
 
     protected $fillable = [
         'channel', 'customer_id', 'batch_id', 'to', 'template_key', 'body', 'parts', 'status', 'provider',
