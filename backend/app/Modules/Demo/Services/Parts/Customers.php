@@ -21,6 +21,7 @@ use App\Modules\Customer\Support\ReferralSettings;
 use App\Modules\Demo\Services\DemoWorld;
 use App\Modules\Inventory\Models\InventorySerial;
 use App\Modules\Inventory\Services\DeviceService;
+use App\Modules\Package\Support\UpsellSettings;
 use App\Modules\Payment\Models\GatewayTransaction;
 use App\Modules\Payment\Models\MfsDevice;
 use App\Modules\Payment\Services\Gateways\GatewayResult;
@@ -275,6 +276,7 @@ final class Customers
         $w->setting(ReferralSettings::GROUP, 'enabled', true);
         $w->setting(ReferralSettings::GROUP, 'reward_amount', 300);
         $w->setting(ReferralSettings::GROUP, 'reward_referred', 200);
+        $w->setting(UpsellSettings::GROUP, 'enabled', true);
         $referrals = app(ReferralService::class);
         // পুরোনো কাস্টমাররা নতুন কাস্টমার এনেছেন: একজনের পুরস্কার বিলে বসেছে, একজনের পাওনা, একজনের অপেক্ষায়
         foreach ([[2, 50, 'applied'], [5, 54, 'earned'], [9, 58, 'pending']] as [$from, $to, $want]) {

@@ -1690,4 +1690,5 @@ return [
     'এই কাস্টমারের রেফারেল আগেই আছে' => 'This customer already has a referral',
     'রেফারেলে নতুন সংযোগের ছাড়' => 'New connection discount from a referral',
     'রেফারেল পুরস্কার' => 'Referral reward',
+    'আপগ্রেড অফারের সেটিংস সংরক্ষণ হয়েছে' => 'Upgrade offer settings have been saved',
 ];

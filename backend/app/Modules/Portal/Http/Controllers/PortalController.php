@@ -17,6 +17,8 @@ use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Services\OutageService;
 use App\Modules\Network\Http\Controllers\SessionController;
 use App\Modules\Network\Models\HotspotVoucher;
+use App\Modules\Package\Services\UpgradeOffer;
+use App\Modules\Package\Support\UpsellSettings;
 use App\Modules\Payment\Services\GatewaySettings;
 use App\Modules\Portal\Models\MediaServer;
 use App\Modules\Portal\Models\PortalNotice;
@@ -55,6 +57,8 @@ class PortalController extends Controller
             'outages' => OutageService::forCustomer($customer->id),
             'media' => MediaServer::where('is_active', true)->orderBy('sort')->orderBy('id')->get(['id', 'name', 'url', 'type', 'note']),
             'company' => ['name' => $company['name'] ?? config('app.name'), 'hotline' => $company['hotline'] ?? null, 'phone' => $company['phone'] ?? null],
+            'offers' => UpgradeOffer::forCustomer($customer),
+            'offer_note' => UpsellSettings::get('note') ?: null,
             'online_payment' => GatewaySettings::available() !== [], // চালু কোনো গেটওয়ে থাকলে "এখনই পরিশোধ করুন"
         ]);
     }

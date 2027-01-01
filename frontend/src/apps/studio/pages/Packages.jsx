@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Switch } from 'antd'
+import { App, Button, Card, Col, Empty, Form, Input, InputNumber, Result, Row, Select, Switch } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -68,8 +68,73 @@ export default function Packages() {
           />
         )}
       </Card>
+      <UpsellCard />
       {editing && <PackageDrawer pkg={editing} onClose={() => setEditing(null)} />}
     </>
+  )
+}
+
+// পোর্টালে প্যাকেজ আপগ্রেডের অফার — কাদের দেখানো হবে
+function UpsellCard() {
+  const { t } = useTranslation()
+  const { can } = useAuth()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const { data } = useQuery({
+    queryKey: ['studio', 'upsell'],
+    queryFn: async () => (await api.get('/studio/packages/upsell')).data.data,
+    enabled: can('packages.view'),
+  })
+  if (!data) return null
+
+  async function save(values) {
+    try {
+      const res = await api.put('/studio/packages/upsell', { ...values, note: values.note || '' })
+      message.success(res.data.message)
+      queryClient.invalidateQueries({ queryKey: ['studio', 'upsell'] })
+    } catch (e) {
+      message.error(apiErrorMessage(e))
+    }
+  }
+
+  return (
+    <Card size="small" title={t('upsell.title')} style={{ marginTop: 12 }} extra={<span style={{ color: '#607D8B', fontSize: 13 }}>{t('upsell.help')}</span>}>
+      <Form
+        layout="inline"
+        disabled={!can('packages.manage')}
+        initialValues={{
+          enabled: !!data.enabled,
+          min_months: Number(data.min_months),
+          max_offers: Number(data.max_offers),
+          allow_due: !!data.allow_due,
+          note: data.note || '',
+        }}
+        onFinish={save}
+      >
+        <Form.Item name="enabled" label={t('upsell.enabled')} valuePropName="checked">
+          <Switch />
+        </Form.Item>
+        <Form.Item name="min_months" label={t('upsell.minMonths')} extra={t('upsell.minMonthsHelp')}>
+          <InputNumber min={0} max={60} style={{ width: 110 }} />
+        </Form.Item>
+        <Form.Item name="max_offers" label={t('upsell.maxOffers')}>
+          <InputNumber min={1} max={5} style={{ width: 90 }} />
+        </Form.Item>
+        <Form.Item name="allow_due" label={t('upsell.allowDue')} valuePropName="checked" extra={t('upsell.allowDueHelp')}>
+          <Switch />
+        </Form.Item>
+        <Form.Item name="note" label={t('upsell.note')}>
+          <Input maxLength={200} style={{ width: 260 }} placeholder={t('upsell.notePlaceholder')} />
+        </Form.Item>
+        {can('packages.manage') && (
+          <Form.Item>
+            <Button type="primary" htmlType="submit">
+              {t('common.save')}
+            </Button>
+          </Form.Item>
+        )}
+      </Form>
+    </Card>
   )
 }
 

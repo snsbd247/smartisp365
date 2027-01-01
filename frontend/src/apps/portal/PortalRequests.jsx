@@ -4,6 +4,7 @@ import { AimOutlined, EnvironmentOutlined, SwapOutlined } from '@ant-design/icon
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import api from '@/api/client'
 import DateField from '@/components/DateField'
 import DateText from '@/components/DateText'
@@ -30,7 +31,14 @@ function Difference({ from, to }) {
 export default function PortalRequests() {
   const { t } = useTranslation()
   const { run } = useAction()
-  const [form, setForm] = useState(null)
+  // হোমের আপগ্রেড অফার থেকে এলে (?line=..&package=..) প্যাকেজ বদলের ফর্ম আগেই খোলা ও বসানো থাকে
+  const [params, setParams] = useSearchParams()
+  const [picked] = useState(() => ({ line: Number(params.get('line')) || null, package: Number(params.get('package')) || null }))
+  const [form, setForm] = useState(() => (picked.line && picked.package ? 'package' : null))
+  const closeForm = () => {
+    setForm(null)
+    if (params.size) setParams({}, { replace: true })
+  }
   const { data: options } = useQuery({ queryKey: ['customer', 'request-options'], queryFn: async () => (await api.get('/customer/requests/options')).data.data })
   const services = options?.services ?? []
   const free = (type) => services.filter((s) => !s.open.includes(type))
@@ -111,7 +119,7 @@ export default function PortalRequests() {
           </>
         )}
       />
-      {form === 'package' && <PackageForm options={options} services={free('package')} onClose={() => setForm(null)} />}
+      {form === 'package' && <PackageForm options={options} services={free('package')} picked={picked} onClose={closeForm} />}
       {form === 'transfer' && <TransferForm options={options} services={free('transfer')} onClose={() => setForm(null)} />}
     </>
   )
@@ -128,14 +136,15 @@ function useSend() {
   }
 }
 
-function PackageForm({ options, services, onClose }) {
+function PackageForm({ options, services, picked, onClose }) {
   const { t } = useTranslation()
   const send = useSend()
+  const line = picked?.line && services.some((s) => s.id === picked.line) ? picked.line : services[0].id
   return (
     <FormDrawer
       title={t('sreq.type.package')}
       submitText={t('portal.sendRequest')}
-      initialValues={{ customer_service_id: services[0].id }}
+      initialValues={{ customer_service_id: line, package_id: line === picked?.line ? picked.package : undefined }}
       onClose={onClose}
       onSubmit={(values) => send('/customer/requests/package', values)}
     >

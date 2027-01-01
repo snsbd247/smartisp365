@@ -67,6 +67,8 @@ unique(group, key)
 `billing` গ্রুপের key: `Billing/Support/BillingSettings::DEFAULTS` এ (auto_invoice, invoice_days_before, auto_suspend, new_connection_days, first_bill, renew_from, vat_percent, waiver_approval_above, temp_extend_max_days)
 `tickets` গ্রুপের key (ধাপ ৩): `Support/Services/TicketSettings::DEFAULTS` এ — sla_urgent ২, sla_high ৬, sla_medium ২৪, sla_low ৭২ (ঘণ্টা), auto_close_days ৩ (০ = নিজে বন্ধ হবে না)
 `website` গ্রুপের key (ধাপ ১৪): `Cms/Support/SiteSettings::DEFAULTS` এ — content (সাইটের সব লেখা, ছবি ও রং: `{ভাষা: {অংশ: {ঘর: মান}}}`, শুধু বদলানো ঘর; ঘরের তালিকা `Cms/Support/SiteContent::SCHEMA`), seo_title, seo_description, google_verification, contact_form, coverage_note, coverage_spots
+`referral` গ্রুপের key: `Customer/Support/ReferralSettings::DEFAULTS` এ — enabled, reward_amount, reward_referred
+`upsell` গ্রুপের key: `Package/Support/UpsellSettings::DEFAULTS` এ — enabled, min_months (৩), max_offers (২), allow_due, note (পোর্টালে প্যাকেজ আপগ্রেডের অফার)
 `mail` গ্রুপের key (ধাপ ১৪): `Notification/Services/OfficeMail::DEFAULTS` এ — enabled, host, port, encryption, username, from_address, from_name, alert_to; পাসওয়ার্ড এনক্রিপ্টেড
 
 ### trash_items (রিসাইকেল বিন)
@@ -814,3 +816,4 @@ CREATE TABLE syslog (
 | 2026-12-31 | v1.9 | `customer_services.expiry_reminded_offsets` (migration `2027_01_03_100000`) — মেয়াদ শেষের আগে একাধিক দিনে (ডিফল্ট ৭/৩/১) রিমাইন্ডার; settings `sms.expiry_reminder_days` এখন কমা দেওয়া তালিকা (আগে একটি সংখ্যা) |
 | 2026-12-31 | v3.1 | `alerts.escalated_at` (migration `2027_01_04_100000`) — গুরুতর অ্যালার্ট বেশিক্ষণ খোলা থাকলে SMS গেছে কি না; settings `telegram.escalate_minutes` (১৫), `telegram.escalate_mobiles` |
 | 2027-01-01 | v3.2 | নতুন টেবিল `referrals`, `coupons`, `coupon_redemptions` ও `customers.referral_code` (migration `2027_01_05_100000`) — রেফারেল পুরস্কার ও কুপনে ছাড়; settings গ্রুপ `referral` (enabled, reward_amount, reward_referred); নতুন permission লাগেনি (`customers.view/manage`, `billing.manage`) |
+| 2027-01-01 | v3.3 | টেবিল বদলায়নি — নতুন settings গ্রুপ `upsell` (enabled, min_months, max_offers, allow_due, note): পোর্টালে প্যাকেজ আপগ্রেডের অফার |

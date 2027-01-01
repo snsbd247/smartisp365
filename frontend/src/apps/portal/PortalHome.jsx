@@ -8,6 +8,7 @@ import {
   LinkOutlined,
   PhoneOutlined,
   PlayCircleOutlined,
+  RocketOutlined,
   SwapOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
@@ -71,6 +72,43 @@ function Usage({ days = [] }) {
         },
       ]}
     />
+  )
+}
+
+// প্যাকেজ আপগ্রেডের অফার — "আপগ্রেড করুন" চাপলে অনুরোধের ফর্ম প্যাকেজ বসানো অবস্থায় খোলে
+function OfferCard({ offer, note }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <Card
+      size="small"
+      style={{ marginBottom: 12, borderColor: '#1677ff' }}
+      title={
+        <Space>
+          <RocketOutlined style={{ color: '#1677ff' }} />
+          {t('offer.title')}
+        </Space>
+      }
+    >
+      <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 8 }}>
+        {note || t('offer.help', { package: offer.package })}
+      </Typography.Paragraph>
+      {offer.packages.map((p) => (
+        <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', padding: '8px 0', borderTop: '1px solid #f0f0f0' }}>
+          <div style={{ minWidth: 0 }}>
+            <Typography.Text strong>{p.name}</Typography.Text>
+            <div style={{ color: '#607D8B', fontSize: 13 }}>
+              {speed(p.download_kbps)}
+              {p.faster > 1 && ` · ${t('offer.faster', { times: p.faster })}`}
+            </div>
+            <div style={{ color: '#607D8B', fontSize: 13 }}>{t('offer.extra', { amount: money(p.extra) })}</div>
+          </div>
+          <Button type="primary" onClick={() => navigate(`/account/requests?line=${offer.service_id}&package=${p.id}`)}>
+            {t('offer.take')}
+          </Button>
+        </div>
+      ))}
+    </Card>
   )
 }
 
@@ -193,6 +231,10 @@ export default function PortalHome() {
 
       {services.map((s) => (
         <ServiceCard key={s.id} service={s} />
+      ))}
+
+      {data.offers?.map((o) => (
+        <OfferCard key={o.service_id} offer={o} note={data.offer_note} />
       ))}
 
       <Row gutter={12} style={{ marginBottom: 12 }}>

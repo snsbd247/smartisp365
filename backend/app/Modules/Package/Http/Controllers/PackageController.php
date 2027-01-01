@@ -3,8 +3,11 @@
 namespace App\Modules\Package\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\Models\Setting;
+use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Package\Models\Package;
+use App\Modules\Package\Support\UpsellSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,6 +50,36 @@ class PackageController extends Controller
         $package->delete();
 
         return $this->ok(null, 'প্যাকেজ মুছে ফেলা হয়েছে');
+    }
+
+    /** পোর্টালে প্যাকেজ আপগ্রেডের অফার — সেটিংস */
+    public function upsell(): JsonResponse
+    {
+        return $this->ok(UpsellSettings::all());
+    }
+
+    public function updateUpsell(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'min_months' => ['required', 'integer', 'between:0,60'],
+            'max_offers' => ['required', 'integer', 'between:1,5'],
+            'allow_due' => ['required', 'boolean'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
+        $data['note'] = trim((string) ($data['note'] ?? ''));
+        $old = UpsellSettings::all();
+        $changed = array_filter($data, fn ($value, $key) => $value != $old[$key], ARRAY_FILTER_USE_BOTH);
+        Setting::withoutEvents(function () use ($changed) {
+            foreach ($changed as $key => $value) {
+                Setting::put(UpsellSettings::GROUP, $key, $value);
+            }
+        });
+        if ($changed) {
+            AuditLogger::log('settings_updated', null, array_intersect_key($old, $changed), $changed + ['group' => UpsellSettings::GROUP]);
+        }
+
+        return $this->ok(UpsellSettings::all(), 'আপগ্রেড অফারের সেটিংস সংরক্ষণ হয়েছে');
     }
 
     private function data(Request $request, ?Package $package = null): array
