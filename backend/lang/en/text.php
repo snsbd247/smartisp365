@@ -1730,4 +1730,9 @@ return [
     'নতুন' => 'New',
     'WhatsApp নম্বরের ID দিন' => 'Enter the WhatsApp phone number ID',
     'WhatsApp নম্বরের ID দেওয়া নেই' => 'The WhatsApp phone number ID is not set',
+    'রিপোর্টটি সেভ হয়েছে' => 'The report has been saved',
+    'সেভ করা রিপোর্ট বদলানো হয়েছে' => 'The saved report has been changed',
+    'সেভ করা রিপোর্ট মুছে ফেলা হয়েছে' => 'The saved report has been deleted',
+    'এটি অন্যের সেভ করা রিপোর্ট' => 'This report was saved by someone else',
+    'একটা নাম দিন' => 'Give it a name',
 ];

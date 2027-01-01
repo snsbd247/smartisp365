@@ -13,6 +13,7 @@ use App\Modules\Customer\Models\ResellerPackageRate;
 use App\Modules\Demo\Services\DemoWorld;
 use App\Modules\Network\Models\Router;
 use App\Modules\Package\Models\Package;
+use App\Modules\Report\Models\ReportTemplate;
 
 /** ব্রাঞ্চ, এলাকা, সব রোলের ইউজার, প্যাকেজ, রিসেলার ও রাউটার: বাকি সব এগুলোর ওপর দাঁড়ায় */
 final class Office
@@ -38,6 +39,13 @@ final class Office
         'home30' => ['ফ্যামিলি ৩০ Mbps', 'pppoe', 30, 900, 1, 'month', false, true], 'home50' => ['গেমার ৫০ Mbps', 'pppoe', 50, 1300, 1, 'month', false, true],
         'office60' => ['অফিস ৬০ Mbps', 'static', 60, 2500, 1, 'month', false, false], 'dhcp15' => ['কলোনি ১৫ Mbps', 'dhcp', 15, 600, 1, 'month', false, false],
         'hot1' => ['হটস্পট ১ দিন', 'hotspot', 5, 20, 1, 'day', false, false], 'hot7' => ['হটস্পট ৭ দিন', 'hotspot', 5, 100, 7, 'day', false, false],
+    ];
+
+    /** সেভ করা রিপোর্ট: নাম, রিপোর্ট, ফিল্টার, কলাম, সময়, নোট */
+    private const REPORTS = [
+        ['এ মাসের বকেয়া', 'dues', [], ['code', 'name', 'mobile', 'area', 'total'], 'this_month', 'প্রতি সকালে কালেক্টরদের দেওয়া হয়'],
+        ['গত মাসের আদায়', 'collection', [], [], 'last_month', null],
+        ['৭ দিনে মেয়াদ শেষ', 'expiry', [], [], 'next7', 'আগেই ফোন করে জানানো হয়'],
     ];
 
     public function __construct(private DemoWorld $w) {}
@@ -80,6 +88,9 @@ final class Office
                 'password' => 'demo-only', 'mode' => $mode, 'is_active' => true, 'notes' => 'ডেমো রাউটার, আসল সংযোগ হয় না']);
             $router->forceFill(['status' => 'online', 'identity' => 'DEMO-R'.($i + 1), 'model' => $model, 'ros_version' => '7.16.2 (stable)', 'serial' => 'DEMO'.$w->code(8), 'cpu_load' => mt_rand(8, 30),
                 'memory_total' => 4294967296, 'memory_free' => 3006477107, 'uptime' => '41d6h12m', 'last_seen_at' => $w->now, 'last_checked_at' => $w->now, 'usage_at' => $w->now])->saveQuietly();
+        }
+        foreach (self::REPORTS as [$name, $report, $params, $columns, $period, $note]) {
+            ReportTemplate::create(['name' => $name, 'report' => $report, 'params' => $params, 'columns' => $columns, 'period' => $period, 'is_shared' => true, 'note' => $note, 'created_by' => $w->admin->id]);
         }
         $w->daily('09:10', fn ($at) => $this->logins($at));
     }

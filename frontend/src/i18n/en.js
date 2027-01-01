@@ -1197,6 +1197,13 @@ export default {
     reseller: 'Reseller',
     total: 'Total',
     truncated: 'Showing the first {{shown}} of {{total}} rows on screen. Excel has all of them.',
+    saved: 'Saved reports',
+    saveView: 'Save this view',
+    savedName: 'Save it as',
+    savedNote: 'Note (for your own use)',
+    shareAll: 'Everyone can see it',
+    shareHelp: 'When on, everyone else can open this saved report, but cannot change or delete it',
+    columns: 'Columns',
   },
   ticket: {
     ticket: 'Ticket',

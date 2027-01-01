@@ -1,6 +1,6 @@
 # Smart ISP 365 — Database Schema
 
-সর্বশেষ আপডেট: 2026-12-27 · ভার্সন: v2.9 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
+সর্বশেষ আপডেট: 2027-01-01 · ভার্সন: v3.4 (Core, Backup, অ্যালার্ট এবং ✔ চিহ্নিত টেবিলের migration হয়েছে; বাকিগুলো খসড়া, যে ধাপে বানানো হবে তখন চূড়ান্ত হবে)
 
 ---
 
@@ -777,6 +777,15 @@ CREATE TABLE syslog (
 
 ---
 
+## ১৮. রিপোর্ট ✔ (2027-01-01)
+
+### report_templates ✔
+id, name, report (ReportService::KEYS এর একটা), params json null (ফিল্টার: branch/zone/area/package/reseller/collector/method/group_by/type; সময়কাল "নিজের বাছা" হলে from ও to), columns json null (কোন কলাম দেখাবে; null = সব), period null (this_month / last_month / last30 / next7 / custom), is_shared, note null, created_by null, timestamps
+- নিজের সেভ করা সব আর অন্যদের `is_shared` — এগুলোই দেখা যায়; বদলানো ও মোছা শুধু নিজেরটা
+- সময়কাল নাম দিয়ে রাখা হয় বলে পরে খুললে তখনকার তারিখ আসে (গত মাস মানে সবসময় আগের মাস)
+
+---
+
 ## ১৭. পরিবর্তনের লগ (Schema Changelog)
 
 | তারিখ | ভার্সন | পরিবর্তন |
@@ -816,4 +825,5 @@ CREATE TABLE syslog (
 | 2026-12-31 | v1.9 | `customer_services.expiry_reminded_offsets` (migration `2027_01_03_100000`) — মেয়াদ শেষের আগে একাধিক দিনে (ডিফল্ট ৭/৩/১) রিমাইন্ডার; settings `sms.expiry_reminder_days` এখন কমা দেওয়া তালিকা (আগে একটি সংখ্যা) |
 | 2026-12-31 | v3.1 | `alerts.escalated_at` (migration `2027_01_04_100000`) — গুরুতর অ্যালার্ট বেশিক্ষণ খোলা থাকলে SMS গেছে কি না; settings `telegram.escalate_minutes` (১৫), `telegram.escalate_mobiles` |
 | 2027-01-01 | v3.2 | নতুন টেবিল `referrals`, `coupons`, `coupon_redemptions` ও `customers.referral_code` (migration `2027_01_05_100000`) — রেফারেল পুরস্কার ও কুপনে ছাড়; settings গ্রুপ `referral` (enabled, reward_amount, reward_referred); নতুন permission লাগেনি (`customers.view/manage`, `billing.manage`) |
+| 2027-01-01 | v3.4 | নতুন টেবিল `report_templates` (§১৮): সেভ করা রিপোর্ট — রিপোর্ট, ফিল্টার, কলাম ও সময়কাল নাম দিয়ে রাখা, চাইলে সবার জন্য খোলা। নতুন অনুমতি লাগেনি (`reports.view` দিয়েই) |
 | 2027-01-01 | v3.3 | টেবিল বদলায়নি — নতুন settings গ্রুপ `upsell` (enabled, min_months, max_offers, allow_due, note): পোর্টালে প্যাকেজ আপগ্রেডের অফার |

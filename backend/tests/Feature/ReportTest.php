@@ -9,6 +9,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Models\Zone;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Package\Models\Package;
+use App\Modules\Report\Models\ReportTemplate;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -166,6 +167,40 @@ class ReportTest extends TestCase
         $this->getJson(self::API.'/reports/dues')->assertForbidden();
         $this->actingAsRole('accountant');
         $this->getJson(self::API.'/reports/dues')->assertOk();
+    }
+
+    public function test_saved_report_templates_keep_filters_and_columns(): void
+    {
+        $this->seedData();
+        $url = self::API.'/reports/templates';
+
+        // কলাম বাছলে শুধু সেগুলোই আসে, কিন্তু সব কলামের তালিকাও সাথে থাকে
+        $res = $this->getJson(self::API.'/reports/dues?columns=name,total')->assertOk();
+        $this->assertSame(['name', 'total'], array_column($res->json('data.columns'), 'key'));
+        $all = $res->json('data.all_columns');
+        $this->assertGreaterThan(2, count($all));
+        // চেনা কলাম একটাও না থাকলে সব কলামই থাকে
+        $this->getJson(self::API.'/reports/dues?columns=nai')->assertOk()->assertJsonCount(count($all), 'data.columns');
+
+        $id = $this->postJson($url, ['name' => 'আমার বকেয়া', 'report' => 'dues', 'params' => ['zone_id' => $this->zone1->id],
+            'columns' => ['name', 'total'], 'period' => 'last_month', 'is_shared' => true])->assertCreated()->json('data.id');
+        $this->postJson($url, ['name' => '', 'report' => 'dues'])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson($url, ['name' => 'x', 'report' => 'nai'])->assertUnprocessable()->assertJsonValidationErrors('report');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'report_template_saved']);
+
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'আমার বকেয়া')
+            ->assertJsonPath('data.0.columns', ['name', 'total'])->assertJsonPath('data.0.period', 'last_month')->assertJsonPath('data.0.mine', true);
+        $this->putJson("{$url}/{$id}", ['name' => 'বকেয়া ২', 'report' => 'dues', 'columns' => ['name']])->assertOk();
+
+        // অন্যের সেভ করা: খোলা থাকলে দেখা যায়, কিন্তু বদলানো বা মোছা যায় না
+        $mine = $this->actingAsRole('accountant');
+        $own = $this->postJson($url, ['name' => 'নিজের', 'report' => 'collection'])->assertCreated()->json('data.id');
+        $this->getJson($url)->assertJsonCount(2, 'data');
+        $this->putJson("{$url}/{$id}", ['name' => 'হ্যাক', 'report' => 'dues'])->assertForbidden();
+        $this->deleteJson("{$url}/{$id}")->assertForbidden();
+        $this->assertSame($mine->id, ReportTemplate::find($own)->created_by);
+        $this->deleteJson("{$url}/{$own}")->assertOk();
+        $this->getJson($url)->assertJsonCount(1, 'data');
     }
 
     public function test_reports_follow_branch_and_area_limits(): void

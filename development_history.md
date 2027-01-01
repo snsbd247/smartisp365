@@ -15,6 +15,18 @@
 
 ---
 
+## 2027-01-01 — সেভ করা রিপোর্ট ও কলাম বাছাই
+- **ফেজ:** ২গ (রিপোর্ট)
+- **কী করা হয়েছে:** রিপোর্ট পেজে দুটো নতুন জিনিস — (১) **"কোন কলাম"**: অপ্রয়োজনীয় কলাম সরিয়ে নিজের মতো রিপোর্ট; স্ক্রিন, প্রিন্ট ও Excel তিন জায়গাতেই একই কলাম (সার্ভারে `?columns=key,key`, রেসপন্সে `all_columns` এ পুরো তালিকা থাকে বলে বাছাই করার পরও সব কলাম দেখা যায়)। (২) **"সেভ করা রিপোর্ট"**: এখনকার রিপোর্ট, ফিল্টার, কলাম ও সময়কাল নাম দিয়ে রেখে দেওয়া, পরে তালিকা থেকে বাছলেই সব ফিরে আসে। সময়কাল তারিখ হিসেবে নয়, **নাম হিসেবে** সেভ হয় (this_month / last_month / last30 / next7 / custom) — তাই "গত মাস" সবসময় আগের মাসই বোঝায়। "সবাই দেখতে পাবে" চালু করলে অন্যরাও খুলতে পারে, কিন্তু বদলাতে বা মুছতে পারে না (নিজেরটা ছাড়া 403)।
+- **নতুন টেবিল:** `report_templates` (§১৮, schema v3.4) — name, report, params, columns, period, is_shared, note, created_by
+- **নতুন API:** `GET/POST studio/reports/templates`, `PUT/DELETE studio/reports/templates/{id}` (`reports.view`)
+- **পরিবর্তিত ফাইল:** `backend/database/migrations/2027_01_06_100000_create_report_templates.php`, `backend/app/Modules/Report/Models/ReportTemplate.php` (নতুন), `backend/app/Modules/Report/Http/Controllers/ReportController.php`, `backend/app/Modules/Report/routes.php`, `backend/lang/en/text.php`, `frontend/src/apps/studio/pages/reports/SavedReports.jsx` (নতুন), `frontend/src/apps/studio/pages/reports/Reports.jsx`, `frontend/src/i18n/{bn,en}.js`, `backend/tests/Feature/ReportTest.php`, `backend/app/Modules/Demo/Services/Parts/Office.php` (ডেমোতে ৩টি সেভ করা রিপোর্ট)
+- **টেস্ট:** `php artisan test` — ৩০০ পাস (১১,৫৫৫ assertions), `TranslationTest` পাস, `pint --dirty` পরিষ্কার, `npm run lint` ও `npm run build` পাস
+- **পরবর্তী কাজ:** তিনটি ধাপই শেষ — লাইভে deploy
+- **সমস্যা/নোট:** অন্যের সেভ করা রিপোর্ট বদলানো যায় না, তাই কারো রিপোর্ট নষ্ট হওয়ার ভয় নেই। কলাম বাছাইয়ে চেনা কোনো কলাম না মিললে সব কলামই দেখায় (রিপোর্ট বদলে গেলেও সেভ করা টেমপ্লেট ভাঙে না)।
+
+---
+
 ## 2027-01-01 — লাইনের সমস্যার ম্যাপ
 - **ফেজ:** ১১ (মাঠ ও সাপোর্ট) / ১২ (ম্যাপ)
 - **কী করা হয়েছে:** Studio → সাপোর্ট → লাইনের সমস্যা পাতায় তৃতীয় ট্যাব **"ম্যাপে"**। চলমান সব সমস্যার আক্রান্ত কাস্টমার (যাদের `lat`/`lng` বসানো আছে) এক ম্যাপে বিন্দু হয়ে আসে — লাইনে সমস্যা লাল, আগে জানানো কাজ হলুদ; উপরের Segmented এ একটা সমস্যা বাছলে শুধু তার কাস্টমাররা থাকে আর উপরে শিরোনাম, জায়গা, কখন থেকে ও কখন ঠিক হতে পারে দেখায়। যাদের জায়গা ম্যাপে বসানো নেই তাদের সংখ্যা সতর্কবার্তায়। নতুন API `GET /api/v1/studio/outages/map` (`outages.view`) — ম্যাপ সেটিংস, খোলা সমস্যা (সর্বোচ্চ ৫০) ও বিন্দু (সর্বোচ্চ ৫০০০) একসাথে দেয়। আগের GIS ম্যাপ কম্পোনেন্টই (`components/gis/LeafletMap`) কাজে লাগানো হয়েছে, নতুন কোনো লাইব্রেরি নেই।

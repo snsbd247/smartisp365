@@ -11,6 +11,7 @@ import PrintModal from '@/components/PrintModal'
 import StatusTag from '@/components/StatusTag'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import Tiles from '@/components/Tiles'
+import SavedReports from './SavedReports'
 import { download } from '@/utils/download'
 import { money, num } from '@/utils/money'
 
@@ -33,6 +34,8 @@ export default function Reports() {
   const [report, setReport] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'dues')
   const [filters, setFilters] = useState({})
   const [period, setPeriod] = useState(null) // null = সার্ভারের ডিফল্ট (এই মাস; মেয়াদে আগামী ৭ দিন)
+  const [picked, setPicked] = useState([]) // কোন কলাম দেখাবে; ফাঁকা = সব
+  const [allColumns, setAllColumns] = useState([]) // বাছাইয়ের তালিকা (সার্ভার সব কলাম আলাদা করে পাঠায়)
   const [printing, setPrinting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const { data: options } = useCustomerOptions()
@@ -47,17 +50,34 @@ export default function Reports() {
       type: report === 'customers' ? (filters.type ?? 'new') : undefined,
       from: WITH_PERIOD.includes(report) ? period?.[0]?.format('YYYY-MM-DD') : undefined,
       to: WITH_PERIOD.includes(report) ? period?.[1]?.format('YYYY-MM-DD') : undefined,
+      columns: picked.length ? picked.join(',') : undefined,
     }).filter(([, v]) => v !== undefined && v !== null && v !== ''),
   )
 
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ['studio', 'reports', report, params],
-    queryFn: async () => (await api.get(`/studio/reports/${report}`, { params })).data.data,
+    queryFn: async () => {
+      const res = (await api.get(`/studio/reports/${report}`, { params })).data.data
+      setAllColumns(res.all_columns ?? [])
+      return res
+    },
     // একই রিপোর্টের ফিল্টার বদলালে আগের সারি দেখায়; অন্য রিপোর্টে গেলে নয়
     placeholderData: (previous) => (previous?.key === report ? previous : undefined),
   })
 
   const set = (name) => (value) => setFilters((f) => ({ ...f, [name]: value }))
+  // সেভ করার সময়: ফিল্টার, আর সময়কাল "নিজের বাছা" হলে তারিখ দুটোও
+  const savedFilters =
+    periodKey(period) === 'custom' ? { ...filters, from: period[0].format('YYYY-MM-DD'), to: period[1].format('YYYY-MM-DD') } : filters
+
+  // সেভ করা রিপোর্ট খোলা: রিপোর্ট, ফিল্টার, কলাম ও সময়কাল ফিরিয়ে আনা
+  const load = (template) => {
+    setReport(template.report)
+    setFilters(template.params ?? {})
+    setPicked(template.columns ?? [])
+    setPeriod(periodRange(template.period, template.params))
+  }
+
   const zones = options?.zones ?? []
   const areas = (options?.areas ?? []).filter((a) => !filters.zone_id || a.zone_id === filters.zone_id)
 
@@ -81,7 +101,8 @@ export default function Reports() {
       <PageHeader
         title={t('menu.reports')}
         extra={
-          <Space>
+          <Space wrap>
+            <SavedReports report={report} filters={savedFilters} picked={picked} period={periodKey(period)} onLoad={load} />
             <Button icon={<PrinterOutlined />} disabled={!data || isFetching} onClick={() => setPrinting(true)}>
               {t('common.print')}
             </Button>
@@ -96,6 +117,7 @@ export default function Reports() {
         onChange={(key) => {
           setReport(key)
           setPeriod(null)
+          setPicked([])
         }}
         items={REPORTS.map((key) => ({ key, label: t(`report.titles.${key}`) }))}
       />
@@ -117,6 +139,18 @@ export default function Reports() {
                 { label: t('report.last30'), value: [dayjs().subtract(29, 'day'), dayjs()] },
                 ...(report === 'expiry' ? [{ label: t('report.next7'), value: [dayjs(), dayjs().add(7, 'day')] }] : []),
               ]}
+            />
+          )}
+          {allColumns.length > 1 && (
+            <Select
+              mode="multiple"
+              allowClear
+              maxTagCount="responsive"
+              style={{ minWidth: 200, maxWidth: 360 }}
+              placeholder={t('report.columns')}
+              value={picked}
+              onChange={setPicked}
+              options={allColumns.map((c) => ({ value: c.key, label: columnTitle(c, t) }))}
             />
           )}
           {report === 'collection' && (
@@ -244,6 +278,26 @@ export default function Reports() {
       {printing && data && <ReportPrint data={data} onClose={() => setPrinting(false)} />}
     </>
   )
+}
+
+// সময়কাল সেভ হয় নাম দিয়ে (এই মাস, গত মাস…), তাই পরে খুললে তখনকার তারিখ আসে
+const PERIODS = {
+  this_month: () => [dayjs().startOf('month'), dayjs()],
+  last_month: () => [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')],
+  last30: () => [dayjs().subtract(29, 'day'), dayjs()],
+  next7: () => [dayjs(), dayjs().add(7, 'day')],
+}
+
+function periodKey(period) {
+  if (!period) return null
+  const same = ([from, to]) => from.isSame(period[0], 'day') && to.isSame(period[1], 'day')
+  return Object.keys(PERIODS).find((key) => same(PERIODS[key]())) ?? 'custom'
+}
+
+function periodRange(key, params) {
+  if (!key) return null
+  if (key === 'custom') return params?.from && params?.to ? [dayjs(params.from), dayjs(params.to)] : null
+  return PERIODS[key]?.() ?? null
 }
 
 // কলামের শিরোনাম i18n থেকে; না থাকলে সার্ভারের (বাংলা) লেবেল

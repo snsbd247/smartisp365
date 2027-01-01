@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Services\AuditLogger;
 use App\Modules\Core\Support\ApiResponse;
 use App\Modules\Core\Support\Xlsx;
+use App\Modules\Report\Models\ReportTemplate;
 use App\Modules\Report\Services\ExecutiveReport;
 use App\Modules\Report\Services\ReportService;
 use Illuminate\Http\JsonResponse;
@@ -30,12 +31,70 @@ class ReportController extends Controller
 
     public function show(Request $request, string $report): JsonResponse
     {
-        $data = $this->reports->build($report, $this->params($request), $request->user());
+        $data = $this->pick($this->reports->build($report, $this->params($request), $request->user()), $request);
         $data['total_rows'] = count($data['rows']);
         $data['truncated'] = $data['total_rows'] > self::SCREEN_ROWS;
         $data['rows'] = array_slice($data['rows'], 0, self::SCREEN_ROWS);
 
         return $this->ok($data);
+    }
+
+    /** সেভ করা রিপোর্ট: নিজের সব, আর সবার জন্য খোলা যেগুলো */
+    public function templates(Request $request): JsonResponse
+    {
+        $rows = ReportTemplate::visible($request->user())->with('creator:id,name')->orderBy('report')->orderBy('name')->get();
+
+        return $this->ok($rows->map(fn (ReportTemplate $r) => $r->only(['id', 'name', 'report', 'params', 'columns', 'period', 'is_shared', 'note']) + [
+            'by' => $r->creator?->name, 'mine' => $r->created_by === $request->user()->id,
+        ]));
+    }
+
+    public function storeTemplate(Request $request): JsonResponse
+    {
+        $data = $this->templateRules($request);
+        $template = ReportTemplate::create($data + ['created_by' => $request->user()->id]);
+        AuditLogger::log('report_template_saved', $template, [], ['name' => $template->name, 'report' => $template->report]);
+
+        return $this->ok($template->only(['id', 'name', 'report']), 'রিপোর্টটি সেভ হয়েছে', [], 201);
+    }
+
+    public function updateTemplate(Request $request, int $template): JsonResponse
+    {
+        $model = $this->ownTemplate($request, $template);
+        $model->update($this->templateRules($request));
+
+        return $this->ok($model->only(['id', 'name', 'report']), 'সেভ করা রিপোর্ট বদলানো হয়েছে');
+    }
+
+    public function destroyTemplate(Request $request, int $template): JsonResponse
+    {
+        $model = $this->ownTemplate($request, $template);
+        AuditLogger::log('report_template_deleted', $model, [], ['name' => $model->name]);
+        $model->delete();
+
+        return $this->ok(null, 'সেভ করা রিপোর্ট মুছে ফেলা হয়েছে');
+    }
+
+    private function ownTemplate(Request $request, int $id): ReportTemplate
+    {
+        $model = ReportTemplate::findOrFail($id);
+        abort_unless($model->created_by === $request->user()->id, 403, 'এটি অন্যের সেভ করা রিপোর্ট');
+
+        return $model;
+    }
+
+    private function templateRules(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'report' => ['required', Rule::in(ReportService::KEYS)],
+            'params' => ['nullable', 'array'],
+            'columns' => ['nullable', 'array', 'max:60'],
+            'columns.*' => ['string', 'max:40'],
+            'period' => ['nullable', 'in:this_month,last_month,last30,next7,custom'],
+            'is_shared' => ['nullable', 'boolean'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ], ['name.required' => 'একটা নাম দিন']);
     }
 
     /** মালিকের ড্যাশবোর্ড */
@@ -48,7 +107,7 @@ class ReportController extends Controller
     {
         set_time_limit(600);
         $params = $this->params($request);
-        $data = $this->reports->build($report, $params, $request->user());
+        $data = $this->pick($this->reports->build($report, $params, $request->user()), $request);
         AuditLogger::log('report_exported', null, [], ['report' => $report, 'rows' => count($data['rows'])] + $params);
 
         $columns = $data['columns'];
@@ -71,6 +130,21 @@ class ReportController extends Controller
         $before[] = ['তৈরি: '.now()->format('d-m-Y h:i A')];
 
         return Xlsx::download("report-{$report}-".now()->format('Y-m-d').'.xlsx', array_column($columns, 'label'), $rows, $before);
+    }
+
+    /** সেভ করা রিপোর্টে বাছাই করা কলামই (?columns=key,key) রাখা হয় */
+    private function pick(array $data, Request $request): array
+    {
+        $data['all_columns'] = array_map(fn ($c) => ['key' => $c['key'], 'label' => $c['label']], $data['columns']);
+        $keys = array_filter(array_map('trim', explode(',', (string) $request->query('columns'))));
+        if ($keys) {
+            $chosen = array_values(array_filter($data['columns'], fn ($c) => in_array($c['key'], $keys, true)));
+            if ($chosen) {
+                $data['columns'] = $chosen;
+            }
+        }
+
+        return $data;
     }
 
     private function params(Request $request): array
