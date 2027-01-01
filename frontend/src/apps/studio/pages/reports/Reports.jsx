@@ -15,9 +15,9 @@ import { download } from '@/utils/download'
 import { money, num } from '@/utils/money'
 
 // backend ReportService::KEYS এর সাথে মিল রাখতে হবে
-const REPORTS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc', 'tickets']
+const REPORTS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'usage', 'btrc', 'tickets']
 // কোন রিপোর্টে সময়কাল বাছাই করা যায়
-const WITH_PERIOD = ['collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'tickets']
+const WITH_PERIOD = ['collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'usage', 'tickets']
 const GROUPS = ['day', 'month', 'collector', 'method', 'detail']
 // টিকেট রিপোর্টের ভাগ (detail = প্রতিটি টিকেট)
 const TICKET_GROUPS = ['category', 'assignee', 'area', 'source', 'detail']

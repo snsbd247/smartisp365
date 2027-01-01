@@ -12,6 +12,7 @@ use App\Modules\Package\Models\Package;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ReportTest extends TestCase
@@ -187,5 +188,35 @@ class ReportTest extends TestCase
         $this->assertEquals(1500, $this->report('collection')['totals']['amount']);
         $this->assertNotContains('Dure', array_column($this->report('customers')['rows'], 'name'));
         $this->assertNull($far->fresh()->left_at);
+    }
+
+    public function test_data_usage_report_ranks_heavy_users_and_flags_the_fup_limit(): void
+    {
+        $this->home->update(['data_limit_mb' => 10240]); // ১০ জিবি
+        $karim = $this->customer('Karim', '01711111111', $this->area1, $this->home);
+        $rahim = $this->customer('Rahim', '01722222222', $this->area2, $this->pro);
+        $gb = 1073741824;
+        foreach ([[$karim, 12, 3], [$rahim, 40, 5]] as [$customer, $down, $up]) {
+            DB::table('service_usage_daily')->insert([
+                'customer_service_id' => $customer->services()->first()->id,
+                'date' => today()->toDateString(), 'bytes_down' => $down * $gb, 'bytes_up' => $up * $gb,
+            ]);
+        }
+
+        $report = $this->report('usage');
+        $this->assertSame(['Rahim', 'Karim'], array_column($report['rows'], 'name'));
+        [$heavy, $light] = $report['rows'];
+        $this->assertEquals(45, $heavy['total_gb']);
+        $this->assertNull($heavy['limit_gb']); // Pro প্যাকেজে সীমা নেই
+        $this->assertNull($heavy['used_pct']);
+        $this->assertEquals(15, $light['total_gb']);
+        $this->assertEquals(10, $light['limit_gb']);
+        $this->assertEquals(150, $light['used_pct']);
+        $this->assertEquals(60, $report['totals']['total_gb']);
+        $this->assertEquals(1, collect($report['summary'])->firstWhere('key', 'over_limit')['value']);
+
+        // প্যাকেজ ফিল্টার ও সময়কালের বাইরে কিছু নেই
+        $this->assertSame(['Karim'], array_column($this->report('usage', ['package_id' => $this->home->id])['rows'], 'name'));
+        $this->assertSame([], $this->report('usage', ['from' => '2026-11-01', 'to' => '2026-11-30'])['rows']);
     }
 }

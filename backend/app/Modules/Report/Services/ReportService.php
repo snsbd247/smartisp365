@@ -17,6 +17,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Studio রিপোর্ট। প্রতিটি রিপোর্ট একই কাঠামো দেয়, তাই স্ক্রিন, প্রিন্ট ও Excel একই ডাটা থেকে আসে:
@@ -26,7 +27,7 @@ use Illuminate\Support\Collection;
  */
 final class ReportService
 {
-    public const KEYS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'btrc', 'tickets'];
+    public const KEYS = ['dues', 'collection', 'areas', 'packages', 'resellers', 'customers', 'expiry', 'usage', 'btrc', 'tickets'];
 
     public const TITLES = [
         'dues' => 'বকেয়ার বয়স',
@@ -36,6 +37,7 @@ final class ReportService
         'resellers' => 'রিসেলারভিত্তিক হিসাব',
         'customers' => 'নতুন ও বন্ধ কাস্টমার',
         'expiry' => 'যাদের মেয়াদ শেষ হবে',
+        'usage' => 'ডাটা ব্যবহার ও এফইউপি',
         'btrc' => 'BTRC গ্রাহক তালিকা',
         'tickets' => 'টিকেট ও সাপোর্ট',
     ];
@@ -67,6 +69,7 @@ final class ReportService
             'resellers' => $this->resellers($p, $user),
             'customers' => $this->customers($p),
             'expiry' => $this->expiry($p),
+            'usage' => $this->usage($p),
             'btrc' => $this->btrc($p),
             'tickets' => $this->tickets($p),
         };
@@ -472,6 +475,55 @@ final class ReportService
                 $this->stat('late', 'সময় পার', $tickets->filter($late)->count(), 'number'),
                 $this->stat('avg_hours', 'গড় সমাধানের সময় (ঘণ্টা)', $solved->count() ? round($solved->avg($hours), 1) : 0, 'number'),
                 $this->stat('avg_rating', 'গড় রেটিং', $rated->count() ? round($rated->avg('rating'), 1) : 0, 'number'),
+            ],
+            'period' => $this->periodOut($from, $to),
+        ];
+    }
+
+    /** সময়কালে কোন কানেকশন কত ডাটা টেনেছে, প্যাকেজের এফইউপি সীমার কত শতাংশ */
+    private function usage(array $p): array
+    {
+        [$from, $to] = $this->period($p);
+        $gb = fn ($bytes) => round(((float) $bytes) / 1073741824, 2);
+        $totals = DB::table('service_usage_daily')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->selectRaw('customer_service_id, SUM(bytes_down) AS down, SUM(bytes_up) AS up, COUNT(*) AS days')
+            ->groupBy('customer_service_id')->get()->keyBy('customer_service_id');
+
+        $services = $totals->isEmpty() ? collect() : CustomerService::with(['customer:id,code,name,mobile,zone_id,area_id',
+            'customer.area:id,name', 'customer.zone:id,name', 'package:id,name,data_limit_mb'])
+            ->whereIn('id', $totals->keys()->all())
+            ->when($p['package_id'] ?? null, fn ($q, $id) => $q->where('package_id', $id))
+            ->whereHas('customer', $this->customerFilter($p))
+            ->get();
+
+        $rows = $services->map(function (CustomerService $s) use ($totals, $gb) {
+            $u = $totals[$s->id];
+            $total = $gb((float) $u->down + (float) $u->up);
+            $limit = ($s->package?->data_limit_mb ?? 0) > 0 ? round($s->package->data_limit_mb / 1024, 2) : null;
+
+            return $this->customerCells($s->customer, $s->customer_id) + [
+                'package' => $s->package?->name, 'username' => $s->username,
+                'down_gb' => $gb($u->down), 'up_gb' => $gb($u->up), 'total_gb' => $total,
+                'days' => (int) $u->days, 'limit_gb' => $limit,
+                'used_pct' => $limit ? round($total / $limit * 100, 1) : null,
+            ];
+        })->sortByDesc('total_gb')->values();
+
+        $over = $rows->filter(fn ($r) => ($r['used_pct'] ?? 0) >= 100)->count();
+
+        return [
+            'columns' => [...$this->customerColumns(), $this->col('package', 'প্যাকেজ'), $this->col('username', 'ইউজারনেম'),
+                $this->col('down_gb', 'ডাউনলোড (জিবি)', 'number'), $this->col('up_gb', 'আপলোড (জিবি)', 'number'),
+                $this->col('total_gb', 'মোট (জিবি)', 'number'), $this->col('days', 'দিন', 'number'),
+                $this->col('limit_gb', 'এফইউপি সীমা (জিবি)', 'number'), $this->col('used_pct', 'সীমার কত শতাংশ', 'number')],
+            'rows' => $rows->all(),
+            'totals' => $this->sums($rows, ['down_gb', 'up_gb', 'total_gb']),
+            'summary' => [
+                $this->stat('connections', 'কানেকশন', $rows->count(), 'number'),
+                $this->stat('data_gb', 'মোট ডাটা (জিবি)', $rows->sum('total_gb'), 'number'),
+                $this->stat('avg_gb', 'কানেকশন প্রতি গড় (জিবি)', $rows->count() ? round($rows->sum('total_gb') / $rows->count(), 2) : 0, 'number'),
+                $this->stat('over_limit', 'সীমা ছাড়িয়েছে', $over, 'number'),
             ],
             'period' => $this->periodOut($from, $to),
         ];
