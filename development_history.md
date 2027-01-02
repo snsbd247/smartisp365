@@ -15,6 +15,27 @@
 
 ---
 
+## 2027-01-02 — Play Console: সব App content ঘোষণা সম্পূর্ণ (১১/১২ টাস্ক)
+- **ফেজ:** ৫ক (কাস্টমার অ্যাপ — রিলিজ)
+- **কী করা হয়েছে:**
+  - Content ratings (IARC): category "All Other App Types", ৯টি প্রশ্নেই No → Save → রেটিং: ClassInd All ages, ESRB Everyone, PEGI 3, USK
+  - Sign in details: "restricted = Yes", access name "Customer portal account" ও রিভিউয়ারের জন্য নির্দেশনা দেওয়া হয়েছে (গ্রাহক কোড + পোর্টাল পাসওয়ার্ড দিয়ে লগিন, self-registration নেই)
+  - Target audience and content: 18 and over
+  - Data safety: সংগ্রহ হয় (User IDs, Device or other IDs), তৃতীয় পক্ষের সাথে শেয়ার নয়, transit এ encrypted, উদ্দেশ্য App functionality + Account management + Developer communications — Step 5 Preview থেকে Save ("Change saved")
+  - Store listing (default, en-US): নাম/বর্ণনা/আইকন/ফিচার গ্রাফিক/৫টি স্ক্রিনশট সেভ → স্ট্যাটাস "Ready to send for review"
+  - App content overview: "Need attention" এখন খালি — সব ঘোষণা Actioned
+- **পরিবর্তিত ফাইল:** (কোড পরিবর্তন নেই — সব Play Console এ)
+- **টেস্ট:** Play Console dashboard: "11 of 12 complete"; app content overview এ কোনো declaration বাকি নেই
+- **পরবর্তী কাজ:**
+  1. মালিকের কাছ থেকে ১২ জন টেস্টারের Gmail তালিকা → closed testing track এ যোগ (Production এর জন্য ১২ টেস্টার × ১৪ দিন বাধ্যতামূলক)
+  2. Sign in details এ রিভিউয়ারের জন্য একটা কাজ করা গ্রাহক কোড ও পোর্টাল পাসওয়ার্ড দিতে হবে (এখন খালি)
+  3. "Select an app category and provide contact details" টাস্ক শেষ করা
+- **সমস্যা/নোট:**
+  - Store settings → Store listing contact details (email + website) বারবার ভরে "Save and publish" দিলে সঙ্গে সঙ্গে মান দেখায় ও POST 200 ফেরত আসে, কিন্তু পেজ রিলোড করলে ফিল্ড আবার খালি — তাই dashboard এ টাস্কটি এখনো unchecked। মালিককে নিজে একবার Play Console এ গিয়ে ওই ইমেইল/ওয়েবসাইট (ও চাইলে ফোন নম্বর) বসিয়ে সেভ করতে হতে পারে।
+  - Publishing overview এ "Send app for review" এখনো lock — dashboard এর সব টাস্ক শেষ হলে খুলবে।
+
+---
+
 ## 2027-01-02 — Play Console: App content ঘোষণা (Data safety, Trader status, App category)
 - **ফেজ:** ৫ক (কাস্টমার অ্যাপ — রিলিজ)
 - **কী করা হয়েছে:**
