@@ -16,6 +16,7 @@ function Navigator() {
       <Stack.Protected guard={Boolean(token)}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="ticket/[id]" options={{ headerShown: true }} />
+        <Stack.Screen name="service/[id]" options={{ headerShown: true }} />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="login" />

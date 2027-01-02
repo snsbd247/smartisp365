@@ -1,48 +1,41 @@
-// ডাটা ব্যবহার: ৩০ দিনের দৈনিক হিসাব ও এখনকার লাইভ স্পিড
-import { useEffect, useRef, useState } from 'react';
+// ব্যবহার: লাইভ গ্রাফে এখনকার গতি, ৩০ দিনের হিসাব ও সংযোগের বিস্তারিত লিংক
+import { Link } from 'expo-router';
 import { Text, View } from 'react-native';
-import { get } from '../../src/api/client';
 import Card from '../../src/components/Card';
 import Empty from '../../src/components/Empty';
 import ErrorView from '../../src/components/ErrorView';
 import Loading from '../../src/components/Loading';
 import Row from '../../src/components/Row';
 import Screen from '../../src/components/Screen';
-import { bytes, date, digits, mbps } from '../../src/format';
+import SpeedGraph from '../../src/components/SpeedGraph';
+import { bytes, date, digits, kbpsToMbps, mbps } from '../../src/format';
 import useApi from '../../src/hooks/useApi';
+import useLive from '../../src/hooks/useLive';
 import { useI18n } from '../../src/i18n';
-import { fontSize, radius, useTheme } from '../../src/theme';
+import { fontSize, radius, spacing, useTheme } from '../../src/theme';
 
-/** প্রতি ৫ সেকেন্ডে এখনকার স্পিড আনে; ব্যর্থ হলে আগেরটাই দেখায় */
-function useLive(serviceId) {
-  const [live, setLive] = useState(null);
-  const timer = useRef(null);
+/** বড় করে এখনকার ডাউনলোড/আপলোড, সাথে প্যাকেজের সীমা */
+function Now({ label, value, limit, color }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
 
-  useEffect(() => {
-    let alive = true;
-    const tick = async () => {
-      try {
-        const next = await get(`customer/services/${serviceId}/live`);
-        if (alive) setLive(next);
-      } catch {
-        // নেটওয়ার্ক কেটে গেলে আগের মানটাই থাক
-      }
-    };
-    tick();
-    timer.current = setInterval(tick, 5000);
-    return () => {
-      alive = false;
-      clearInterval(timer.current);
-    };
-  }, [serviceId]);
-
-  return live;
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={{ color: colors.muted, fontSize: fontSize.xs }}>{label}</Text>
+      <Text style={{ color, fontSize: fontSize.xxl, fontWeight: '700' }}>{value === null ? '—' : mbps(value)}</Text>
+      <Text style={{ color: colors.muted, fontSize: fontSize.xs }}>
+        {limit ? t('usage.ofLimit', { mbps: kbpsToMbps(limit) }) : 'Mbps'}
+      </Text>
+    </View>
+  );
 }
 
 function Bars({ usage }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const top = Math.max(1, ...usage.map((day) => day.down + day.up));
+
+  if (!usage.length) return <Text style={{ color: colors.muted, fontSize: fontSize.sm }}>{t('common.empty')}</Text>;
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 2 }}>
@@ -58,7 +51,6 @@ function Bars({ usage }) {
           }}
         />
       ))}
-      {!usage.length ? <Text style={{ color: colors.muted, fontSize: fontSize.sm }}>{t('common.empty')}</Text> : null}
     </View>
   );
 }
@@ -66,31 +58,45 @@ function Bars({ usage }) {
 function ServiceUsage({ service }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const live = useLive(service.id);
+  const { live, history } = useLive(service.id);
   const usage = service.usage ?? [];
-  const total = usage.reduce((sum, day) => sum + day.down + day.up, 0);
+  const down = usage.reduce((sum, day) => sum + day.down, 0);
+  const up = usage.reduce((sum, day) => sum + day.up, 0);
   const today = usage[usage.length - 1];
+  const onu = live?.onu;
 
   return (
     <Card title={service.package?.name ?? t('home.noPackage')}>
-      <Text style={{ color: colors.muted, fontSize: fontSize.sm }}>
-        {live && (live.down !== null || live.up !== null)
-          ? t('home.downUp', { down: mbps(live.down), up: mbps(live.up) })
-          : t('home.liveUnknown')}
-      </Text>
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        <Now label={t('usage.liveDown')} value={live ? live.down : null} limit={service.package?.download_kbps} color={colors.success} />
+        <Now label={t('usage.liveUp')} value={live ? live.up : null} limit={service.package?.upload_kbps} color={colors.info} />
+      </View>
+
+      <SpeedGraph history={history} limitBps={Number(service.package?.download_kbps ?? 0) * 1000} />
+
+      {live?.unavailable ? (
+        <Text style={{ color: colors.muted, fontSize: fontSize.xs }}>{t(`usage.why.${live.unavailable}`)}</Text>
+      ) : null}
+
+      {onu ? (
+        <Row
+          label={t('usage.onuSignal')}
+          value={onu.rx_power === null ? '—' : `${digits(onu.rx_power)} dBm · ${t(`onu.level.${onu.level ?? 'unknown'}`)}`}
+          tone={onu.level === 'bad' ? colors.danger : onu.level === 'weak' ? colors.warning : colors.success}
+        />
+      ) : null}
+
       <Row label={t('usage.today')} value={today ? bytes(today.down + today.up) : bytes(0)} />
-      <Row label={t('usage.month')} value={bytes(total)} />
-      <Row label={t('usage.download')} value={bytes(usage.reduce((sum, day) => sum + day.down, 0))} />
-      <Row label={t('usage.upload')} value={bytes(usage.reduce((sum, day) => sum + day.up, 0))} />
+      <Row label={t('usage.month')} value={bytes(down + up)} />
+      <Row label={t('usage.download')} value={bytes(down)} />
+      <Row label={t('usage.upload')} value={bytes(up)} />
       <Bars usage={usage} />
       <Text style={{ color: colors.muted, fontSize: fontSize.xs }}>{t('usage.chartNote', { days: digits(usage.length) })}</Text>
-      {usage
-        .slice()
-        .reverse()
-        .slice(0, 7)
-        .map((day) => (
-          <Row key={day.date} label={date(day.date)} value={bytes(day.down + day.up)} />
-        ))}
+      {!usage.length ? <Text style={{ color: colors.muted, fontSize: fontSize.xs }}>{t('usage.why.no_usage')}</Text> : null}
+
+      <Link href={`/service/${service.id}`} style={{ color: colors.primary, fontSize: fontSize.sm, fontWeight: '600', paddingTop: spacing.xs }}>
+        {t('usage.details')}
+      </Link>
     </Card>
   );
 }

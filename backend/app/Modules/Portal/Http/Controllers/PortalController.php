@@ -17,7 +17,11 @@ use App\Modules\Field\Models\ServiceRequest;
 use App\Modules\Field\Services\OutageService;
 use App\Modules\Network\Http\Controllers\SessionController;
 use App\Modules\Network\Models\HotspotVoucher;
+use App\Modules\Network\Models\NetworkSession;
+use App\Modules\Network\Models\Router;
 use App\Modules\Network\Services\LiveSpeed;
+use App\Modules\Olt\Models\Onu;
+use App\Modules\Olt\Support\OltSettings;
 use App\Modules\Package\Services\UpgradeOffer;
 use App\Modules\Package\Support\UpsellSettings;
 use App\Modules\Payment\Services\GatewaySettings;
@@ -75,7 +79,95 @@ class PortalController extends Controller
             'online' => (bool) $service->is_online,
             'up' => $live['up'] ?? null,
             'down' => $live['down'] ?? null,
+            'unavailable' => $live === null ? $this->liveReason($service) : null,
+            'onu' => $this->onuSignal($service->id),
         ]);
+    }
+
+    /** কানেকশনের বিস্তারিত: IP, MAC, রাউটার, এলাকা, আপটাইম, প্যাকেজের সীমা */
+    public function connection(Request $request, int $id): JsonResponse
+    {
+        $customer = $this->me($request);
+        $service = $customer->services()->with('package')->findOrFail($id);
+        $session = $this->openSession($service->id);
+
+        return $this->ok($this->service($service) + [
+            'ip' => $session?->ip ?: $service->ip_address,
+            'mac' => $session?->mac ?: $service->mac_address,
+            'router' => $service->router_id ? Router::withoutGlobalScopes()->find($service->router_id)?->name : null,
+            'area' => $customer->area?->name,
+            'session_started_at' => $session?->started_at?->toIso8601String(),
+            'uptime_seconds' => $session?->started_at ? $session->started_at->diffInSeconds(now()) : null,
+            'onu' => $this->onuSignal($service->id),
+            'unavailable' => $service->router_id ? null : 'no_router',
+        ]);
+    }
+
+    /** গ্রাহকের ONU এর বিস্তারিত ও শেষ ৭ দিনের সিগন্যাল */
+    public function device(Request $request, int $id): JsonResponse
+    {
+        $service = $this->me($request)->services()->findOrFail($id);
+        $onu = Onu::forService($service->id)->with('device')->first();
+        if (! $onu) {
+            return $this->ok(['onu' => null, 'unavailable' => 'no_onu', 'signals' => []]);
+        }
+
+        $signals = $onu->signals()->where('at', '>=', now()->subDays(7))->orderBy('at')
+            ->get(['at', 'status', 'rx_power', 'olt_rx_power'])
+            ->map(fn ($s) => ['at' => $s->at?->toIso8601String(), 'status' => $s->status, 'rx_power' => $s->rx_power, 'olt_rx_power' => $s->olt_rx_power]);
+
+        return $this->ok([
+            'onu' => $onu->summary() + ['level_label' => OltSettings::levelLabel($onu->rx_power), 'olt' => $onu->device?->name],
+            'signals' => $signals,
+            'unavailable' => $signals->isEmpty() ? 'no_signal_history' : null,
+        ]);
+    }
+
+    /** লগিন হিস্ট্রি: কবে উঠল, কবে নামল, কতক্ষণ, কত ডাটা */
+    public function sessions(Request $request, int $id): JsonResponse
+    {
+        $service = $this->me($request)->services()->findOrFail($id);
+        $page = NetworkSession::where('customer_service_id', $service->id)->latest('started_at')->latest('id')
+            ->paginate($this->perPage($request));
+
+        return $this->ok(collect($page->items())->map(fn (NetworkSession $s) => [
+            'id' => $s->id, 'ip' => $s->ip, 'mac' => $s->mac,
+            'started_at' => $s->started_at?->toIso8601String(),
+            'ended_at' => $s->ended_at?->toIso8601String(),
+            'online' => $s->ended_at === null,
+            'seconds' => $s->started_at ? $s->started_at->diffInSeconds($s->ended_at ?? now()) : null,
+            'bytes_up' => (int) $s->bytes_up, 'bytes_down' => (int) $s->bytes_down,
+        ]), '', ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+            'unavailable' => $service->router_id ? null : 'no_router']);
+    }
+
+    /** এখনো চালু সেশন (ended_at null) */
+    private function openSession(int $serviceId): ?NetworkSession
+    {
+        return NetworkSession::where('customer_service_id', $serviceId)->whereNull('ended_at')
+            ->latest('last_seen_at')->latest('id')->first();
+    }
+
+    /** ONU এর এখনকার লেজার/সিগন্যাল; ONU না থাকলে null */
+    private function onuSignal(int $serviceId): ?array
+    {
+        $onu = Onu::forService($serviceId)->first();
+
+        return $onu ? [
+            'status' => $onu->status, 'rx_power' => $onu->rx_power, 'olt_rx_power' => $onu->olt_rx_power, 'tx_power' => $onu->tx_power,
+            'level' => OltSettings::level($onu->rx_power), 'level_label' => OltSettings::levelLabel($onu->rx_power),
+            'signal_at' => $onu->signal_at?->toIso8601String(),
+        ] : null;
+    }
+
+    /** লাইভ গতি কেন পাওয়া গেল না, অ্যাপে কারণ দেখানোর জন্য */
+    private function liveReason(CustomerService $service): string
+    {
+        return match (true) {
+            ! $service->router_id => 'no_router',
+            ! $service->is_online => 'offline',
+            default => 'router_unreachable',
+        };
     }
 
     /** নিজের রেফারেল কোড ও কতজন এসেছে (ফিচার: রেফারেল পুরস্কার) */

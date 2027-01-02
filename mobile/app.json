@@ -2,7 +2,7 @@
   "expo": {
     "name": "Smart ISP 365",
     "slug": "smartisp365",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.smartisp365.app"
+      "package": "com.smartisp365.app",
+      "versionCode": 2
     },
     "plugins": [
       "expo-router",

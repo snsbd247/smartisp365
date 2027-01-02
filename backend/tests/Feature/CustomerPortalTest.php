@@ -197,6 +197,27 @@ class CustomerPortalTest extends TestCase
         $this->appJson('GET', "services/{$mine}/live", $token)->assertOk()->assertJsonPath('data.online', false)
             ->assertJsonPath('data.up', null)->assertJsonPath('data.down', null)->assertJsonStructure(['data' => ['at']]);
         $this->appJson('GET', "services/{$other}/live", $token)->assertNotFound();
+        // কারণ জানানো হয়: রাউটার বাছা নেই
+        $this->appJson('GET', "services/{$mine}/live", $token)->assertJsonPath('data.unavailable', 'no_router')
+            ->assertJsonPath('data.onu', null);
+    }
+
+    public function test_connection_device_and_sessions_are_only_for_own_line(): void
+    {
+        $mine = $this->line($this->customer())->assertCreated()->json('data.id');
+        $other = $this->line($this->customer('01711000002'))->assertCreated()->json('data.id');
+        $token = $this->appLogin('Pixel')->assertOk()->json('data.token');
+
+        $this->appJson('GET', "services/{$mine}/connection", $token)->assertOk()
+            ->assertJsonPath('data.id', $mine)->assertJsonPath('data.unavailable', 'no_router')
+            ->assertJsonStructure(['data' => ['package', 'ip', 'mac', 'router', 'area', 'uptime_seconds', 'usage']]);
+        $this->appJson('GET', "services/{$mine}/device", $token)->assertOk()
+            ->assertJsonPath('data.onu', null)->assertJsonPath('data.unavailable', 'no_onu');
+        $this->appJson('GET', "services/{$mine}/sessions", $token)->assertOk()->assertJsonPath('data', []);
+
+        foreach (['connection', 'device', 'sessions'] as $path) {
+            $this->appJson('GET', "services/{$other}/{$path}", $token)->assertNotFound();
+        }
     }
 
     public function test_one_password_cannot_be_tried_on_every_id(): void

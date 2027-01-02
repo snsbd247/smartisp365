@@ -239,7 +239,8 @@ mobile/
 │   │   ├── usage.jsx     # ব্যবহার
 │   │   ├── support.jsx   # সাপোর্ট (টিকেট)
 │   │   └── profile.jsx   # প্রোফাইল
-│   └── ticket/[id].jsx   # টিকেটের বিস্তারিত
+│   ├── ticket/[id].jsx   # টিকেটের বিস্তারিত
+│   └── service/[id].jsx  # সংযোগের বিস্তারিত: কানেকশন, ONU এর সিগন্যাল, লগিন হিস্ট্রি
 └── src/
     ├── api/config.js     # app.json এর extra থেকে বেস URL (dev হলে devApiUrl)
     ├── api/token.js      # টোকেন expo-secure-store এ (পড়া/লেখা/মোছা)
@@ -247,6 +248,8 @@ mobile/
     ├── api/auth.js       # login / otp / otpLogin / me / logout
     ├── state/AuthContext.jsx  # লগিন অবস্থা, কাস্টমার, ভাষা, লগআউট
     ├── hooks/useApi.js   # যেকোনো এন্ডপয়েন্ট আনা (loading / error / refresh / interval)
+    ├── hooks/useLive.js  # প্রতি ৩ সেকেন্ডে লাইভ স্পিড + শেষ ২০টা মান (অ্যাপ পেছনে গেলে বন্ধ)
+    ├── components/SpeedGraph.jsx  # লাইভ গ্রাফ — বাড়তি লাইব্রেরি ছাড়া, শুধু View দিয়ে
     ├── i18n/             # index.js, bn.js, en.js — বাংলা ডিফল্ট
     ├── theme.js          # লাইট ও ডার্ক থিম (ফোনের সেটিং অনুযায়ী)
     ├── format.js         # বাংলা অঙ্ক, টাকা, তারিখ, Mbps, বাইট
@@ -423,7 +426,8 @@ Play Store APK নেয় না — **AAB** (`./gradlew bundleRelease` → `a
 | `GET reseller/notices` | রিসেলার |
 | `GET customer/auth/options` → {otp} · `POST customer/auth/otp` {login} · `POST customer/auth/otp/login` {login, code} | লগিন ছাড়া (`throttle:login`) |
 | `POST customer/login` ও `POST customer/auth/otp/login` এ ঐচ্ছিক `device_name` (সর্বোচ্চ ৬৪ অক্ষর) → সেশনের বদলে Sanctum টোকেন (`data.token`) | মোবাইল অ্যাপ (`throttle:login`) |
-| `GET customer/services/{id}/live` → {at, online, up, down} | কাস্টমার, শুধু নিজের সার্ভিস |
+| `GET customer/services/{id}/live` → {at, online, up, down, unavailable, onu} | কাস্টমার, শুধু নিজের সার্ভিস |
+| `GET customer/services/{id}/connection` · `/device` · `/sessions` | কাস্টমার, শুধু নিজের সার্ভিস |
 | `POST customer/devices` {token, platform?, app_version?} · `DELETE customer/devices` {token} | কাস্টমার (`throttle:sensitive`) |
 | `GET customer/home` · `invoices`, `invoices/{id}` · `payments`, `payments/{id}` · `ledger` · `vouchers` · `GET customer/requests`, `requests/options` · `POST customer/requests/{package, transfer}`, `requests/{id}/cancel` · `POST customer/alt-mobile` · `GET/POST customer/tickets` · `GET customer/tickets/options`, `tickets/{id}` · `POST customer/tickets/{id}/comments`, `/reopen`, `/rating` · `GET customer/ticket-files/{id}` | কাস্টমার, শুধু নিজের |
 
@@ -448,6 +452,11 @@ Play Store APK নেয় না — **AAB** (`./gradlew bundleRelease` → `a
   - **`EnsurePanel` middleware** (`panel:customer`) এখন প্রথমে সেশন দেখে; না পেলে `Authorization: Bearer` টোকেন দেখে — টোকেনে `portal` ability থাকতে হবে আর কাস্টমারের `canUsePortal()` সত্য হতে হবে, না হলে 401। তাই একই কন্ট্রোলার ও রুট দুই পথেই চলে, কোনো আলাদা "app API" নেই।
   - **টোকেন বাতিল:** `portal_password` বদলালে (কাস্টমার নিজে বা অফিস), বা `portal_enabled` বন্ধ করলে ওই কাস্টমারের **সব টোকেন ও push ডিভাইস মুছে যায়** (`Customer` মডেলে) — তখন ফোন আপনা-আপনি লগআউট হয়ে যায়।
 - **লাইভ স্পিড (`GET customer/services/{id}/live`) ✔ (2027-01-02):** উত্তর `{at, online, up|null, down|null}` — ভেতরে `Network/Services/LiveSpeed::for($service)`। অন্য কারও সার্ভিসের id দিলে 404। রাউটার বাছা না থাকলে, লাইন অফলাইন হলে বা রাউটারে পৌঁছানো না গেলেও **200** আসে, শুধু `up`/`down` `null` — অ্যাপ প্রতি ৫ সেকেন্ডে ডাকে বলে এতে কোনো এরর দেখায় না।
+- **কাস্টমারের সংযোগ, ডিভাইস ও লগিন হিস্ট্রি ✔ (2027-01-02):** `PortalController` এ তিনটা নতুন endpoint — সবগুলোতে `$this->me($request)->services()->findOrFail($id)`, তাই অন্য কারও id দিলে 404। OLT বা রাউটারে সরাসরি যায় না, শুধু DB এর সর্বশেষ poll করা মান পড়ে।
+  - **`GET customer/services/{id}/connection`:** `service()` এর সব তথ্য (প্যাকেজ, অবস্থা, মেয়াদ, ৩০ দিনের `usage`) + `ip`/`mac` (চালু সেশন থাকলে সেখান থেকে, না থাকলে `customer_services` এর মান), `router` (নাম), `area`, `session_started_at`, `uptime_seconds`, `onu` ও `unavailable`
+  - **`GET customer/services/{id}/device`:** `Onu::forService($id)` এর `summary()` + `level_label` (ভালো/দুর্বল/খারাপ) ও `olt` (NetworkDevice এর নাম), সাথে শেষ ৭ দিনের `signals` (`at, status, rx_power, olt_rx_power`)। ONU না থাকলে `onu: null`, `unavailable: 'no_onu'`
+  - **`GET customer/services/{id}/sessions`:** `network_sessions` থেকে পেজ করা লগিন হিস্ট্রি — `started_at, ended_at, online, seconds, bytes_up, bytes_down, ip, mac`
+  - **`live` এ যোগ হয়েছে:** `onu` (এখনকার `rx_power`/`olt_rx_power`/`tx_power`, `level`, `level_label`, `signal_at`) আর `unavailable` — গতি না পাওয়ার কারণ: `no_router` / `offline` / `router_unreachable`। অ্যাপ এই কোড দেখে গ্রাহককে **কেন দেখা যাচ্ছে না** লিখে জানায়
 - **Push নোটিফিকেশন (Expo Push) ✔ (2027-01-02):** অ্যাপ চালু হলে Expo থেকে টোকেন নিয়ে `POST customer/devices` এ পাঠায় (`CustomerDeviceController`, `throttle:sensitive`) — টোকেন অবশ্যই `ExponentPushToken[...]` ফরম্যাটের হতে হবে, না হলে 422। একই টোকেন আবার এলে সারি আপডেট হয় (`last_seen_at`)। লগআউটে `DELETE customer/devices`।
   - **`Services/PushNotifier::toCustomer($customer, $title, $body, $data)`** কাস্টমারের সব ডিভাইসের জন্য `Jobs/SendPush` ছাড়ে (কিউ `notifications`, `afterCommit`) → Expo এর `/v2/push/send`। উত্তরে কোনো টোকেনের বিপরীতে `DeviceNotRegistered` এলে সেই সারি মুছে যায় (অ্যাপ আনইনস্টল হলে আপনা-আপনি পরিষ্কার)।
   - **কখন যায়:** `CustomerNotifier::notify()` এখন SMS এর সাথে push ও পাঠায় — `data.type` হয় `bill_created`, `payment_received`, `expiry_reminder`, `service_suspended`, `service_reactivated`, `ticket_created` বা `ticket_resolved`; অ্যাপ এই `type` দেখে ঠিক স্ক্রিনে নিয়ে যায়। `CustomerNotifier::muted(fn)` এর ভেতরে push ও যায় না।

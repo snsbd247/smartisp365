@@ -17,6 +17,29 @@ import { useI18n } from '../../src/i18n';
 import { fontSize, spacing, useTheme } from '../../src/theme';
 
 const INVOICE_TONE = { paid: 'success', partial: 'warning', unpaid: 'danger', overdue: 'danger' };
+const TAB_EMPTY = { invoices: 'Invoices', payments: 'Payments', ledger: 'Ledger' };
+
+/** হিসাবের এক সারি: কী বাবদ, কত যোগ/বিয়োগ হলো আর তারপর বকেয়া কত দাঁড়াল (পোর্টালের নোট ও হিস্ট্রি) */
+function LedgerRow({ entry }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const debit = Number(entry.debit ?? 0);
+  const credit = Number(entry.credit ?? 0);
+
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ color: colors.text, fontSize: fontSize.md, fontWeight: '600' }}>{t(`ledger.${entry.type}`)}</Text>
+        <Text style={{ color: credit > 0 ? colors.success : colors.danger, fontSize: fontSize.md, fontWeight: '700' }}>
+          {(credit > 0 ? '− ' : '+ ') + money(credit > 0 ? credit : debit)}
+        </Text>
+      </View>
+      <Row label={t('bills.ledgerDate')} value={date(entry.created_at)} />
+      <Row label={t('bills.balanceAfter')} value={money(entry.balance_after)} />
+      {entry.note ? <Row label={t('bills.note')} value={entry.note} /> : null}
+    </Card>
+  );
+}
 
 /** অনলাইনে টাকা দেওয়া: গেটওয়ে বাছা → সার্ভার লিংক দেয় → ফোনের ব্রাউজারে খোলে */
 function PayBox({ due, onDone }) {
@@ -127,7 +150,7 @@ export default function Bills() {
   const { colors } = useTheme();
   const [tab, setTab] = useState('invoices');
   const home = useApi('customer/home');
-  const list = useApi(tab === 'invoices' ? 'customer/invoices' : 'customer/payments');
+  const list = useApi(`customer/${tab}`);
 
   if (list.loading && home.loading) return <Loading />;
   if (list.error) return <ErrorView error={list.error} onRetry={list.reload} />;
@@ -155,13 +178,22 @@ export default function Bills() {
           onPress={() => setTab('payments')}
           style={{ flex: 1 }}
         />
+        <Button
+          title={t('bills.ledger')}
+          variant={tab === 'ledger' ? 'primary' : 'outline'}
+          onPress={() => setTab('ledger')}
+          style={{ flex: 1 }}
+        />
       </View>
 
-      {!rows.length ? <Empty message={t(`bills.no${tab === 'invoices' ? 'Invoices' : 'Payments'}`)} /> : null}
+      {!rows.length ? <Empty message={t(`bills.no${TAB_EMPTY[tab]}`)} /> : null}
+
+      {tab === 'ledger' ? rows.map((entry) => <LedgerRow key={entry.id} entry={entry} />) : null}
 
       {tab === 'invoices'
         ? rows.map((invoice) => <Invoice key={invoice.id} invoice={invoice} />)
-        : rows.map((payment) => (
+        : tab === 'payments'
+        ? rows.map((payment) => (
             <Card key={payment.id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={{ color: colors.text, fontSize: fontSize.md, fontWeight: '600' }}>
@@ -174,7 +206,8 @@ export default function Bills() {
               <Row label={t('bills.paidAt')} value={date(payment.paid_at)} />
               <Row label={t('bills.method')} value={t(`method.${payment.method}`)} />
             </Card>
-          ))}
+          ))
+        : null}
     </Screen>
   );
 }
