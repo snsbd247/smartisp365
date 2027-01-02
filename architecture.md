@@ -267,7 +267,7 @@ mobile/
    ```
    ./gradlew assembleRelease -x ":app:buildCMakeRelWithDebInfo[arm64-v8a]" -x ":app:buildCMakeRelWithDebInfo[armeabi-v7a]"
    ```
-   APK: `android/app/build/outputs/apk/release/app-release.apk` (~৪৫ MB)।
+   APK: `android/app/build/outputs/apk/release/app-release.apk` (দুই ABI ~৪৫ MB, তিন ABI ~৬৮ MB)।
 
 - **worklets ম্যাক্রো:** `plugins/with-worklets-stable-api.js` (app.json এর `plugins` এ আছে) root `build.gradle` এ `WORKLETS_STABLE_API_TARGET` যোগ করে — expo-modules-core 58.2.4 নিজে এটা দেয় না, অথচ react-native-worklets 0.15 দাবি করে। Groovy → CMake → ninja → cmd প্রতিটি ধাপ একটা ব্যাকস্ল্যাশ খায়, তাই ছয়টা ব্যাকস্ল্যাশ দিতে হয়, নইলে C++ ম্যাক্রোটাকে ভগ্নাংশ সংখ্যা ধরে।
 #### Play Store এর জন্য (AAB ও সাইনিং)
@@ -280,7 +280,14 @@ Play Store APK নেয় না — **AAB** (`./gradlew bundleRelease` → `a
 - প্রতিবার Play Store এ নতুন আপলোডে `app.json` এর `version` ও `android.versionCode` বাড়াতে হবে।
 - **গোপনীয়তা নীতি:** `mobile/PRIVACY.md` — Play Console এ URL দিতে হয়, তাই ওয়েবসাইটের পেজ হিসেবে (Studio → ওয়েবসাইট → পেজ, slug `privacy` → `https://smartispapp.com/page/privacy`) বসাতে হবে।
 - **লাইভ API:** `extra.apiUrl` = `https://smartispapp.com/api/v1`। অন্য সার্ভারে দিতে হলে শুধু `app.json` বদলালেই হয়।
-- **APK বানানো বাকি** — `eas build -p android --profile preview` (Expo অ্যাকাউন্ট লাগবে)।
+- **স্টোর লিস্টিং এর ছবি:** আইকন 512×512 ও ফিচার গ্রাফিক 1024×500 — `Downloads` এ আছে, repo তে রাখা হয়নি (বিল্ডে লাগে না)।
+
+#### অ্যাপের আইকন
+মালিকের আলাদা লোগো ফাইল নেই, তাই ওয়েবসাইটের ব্র্যান্ড রঙেই আঁকা — গাঢ় নীল `#071C35` পটভূমি, সবুজ `#20C875` সিগন্যাল মার্ক (তিনটি চাপ + বিন্দু)।
+
+- ছবিগুলো `mobile/assets/`: `icon.png` (1024, পুরো বর্গ), `android-icon-background.png` (সাদামাটা নেভি), `android-icon-foreground.png` ও `android-icon-monochrome.png` (মার্ক, ক্যানভাসের ৫০% — Android এর ৬৬% safe zone এর ভেতরে), `splash-icon.png`, `favicon.png`। `app.json` এর `android.adaptiveIcon.backgroundColor` = `#071C35`।
+- ছবি বদলালে সাধারণ নিয়ম `npx expo prebuild` — কিন্তু সেটা `android/` নতুন করে বানায় বলে `.cxx` ক্যাশ হারায় (তখন পুরো নেটিভ বিল্ড আবার, সাথে উপরের MAX_PATH ঝামেলা)। তাই বিল্ড কপিতে সরাসরি `android/app/src/main/res/mipmap-*/ic_launcher*.webp` (launcher 48dp, adaptive 108dp — mdpi ১×, hdpi ১.৫×, xhdpi ২×, xxhdpi ৩×, xxxhdpi ৪×) আর `drawable-*/splashscreen_logo.png` (288dp) লিখে দিলেই চলে; `values/colors.xml` এর `iconBackground` ও মেলাতে হবে।
+- যাচাই: `aapt dump badging app-release.apk` → `application: label='Smart ISP 365' icon='res/…xml'`; APK খুলে ৪৩২px এর তিনটা webp দেখলে adaptive এর তিন স্তরই ঢুকেছে বোঝা যায়।
 
 ---
 

@@ -15,6 +15,19 @@
 
 ---
 
+## 2027-01-02 — অ্যাপের নিজস্ব আইকন ও Play Store এর ফিচার গ্রাফিক
+- **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
+- **কী করা হয়েছে:** মালিক বলেছেন "আইকন বদলে দাও" — অ্যাপে Expo টেমপ্লেটের ডিফল্ট আইকন ছিল। মালিকের আলাদা লোগো ফাইল নেই, তাই ওয়েবসাইটের ব্র্যান্ড রঙেই (গাঢ় নীল `#071C35`, সবুজ `#20C875`) নতুন মার্ক আঁকা হয়েছে — সিগন্যালের তিনটি চাপ ও নিচে বিন্দু।
+  - `mobile/assets/` এর ছয়টা ছবি নতুন করে তৈরি: `icon.png` (1024, নেভি পটভূমিতে সবুজ মার্ক), adaptive icon এর তিন স্তর (background নেভি, foreground ও monochrome মার্ক — ৬৬% safe zone মেনে ৫০% মাপে), `splash-icon.png`, `favicon.png`।
+  - `mobile/app.json` — `android.adaptiveIcon.backgroundColor` টেমপ্লেটের `#E6F4FE` থেকে ব্র্যান্ডের `#071C35`।
+  - বিল্ড কপিতে (`C:\mb`) generated `res/mipmap-*` ও `drawable-*/splashscreen_logo.png` সরাসরি নতুন করে লেখা হয়েছে (prebuild চালালে `.cxx` ক্যাশ হারাত), `values/colors.xml` এর `iconBackground` ও বদলানো হয়েছে।
+  - Play Store লিস্টিং এর দুটো ছবি বানানো হয়েছে (repo তে নয়, `Downloads` এ): `SmartISP365-play-icon-512.png` ও `SmartISP365-feature-graphic-1024x500.png`। বাংলা লেখা PIL এ যুক্তাক্ষর ভাঙে (Raqm নেই) বলে ফিচার গ্রাফিকটা HTML + Hind Siliguri দিয়ে ব্রাউজারে রেন্ডার করে স্ক্রিনশট নেওয়া হয়েছে।
+- **পরিবর্তিত ফাইল:** `mobile/assets/*.png` (৬টা), `mobile/app.json`, `architecture.md`, `plan.md`, `development_history.md`, `chat_history.md`
+- **টেস্ট:** `gradlew assembleRelease bundleRelease` (নেটিভ CMake টাস্ক `-x` দিয়ে বাদ) → **BUILD SUCCESSFUL in 4m 38s**। APK ৭০,৯৮৬,৩৭২ বাইট, AAB ৪০,৩৯৪,৩৭০ বাইট। `apksigner verify --print-certs` → `CN=Smart ISP 365, ... C=BD` ✔। APK থেকে খুলে দেখা গেছে adaptive icon এর তিন স্তরই (নেভি, সবুজ, সাদা) ৪৩২px এ ঢুকেছে ✔
+- **পরবর্তী কাজ:** Play Console এ আপলোড। মালিকের ডেভেলপার অ্যাকাউন্ট আগে থেকেই আছে (Sagor Khan, personal)। বাকি: প্রাইভেসি পলিসির পাবলিক লিংক, ২+ ফোন স্ক্রিনশট, Data safety ফর্ম, কনটেন্ট রেটিং।
+
+---
+
 ## 2027-01-02 — Play Store এর জন্য release keystore, AAB ও গোপনীয়তা নীতি
 - **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
 - **কী করা হয়েছে:** মালিক জানিয়েছেন "অ্যাপ এটা প্লে স্টোরে আপলোড হবে"। Play Store APK নেয় না, AAB নেয়, আর debug keystore দিয়ে সাইন করা বিল্ড গ্রহণ করে না — তাই:
