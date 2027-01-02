@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/robots.txt', fn (Seo $seo) => response($seo->robots(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']));
 Route::get('/sitemap.xml', fn (Seo $seo) => response($seo->sitemap(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']));
 
+// কাস্টমার অ্যাপের গোপনীয়তা নীতি (Google Play এর জন্য পাবলিক পাতা)।
+Route::view('/privacy', 'privacy')->name('privacy');
+
 // React SPA।
 // frontend/ এ `npm run build` করলে আউটপুট যায় backend/public/app এ।
 // api/, sanctum/, up, app/ (স্ট্যাটিক ফাইল) বাদে সব পাথ SPA এর index.html পাবে,
