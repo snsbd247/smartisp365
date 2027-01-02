@@ -15,6 +15,21 @@
 
 ---
 
+## 2027-01-02 — Google Play এ অ্যাপ পাবলিশ (Internal testing) ও গোপনীয়তা নীতির পাতা
+- **ফেজ:** ৫ক (কাস্টমার অ্যাপ — রিলিজ)
+- **কী করা হয়েছে:**
+  - v1.1.0 (versionCode 2) এর signed **AAB** (৩৮.৫ MB) ও **APK** (৬৭.৭ MB) তৈরি ও যাচাই — `aapt dump badging` (package `com.smartisp365.app`, minSdk 24, target 36), `apksigner verify` ও `jarsigner -verify` দুটোই পাস; APK এ `AD_ID` পারমিশন নেই।
+  - মালিকের Chrome এ Google Play Console এ অ্যাপ তৈরি (app ID `4974683725972063302`), **Internal testing** ট্র্যাকে v1.1.0 পাবলিশ ("Available to internal testers")।
+  - **Store listing** (en-US): নাম, short/full description, ৫১২×৫১২ আইকন, ১০২৪×৫০০ ফিচার গ্রাফিক, ৫টা ফোন স্ক্রিনশট (৯:১৬ তে প্যাড করা ১২৬২×২২৪৪) — সেভ হয়েছে।
+  - **App content ঘোষণা সম্পন্ন:** Ads (বিজ্ঞাপন নেই), Advertising ID (ব্যবহার হয় না), Government apps (না), Health apps (কোনো স্বাস্থ্য ফিচার নেই), Privacy policy URL। "Need attention" ১১ → ৬।
+  - **নতুন পাবলিক পাতা** `https://smartispapp.com/privacy` — `mobile/PRIVACY.md` থেকে বানানো স্ট্যাটিক blade পাতা (বাংলা + English), Studio/CMS লগিন ছাড়াই চলে, Play Console এ এই URL বসানো হয়েছে।
+- **পরিবর্তিত ফাইল:** `backend/routes/web.php`, `backend/resources/views/privacy.blade.php` (নতুন), `development_history.md`, `plan.md`, `chat_history.md`
+- **টেস্ট:** লোকাল `/privacy` → 200; লাইভ `https://smartispapp.com/privacy` → 200; deploy এর পর `/up` → 200
+- **পরবর্তী কাজ:** বাকি ৬টা ঘোষণা মালিকের সিদ্ধান্তের অপেক্ষায় — Sign in details (রিভিউয়ারের জন্য টেস্ট অ্যাকাউন্ট), Content ratings, Target audience, **Data safety**, Financial features, Trader status। তারপর Publishing overview → "Send for review"। Production এ যেতে আগে **১২ জন টেস্টার নিয়ে ১৪ দিনের ক্লোজড টেস্ট** লাগবে (personal অ্যাকাউন্ট)।
+- **সমস্যা/নোট:** Play Console এ সাধারণ `click` প্রায়ই কাজ করে না — radio তে `focus()+Space`, বোতামে `focus()+Enter` বা আসল `mouse.down/up` লাগে; টেক্সট ফিল্ডে keyboard একেবারেই পৌঁছায় না, `locator.fill()` লাগে। keystore হারালে আপডেট দেওয়া যাবে না — `C:\Users\Administrator\SmartISP365-release-key\` এর ব্যাকআপ জরুরি।
+
+---
+
 ## 2027-01-02 — কাস্টমার অ্যাপ v1.1: লাইভ গ্রাফ, ONU সিগন্যাল, সংযোগের বিস্তারিত ও হিসাব
 - **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
 - **কী করা হয়েছে:** মালিক জানিয়েছেন অ্যাপে ONU এর লেজার ও লাইভ স্পিড দেখা যাচ্ছে না, আর চেয়েছেন — লাইভ গ্রাফে এখনকার গতি (আলাদা স্পিড টেস্ট ছাড়াই), কানেকশনের ডিটেইল, বিলিং হিস্ট্রি, ৩০ দিনের ব্যবহার, টিকিট, ONU এর ডিটেইল ও পাওয়ার, আর লগিন/নোট হিস্ট্রি।

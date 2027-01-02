@@ -147,7 +147,10 @@
 - [x] অ্যাপের নিজস্ব আইকন — ব্র্যান্ডের নেভি (`#071C35`) ও সবুজ (`#20C875`) রঙে সিগন্যাল মার্ক; adaptive icon এর তিন স্তরসহ
 - [x] Play Store লিস্টিং এর ছবি — আইকন 512×512 ও ফিচার গ্রাফিক 1024×500 (`Downloads` এ, repo তে নয়)
 - [x] অ্যাপ v1.1 — লাইভ গ্রাফে এখনকার গতি, ONU সিগন্যাল, সংযোগের বিস্তারিত (IP/MAC/রাউটার/আপটাইম), ONU এর ডিটেইল ও ৭ দিনের সিগন্যাল, লগিন হিস্ট্রি, বিলে হিসাব (লেজার), আর তথ্য না এলে কারণ লেখা। ব্যাকএন্ডে ৩টা নতুন endpoint (`connection`, `device`, `sessions`) ও `live` এ ONU
-- [ ] Play Console এ আপলোড — মালিকের ডেভেলপার অ্যাকাউন্ট আছে (Sagor Khan, personal), তাই $25 লাগবে না। বাকি: গোপনীয়তা নীতি সাইটে বসানো (slug `privacy`), ২+ ফোন স্ক্রিনশট, Data safety ফর্ম, কনটেন্ট রেটিং, আর Play কে একটা টেস্ট গ্রাহকের লগিন (অ্যাপে লগিন লাগে বলে বাধ্যতামূলক)
+- [x] Play Console এ আপলোড — অ্যাপ তৈরি (`com.smartisp365.app`, app ID `4974683725972063302`), **v1.1.0 (versionCode 2) Internal testing এ পাবলিশ**, স্টোর লিস্টিং (আইকন, ফিচার গ্রাফিক, ৫টা স্ক্রিনশট ৯:১৬) সেভ, আর ঘোষণা সম্পন্ন — Ads, Advertising ID, Government apps, Health apps, Privacy policy
+- [x] গোপনীয়তা নীতির পাবলিক পাতা — `https://smartispapp.com/privacy` (`backend/resources/views/privacy.blade.php`, CMS লগিন ছাড়াই চলে)
+- [ ] বাকি ৬টা ঘোষণা (মালিকের সিদ্ধান্ত): Sign in details (টেস্ট গ্রাহকের লগিন), Content ratings, Target audience, **Data safety**, Financial features, Trader status → তারপর Publishing overview → "Send for review"
+- [ ] Production — personal অ্যাকাউন্ট হওয়ায় আগে **১২ জন opted-in টেস্টার নিয়ে ১৪ দিনের ক্লোজড টেস্ট**; মালিকের ১২টা Gmail ঠিকানা দরকার
 - [ ] আসল ফোনে যাচাই (লগিন, পেমেন্ট ও নোটিফিকেশন)
 
 **মালিকের চাহিদা কোন ধাপে (2026-12-22):**
