@@ -15,6 +15,23 @@
 
 ---
 
+## 2027-01-02 — Play Console: App content ঘোষণা (Data safety, Trader status, App category)
+- **ফেজ:** ৫ক (কাস্টমার অ্যাপ — রিলিজ)
+- **কী করা হয়েছে:**
+  - **Data safety** ঘোষণা সম্পূর্ণ ও সেভ — collect=Yes, encrypted in transit=Yes, অ্যাপে অ্যাকাউন্ট তৈরি হয় না, বাইরের অ্যাকাউন্টে লগিন=Yes (Out of app identification), ডাটা ডিলিশন রিকোয়েস্ট=No।
+    ডাটা টাইপ: **User IDs** (Collected, not shared, not ephemeral, required — App functionality + Account management) ও **Device or other IDs** (Collected, not shared, not ephemeral, required — App functionality + Developer communications, push নোটিফিকেশনের জন্য)।
+  - **Trader status** — "Yes, my trader status applies to this app" সেভ।
+  - **Store settings → App category** = App / **Tools** সেভ।
+- **পরিবর্তিত ফাইল:** কোড পরিবর্তন নেই (সব কাজ Play Console এ)
+- **টেস্ট:** app-content/overview এ যাচাই — Data safety এখন "Edit declaration", Trader status তালিকা থেকে সরে গেছে
+- **পরবর্তী কাজ (মালিকের হাতে):**
+  1. **Sign in details** — রিভিউয়ারের জন্য লাইভ সার্ভারে কাজ করা একটা টেস্ট গ্রাহক কোড ও পাসওয়ার্ড দিতে হবে
+  2. **Content ratings** — IARC প্রশ্নমালায় যোগাযোগের ইমেইল ও শর্তাবলীতে সম্মতি মালিককেই দিতে হবে
+  3. **Target audience and content** — Sign in details শেষ হলে খুলবে
+  4. **Store settings → Contact details** — পাবলিক ইমেইল (যেমন support@smartispapp.com) দিতে হবে
+  5. Production এর জন্য **১২ জন opted-in টেস্টার × ১৪ দিন ক্লোজড টেস্ট** (এখন ০ টেস্টার)
+- **সমস্যা/নোট:** Data safety ফর্মের প্রথম ড্রাফট সেভ হয়নি; "Other" চেকবক্সের বাধ্যতামূলক বর্ণনা ফাঁকা থাকায় Next আটকে ছিল — "Other" সরিয়ে "Out of app identification" রাখায় সমাধান হয়।
+
 ## 2027-01-02 — Google Play এ অ্যাপ পাবলিশ (Internal testing) ও গোপনীয়তা নীতির পাতা
 - **ফেজ:** ৫ক (কাস্টমার অ্যাপ — রিলিজ)
 - **কী করা হয়েছে:**
