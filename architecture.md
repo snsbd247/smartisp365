@@ -270,7 +270,15 @@ mobile/
    APK: `android/app/build/outputs/apk/release/app-release.apk` (~৪৫ MB)।
 
 - **worklets ম্যাক্রো:** `plugins/with-worklets-stable-api.js` (app.json এর `plugins` এ আছে) root `build.gradle` এ `WORKLETS_STABLE_API_TARGET` যোগ করে — expo-modules-core 58.2.4 নিজে এটা দেয় না, অথচ react-native-worklets 0.15 দাবি করে। Groovy → CMake → ninja → cmd প্রতিটি ধাপ একটা ব্যাকস্ল্যাশ খায়, তাই ছয়টা ব্যাকস্ল্যাশ দিতে হয়, নইলে C++ ম্যাক্রোটাকে ভগ্নাংশ সংখ্যা ধরে।
-- **সাইনিং:** release APK এখন React Native টেমপ্লেটের **debug keystore** দিয়েই সাইন হয় — sideload/টেস্টের জন্য যথেষ্ট, Play Store এ দিতে হলে আলাদা keystore বানাতে হবে।
+#### Play Store এর জন্য (AAB ও সাইনিং)
+Play Store APK নেয় না — **AAB** (`./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`) লাগে। ABI: `armeabi-v7a,arm64-v8a,x86_64` (শেষটা Chromebook ও এমুলেটরের জন্য)।
+
+- **সাইনিং:** `plugins/with-release-signing.js` (app.json এর `plugins` এ আছে) release বিল্ডে আসল keystore বসায়। keystore ও পাসওয়ার্ড **repo তে নেই** — বাইরের একটা ফাইলে:
+  `<user home>/SmartISP365-release-key/keystore.properties` (`SMARTISP_KEYSTORE_PROPERTIES` env দিয়ে পথ বদলানো যায়), যেখানে `SMARTISP_STORE_FILE`, `SMARTISP_KEY_ALIAS`, `SMARTISP_STORE_PASSWORD`, `SMARTISP_KEY_PASSWORD` থাকে। ফাইলটা না থাকলে বিল্ড ভাঙে না, আগের মতো debug keystore দিয়ে সাইন হয় (শুধু sideload এর জন্য)।
+  ⚠️ **keystore হারালে Play Store এ ওই অ্যাপের আর কোনো আপডেট দেওয়া যায় না** — ফোল্ডারটার ব্যাকআপ রাখতে হবে।
+- যাচাই: `jarsigner -verify -certs app-release.aab` → `CN=Smart ISP 365` দেখাবে (debug হলে `CN=Android Debug` দেখাত)।
+- প্রতিবার Play Store এ নতুন আপলোডে `app.json` এর `version` ও `android.versionCode` বাড়াতে হবে।
+- **গোপনীয়তা নীতি:** `mobile/PRIVACY.md` — Play Console এ URL দিতে হয়, তাই ওয়েবসাইটের পেজ হিসেবে (Studio → ওয়েবসাইট → পেজ, slug `privacy` → `https://smartispapp.com/page/privacy`) বসাতে হবে।
 - **লাইভ API:** `extra.apiUrl` = `https://smartispapp.com/api/v1`। অন্য সার্ভারে দিতে হলে শুধু `app.json` বদলালেই হয়।
 - **APK বানানো বাকি** — `eas build -p android --profile preview` (Expo অ্যাকাউন্ট লাগবে)।
 

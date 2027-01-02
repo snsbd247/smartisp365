@@ -142,7 +142,9 @@
 - [x] বাংলা/English, লাইট/ডার্ক থিম, শেয়ার্ড কম্পোনেন্ট ও টেস্ট
 - [x] APK বানানো ও মালিককে দেওয়া — মালিক: "শেষ হলে APK বানিয়ে দাও", "JDK আর Android SDK বসিয়ে লোকালি APK বানাও"। লোকাল বিল্ড (JDK 17 + Android SDK), release APK ~৪৫ MB, arm64-v8a + armeabi-v7a। ধাপগুলো `architecture.md` এর "APK কীভাবে বানাবেন" অংশে
 - [ ] আসল ফোনে অ্যাপ যাচাই (লগিন, লাইভ স্পিড, পেমেন্ট, push)
-- [ ] Play Store এ দিতে হলে আলাদা release keystore (এখন debug keystore দিয়ে সাইন হয়)
+- [x] Play Store এর জন্য release keystore ও AAB — মালিক: "অ্যাপ এটা প্লে স্টোরে আপলোড হবে"। keystore `<user home>/SmartISP365-release-key/` এ (repo এর বাইরে), `plugins/with-release-signing.js` দিয়ে release বিল্ডে বসে; AAB `bundleRelease` দিয়ে (৩ ABI)
+- [x] গোপনীয়তা নীতির খসড়া (`mobile/PRIVACY.md`)
+- [ ] Play Console এ আপলোড — মালিকের দিক থেকে লাগবে: Google Play Developer অ্যাকাউন্ট ($25, এককালীন), গোপনীয়তা নীতি সাইটে বসানো (slug `privacy`), স্টোর লিস্টিং (আইকন 512×512, ফিচার গ্রাফিক 1024×500, ২+ স্ক্রিনশট), Data safety ফর্ম, কনটেন্ট রেটিং, আর Play কে একটা টেস্ট গ্রাহকের লগিন (অ্যাপে লগিন লাগে বলে বাধ্যতামূলক)
 - [ ] আসল ফোনে যাচাই (লগিন, পেমেন্ট ও নোটিফিকেশন)
 
 **মালিকের চাহিদা কোন ধাপে (2026-12-22):**

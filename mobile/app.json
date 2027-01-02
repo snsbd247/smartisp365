@@ -20,7 +20,8 @@
       "expo-secure-store",
       "expo-notifications",
       "expo-font",
-      "./plugins/with-worklets-stable-api"
+      "./plugins/with-worklets-stable-api",
+      "./plugins/with-release-signing"
     ],
     "scheme": "smartisp",
     "extra": {

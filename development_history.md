@@ -15,6 +15,19 @@
 
 ---
 
+## 2027-01-02 — Play Store এর জন্য release keystore, AAB ও গোপনীয়তা নীতি
+- **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
+- **কী করা হয়েছে:** মালিক জানিয়েছেন "অ্যাপ এটা প্লে স্টোরে আপলোড হবে"। Play Store APK নেয় না, AAB নেয়, আর debug keystore দিয়ে সাইন করা বিল্ড গ্রহণ করে না — তাই:
+  - আসল **release keystore** (RSA 2048, ১০,০০০ দিন) বানানো হয়েছে `C:\Users\Administrator\SmartISP365-release-key\` এ, সাথে `keystore.properties`। **repo এর বাইরে**, পাসওয়ার্ড কোথাও commit হয়নি।
+  - `mobile/plugins/with-release-signing.js` — Expo config plugin, release বিল্ডে ওই keystore বসায়; পাসওয়ার্ড বাইরের ফাইল থেকে পড়ে (`SMARTISP_KEYSTORE_PROPERTIES` env দিয়ে পথ বদলানো যায়)। ফাইলটা না থাকলে বিল্ড ভাঙে না, debug keystore দিয়েই চলে।
+  - ABI তে `x86_64` যোগ (Chromebook ও এমুলেটর), সাথে `armeabi-v7a`, `arm64-v8a`।
+  - `bundleRelease` দিয়ে **AAB** তৈরি (~৩৮.৮ MB)। একই keystore দিয়ে sideload এর APK ও আবার বানানো হয়েছে।
+  - `mobile/PRIVACY.md` — গোপনীয়তা নীতির খসড়া (বাংলা + ইংরেজি)। Play Console এ URL বাধ্যতামূলক; ওয়েবসাইটের `/page/:slug` দিয়ে (slug `privacy`) বসানো যাবে।
+- **পরিবর্তিত ফাইল:** `mobile/plugins/with-release-signing.js` (নতুন), `mobile/PRIVACY.md` (নতুন), `mobile/app.json`, `architecture.md`, `plan.md`, `development_history.md`, `chat_history.md`
+- **টেস্ট:** `gradlew bundleRelease` — BUILD SUCCESSFUL; `jarsigner -verify -certs app-release.aab` → `jar verified`, `CN=Smart ISP 365` (debug keystore নয়); AAB এর ভেতরে `base/assets/index.android.bundle` ও তিন ABI এর সব `.so` আছে
+- **পরবর্তী কাজ:** মালিকের দিক থেকে — Google Play Developer অ্যাকাউন্ট, গোপনীয়তা নীতি সাইটে বসানো, স্টোর লিস্টিং (আইকন 512×512, ফিচার গ্রাফিক 1024×500, ২+ স্ক্রিনশট), Data safety ফর্ম, কনটেন্ট রেটিং, Play কে টেস্ট গ্রাহকের লগিন
+- **সমস্যা/নোট:** **keystore ফোল্ডারটা হারালে Play Store এ ওই অ্যাপের আর কোনো আপডেট দেওয়া যাবে না** — ব্যাকআপ আবশ্যক। প্রতিবার নতুন আপলোডে `version` ও `versionCode` বাড়াতে হবে। অ্যাপের আইকন এখনো Expo টেমপ্লেটের — মালিকের লোগো দিয়ে বদলানো ভালো।
+
 ## 2027-01-02 — কাস্টমার অ্যাপের release APK লোকালি তৈরি
 - **ফেজ:** ৫ক (কাস্টমার পোর্টালের নতুন অংশ — মোবাইল অ্যাপ)
 - **কী করা হয়েছে:** মালিকের নির্দেশ ছিল "JDK আর Android SDK বসিয়ে লোকালি APK বানাও"। Microsoft OpenJDK 17 ও Android SDK (cmdline-tools, platform-tools, android-36, build-tools 36.0.0) বসিয়ে `expo prebuild` দিয়ে `android/` তৈরি করে Gradle দিয়ে release APK বানানো হয়েছে। তিনটা আলাদা সমস্যা পেরোতে হয়েছে:
